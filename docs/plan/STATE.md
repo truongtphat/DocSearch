@@ -5,8 +5,8 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
-- **Current task:** none (next: M0-T13)
-- **Stage:** ready
+- **Current task:** M0-T13 (round 0)
+- **Stage:** implementing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
@@ -18,7 +18,7 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0-T01)
 - **Open review items:** none
 - **Waiting on owner:** run `scripts/install-hooks.ps1` (sets core.hooksPath – denied to the agent); stop 2 stale pytest processes; licence approach (D-009)
-- **Next action:** write/dispatch M0-T13.
+- **Next action:** review M0-T13 when implementer returns.
 
 ## Recent history (last 5, newest first)
 
