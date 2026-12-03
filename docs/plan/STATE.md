@@ -10,9 +10,9 @@
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** BASE
+- **67cde2d commit for current task:** 67cde2d
 - **Last good commit:** –
-- **Last committed task:** plan baseline (`plan: project plan and workflow`); next commit: M0-T01
+- **Last committed task:** plan 67cde2dline (`plan: project plan and workflow`); next commit: M0-T01
 - **Uncommitted work expected:** none
 - **Progress file:** – (`docs/plan/progress/<task>.md` while a task is running)
 - **Last check (`scripts/check.ps1`):** not run yet
