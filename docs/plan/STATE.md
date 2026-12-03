@@ -12,18 +12,18 @@
 - **Fix round:** 0 / 3
 - **Base commit for current task:** –
 - **Last good commit:** –
-- **Last committed task:** M1-T06
+- **Last committed task:** M1-T07
 - **Uncommitted work expected:** none
 - **Progress file:** –
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** M1-T07: dispatch implementer
+- **Next action:** M1-T08: dispatch implementer
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M1-T07 done (check green, 1 fix round).
 - 2026-12-03 – M1-T06 done (check green, 0 fix rounds).
 - 2026-12-03 – M1-T05 done (check green, 0 fix rounds, D-020).
 - 2026-12-03 – M1-T04 done (check green, 0 fix rounds).
 - 2026-12-03 – M1-T03 done (check green, orchestrator fixed lock mapping).
-- 2026-12-03 – M1-T02 done (check green, 0 fix rounds).

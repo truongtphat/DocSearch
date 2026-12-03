@@ -48,12 +48,12 @@
   - **Done when:** detects known VNI and TCVN3 samples; no false positives on set A.
   - **Result:** 2026-12-03 – 2026-12-03 – vi/legacy_fonts.py detection (font names + marker density); no false positives on set A/vi/en/fr. Caveat: recall on real files unverified until survey.
 
-- [ ] **M1-T07 · Survey service**
+- [x] **M1-T07 · Survey service**
   - **Files:** `src/docsearch/services/survey.py`, `tests/integration/test_survey.py`
   - **Depends on:** M1-T03, M1-T04, M1-T05, M1-T06
   - **Do:** stream over roots and aggregate: files by type, total pages, text/scanned/mixed pages, encrypted, corrupt, legacy-font suspects, largest files, deepest path; OCR time estimate (`sec_per_page × scanned_pages / workers`, constant refined in M3-T05). Bounded memory; progress callback.
   - **Done when:** correct counts on a generated tree with known composition.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – SurveyService/SurveyReport (services/survey.py, survey_tally.py) and failures.py; exact counts on a generated tree; 1 fix round (file split).
 
 - [ ] **M1-T08 · `survey` command**
   - **Files:** `src/docsearch/cli/commands/survey_cmd.py`

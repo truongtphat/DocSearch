@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T07 Survey service
+- What: `SurveyService` streams the roots once and builds a `SurveyReport` (files by type, pages by kind, failures by reason, legacy-font suspects, top-10 largest and most-pages files, deepest/longest path, OCR time estimate); a failing file adds no pages and an offline root does not stop the others. `services/failures.py` maps exceptions to failure codes (reuses the walker's OS-error rules).
+- Files: `src/docsearch/services/{survey,survey_tally,failures,container}.py`, `tests/unit/services/`, `tests/integration/test_survey.py`.
+- Measurements: 25 new tests; suite 499 passed.
+- Review fix: `survey.py` was 362 lines; counting helpers moved to `survey_tally.py` (214 + 180 lines).
+- Note: files whose real kind is not PDF/DOCX/DOC (e.g. XLSX) are not counted in the survey.
+
 ## 2026-12-03 · M1-T06 Legacy font detection (VNI / TCVN3)
 - What: `detect_legacy_font_name` / `detect_legacy_text` / `is_legacy_suspect` in the Vietnamese language folder; font-name prefixes plus a marker-letter density heuristic with named thresholds. Detection only; conversion is M4-T04.
 - Files: `src/docsearch/text/languages/vi/legacy_fonts.py`, `tests/unit/text/`.
