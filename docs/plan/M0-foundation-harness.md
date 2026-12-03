@@ -41,12 +41,12 @@
   - **Done when:** unit tests cover each helper, including a > 260-char path and a 0-byte file hash.
   - **Result:** 2026-12-03 – 2026-12-03 – common errors/paths/fs/hashing/timing/logging; 28 tests, 100% coverage; check.ps1 green, 0 fix rounds.
 
-- [ ] **M0-T04 · Domain models and enums**
+- [x] **M0-T04 · Domain models and enums**
   - **Files:** `src/docsearch/domain/{models,enums}.py`, `tests/unit/domain/`
   - **Depends on:** M0-T02
   - **Do:** frozen dataclasses and enums listed in architecture §2 (`FileKind`, `TextSource`, `FileState`, `JobState`, `FailureReason`, `OcrMode`, `ExtractedPage`, `FileRecord`, `SearchHit`, `RunSummary`). `FailureReason` codes are stable strings (used by GUI translations).
   - **Done when:** models are immutable, typed, and documented; tests check enum codes never change accidentally (snapshot).
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – 8 enums with snapshot-tested codes; 4 frozen slotted models with validation; 21 tests; check.ps1 green, 0 fix rounds.
 
 - [ ] **M0-T05 · Offline guarantee and library confinement checks**
   - **Files:** `tests/test_bans.py`, `tests/conftest.py`

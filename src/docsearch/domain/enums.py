@@ -1,0 +1,94 @@
+"""String enums shared by every layer.
+
+Enum values are stable codes: they are stored in the database and translated by the GUI.
+Never rename or change a value; only add new members. ``tests/unit/domain/test_enums.py``
+locks every value.
+"""
+
+from __future__ import annotations
+
+from enum import StrEnum
+
+
+class FileKind(StrEnum):
+    """Kind of a user file, decided by its magic bytes (not only its extension)."""
+
+    PDF = "pdf"
+    DOCX = "docx"
+    DOC = "doc"
+    XLSX = "xlsx"
+    UNKNOWN = "unknown"
+
+
+class TextSource(StrEnum):
+    """Where the text of a page came from."""
+
+    TEXT = "text"
+    OCR = "ocr"
+
+
+class PageKind(StrEnum):
+    """Classification of a PDF page: has a text layer, is scanned, or is mixed."""
+
+    TEXT = "text"
+    SCANNED = "scanned"
+    MIXED = "mixed"
+
+
+class FileState(StrEnum):
+    """Indexing state of a file. Stored in ``files.state``."""
+
+    PENDING = "pending"
+    TEXT_DONE = "text_done"
+    OCR_PENDING = "ocr_pending"
+    COMPLETE = "complete"
+    FAILED = "failed"
+    OFFLINE = "offline"
+
+
+class JobState(StrEnum):
+    """State of a queued OCR job. Stored in ``ocr_jobs.state``."""
+
+    PENDING = "pending"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+
+
+class OcrMode(StrEnum):
+    """How scanned pages are handled: index only, index and keep a searchable copy, or on demand."""
+
+    INDEX_ONLY = "index-only"
+    INDEX_AND_COPY = "index+copy"
+    ON_DEMAND = "on-demand"
+
+
+class RunKind(StrEnum):
+    """Why an indexing run started. Stored in ``runs.kind``."""
+
+    MANUAL = "manual"
+    STARTUP = "startup"
+    WATCH = "watch"
+    NIGHTLY = "nightly"
+
+
+class FailureReason(StrEnum):
+    """Why a file could not be indexed. Stored in ``failures.reason``.
+
+    These codes are persisted and translated by the GUI. Never rename or change a code;
+    only add new ones. Every value must be unique.
+    """
+
+    ENCRYPTED = "encrypted"
+    CORRUPT = "corrupt"
+    EMPTY_FILE = "empty_file"
+    UNSUPPORTED = "unsupported"
+    FAKE_EXTENSION = "fake_extension"
+    LOCKED = "locked"
+    PERMISSION_DENIED = "permission_denied"
+    CHANGED_WHILE_READING = "changed_while_reading"
+    PATH_TOO_LONG = "path_too_long"
+    TIMEOUT = "timeout"
+    OCR_FAILED = "ocr_failed"
+    CONVERTER_MISSING = "converter_missing"
+    INTERNAL_ERROR = "internal_error"

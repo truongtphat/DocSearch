@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T04 Domain models and enums
+- What: eight stable-code `StrEnum` types (incl. `FailureReason`) and frozen slotted dataclasses `ExtractedPage`, `FileRecord`, `SearchHit`, `RunSummary` with validation.
+- Files: `src/docsearch/domain/enums.py`, `models.py`, `tests/unit/domain/`.
+- Measurements: 21 tests.
+
 ## 2026-12-03 · M0-T03 Common utilities
 - What: `docsearch.common` helpers – typed error hierarchy, app-data paths, read-only file access with long-path support (single audited `open_readonly`), streamed BLAKE2b-256 hashing, Stopwatch, rotating-file logging with a document-text filter.
 - Files: `src/docsearch/common/*.py`, `tests/unit/common/`.
