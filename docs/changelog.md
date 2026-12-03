@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T12 Public repo hygiene check and pre-commit hook
+- What: hygiene scan over all publishable files (office docs, size, emails, user paths, secrets, env files, valid tax codes, real-data dirs); hook script + installer; dev-guide section.
+- Files: tests/test_repo_hygiene.py, .githooks/pre-commit, scripts/install-hooks.ps1, tests/fixtures/hygiene_allowlist.txt.
+- Note: hook not installed yet – run `scripts/install-hooks.ps1` once.
+
 ## 2026-12-03 · M0-T01 Repository bootstrap and tooling
 - What: venv, pyproject, lint/type/import/test tooling, `scripts/check.ps1` (CHECK OK), package skeleton, dev-guide setup.
 - Files: pyproject.toml, scripts/check.*, src/docsearch/, tests/test_smoke.py, requirements-dev.lock.

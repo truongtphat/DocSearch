@@ -5,23 +5,24 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
-- **Current task:** M0-T12 (round 0)
-- **Stage:** implementing
+- **Current task:** none (next: M0-T13)
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
 - **67cde2d commit for current task:** 67cde2d
 - **Last good commit:** –
-- **Last committed task:** M0-T01
+- **Last committed task:** M0-T12
 - **Uncommitted work expected:** none
 - **Progress file:** – (`docs/plan/progress/<task>.md` while a task is running)
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0-T01)
 - **Open review items:** none
-- **Waiting on owner:** licence approach (D-009) – not blocking
-- **Next action:** review M0-T12 when implementer returns, then M0-T13.
+- **Waiting on owner:** run `scripts/install-hooks.ps1` (sets core.hooksPath – denied to the agent); stop 2 stale pytest processes; licence approach (D-009)
+- **Next action:** write/dispatch M0-T13.
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M0-T12 done (check green; hook not installed).
 - 2026-12-03 – M0-T01 done (check.ps1 green, 0 fix rounds).
 - 2026-12-03 – Commit/push via `docsearch-commit` from recorded file manifests (D-016).
 - 2026-12-03 – Skill policy with harness tools in skills (D-012); task M0-T13 added.

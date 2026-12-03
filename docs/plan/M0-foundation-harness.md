@@ -96,12 +96,12 @@
   - **Done when:** runner works with a fake search function in tests.
   - **Result:** _–_
 
-- [ ] **M0-T12 · Public repo hygiene check and pre-commit hook**
+- [x] **M0-T12 · Public repo hygiene check and pre-commit hook**
   - **Files:** `tests/test_repo_hygiene.py`, `.githooks/pre-commit`, `scripts/install-hooks.ps1`, `tests/fixtures/hygiene_allowlist.txt`
   - **Depends on:** M0-T01
   - **Do:** scan all files git would publish for office documents, large files, emails, personal Windows paths, secrets, `.env` files, real (checksum-valid) tax codes and real-data folders; masked failure output; pre-commit hook. See D-008.
   - **Done when:** every rule proven against planted violations; current repo passes; hook installed; dev-guide updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – `tests/test_repo_hygiene.py` (8 rules, masked output, planted-violation self-tests), `.githooks/pre-commit`, `scripts/install-hooks.ps1`, empty allowlist, dev-guide section. Hook file is committed but NOT yet installed (`core.hooksPath` needs owner/orchestrator approval to set).
   - _Run this right after M0-T01 (before other tasks) so every later commit is protected._
 
 - [ ] **M0-T13 · Workflow harness tools in skills**

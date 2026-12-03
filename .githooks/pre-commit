@@ -1,0 +1,2 @@
+#!/bin/sh
+exec .venv/Scripts/python -m pytest -q tests/test_repo_hygiene.py

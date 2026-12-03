@@ -26,6 +26,28 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 
 `check.ps1` stops at the first failing step and prints `CHECK FAILED at: <step>`.
 
+## Public repo safety
+The repo is public on GitHub; everything committed is visible forever. CLAUDE.md "Public repository" has the full rules. In short:
+- No real documents, real file or folder names, real queries or OCR corrections, and no screenshots of real documents. Test data is synthetic. Tax codes in test data must fail the official checksum.
+- No personal data: no emails (except placeholders and `noreply` addresses), no user-profile paths such as `C:\Users\<name>` (placeholders are fine), no staff names.
+- No secrets: no tokens, keys, passwords or `.env` files.
+
+**Real data lives outside the repo.** Owner samples are read from `DOCSEARCH_REAL_DATA` (a folder outside the repo). Reports from real data go to `reports/real/`, which is git-ignored. Tests that need real data use the `real_data` marker and skip when the variable is not set.
+
+**The check.** `tests/test_repo_hygiene.py` scans every file git would publish (tracked, plus untracked files that are not ignored) and fails on: office or binary documents, files of 1 MB or more, email addresses, Windows user-profile paths, secrets, `.env`/key files, valid Vietnamese tax codes after `MST`, and real-data folders. Failure output shows the path, line and rule with the matched text masked. The check runs as part of `scripts/check.ps1`. Exceptions go in `tests/fixtures/hygiene_allowlist.txt` and need an entry in `docs/decisions.md`.
+
+```powershell
+.venv\Scripts\python -m pytest tests/test_repo_hygiene.py -q
+powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1   # once per clone
+```
+
+`install-hooks.ps1` sets `core.hooksPath` to `.githooks`. The pre-commit hook then runs the hygiene test before every commit.
+
+**Commit email.** Set a GitHub no-reply address so your real email is not published in commits (placeholders only; use your own GitHub ID and login):
+```powershell
+git config user.email "<id>+<username>@users.noreply.github.com"
+```
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.
