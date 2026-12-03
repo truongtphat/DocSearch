@@ -5,8 +5,8 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
-- **Current task:** none (next: M0-T12, then M0-T13)
-- **Stage:** ready
+- **Current task:** M0-T12 (round 0)
+- **Stage:** implementing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
@@ -18,7 +18,7 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0-T01)
 - **Open review items:** none
 - **Waiting on owner:** licence approach (D-009) – not blocking
-- **Next action:** dispatch M0-T12 (hygiene check) to the implementer.
+- **Next action:** review M0-T12 when implementer returns, then M0-T13.
 
 ## Recent history (last 5, newest first)
 
