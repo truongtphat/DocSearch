@@ -36,7 +36,7 @@
 
 - [ ] **M1-T05 · PDF page classifier (text vs scanned)**
   - **Files:** `src/docsearch/extractors/pdf_classify.py`, `tests/extractors/test_pdf_classify.py`
-  - **Depends on:** M0-T07
+  - **Depends on:** M0-T07, M1-T01
   - **Do:** per page: count extractable chars, image area coverage, invisible-text layer detection → `TEXT`, `SCANNED`, `MIXED`. Thresholds in config with documented defaults.
   - **Done when:** ≥ 99% correct on sets A (text) and A-scanned; mixed-page fixture handled.
   - **Result:** _–_

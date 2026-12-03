@@ -4,9 +4,9 @@
 > On resume: read this file, then verify it against `git status` / `git log` (git wins if they disagree). See skill `docsearch-resume`.
 
 - **Updated:** 2026-12-03
-- **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
+- **Milestone:** M1 – Setup and survey · briefs: ready for M1-T01 … M1-T10
 - **Current task:** none (M0 gate passed)
-- **Stage:** milestone-done
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M0 (tag M0-done, 2026-12-03)
 - **Fix round:** 0 / 3
@@ -18,12 +18,12 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** M1: write briefs (docsearch-phase section 1), then run tasks
+- **Next action:** M1-T01: dispatch implementer (docsearch-phase section 2)
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M1 briefs written (T01-T10).
 - 2026-12-03 – M0 pushed, tag M0-done.
 - 2026-12-03 – M0-T11 gate passed; pushing M0.
 - 2026-12-03 – M0-T10 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T09 done (check green, 0 fix rounds).
-- 2026-12-03 – M0-T08 done (check green, 0 fix rounds).
