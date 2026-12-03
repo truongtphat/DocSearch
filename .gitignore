@@ -244,3 +244,5 @@ docs/plan/progress/
 # Local machine settings
 .claude/settings.local.json
 build/out/
+.venv/
+*.py[cod]

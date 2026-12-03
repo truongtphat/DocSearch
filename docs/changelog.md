@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T01 Repository bootstrap and tooling
+- What: venv, pyproject, lint/type/import/test tooling, `scripts/check.ps1` (CHECK OK), package skeleton, dev-guide setup.
+- Files: pyproject.toml, scripts/check.*, src/docsearch/, tests/test_smoke.py, requirements-dev.lock.
+- Note: pymupdf 2.x installs extra transitive packages (onnxruntime, pymupdf-layout, pymupdf4llm, networkx…); review size before packaging (M6).
+
 ## 2026-12-03 · Commit and push skill
 - What: skill `docsearch-commit` (commit a task from its recorded file manifest; push a milestone after automatic checks – one command each; manual fallback until M0-T13); `docs/plan/changes/` milestone ledgers; implementer keeps a `## Files` manifest; phase/resume/review updated; M0-T13 builds `commit_tool.py` instead of `prepush_check.py`.
 - Decisions: D-016.

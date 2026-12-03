@@ -9,7 +9,7 @@
 
 ## Tasks
 
-- [ ] **M0-T01 · Repository bootstrap and tooling**
+- [x] **M0-T01 · Repository bootstrap and tooling**
   - **Files:** `pyproject.toml`, `.gitignore`, `.editorconfig`, `scripts/check.ps1`, `scripts/check.sh`, `docs/dev-guide.md`
   - **Depends on:** –
   - **Do:**
@@ -18,7 +18,7 @@
     - Ruff (lint + format, rules E,F,I,B,UP,SIM,RUF,PL subset), mypy `strict = true`, pytest markers: `slow`, `ocr`, `gui`, `windows`, `real_data`.
     - `scripts/check.ps1`: ruff check, ruff format --check, mypy, lint-imports, pytest (fast set). Non-zero exit on any failure.
   - **Done when:** `scripts/check.ps1` runs green on an empty package; dev-guide explains setup and commands.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – Repo bootstrap: Python 3.12 venv, `pyproject.toml` (ruff, strict mypy, pytest markers, import-linter), `scripts/check.ps1`/`check.sh`, package skeleton, smoke test, dev-guide setup/commands. Deviations: import-linter runs via `lint-imports.exe`; pymupdf 2.x pulls extra transitive deps (see changelog note).
 
 - [ ] **M0-T02 · Layered package skeleton and import contracts**
   - **Files:** `src/docsearch/**/__init__.py`, `pyproject.toml` (`[tool.importlinter]`)

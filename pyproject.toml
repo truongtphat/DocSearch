@@ -1,0 +1,59 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "docsearch"
+version = "0.1.0"
+description = "Offline full-text search for PDF and Word files (Vietnamese + English)"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pymupdf>=1.26", "typer>=0.15", "rapidfuzz>=3.10"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "pytest-cov>=6.0", "hypothesis>=6.120", "ruff>=0.8", "mypy>=1.13",
+       "import-linter>=2.1", "psutil>=6.1", "types-psutil", "pillow>=11.0", "numpy>=2.1",
+       "pymupdf-fonts>=1.0.5"]
+gui = ["pyside6>=6.8"]
+build = ["pyinstaller>=6.11"]
+
+[project.scripts]
+docsearch = "docsearch.cli.app:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/docsearch", "src/docsearch_testkit"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PTH", "PL"]
+ignore = ["PLR0913", "PLR2004"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "src"
+packages = ["docsearch"]
+warn_unreachable = true
+[[tool.mypy.overrides]]
+module = ["fitz", "fitz.*", "pymupdf", "pymupdf.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests", ".claude/skills"]   # skill harness scripts have tests in .claude/skills/*/tests
+addopts = "-ra --strict-markers --strict-config"
+markers = [
+  "slow: long-running (performance, large generated sets)",
+  "ocr: needs OCR / tessdata",
+  "gui: needs Qt",
+  "windows: needs Windows-only features (COM, Task Scheduler)",
+  "real_data: needs owner's real samples (DOCSEARCH_REAL_DATA)",
+]
+
+[tool.importlinter]
+root_packages = ["docsearch"]
+[[tool.importlinter.contracts]]
+name = "Interfaces sit above common"
+type = "layers"
+layers = ["docsearch.cli", "docsearch.common"]
