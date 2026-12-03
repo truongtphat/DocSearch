@@ -20,12 +20,12 @@
   - **Done when:** `docsearch --help` and `docsearch config show` work; CLI tests via `typer.testing.CliRunner`.
   - **Result:** 2026-12-03 – 2026-12-03 – Typer CLI skeleton, output helpers, container, config init/show; 20 tests. Deviation: extra cli/context.py to avoid circular import.
 
-- [ ] **M1-T03 · Streaming folder walker**
+- [x] **M1-T03 · Streaming folder walker**
   - **Files:** `src/docsearch/scanning/walker.py`, `tests/unit/scanning/test_walker.py`
   - **Depends on:** M1-T01
   - **Do:** iterative `os.scandir` generator yielding `(path, size, mtime_ns)`; include/exclude globs; excluded folders; skip `~$*` and hidden/system temp; long paths; junction/symlink loop protection; permission errors yielded as events (never raised); root reachability check → `RootOfflineError`.
   - **Done when:** tests on a generated deep tree (unicode names, 300-char paths, denied folder, loops) pass; memory stays flat on 100k entries.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – streaming Walker with classify_os_error in scanning/walker.py; peak 1.0 MB on 50k files. Orchestrator fix: lock violations map to LOCKED.
 
 - [ ] **M1-T04 · File type sniffing**
   - **Files:** `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`

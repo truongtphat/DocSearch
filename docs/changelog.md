@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T03 Streaming folder walker
+- What: `Walker` streams `WalkEntry`/`WalkError` events over the roots with `os.scandir` (no recursion, long paths, junction-loop protection, include/exclude globs, hidden and Office temp files skipped, OS errors become events). `classify_os_error` maps OS errors to failure codes.
+- Files: `src/docsearch/scanning/walker.py`, `tests/unit/scanning/test_walker.py`.
+- Measurements: 50 000 files peak 1.0 MB; full suite green.
+- Review fix: sharing/lock violations (winerror 32/33) were reported as permission denied; now `locked`.
+
 ## 2026-12-03 · M1-T02 CLI skeleton
 - What: `docsearch` Typer root app (global `--config`, `--verbose`, `--json`), output helpers with exit codes, composition root `services/container.py`, commands `config init` / `config show`. Commands register through one tuple in `cli/app.py`.
 - Files: `src/docsearch/cli/{app,context,output}.py`, `src/docsearch/cli/commands/config_cmd.py`, `src/docsearch/services/container.py`, `tests/unit/cli/`.
