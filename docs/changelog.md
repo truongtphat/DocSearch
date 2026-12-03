@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T04 File type sniffing
+- What: `sniff(path)` decides the real kind from magic bytes (PDF, DOCX/XLSX via ZIP members, DOC via OLE2) and reports `empty_file`, `corrupt` or `fake_extension`; a supported file with the wrong extension is reclassified. OS errors propagate.
+- Files: `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`.
+- Measurements: 25 new tests; full suite 437 passed.
+- Note: an OLE2 file with a `.docx` extension counts as `fake_extension`; the M1 survey will show whether that is common.
+
 ## 2026-12-03 · M1-T03 Streaming folder walker
 - What: `Walker` streams `WalkEntry`/`WalkError` events over the roots with `os.scandir` (no recursion, long paths, junction-loop protection, include/exclude globs, hidden and Office temp files skipped, OS errors become events). `classify_os_error` maps OS errors to failure codes.
 - Files: `src/docsearch/scanning/walker.py`, `tests/unit/scanning/test_walker.py`.

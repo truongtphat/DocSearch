@@ -27,12 +27,12 @@
   - **Done when:** tests on a generated deep tree (unicode names, 300-char paths, denied folder, loops) pass; memory stays flat on 100k entries.
   - **Result:** 2026-12-03 – 2026-12-03 – streaming Walker with classify_os_error in scanning/walker.py; peak 1.0 MB on 50k files. Orchestrator fix: lock violations map to LOCKED.
 
-- [ ] **M1-T04 · File type sniffing**
+- [x] **M1-T04 · File type sniffing**
   - **Files:** `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`
   - **Depends on:** M0-T04
   - **Do:** magic bytes → `FileKind` (`%PDF`, ZIP+`word/document.xml`, OLE2 for .doc); mismatched extension → `FailureReason.FAKE_EXTENSION` or reclassify.
   - **Done when:** fake `.pdf` and renamed `.docx` cases tested.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – sniff() and kind_from_extension in scanning/sniff.py; 25 tests. Note: OLE2 renamed .docx is fake_extension.
 
 - [ ] **M1-T05 · PDF page classifier (text vs scanned)**
   - **Files:** `src/docsearch/extractors/pdf_classify.py`, `tests/extractors/test_pdf_classify.py`
