@@ -117,3 +117,10 @@ Template:
 - **Decision:** `author` is required in the golden TOML (`generated` for generated queries, `P1`… for staff). Categories `number`, `line_break` and `table` were added to the required list because the requirements name them. The generator's rare-word threshold is `MAX_WORD_LOCATIONS = 10` because set A repeats its vocabulary. The generator's oracle is independent of `docsearch.text` (own folding), enforced by test and import-linter.
 - **Consequences:** `tests/fixtures/golden/schema.md` documents the format; line-break queries are limited to the four hyphen-split templates of set A.
 
+
+## D-018 · Accuracy metrics: whole-file golden expectations cover any page
+- **Date:** 2026-12-03 · **Status:** Accepted (found in M0-T09)
+- **Context:** the golden format allows `page` to be omitted (e.g. code queries expected anywhere in a file); strict (file, page) equality would make those queries unsatisfiable.
+- **Decision:** an expectation or `must_not` without `page` matches any returned page of that file. Page accuracy counts only expectations that name a page. Empty aggregates score 1.0 with count 0. A file both indexed and failed counts as indexed for completeness.
+- **Consequences:** `docsearch.accuracy.metrics` implements these rules; its fold helper is temporary until M2-T03.
+

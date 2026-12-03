@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T09 Accuracy metrics
+- What: `docsearch.accuracy.metrics` – character error rate (NFC-normalised, accent-sensitive and accent-insensitive), per-query recall/precision/page accuracy/must-not violations, aggregation by tag, and indexing completeness (detects silently skipped files).
+- Files: `src/docsearch/accuracy/metrics.py`, `tests/unit/accuracy/test_metrics.py`.
+- Measurements: 27 tests, 100% coverage of `metrics.py`.
+- Decisions: D-018.
+
 ## 2026-12-03 · M0-T08 Golden query format and loader
 - What: TOML golden-query format with a validating loader (`docsearch.accuracy.golden`, clear per-query error messages), schema doc and example, and a generator (`python -m docsearch_testkit golden`) producing 93 queries over 17 categories from set A, with an independent oracle; money/date queries cross formats; negatives included.
 - Files: `src/docsearch/accuracy/golden.py`, `src/docsearch_testkit/golden_gen.py`, `tests/fixtures/golden/`, `tests/unit/accuracy/`, `tests/unit/testkit/test_golden_gen.py`.

@@ -82,12 +82,12 @@
   - **Done when:** loader rejects malformed entries with useful errors; a generated golden list for set A exists covering the categories in requirements ("Golden query list").
   - **Result:** 2026-12-03 – 2026-12-03 – golden TOML format + validating loader + generator (93 queries, 17 categories, independent oracle); 27 tests; check.ps1 green, 0 fix rounds. Decisions: D-017.
 
-- [ ] **M0-T09 · Accuracy metrics**
+- [x] **M0-T09 · Accuracy metrics**
   - **Files:** `src/docsearch/accuracy/metrics.py`, `tests/unit/accuracy/test_metrics.py`
   - **Depends on:** M0-T08
   - **Do:** CER (Levenshtein on NFC, accents count as errors; also an accent-insensitive CER for diagnosis), recall, precision, page accuracy, completeness (every file indexed or in failures).
   - **Done when:** tests with hand-computed expected values pass, including Vietnamese accent-only differences.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – CER, recall/precision/page accuracy, must_not, tag aggregation, completeness; 27 tests, 100% coverage; check.ps1 green, 0 fix rounds. Decisions: D-018.
 
 - [ ] **M0-T10 · Harness runner and report**
   - **Files:** `src/docsearch/accuracy/{runner,report}.py`, `tests/accuracy/test_harness_e2e.py`
