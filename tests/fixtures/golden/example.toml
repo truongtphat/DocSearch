@@ -1,0 +1,41 @@
+# Example golden list. All names and codes are fictional (public repository).
+# Format: tests/fixtures/golden/schema.md
+
+[[query]]
+id = "vi-noaccent-001"
+query = "hop dong thue nha"
+tags = ["no_accents", "phrase"]
+author = "generated"
+options = { exact = false, fuzzy = false, type = "pdf", folder = "2024" }
+expect = [ { file = "2024/Hop dong/HD_thue_nha_015.pdf", page = 2 } ]
+must_not = [ { file = "2023/Bao cao/BC_01.pdf" } ]
+
+[[query]]
+id = "vi-money-002"
+query = "1500000"
+tags = ["money"]
+author = "P1"
+expect = [ { file = "2023/Hoa don/HD_mua_ban_004.pdf", page = 1 }, { file = "2024/Hop dong/HD_thue_nha_015.pdf", page = 3 } ]
+
+[[query]]
+id = "en-phrase-003"
+query = "Each party keeps one original"
+tags = ["english", "phrase"]
+author = "generated"
+expect = [ { file = "2022/Thu tu/Letter_EN_002.pdf", page = 1 } ]
+
+[[query]]
+id = "vi-code-004"
+query = "HD2024/015"
+tags = ["code"]
+author = "P2"
+options = { exact = true }
+expect = [ { file = "2024/Hop dong/HD_thue_nha_015.pdf" } ]
+
+[[query]]
+id = "neg-precision-005"
+query = "zqxv kjwp"
+tags = ["negative"]
+author = "generated"
+expect = []
+must_not = [ { file = "2024/Hop dong/HD_thue_nha_015.pdf" } ]

@@ -75,12 +75,12 @@
   - **Done when:** each profile generates output; produced PDFs have no text layer (verified).
   - **Result:** 2026-12-03 – 2026-12-03 – 4 scan profiles from 6 seeded effects; scanned PDFs have no text layer; truth copied; 32 tests; check.ps1 green, 0 fix rounds. Deviation: JPEG q95 page images.
 
-- [ ] **M0-T08 · Golden query format and loader**
+- [x] **M0-T08 · Golden query format and loader**
   - **Files:** `src/docsearch/accuracy/golden.py`, `src/docsearch_testkit/golden_gen.py`, `tests/fixtures/golden/{schema.md,example.toml}` (the generated list is produced next to set A, not committed)
   - **Depends on:** M0-T04, M0-T06
   - **Do:** TOML format: `id, query, options (exact/fuzzy/type/folder), expect = [{file, page}], must_not = [...], tags, author`. Validating loader with clear error messages (line, field).
   - **Done when:** loader rejects malformed entries with useful errors; a generated golden list for set A exists covering the categories in requirements ("Golden query list").
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – golden TOML format + validating loader + generator (93 queries, 17 categories, independent oracle); 27 tests; check.ps1 green, 0 fix rounds. Decisions: D-017.
 
 - [ ] **M0-T09 · Accuracy metrics**
   - **Files:** `src/docsearch/accuracy/metrics.py`, `tests/unit/accuracy/test_metrics.py`

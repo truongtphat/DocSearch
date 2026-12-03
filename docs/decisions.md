@@ -109,3 +109,11 @@ Template:
 - **Context:** finding changed files at commit time means scanning the repo and running many commands – slow, costly, and error-prone. The owner wants commit and push packed into a skill with high accuracy.
 - **Decision:** the implementer records every created/modified/deleted file in the `## Files` manifest of its progress file as it works; the orchestrator records its own non-doc changes with `add-files`. Skill `docsearch-commit` (`commit_tool.py`) commits a task with one command (manifest vs a single `git status`, exact `git add -- <paths>`, ledger entry in `docs/plan/changes/<M>.md`, hygiene pre-commit hook) and pushes a milestone with one command (all safety checks, tag, push, never force). Built in M0-T13; manual fallback documented until then. Replaces the separate `prepush_check.py` idea.
 - **Consequences:** `docsearch-phase` close and push steps, `docsearch-resume`, review checklist, implementer rules, CLAUDE.md, plan README and M0-T13 updated; STATE gains `Last committed task`.
+
+
+## D-017 · Golden query format: required author, extra categories, rarity threshold
+- **Date:** 2026-12-03 · **Status:** Accepted (implementation detail found in M0-T08)
+- **Context:** the golden-list loader and generator needed choices the brief left open.
+- **Decision:** `author` is required in the golden TOML (`generated` for generated queries, `P1`… for staff). Categories `number`, `line_break` and `table` were added to the required list because the requirements name them. The generator's rare-word threshold is `MAX_WORD_LOCATIONS = 10` because set A repeats its vocabulary. The generator's oracle is independent of `docsearch.text` (own folding), enforced by test and import-linter.
+- **Consequences:** `tests/fixtures/golden/schema.md` documents the format; line-break queries are limited to the four hyphen-split templates of set A.
+

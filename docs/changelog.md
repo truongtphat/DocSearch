@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T08 Golden query format and loader
+- What: TOML golden-query format with a validating loader (`docsearch.accuracy.golden`, clear per-query error messages), schema doc and example, and a generator (`python -m docsearch_testkit golden`) producing 93 queries over 17 categories from set A, with an independent oracle; money/date queries cross formats; negatives included.
+- Files: `src/docsearch/accuracy/golden.py`, `src/docsearch_testkit/golden_gen.py`, `tests/fixtures/golden/`, `tests/unit/accuracy/`, `tests/unit/testkit/test_golden_gen.py`.
+- Measurements: 27 new tests; full suite 281 passed.
+- Decisions: D-017.
+
 ## 2026-12-03 · M0-T07 Fake-scan generator (degradation profiles)
 - What: `python -m docsearch_testkit scans --set-a <dir> --out <dir>` renders set A PDFs to image-only PDFs under four profiles (clean_300, office_scan, poor_fax, phone_photo) from six composable, seeded effects (tilt, blur, noise, grey background, faded ink, JPEG). Ground truth is copied with the profile name.
 - Files: `src/docsearch_testkit/{scan_effects,scan_gen}.py`, `profiles.toml`, `__main__.py`, `tests/unit/testkit/`.

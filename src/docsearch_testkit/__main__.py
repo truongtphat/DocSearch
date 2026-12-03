@@ -4,6 +4,7 @@ Usage::
 
     python -m docsearch_testkit a --out DIR [--count 60] [--seed 1234]
     python -m docsearch_testkit scans --set-a DIR --out DIR [--profiles ...] [--seed 99]
+    python -m docsearch_testkit golden --set-a DIR --out FILE.toml [--seed 7]
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from docsearch.accuracy.golden import dump_golden
+from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -33,6 +36,10 @@ def build_parser() -> argparse.ArgumentParser:
     scans.add_argument("--out", type=Path, required=True, help="output folder")
     scans.add_argument("--profiles", default=DEFAULT_PROFILES, help="comma-separated profile names")
     scans.add_argument("--seed", type=int, default=99, help="random seed")
+    golden = commands.add_parser("golden", help="generate the golden query list for set A")
+    golden.add_argument("--set-a", type=Path, required=True, help="set A folder")
+    golden.add_argument("--out", type=Path, required=True, help="output TOML file")
+    golden.add_argument("--seed", type=int, default=7, help="random seed")
     return parser
 
 
@@ -54,6 +61,13 @@ def _run_scans(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_golden(args: argparse.Namespace) -> int:
+    queries = build_golden(args.set_a, seed=args.seed)
+    dump_golden(queries, args.out)
+    print(f"wrote {len(queries)} queries")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = build_parser()
@@ -62,6 +76,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_set_a(args)
     if args.command == "scans":
         return _run_scans(args)
+    if args.command == "golden":
+        return _run_golden(args)
     parser.print_help()
     return 2
 
