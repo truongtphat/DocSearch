@@ -48,7 +48,7 @@
   - **Done when:** models are immutable, typed, and documented; tests check enum codes never change accidentally (snapshot).
   - **Result:** 2026-12-03 – 2026-12-03 – 8 enums with snapshot-tested codes; 4 frozen slotted models with validation; 21 tests; check.ps1 green, 0 fix rounds.
 
-- [ ] **M0-T05 · Offline guarantee and library confinement checks**
+- [x] **M0-T05 · Offline guarantee and library confinement checks**
   - **Files:** `tests/test_bans.py`, `tests/conftest.py`
   - **Depends on:** M0-T02
   - **Do:**
@@ -56,7 +56,7 @@
     - Confinement: `fitz` only in extractors/ocr, `sqlite3` only in index, `win32*` only in platform, `PySide6` only in gui, `typer` only in cli.
     - Runtime guard: autouse fixture that monkeypatches `socket.socket` to raise, so any library opening a connection fails the test.
   - **Done when:** both checks run in `check.ps1`; a planted `import urllib.request` makes the build fail.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – static network/confinement bans + autouse runtime socket guard; planted violation fails; 56 ban tests; check.ps1 green, 0 fix rounds.
 
 - [ ] **M0-T06 · Test set A generator – text PDFs with known text**
   - **Files:** `src/docsearch_testkit/{truth,corpus,pdf_gen,__main__}.py`, `tests/unit/testkit/` (font: Noto Sans from the `pymupdf-fonts` package, no font files committed)

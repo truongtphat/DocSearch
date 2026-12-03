@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T05 Offline guarantee and library confinement checks
+- What: static ban on network imports (incl. `importlib` strings) across `src` and skill scripts; confinement of fitz, sqlite3, win32*, PySide6, typer to their layers; autouse runtime guard that blocks non-loopback sockets in tests. Planted `urllib` import was shown to fail the build.
+- Files: `tests/test_bans.py`, `tests/conftest.py`, `tests/_guards.py`, `docs/dev-guide.md`.
+- Measurements: 56 ban tests; full suite 208 passed.
+
 ## 2026-12-03 · M0-T04 Domain models and enums
 - What: eight stable-code `StrEnum` types (incl. `FailureReason`) and frozen slotted dataclasses `ExtractedPage`, `FileRecord`, `SearchHit`, `RunSummary` with validation.
 - Files: `src/docsearch/domain/enums.py`, `models.py`, `tests/unit/domain/`.

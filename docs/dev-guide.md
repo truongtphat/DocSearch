@@ -55,7 +55,16 @@ git config user.email "<id>+<username>@users.noreply.github.com"
 
 Reading a failure: `lint-imports` prints `Contracts: N kept, M broken`. Under **Broken contracts** it names the contract, then each offending import as `source -> target (l.<line>)`. Fix the import (move the shared helper down a layer, or pass the dependency in through the constructor); do not edit the contract to make it pass.
 
-Bans on external libraries (network modules, `fitz`, `sqlite3`, and similar) are not import-linter contracts. They live in `tests/test_bans.py` (added in M0-T05), which runs as part of the pytest step.
+Bans on external libraries are not import-linter contracts. They live in `tests/test_bans.py` (M0-T05), which runs as part of the pytest step. It has two parts:
+
+- **Static ban (AST, never imports the file).** Every `.py` file under `src/docsearch`, `src/docsearch_testkit` and `.claude/skills/*/scripts` is parsed. Top-level names from `import` and `from ... import` are collected, plus string literals passed to `importlib.import_module(...)` or `__import__(...)`. Relative imports are ignored. Skill scripts get only the network ban.
+  - **Network modules are never allowed** (`socket`, `ssl`, `http`, `urllib`, `requests`, `httpx`, `asyncio`, and the others in `NETWORK_MODULES`). The failure names the module and the file. There is no exception list. The only future exemption is the separate `docsearch_cloud` package (architecture.md §9), which the scan does not cover.
+  - **Confined libraries** (`CONFINED` in `tests/test_bans.py`) may be imported only from the packages that own them: `fitz`/`pymupdf` from `extractors` and `ocr`, `sqlite3` from `index`, `win32*`/`pythoncom`/`pywintypes` from `platform`, `PySide6` from `gui`, `typer` from `cli`. Checked for `docsearch.*` only; `docsearch_testkit` is dev-only and may use `fitz`.
+- **Runtime guard.** `tests/conftest.py` has an autouse fixture that patches `socket.socket.connect`, `connect_ex`, `socket.create_connection` and `socket.getaddrinfo` for every test. Any non-loopback host raises `NetworkBlockedError` (`tests/_guards.py`). Loopback (`127.0.0.1`, `::1`, `localhost`) stays allowed for `socketpair` and `multiprocessing`.
+
+**Allowing a library in a new package:** add it to `CONFINED` with the package prefixes that may import it, and record the decision in [decisions.md](decisions.md) in the same change. Do not add a network module to any list. Do not edit the test to skip the check.
+
+**Proving the check fails:** add `import urllib.request` to a module under `src/docsearch`, run `.venv\Scripts\python -m pytest tests/test_bans.py -q`, and confirm it fails with the module name in the message. Remove the line and rerun.
 
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
