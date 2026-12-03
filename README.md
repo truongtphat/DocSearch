@@ -1,0 +1,74 @@
+# DocSearch
+
+**Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
+Built for Vietnamese and English office documents, including scanned papers.
+
+> **Status: in development – not usable yet.** The plan and architecture are done; coding starts with milestone M0. See [Roadmap](#roadmap).
+
+## Why
+
+Finance and admin teams keep years of contracts, invoices and reports in deeply nested folders. Windows search does not read scanned PDFs and does not understand Vietnamese without accents. DocSearch indexes each file once, then answers searches in a fraction of a second.
+
+## Planned features
+
+- **Search inside files:** text PDFs, scanned PDFs (OCR), `.docx`, `.doc`; `.xlsx` later.
+- **Vietnamese-aware:** typing `hop dong` finds `hợp đồng`; results keep the original accents. Old VNI/TCVN3 fonts are converted.
+- **Finance-friendly:** `1500000`, `1.500.000` and `1,500,000` find each other; so do `15/03/2024` and `2024-03-15`; invoice numbers and tax codes match with or without spaces.
+- **Results you can trust:** file, page, highlighted snippet, and a warning when a scan was hard to read. Opens the file at the matching page.
+- **Stays up to date:** only new or changed files are re-read; moved files are never OCR'd twice.
+- **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
+- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch) and a command line for IT.
+- **Extensible:** file types and languages are plugins.
+
+## Privacy: 100% offline
+
+DocSearch never connects to the internet: no telemetry, no cloud OCR, no update checks. The index stays in your Windows profile. (A future optional cloud AI connector will be off by default and send only redacted, user-approved text – see the roadmap.) The build fails if any code imports networking modules, and the installer adds a firewall rule blocking outbound connections.
+
+## Requirements (planned)
+
+- Windows 10 or 11, 8 GB RAM
+- Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (to open PDFs at a page)
+
+An installer will be provided at milestone M6; no Python needed for users.
+
+## Roadmap
+
+| Milestone | What | Status |
+| --- | --- | --- |
+| M0 | Project foundation and accuracy test harness | Not started |
+| M1 | Configuration and folder survey | Not started |
+| M2 | Search for text PDFs | Not started |
+| M3 | OCR for scanned PDFs | Not started |
+| M4 | Word files | Not started |
+| M5 | Desktop app | Not started |
+| M6 | Polish and Windows installer | Not started |
+| M7 | More formats and languages | Later |
+
+**Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
+- **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.
+- **3.0 AI (optional):** search by meaning, plus a document assistant that answers in Vietnamese or English and cites the file and page for every statement – or says "not found". Runs locally by default; an optional cloud AI connector (off by default) only ever receives text after a local privacy gateway replaces tax codes, account numbers, names, companies and other sensitive data with placeholders – and you approve exactly what is sent.
+- **4.0 DocSearch for agents:** give any AI agent safe, cited access to your documents without uploading them – a local MCP tool server (read-only tools, sensitive data hidden, every write approved by you) and a built-in finance agent that runs tasks like "prepare the Q3 VAT input list" step by step, with sources for every line.
+- **5.0 Teams and plugins:** a shared read-only index for small teams, Excel/CSV export for accounting software, and a secure plugin ecosystem.
+
+Full roadmap: [docs/roadmap.md](docs/roadmap.md) · Build plan: [docs/plan/README.md](docs/plan/README.md).
+
+## For developers
+
+- Architecture: [docs/architecture.md](docs/architecture.md)
+- Setup and commands: [docs/dev-guide.md](docs/dev-guide.md)
+- Decisions and their reasons: [docs/decisions.md](docs/decisions.md)
+- What changed: [docs/changelog.md](docs/changelog.md)
+- Rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md)
+
+Tech: Python 3.12, PyMuPDF with Tesseract OCR, SQLite FTS5, Typer, PySide6, PyInstaller.
+
+## Contributing
+
+Issues and pull requests are welcome once M0 is done. Please:
+- run `scripts/check.ps1` before opening a pull request;
+- never commit real documents or personal data – use the synthetic test generators (see [CLAUDE.md](CLAUDE.md), "Public repository").
+
+## Licence
+
+Source code: MIT – see [LICENSE](LICENSE).
+DocSearch depends on PyMuPDF (AGPL-3.0); distributed builds that include it follow the AGPL-3.0 terms. Third-party notices will ship with the installer.

@@ -1,0 +1,104 @@
+# M3 – OCR pipeline
+
+**Goal:** OCR scanned pages in a resumable, low-priority background pass, with settings chosen by measurement, hybrid output modes and fuzzy search.
+**Gate:** CER and scan-recall targets met on sets A and B; zero silent skips on set C; peak memory < 1.5 GB.
+**Status:** Not started
+
+## Tasks
+
+- [ ] **M3-T01 · OCR engine protocol and PyMuPDF engine**
+  - **Files:** `src/docsearch/ocr/{base,pymupdf_engine}.py`, `tests/ocr/test_pymupdf_engine.py`
+  - **Depends on:** M2-T05
+  - **Do:** `OcrEngine` protocol + registry; PyMuPDF engine (`get_textpage_ocr` / `Pixmap.pdfocr_tobytes`) with the language string built from enabled language packs (default `vie+eng`; never hard-coded), configurable tessdata path, DPI; returns text, mean confidence and optional searchable page bytes from **one** OCR pass.
+  - **Done when:** CER < 2% on `clean_300` profile of set A.
+  - **Result:** _–_
+
+- [ ] **M3-T02 · Direct Tesseract engine (fallback)**
+  - **Files:** `src/docsearch/ocr/tesseract_engine.py`
+  - **Depends on:** M3-T01
+  - **Do:** call bundled `tesseract.exe` via subprocess (TSV output for confidence); same protocol. Skipped in tests if binary missing (`ocr` marker).
+  - **Done when:** engine passes the shared engine contract test suite.
+  - **Result:** _–_
+
+- [ ] **M3-T03 · Preprocessing steps**
+  - **Files:** `src/docsearch/ocr/preprocess.py`, `tests/ocr/test_preprocess.py`
+  - **Depends on:** M3-T01
+  - **Do:** pluggable `PreprocessStep`s: deskew, contrast/normalise, denoise, auto-rotate (OSD). Pipeline configured by name list in config.
+  - **Done when:** each step has a unit test on a synthetic image (e.g. deskew recovers a 3° tilt).
+  - **Result:** _–_
+
+- [ ] **M3-T04 · Confidence buckets**
+  - **Files:** `src/docsearch/ocr/confidence.py`
+  - **Depends on:** M3-T01
+  - **Do:** mean word confidence → bucket (`good`, `fair`, `blurry`) with thresholds in config; used by CLI label `[OCR 91%]` and GUI plain-language warning.
+  - **Done when:** thresholds documented; tests on boundary values.
+  - **Result:** _–_
+
+- [ ] **M3-T05 · OCR experiments and settings decision** _(needs set B + corrected pages)_
+  - **Files:** `scripts/ocr_benchmark.py`, `docs/ocr-experiments.md`
+  - **Depends on:** M3-T02, M3-T03
+  - **Do:** grid over DPI 200/300/400 × `tessdata_fast`/`best` × preprocessing on/off × engine (PyMuPDF vs direct); measure CER, accent-insensitive CER, sec/page, peak memory on sets A (all profiles) and B. Write results table – set B rows as aggregates only (no file names or text; D-008).
+  - **Done when:** defaults chosen and logged as a decision (skill `docsearch-record-change`); survey `sec_per_page` updated.
+  - **Result:** _–_
+
+- [ ] **M3-T06 · OCR job queue**
+  - **Files:** `src/docsearch/index/migrations/0002_ocr_jobs.sql`, `src/docsearch/jobs/queue.py`, `tests/unit/jobs/test_queue.py`
+  - **Depends on:** M2-T02
+  - **Do:** per-page jobs with states, attempts, lease expiry (crash recovery), priority (small files first so more files become complete sooner); max attempts → failure with reason.
+  - **Done when:** tests for claim, complete, fail, lease expiry, resume after simulated crash.
+  - **Result:** _–_
+
+- [ ] **M3-T07 · Worker pool and control**
+  - **Files:** `src/docsearch/jobs/{workers,control}.py`, `tests/integration/test_workers.py`
+  - **Depends on:** M3-T06, M3-T01
+  - **Do:** spawn processes (default 2), below-normal priority, per-page timeout (kill + mark failed), recycle worker after N pages, pause/resume/stop via `control` table, progress (pages done, rate, ETA).
+  - **Done when:** pause stops new claims within 2 s; killing a worker mid-page re-queues the job.
+  - **Result:** _–_
+
+- [ ] **M3-T08 · Indexing service – pass 2**
+  - **Files:** `src/docsearch/services/indexing.py` (extend)
+  - **Depends on:** M3-T07, M2-T08
+  - **Do:** write OCR text per page (normalize + finance tokens), update file state to `complete` when all pages done; changed/deleted files cancel their pending jobs; pass 1 always runs before pass 2.
+  - **Done when:** integration test: mixed folder ends with all pages searchable and states correct.
+  - **Result:** _–_
+
+- [ ] **M3-T09 · Hybrid output modes and searchable copies**
+  - **Files:** `src/docsearch/ocr/searchable_copy.py`, `src/docsearch/services/copies.py`
+  - **Depends on:** M3-T08
+  - **Do:** modes `index-only` (default), `index+copy`, `on-demand`; copies in cache folder named by content hash; text pages copied as-is, scanned pages replaced with OCR'd page bytes; delete copy when source deleted.
+  - **Done when:** test asserts originals' hashes unchanged after every mode; copy is Ctrl+F searchable (text extractable).
+  - **Result:** _–_
+
+- [ ] **M3-T10 · Fuzzy (trigram) search**
+  - **Files:** `src/docsearch/index/migrations/0003_trigram.sql`, `src/docsearch/search/fts.py` (extend)
+  - **Depends on:** M2-T10
+  - **Do:** `pages_tri` FTS5 trigram table on `text_search`; `--fuzzy` mode with ranking that prefers exact token hits. Measure DB size impact.
+  - **Done when:** OCR-typo queries (ơ/ờ/ở, single-char errors) found on set A scans; size impact recorded.
+  - **Result:** _–_
+
+- [ ] **M3-T11 · `status`, `pause`, `resume` commands**
+  - **Files:** `src/docsearch/services/status.py`, `src/docsearch/cli/commands/{status_cmd,control_cmd}.py`
+  - **Depends on:** M3-T07
+  - **Do:** status shows files by state, OCR pages done/total, ETA, last run summary, failure count by reason.
+  - **Done when:** CLI tests.
+  - **Result:** _–_
+
+- [ ] **M3-T12 · Test set C and completeness**
+  - **Files:** `src/docsearch_testkit/edge_cases.py`, `tests/robustness/test_set_c.py`
+  - **Depends on:** M3-T08
+  - **Do:** skill `docsearch-test-data`. Encrypted, corrupt, 0-byte, 1,000+ pages, rotated, mixed pages, Vietnamese names, long paths, duplicates, fake `.pdf`. Assert completeness metric = 100% (indexed or failure with reason) and no crash.
+  - **Done when:** zero silent skips.
+  - **Result:** _–_
+
+- [ ] **M3-T13 · Memory test under OCR**
+  - **Files:** `tests/performance/test_ocr_memory.py`
+  - **Depends on:** M3-T07
+  - **Do:** 2 workers on large A3 400-DPI pages; sample total RSS of all processes.
+  - **Done when:** peak < 1.5 GB; numbers in changelog.
+  - **Result:** _–_
+
+- [ ] **M3-T14 · Gate: OCR pipeline**
+  - **Depends on:** M3-T01 … M3-T13
+  - **Do:** skill `docsearch-milestone-gate`; accuracy report for sets A, B, C.
+  - **Done when:** CER < 2% good / < 5–8% poor; scan recall with fuzzy ≥ 95–98%; zero silent skips; < 1.5 GB.
+  - **Result:** _–_

@@ -1,0 +1,111 @@
+# Decision log
+
+Every design choice, deviation from the plan, or setting chosen by measurement gets an entry. Newest at the bottom. Never edit an accepted entry's decision – add a new entry that supersedes it.
+
+Template:
+
+```markdown
+## D-NNN · Title
+- **Date:** YYYY-MM-DD · **Status:** Proposed | Accepted | Superseded by D-NNN
+- **Context:** why a decision was needed.
+- **Decision:** what was chosen.
+- **Consequences:** what changes (files, tasks, requirements).
+```
+
+---
+
+## D-001 · Project bootstrap moves into M0
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** the requirements put project structure in M1, but the M0 test harness needs a package, tooling and import rules to live in.
+- **Decision:** repository bootstrap, layered skeleton and common utilities are M0-T01…T05. M1 keeps config, walker and survey.
+- **Consequences:** M0 is larger; M1 starts on a ready skeleton.
+
+## D-002 · Default OCR mode
+- **Date:** 2026-12-03 · **Status:** Proposed (needs owner confirmation)
+- **Context:** open decision in requirements.
+- **Decision:** `index-only` by default; searchable copies on demand from the desktop app.
+- **Consequences:** lowest disk use; `index+copy` stays available in settings.
+
+## D-003 · Layered architecture with plugin registries
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** the tool must grow (new file types, OCR engines, a GUI on top of the CLI) without rewrites.
+- **Decision:** layers cli/gui → services → infrastructure → core, enforced by import-linter; file types, OCR engines and preprocess steps are plugins behind protocols. See [architecture.md](architecture.md).
+- **Consequences:** CLI and GUI share one service API, so results are identical by construction.
+
+## D-004 · Offset-preserving normalization
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** search runs on accent-free text but snippets must show original accents with correct highlights.
+- **Decision:** `text_search` is a 1-char-for-1-char mapping of NFC `text_original`; finance canonical tokens go into a separate `extra_tokens` column.
+- **Consequences:** highlight offsets map directly; normalizer has a property test for equal length.
+
+## D-005 · Python 3.12 for development and packaging
+- **Date:** 2026-12-03 · **Status:** Proposed (owner must install 3.12)
+- **Context:** the dev machine only has Python 3.14. Requirements specify 3.12; PySide6 and PyInstaller support for 3.14 is newer and less proven.
+- **Decision:** `requires-python = ">=3.12,<3.13"`; venv created with `py -3.12`. M0-T01 stops as blocked if 3.12 is missing.
+- **Consequences:** owner runs `winget install Python.Python.3.12` once. Revisit when all dependencies are stable on a newer version.
+
+## D-006 · Sonnet orchestrator + Haiku implementer workflow, resumable state
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** work must survive the laptop being turned off, and tasks are executed by Haiku, which needs explicit instructions and independent review.
+- **Decision:** Sonnet (`docsearch-phase`) writes per-task briefs, dispatches the `docsearch-implementer` agent (Haiku), reviews with a fixed checklist, runs up to 3 fix rounds, then ticks, documents and commits each task locally. `docs/plan/STATE.md` is rewritten at every stage change; `docsearch-resume` rebuilds state from STATE + git and re-verifies in-flight work. Briefs for a milestone are written when it starts (M0 written now).
+- **Consequences:** only the orchestrator edits plan/STATE/decisions/changelog; one local git commit per task gives clean resume points.
+
+## D-007 · Accuracy oracle independent of the engine
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** if the golden-list generator used the same normalizer as the search engine, a normalizer bug would be invisible.
+- **Decision:** `docsearch_testkit.golden_gen` has its own folding (`fold`); the shipped `accuracy` package never imports engine packages.
+- **Consequences:** small intentional duplication, documented in both modules.
+
+## D-008 · Public repository: no sensitive data
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** the project will be pushed to a public GitHub repo; the tool processes confidential finance documents.
+- **Decision:** real documents, their text, real queries, real paths and staff names never enter the repo (`$DOCSEARCH_REAL_DATA`, `reports/real/` outside/ignored); committed docs hold aggregates only; synthetic data is fictional with checksum-failing tax codes; office files, DBs and logs are git-ignored; new task M0-T12 adds a hygiene scan (emails, personal paths, secrets, documents, valid MSTs) to check.ps1 plus a pre-commit hook.
+- **Consequences:** M1-T10, M2-T13, M3-T05, M4-T06, M5-T12 adjusted; M0-T12 runs right after M0-T01.
+
+## D-009 · Licence: MIT source, PyMuPDF is AGPL
+- **Date:** 2026-12-03 · **Status:** Proposed (owner to confirm)
+- **Context:** the GitHub repo was created with an MIT licence. PyMuPDF (core dependency) is AGPL-3.0. MIT code may be combined with AGPL code, but a distributed build that bundles PyMuPDF is covered by the AGPL as a whole.
+- **Decision:** keep MIT for this repo's source; the installer/binary is distributed under AGPL-3.0 terms (source is public, which satisfies the source-offer duty); add `THIRD_PARTY_NOTICES.md` (PyMuPDF AGPL-3.0, Tesseract + tessdata Apache-2.0, Qt/PySide6 LGPL-3.0) and a README note in M6-T09. Alternative: relicense the whole repo AGPL-3.0 for simplicity. Not legal advice.
+- **Consequences:** M6-T09 must ship notices and licence texts with the installer.
+
+## D-010 · Push to GitHub after each milestone
+- **Date:** 2026-12-03 · **Status:** Accepted (owner instruction)
+- **Context:** owner wants work published when a phase is done.
+- **Decision:** per-task commits stay local; after a milestone gate passes the orchestrator tags `<M>-done` and pushes `main` to `origin`, only after the safety steps in `docsearch-phase` §3a (clean tree, checks + hygiene green, fast-forward only, no-reply author emails, leak review). Never force-push; stop and ask if the remote has diverged.
+- **Consequences:** new STATE stage `pushing`; resume can retry a failed push.
+
+## D-011 · Languages are plugins (only vi + en now)
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** owner wants to add languages in the future, not now.
+- **Decision:** document-language rules (OCR code, 1:1 fold map, finance rules, legacy encodings, segmentation flag) live in `text/languages/<code>/` packs behind a `LanguagePack` protocol; UI languages are separate key-based catalogs `gui/i18n/<code>.toml`; project docs stay English with `docs/i18n/<lang>/` reserved for later translations. Only `vi` and `en` are built.
+- **Consequences (D-011):** M1-T01 (config `languages`, `ui_language`), M1-T06 and M4-T04 (VNI/TCVN3 in `vi` pack), M2-T03 (packs + normalizer), M2-T04 (finance rules per pack), M3-T01 (OCR language string from packs), M5-T02 (N catalogs), new backlog task M7-T03.
+
+## D-012 · Skills for repeatable work; harness tools live inside skills
+- **Date:** 2026-12-03 · **Status:** Accepted (owner requirement)
+- **Context:** the owner wants anything repeatable during implementation packed into skills and maintained, with harness tools belonging to the skill rather than being re-done by hand.
+- **Decision:** skill policy in CLAUDE.md; skills use the layout `SKILL.md` + `scripts/` + `tests/` (+ `references/`); scripts are stdlib-only, offline, typed and tested, and `scripts/check.ps1` lints, type-checks and tests them; the orchestrator looks for skill candidates at every task close and gate retrospective, and updates affected skills in the same change. New skill `docsearch-skill-authoring`; new task M0-T13 builds the first workflow tools (`plan_tool`, `state_tool`, `prepush_check`, `skill_lint`).
+- **Consequences:** M0-T01 check script covers `.claude/skills`; M0-T05 network ban covers skill scripts; M0 gate depends on M0-T13.
+
+## D-013 · Product roadmap; AI is local, optional and cited
+- **Date:** 2026-12-03 · **Status:** Accepted; cloud clause superseded by D-014
+- **Context:** the owner wants a roadmap toward AI-assisted features for small finance/accounting teams with limited budget and hardware, extensible by others, with high accuracy and security – while the requirements promise 100% offline operation.
+- **Decision:** roadmap in `docs/roadmap.md`: 2.0 structured finance data and checks (M8–M9, rule-based, e-invoice XML first), 3.0 local AI (M10–M11), 4.0 small teams and plugin ecosystem (M12–M13). AI runs locally on CPU from an optional, offline-installed model pack (< 3 GB extra RAM, only while in use); every AI statement must cite file and page or abstain; numbers come from validated extracted data. The core product never includes a cloud connector; any future cloud plugin would be third-party, opt-in, and outside the core distribution.
+- **Consequences:** future milestones keep the offline/privacy guards (network-ban test, firewall rule); AI features require golden sets for citation correctness and unsupported-claim rate before release.
+
+## D-014 · Optional cloud AI only through a local privacy gateway
+- **Date:** 2026-12-03 · **Status:** Accepted (owner requirement)
+- **Context:** the owner allows local AI or cloud AI, provided sensitive data is hidden before anything reaches a cloud AI.
+- **Decision:** local AI stays the default. Cloud AI (roadmap M12) is a separate optional package `docsearch_cloud`, off by default and lockable off by IT. All text goes through `docsearch.privacy`: detect sensitive data (MST, ID, account, phone, email, invoice/contract numbers, names, companies, addresses, file names; amounts optional), replace with consistent placeholders, send only minimum snippets, user previews and approves the exact payload, answers restored locally, fail closed, encrypted local audit log of redacted payloads. Providers accept only a gateway-created `RedactedPayload`. Gates: zero structured-ID leaks, ≥ 99% recall for names/companies/addresses, canary leak tests with a fake transport.
+- **Consequences:** requirements privacy section amended with this single exception; roadmap 3.0 is now M10–M12 and 4.0 M13–M14 (later renumbered by D-015); architecture §9 reserves the design; the network-ban test keeps covering the core and exempts only `docsearch_cloud`.
+
+## D-015 · DocSearch as a harness for AI agents (MCP tool server + built-in agent)
+- **Date:** 2026-12-03 · **Status:** Accepted (owner direction)
+- **Context:** the search engine, validated finance data and privacy gateway are exactly what AI agents need to work with company documents; the owner wants to position DocSearch as an agent harness.
+- **Decision:** roadmap 4.0 = M13 local MCP tool server (stdio only, read-only narrow tools, opaque ids, privacy gateway on by default, per-client approval, folder collections, untrusted-content labelling, audit log, injection corpus gate) and M14 built-in finance agent (workflow recipes first, autonomy only where tested; local model default, cloud only via gateway; when Claude is the cloud provider, the SDK tool runner limited to DocSearch tools – no shell/file-write/web tools). Teams and ecosystem move to 5.0 (M15–M16). Agent tools are a third interface over `services`, like CLI and GUI.
+- **Consequences:** requirements Interfaces row mentions the future agent interfaces; architecture §10 reserves `docsearch.agent_tools`, `docsearch.workflows`, separate `docsearch_mcp`; plugin interfaces include agent tools and workflow recipes.
+
+## D-016 · Commits from recorded manifests; one-command commit and push skill
+- **Date:** 2026-12-03 · **Status:** Accepted (owner requirement)
+- **Context:** finding changed files at commit time means scanning the repo and running many commands – slow, costly, and error-prone. The owner wants commit and push packed into a skill with high accuracy.
+- **Decision:** the implementer records every created/modified/deleted file in the `## Files` manifest of its progress file as it works; the orchestrator records its own non-doc changes with `add-files`. Skill `docsearch-commit` (`commit_tool.py`) commits a task with one command (manifest vs a single `git status`, exact `git add -- <paths>`, ledger entry in `docs/plan/changes/<M>.md`, hygiene pre-commit hook) and pushes a milestone with one command (all safety checks, tag, push, never force). Built in M0-T13; manual fallback documented until then. Replaces the separate `prepush_check.py` idea.
+- **Consequences:** `docsearch-phase` close and push steps, `docsearch-resume`, review checklist, implementer rules, CLAUDE.md, plan README and M0-T13 updated; STATE gains `Last committed task`.

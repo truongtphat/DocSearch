@@ -1,0 +1,201 @@
+# DocSearch – Architecture
+
+Living document. Update it in the same change as any code that alters layers, interfaces, schema or process model.
+Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Decisions: [decisions.md](decisions.md).
+
+## 1. Layers and dependency rule
+
+```
+ Interfaces     cli/            gui/                       (no business logic)
+                   \             /
+ Application        services/                              (use cases; the only API for cli/gui)
+                 /    |     |     \        \
+ Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/
+                 \    |     |     /        /
+ Core            text/   domain/   config/   common/       (pure, no I/O except common/fs)
+```
+
+- A module may import only from its own layer's package or from layers **below** it.
+- Infrastructure packages do not import each other, except: `search` → `index` (reads the DB), `jobs` → `index` (queue tables), `extractors` → `ocr` is **not** allowed (the service decides when to OCR).
+- Enforced by `import-linter` contracts in `pyproject.toml`; `scripts/check.ps1` runs them.
+
+## 2. Package map
+
+```
+src/docsearch/
+  common/        errors.py, logging.py, paths.py (app data dirs), fs.py (long paths, safe read-only open,
+                 temp-file rules), hashing.py (streaming BLAKE2b), timing.py, retry.py
+  domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),
+                 enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode)
+  config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
+  text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
+                 finance.py (amounts, dates, codes → canonical tokens, using language rules),
+                 snippet.py (highlight helpers on original text)
+    languages/   base.py (LanguagePack protocol + registry), vi/ (đ fold, VNI/TCVN3 legacy fonts,
+                 Vietnamese amount/date words), en/ — one sub-package per language (see §8)
+  scanning/      walker.py (streaming os.scandir), sniff.py (magic bytes → FileKind),
+                 changes.py (stat diff vs DB → ChangeSet events)
+  extractors/    base.py (Extractor protocol + registry), pdf.py, pdf_classify.py (text vs scanned page),
+                 docx.py, doc_word_com.py, doc_libreoffice.py, xlsx.py (M7)
+  ocr/           base.py (OcrEngine protocol + registry), pymupdf_engine.py, tesseract_engine.py,
+                 preprocess.py (pluggable steps), confidence.py, searchable_copy.py
+  index/         db.py (connection, pragmas), migrations/ (NNNN_*.sql), migrate.py,
+                 repositories.py (files, pages, removed_files, failures, runs), unit_of_work.py
+  search/        query.py (parse plain text → Query), fts.py (build safe MATCH), engine.py (rank, page,
+                 filters), results_cache.py (for `open N`)
+  jobs/          queue.py (OCR job table ops, leases), workers.py (process pool, priority, timeouts),
+                 control.py (pause/resume/stop flags)
+  platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), scheduler.py
+                 (Task Scheduler), firewall.py, dpapi.py, notify.py, hotkey.py, power.py
+  accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
+                 loader), runner.py, report.py (Markdown + JSON)
+  services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,
+                 copies.py (searchable copies), accuracy.py, maintenance.py (rebuild, purge, delete index)
+  cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
+  gui/           app.py, views/, viewmodels/, widgets/, i18n/ (vi, en), resources/
+src/docsearch_testkit/   (dev only, never packaged) generators for test sets A and C, fake-scan effects
+tests/
+  unit/ extractors/ ocr/ integration/ update/ robustness/ accuracy/ performance/ gui/ fixtures/
+```
+
+## 3. Key interfaces (contracts)
+
+```python
+# extractors/base.py
+class Extractor(Protocol):
+    kind: FileKind                        # PDF, DOCX, DOC, XLSX
+    unit_label: str                       # "page" | "section" | "sheet"
+    def can_handle(self, path: Path, sniffed: FileKind) -> bool: ...
+    def iter_pages(self, path: Path) -> Iterator[ExtractedPage]: ...   # streaming, one unit at a time
+
+# ExtractedPage(number, text: str | None, source: TextSource, needs_ocr: bool, legacy_font: bool)
+
+register_extractor(ext: Extractor) -> None      # registry; plugins self-register in extractors/__init__.py
+
+# ocr/base.py
+class OcrEngine(Protocol):
+    name: str
+    def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult: ...
+# OcrResult(text, mean_confidence, pdf_page_bytes: bytes | None)
+
+class PreprocessStep(Protocol):
+    name: str
+    def apply(self, pixmap: Pixmap) -> Pixmap: ...
+```
+
+```python
+# text/languages/base.py  (details in §8)
+class LanguagePack(Protocol):
+    code: str                              # BCP-47-ish: "vi", "en"
+    tesseract_code: str                    # "vie", "eng"
+    fold_map: Mapping[str, str]            # extra 1-char -> 1-char folds, e.g. {"đ": "d", "Đ": "d"}
+    finance: FinanceRules                  # decimal/thousand separators, date orders, currency words
+    legacy_converters: Sequence[LegacyConverter]   # e.g. VNI, TCVN3 for "vi"; empty for "en"
+    word_segmentation: bool                # True for languages without spaces (th, zh, ja) -> trigram search
+```
+
+Services receive these through constructors (registries resolved in one composition root, `services/container.py`), so tests can inject fakes.
+
+## 4. Data model (`index.db`, SQLite)
+
+Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign_keys=ON`. Schema version in `PRAGMA user_version`; migrations are forward-only SQL files.
+
+| Table | Purpose / key columns |
+| --- | --- |
+| `roots` | Configured folders: `id, path, online, last_seen` |
+| `files` | `id, root_id, path (unique), size, mtime_ns, hash, kind, state (pending/text_done/ocr_pending/complete/failed/offline), page_count, indexed_at` |
+| `pages` | `id, file_id, number, text_original, text_search, extra_tokens, source (text/ocr), ocr_conf` |
+| `pages_fts` | FTS5 external-content on `pages(text_search, extra_tokens)`, tokenizer `unicode61 remove_diacritics 2` |
+| `pages_exact` | FTS5 on `text_original` (lower-cased NFC, diacritics kept) for `--exact` |
+| `pages_tri` | FTS5 `trigram` on `text_search` for `--fuzzy` (built in M3) |
+| `removed_files` | `hash, pages blob (compressed), removed_at` – reuse text for moves; purged after 30 days |
+| `ocr_jobs` | `file_id, page, state, attempts, lease_until, worker, error` |
+| `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
+| `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
+
+Rules:
+- One file = one transaction (delete old pages + insert new + update `files`). Search never sees half a file.
+- `text_search` is produced from `text_original` by an **offset-preserving** normalizer (one char in → one char out: NFC, lowercase, diacritics stripped, `đ→d`). Highlight offsets found in `text_search` therefore map 1:1 onto `text_original`.
+- Finance canonical tokens (amounts, dates, codes) go into `extra_tokens`, never into `text_search`, so offsets stay aligned.
+
+## 5. Process model
+
+- **CLI**: one process; `index` runs pass 1 in-process, pass 2 via the worker pool.
+- **Desktop**: GUI process + a separate **indexer process** (`docsearch index --daemon`). They share only `index.db` (WAL allows concurrent read while writing) and a `control` table for pause/resume/stop and progress. GUI polls progress with a `QTimer`. No sockets.
+- **OCR workers**: `multiprocessing` (spawn), default 2, below-normal priority, per-page timeout, recycled after N pages to cap memory.
+- **Nightly**: Task Scheduler runs `docsearch index --scheduled` headless.
+
+## 6. Cross-cutting
+
+- **Config**: TOML at `%LOCALAPPDATA%\DocSearch\config.toml`; DB, cache, logs beside it (user profile ACLs).
+- **Errors**: `DocSearchError` hierarchy in `common/errors.py`; services convert to `FailureReason` (stable codes; GUI maps codes to plain Vietnamese/English text).
+- **Logging**: stdlib `logging`, rotating file; a filter rejects records carrying document text. Paths + reason codes only.
+- **i18n (UI)**: user-facing GUI strings in `gui/i18n/<lang>.toml` (key-based; `vi` default, `en`); adding a UI language = adding one catalog file. CLI output is English (IT users).
+- **Document languages**: language packs (§8); enabled list in config `languages = ["vi", "en"]`.
+- **Project docs language**: English is the source of truth. Translations may be added later under `docs/i18n/<lang>/` mirroring `docs/`; not planned now.
+- **Offline guarantee**: network-ban import test + socket-blocking pytest fixture for the whole suite.
+- **Originals**: `common/fs.open_readonly()` is the only way to open user files.
+
+## 7. Extension points
+
+| To add | Touch only |
+| --- | --- |
+| A file type | new `extractors/<type>.py` + registration line + tests (skill `docsearch-extractor`) |
+| An OCR engine / preprocess step | new module in `ocr/` + registration + benchmark row |
+| A CLI command | `cli/commands/<name>.py` + service method (skill `docsearch-cli-command`) |
+| A DB change | new migration file + repository method + this doc §4 |
+| A finance pattern | `text/finance.py` rule + unit tests + golden queries |
+| A document language | new `text/languages/<code>/` pack + registration + tessdata file + tests (§8) |
+| A UI language | new `gui/i18n/<code>.toml` (key-parity test enforces completeness) |
+
+## 8. Languages (extensible; only `vi` and `en` are built now)
+
+Everything language-specific lives in a **language pack**; core code never hard-codes Vietnamese or English rules.
+
+| Concern | Where the language plugs in |
+| --- | --- |
+| OCR | `"+".join(pack.tesseract_code for enabled packs)` → `"vie+eng"`; tessdata files bundled per pack |
+| Accent-insensitive search | Generic: NFC + casefold + strip combining marks. Pack adds `fold_map` (must be 1:1 chars to keep offsets, D-004) – e.g. `đ→d` |
+| Finance tokens | `FinanceRules` per pack: separators (`1.500.000` vs `1,500,000`), date order (DMY/MDY/YMD), currency words (`đ`, `VNĐ`, `USD`) |
+| Legacy encodings | `legacy_converters` – VNI/TCVN3 in `vi`; none in `en` |
+| Tokenizing | FTS5 `unicode61` works for space-separated scripts. Packs with `word_segmentation=True` (Thai, Chinese, Japanese) must be searched through the trigram table – documented limit, implement when such a pack is added |
+| UI text | Separate from document languages: `gui/i18n/<code>.toml` |
+
+Adding a language later = one pack folder + its tessdata + tests + golden queries for that language; no change to services, index or search. Conflicting fold rules between enabled packs are rejected at startup with a clear error.
+
+## 9. AI providers and the privacy gateway (future – roadmap M10–M12, D-014)
+
+Reserved design so earlier code does not block it:
+
+```
+docsearch.privacy/        core, offline: detectors (patterns + checksums, party lists, local NER),
+                          pseudonymizer (consistent placeholders, in-memory mapping), payload preview,
+                          restore, encrypted audit log
+docsearch.ai/             AiProvider protocol (local model adapter lives here); assistant logic with
+                          citation + validation rules
+src/docsearch_cloud/      SEPARATE optional package/distribution – the only code allowed to use the network;
+                          implements AiProvider; receives text only from docsearch.privacy
+```
+
+Rules:
+- The network-ban test keeps covering `docsearch` and `docsearch_testkit`; only `docsearch_cloud` is exempt, and it may import nothing from the core except `docsearch.ai` (provider protocol) and `docsearch.privacy` (redacted payload type).
+- Cloud providers accept only a `RedactedPayload` type that can be created solely by the privacy gateway – raw text cannot be passed by mistake (enforced by types and a test).
+- Gateway fails closed; IT policy setting can disable cloud AI entirely; API keys live in Windows Credential Manager.
+
+## 10. Agent interfaces (future – roadmap M13–M14, D-015)
+
+```
+docsearch.agent_tools/    core: tool definitions (search_documents, read_page, list_documents,
+                          get_invoice_data, get_contract_data, run_check, index_status) as thin
+                          adapters over services/ – same results as CLI and GUI
+docsearch.workflows/      workflow recipes (deterministic steps + AI steps via AiProvider), approvals
+src/docsearch_mcp/        SEPARATE optional package: MCP server, stdio transport only (no listener);
+                          calls docsearch.agent_tools; every result passes docsearch.privacy unless the
+                          client is marked "local model only" by IT
+```
+
+Rules:
+- Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI).
+- Tools are read-only. Side effects (exports) become pending requests approved in the GUI.
+- Tool results carry opaque document ids, never paths; document text is marked as untrusted content.
+- `docsearch_mcp` opens no network sockets (stdio only); a test asserts no listener is created. Whether it uses the official MCP SDK or a minimal JSON-RPC implementation is decided at M13 by the network-ban and dependency review.

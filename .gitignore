@@ -221,3 +221,26 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ---- DocSearch: public repo safety (see CLAUDE.md "Public repository") ----
+# Never commit real or generated documents
+*.pdf
+*.doc
+*.docx
+*.xls
+*.xlsx
+*.tif
+*.tiff
+# Index, logs, caches
+*.db
+*.db-wal
+*.db-shm
+*.log
+# Generated test data, real-data reports, work in progress
+tests/.generated/
+reports/real/
+real_data/
+docs/plan/progress/
+# Local machine settings
+.claude/settings.local.json
+build/out/

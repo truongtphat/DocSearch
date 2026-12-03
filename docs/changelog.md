@@ -1,0 +1,54 @@
+# Changelog
+
+One entry per completed task (newest on top). Format:
+
+```markdown
+## YYYY-MM-DD · M2-T03 Vietnamese normalizer
+- What: one or two lines.
+- Files: main files added/changed.
+- Measurements: (if any) numbers.
+- Decisions: D-NNN (if any).
+```
+
+---
+
+## 2026-12-03 · Commit and push skill
+- What: skill `docsearch-commit` (commit a task from its recorded file manifest; push a milestone after automatic checks – one command each; manual fallback until M0-T13); `docs/plan/changes/` milestone ledgers; implementer keeps a `## Files` manifest; phase/resume/review updated; M0-T13 builds `commit_tool.py` instead of `prepush_check.py`.
+- Decisions: D-016.
+
+## 2026-12-03 · DocSearch for agents
+- What: roadmap 4.0 (M13 local MCP tool server, M14 built-in finance agent with workflow recipes); teams/ecosystem renumbered to 5.0 (M15–M16); "safe harness for AI agents" principle; README, requirements Interfaces row, architecture §10, plan README pointer.
+- Decisions: D-015.
+
+## 2026-12-03 · Cloud AI behind a privacy gateway
+- What: roadmap M12 (optional cloud AI with local redaction, preview/approve, local restore, fail-closed, audit log; leak gates); teams/ecosystem renumbered M13–M14; requirements privacy exception; architecture §9 (privacy gateway, AiProvider, separate `docsearch_cloud` package); README updated.
+- Decisions: D-014 (supersedes the cloud clause of D-013).
+
+## 2026-12-03 · Product roadmap
+- What: `docs/roadmap.md` (principles; 1.0–4.0; M8 finance data incl. e-invoice XML, M9 finance checks, M10 meaning-based search, M11 cited local AI assistant, M12 small teams/data exchange, M13 plugin ecosystem; extending with AI coding agents); README "Beyond 1.0"; plan README pointer; CLAUDE.md docs table.
+- Decisions: D-013.
+
+## 2026-12-03 · Skill policy with harness tools
+- What: skill policy in CLAUDE.md (create on repetition, scripts inside skills, maintain with code); new skill `docsearch-skill-authoring`; skill checks at task close, in review and in the gate retrospective; M0-T01 check script and M0-T05 network ban cover skill scripts; new task M0-T13 (plan_tool, state_tool, prepush_check, skill_lint). Plan only – no code written.
+- Decisions: D-012.
+
+## 2026-12-03 · Public README
+- What: README.md for visitors (what, why, planned features, privacy, roadmap, developer links, contributing, licence); README maintenance added to CLAUDE.md docs table, task close, review checklist, milestone gate and pre-push check.
+
+## 2026-12-03 · Push per milestone; language packs
+- What: `docsearch-phase` §3a push procedure (tag `<M>-done`, safety checks, never force) and `pushing` stage in STATE/resume; language-pack architecture (§8) with only vi + en planned, UI catalogs per language, docs English with `docs/i18n/` reserved; tasks M1-T01, M1-T06, M2-T03, M2-T04, M3-T01, M4-T04, M5-T02 adjusted; backlog M7-T03.
+- Decisions: D-010, D-011.
+
+## 2026-12-03 · Public repository safety
+- What: "Public repository" rules in CLAUDE.md; .gitignore safety section (office files, DBs, logs, generated/real data, local settings); new task M0-T12 with brief (hygiene scan + pre-commit hook); synthetic data rules (fictional names, checksum-failing MSTs) in M0-T06; real-data handling in M1-T10, M2-T13, M3-T05, M4-T06, M5-T12; reviewer and implementer rules; M0-T01 no longer runs `git init`.
+- Decisions: D-008, D-009 (proposed).
+
+## 2026-12-03 · Resumable Sonnet/Haiku workflow
+- What: STATE.md resume pointer; `docsearch-phase` (Sonnet orchestrator, brief template, review checklist) and `docsearch-resume` skills; `docsearch-implementer` agent (Haiku); detailed briefs for M0-T01…T11; M0 plan aligned with briefs.
+- Files: `docs/plan/STATE.md`, `docs/plan/briefs/M0/`, `.claude/skills/docsearch-phase/`, `.claude/skills/docsearch-resume/`, `.claude/agents/docsearch-implementer.md`, `CLAUDE.md`.
+- Decisions: D-005, D-006, D-007.
+
+## 2026-12-03 · Planning
+- What: detailed plan (M0–M7), architecture, decision log, agent rules (CLAUDE.md) and project skills created.
+- Files: `CLAUDE.md`, `docs/`, `.claude/skills/`.
+- Decisions: D-001 … D-004.

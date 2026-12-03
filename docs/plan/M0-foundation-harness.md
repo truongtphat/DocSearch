@@ -1,0 +1,123 @@
+# M0 – Foundation and test harness
+
+**Goal:** a clean, enforced project skeleton plus an accuracy harness that can measure everything later milestones build.
+**Gate:** the harness runs end to end on generated files and produces a report.
+**Status:** Not started
+
+> Project bootstrap is part of M0 (not M1) because the harness needs a package to live in – see D-001.
+> Detailed Haiku briefs: [briefs/M0/](briefs/M0/) – the brief is the contract; this file is the summary.
+
+## Tasks
+
+- [ ] **M0-T01 · Repository bootstrap and tooling**
+  - **Files:** `pyproject.toml`, `.gitignore`, `.editorconfig`, `scripts/check.ps1`, `scripts/check.sh`, `docs/dev-guide.md`
+  - **Depends on:** –
+  - **Do:**
+    - Use the existing GitHub clone (never `git init`; keep its LICENSE and .gitignore); Python 3.12 venv + pip; `src/` layout; optional dependency groups `dev`, `gui`, `build`.
+    - Runtime deps: `pymupdf`, `typer`, `rapidfuzz`. Dev: `pytest`, `pytest-cov`, `hypothesis`, `ruff`, `mypy`, `import-linter`, `psutil`, `pillow`, `numpy`, `pymupdf-fonts`. Exact versions in `requirements-dev.lock`.
+    - Ruff (lint + format, rules E,F,I,B,UP,SIM,RUF,PL subset), mypy `strict = true`, pytest markers: `slow`, `ocr`, `gui`, `windows`, `real_data`.
+    - `scripts/check.ps1`: ruff check, ruff format --check, mypy, lint-imports, pytest (fast set). Non-zero exit on any failure.
+  - **Done when:** `scripts/check.ps1` runs green on an empty package; dev-guide explains setup and commands.
+  - **Result:** _–_
+
+- [ ] **M0-T02 · Layered package skeleton and import contracts**
+  - **Files:** `src/docsearch/**/__init__.py`, `pyproject.toml` (`[tool.importlinter]`)
+  - **Depends on:** M0-T01
+  - **Do:**
+    - Create every package from architecture §2 with a module docstring stating its responsibility.
+    - import-linter `layers` contract (cli|gui → services → infrastructure → core) and `forbidden` contracts (e.g. no `fitz` outside `extractors`/`ocr`, no `sqlite3` outside `index`, no `win32*` outside `platform`).
+  - **Done when:** `lint-imports` passes; a deliberate bad import in a scratch test fails it (documented in dev-guide).
+  - **Result:** _–_
+
+- [ ] **M0-T03 · Common utilities**
+  - **Files:** `src/docsearch/common/{errors,logging,paths,fs,hashing,timing}.py`, `tests/unit/common/`
+  - **Depends on:** M0-T02
+  - **Do:**
+    - `errors.py`: `DocSearchError` base + `ExtractionError`, `EncryptedFileError`, `CorruptFileError`, `FileLockedError`, `RootOfflineError`, `ConfigError`.
+    - `paths.py`: app data dir (`%LOCALAPPDATA%\DocSearch`), overridable for tests.
+    - `fs.py`: `open_readonly()`, long-path helper (`\\?\`), `is_temp_office_file()` (`~$*`).
+    - `hashing.py`: streaming BLAKE2b (1 MiB chunks).
+    - `logging.py`: rotating file handler + filter that drops any record flagged as containing document text.
+  - **Done when:** unit tests cover each helper, including a > 260-char path and a 0-byte file hash.
+  - **Result:** _–_
+
+- [ ] **M0-T04 · Domain models and enums**
+  - **Files:** `src/docsearch/domain/{models,enums}.py`, `tests/unit/domain/`
+  - **Depends on:** M0-T02
+  - **Do:** frozen dataclasses and enums listed in architecture §2 (`FileKind`, `TextSource`, `FileState`, `JobState`, `FailureReason`, `OcrMode`, `ExtractedPage`, `FileRecord`, `SearchHit`, `RunSummary`). `FailureReason` codes are stable strings (used by GUI translations).
+  - **Done when:** models are immutable, typed, and documented; tests check enum codes never change accidentally (snapshot).
+  - **Result:** _–_
+
+- [ ] **M0-T05 · Offline guarantee and library confinement checks**
+  - **Files:** `tests/test_bans.py`, `tests/conftest.py`
+  - **Depends on:** M0-T02
+  - **Do:**
+    - Static test: walk `src/` AST, fail on imports of `socket`, `ssl`, `requests`, `urllib`, `http`, `httpx`, `aiohttp`, `ftplib`, `smtplib`, `websocket*`, `asyncio`.
+    - Confinement: `fitz` only in extractors/ocr, `sqlite3` only in index, `win32*` only in platform, `PySide6` only in gui, `typer` only in cli.
+    - Runtime guard: autouse fixture that monkeypatches `socket.socket` to raise, so any library opening a connection fails the test.
+  - **Done when:** both checks run in `check.ps1`; a planted `import urllib.request` makes the build fail.
+  - **Result:** _–_
+
+- [ ] **M0-T06 · Test set A generator – text PDFs with known text**
+  - **Files:** `src/docsearch_testkit/{truth,corpus,pdf_gen,__main__}.py`, `tests/unit/testkit/` (font: Noto Sans from the `pymupdf-fonts` package, no font files committed)
+  - **Depends on:** M0-T03
+  - **Do:**
+    - Vietnamese + English sample corpus: contracts, invoices, amounts, dates, tax codes, names, tables, headers/footers, hyphenated line breaks.
+    - Generate multi-page PDFs with PyMuPDF; write ground truth JSON (`file, page, text`) next to each.
+    - Deterministic (seeded) so reruns produce identical files.
+  - **Done when:** generator produces ≥ 50 PDFs; extracting them back with PyMuPDF matches ground truth exactly (NFC).
+  - **Result:** _–_
+
+- [ ] **M0-T07 · Fake-scan generator (degradation profiles)**
+  - **Files:** `src/docsearch_testkit/scan_effects.py`, `src/docsearch_testkit/profiles.toml`
+  - **Depends on:** M0-T06
+  - **Do:** render set A pages to images at 200/300 DPI and apply composable effects: tilt, blur, noise, grey background, faded ink, JPEG artifacts. Named profiles (`clean_300`, `office_scan`, `poor_fax`, `phone_photo`). Output image-only PDFs + same ground truth.
+  - **Done when:** each profile generates output; produced PDFs have no text layer (verified).
+  - **Result:** _–_
+
+- [ ] **M0-T08 · Golden query format and loader**
+  - **Files:** `src/docsearch/accuracy/golden.py`, `src/docsearch_testkit/golden_gen.py`, `tests/fixtures/golden/{schema.md,example.toml}` (the generated list is produced next to set A, not committed)
+  - **Depends on:** M0-T04, M0-T06
+  - **Do:** TOML format: `id, query, options (exact/fuzzy/type/folder), expect = [{file, page}], must_not = [...], tags, author`. Validating loader with clear error messages (line, field).
+  - **Done when:** loader rejects malformed entries with useful errors; a generated golden list for set A exists covering the categories in requirements ("Golden query list").
+  - **Result:** _–_
+
+- [ ] **M0-T09 · Accuracy metrics**
+  - **Files:** `src/docsearch/accuracy/metrics.py`, `tests/unit/accuracy/test_metrics.py`
+  - **Depends on:** M0-T08
+  - **Do:** CER (Levenshtein on NFC, accents count as errors; also an accent-insensitive CER for diagnosis), recall, precision, page accuracy, completeness (every file indexed or in failures).
+  - **Done when:** tests with hand-computed expected values pass, including Vietnamese accent-only differences.
+  - **Result:** _–_
+
+- [ ] **M0-T10 · Harness runner and report**
+  - **Files:** `src/docsearch/accuracy/{runner,report}.py`, `tests/accuracy/test_harness_e2e.py`
+  - **Depends on:** M0-T08, M0-T09
+  - **Do:** runner takes a `search(query, options) -> list[SearchHit]` callable and a text provider, so it works before the real engine exists. Writes `reports/accuracy-<date>.md` and `.json` with per-category tables and a pass/fail against targets.
+  - **Done when:** runner works with a fake search function in tests.
+  - **Result:** _–_
+
+- [ ] **M0-T12 · Public repo hygiene check and pre-commit hook**
+  - **Files:** `tests/test_repo_hygiene.py`, `.githooks/pre-commit`, `scripts/install-hooks.ps1`, `tests/fixtures/hygiene_allowlist.txt`
+  - **Depends on:** M0-T01
+  - **Do:** scan all files git would publish for office documents, large files, emails, personal Windows paths, secrets, `.env` files, real (checksum-valid) tax codes and real-data folders; masked failure output; pre-commit hook. See D-008.
+  - **Done when:** every rule proven against planted violations; current repo passes; hook installed; dev-guide updated.
+  - **Result:** _–_
+  - _Run this right after M0-T01 (before other tasks) so every later commit is protected._
+
+- [ ] **M0-T13 · Workflow harness tools in skills**
+  - **Files:** `.claude/skills/docsearch-phase/scripts/{plan_tool,state_tool}.py` + tests; `.claude/skills/docsearch-commit/scripts/commit_tool.py` + tests; `.claude/skills/docsearch-skill-authoring/scripts/skill_lint.py` + tests; SKILL.md updates for `docsearch-phase`, `docsearch-resume`, `docsearch-milestone-gate`, `docsearch-commit`
+  - **Depends on:** M0-T01, M0-T12
+  - **Do:** follow `docsearch-skill-authoring`; stdlib-only scripts with `--root` for tests:
+    - `plan_tool.py` – `next` (next runnable task by dependencies, in-progress first, gate last, owner-waiting reported), `status` (counts per milestone), `mark <ID> --in-progress | --blocked "<why>" | --done "<result>" | --open` (edits the task line and **Result** line only), `lint` (unique IDs, required fields, unknown/cyclic dependencies, missing briefs for the current milestone).
+    - `state_tool.py` – `show`, `get <key>`, `set Key=value …` (validates Stage, refreshes Updated), `history "<text>"` (keeps last 5).
+    - `commit_tool.py` (skill `docsearch-commit`, exact behaviour and exit codes in its SKILL.md) – `check <ID>` (manifest vs one `git status`), `add-files <ID> <paths…>`, `task <ID>` (check → ledger entry → STATE `Last committed task` → `git add -- <exact paths>` → commit with title + attribution; aborts on unexpected files or hook failure), `push <M> [--dry-run]` (clean tree, ledger tasks all committed, fast-forward only, no forbidden outgoing files, no-reply emails, README roadmap = plan, tag free → tag + push; never force). Tests use temporary git repos with a local bare "origin".
+    - `skill_lint.py` – every skill: frontmatter name = folder, description present, relative links resolve, each script has a test, unique script/test names, stdlib-only and no network imports, listed in CLAUDE.md; agents have name/description/model.
+    - Update the skills to call these tools instead of manual steps.
+  - **Done when:** each tool tested (success, every failure exit code, unrelated content preserved byte-for-byte); `commit_tool` tests prove it never stages unlisted files, refuses unexpected changes, never force-pushes and stops on behind/diverged remotes; `plan_tool lint` and `skill_lint` pass on the real repo; `plan_tool next` returns the expected task; M0-T13 itself is committed with `commit_tool.py task M0-T13`; skills updated; check.ps1 green.
+  - **Result:** _–_
+
+- [ ] **M0-T11 · Gate: harness end to end**
+  - **Depends on:** M0-T01 … M0-T10, M0-T12, M0-T13
+  - **Do:** run generators → baseline searcher (naive substring over ground truth) → runner → report. Use skill `docsearch-milestone-gate`.
+  - **Done when:** report produced; `check.ps1` green; README milestone status updated; changelog entry.
+  - **Result:** _–_

@@ -1,0 +1,54 @@
+# M4 – Word files
+
+**Goal:** index .docx and .doc as plugins, plus legacy Vietnamese font conversion if the survey shows it is needed.
+**Gate:** extractor tests pass on real .docx and .doc samples.
+**Status:** Not started
+
+## Tasks
+
+- [ ] **M4-T01 · .docx extractor**
+  - **Files:** `src/docsearch/extractors/docx.py`, `tests/extractors/test_docx.py`, `src/docsearch_testkit/docx_gen.py`
+  - **Depends on:** M2-T05
+  - **Do:** skill `docsearch-extractor`. Read `word/document.xml` with streaming `iterparse` (no python-docx); paragraphs, tables, text boxes, headers/footers, footnotes. Unit = Word section (`sectPr`); split very long sections into parts of ~N chars (decision to log).
+  - **Done when:** 100% exact text on generated .docx; registered without core changes.
+  - **Result:** _–_
+
+- [ ] **M4-T02 · .doc via Word COM**
+  - **Files:** `src/docsearch/extractors/doc_word_com.py`, `src/docsearch/platform/word_com.py`
+  - **Depends on:** M4-T01
+  - **Do:** in a child process with timeout: open read-only, no macros, no dialogs (`DisplayAlerts=0`, `AutomationSecurity=3`), save as .docx to temp, reuse docx extractor; always quit Word and kill orphans; detect if Word is installed.
+  - **Done when:** `windows` marker tests on sample .doc; hung document is killed after timeout.
+  - **Result:** _–_
+
+- [ ] **M4-T03 · .doc via LibreOffice fallback**
+  - **Files:** `src/docsearch/extractors/doc_libreoffice.py`
+  - **Depends on:** M4-T01
+  - **Do:** `soffice --headless --convert-to docx`, one file at a time, isolated profile dir, timeout; chosen only if Word is unavailable or fails.
+  - **Done when:** same tests as M4-T02 pass with LibreOffice.
+  - **Result:** _–_
+
+- [ ] **M4-T04 · VNI / TCVN3 conversion** _(only if survey shows need – see M1-T10)_
+  - **Files:** `src/docsearch/text/languages/vi/legacy_fonts.py` (extend; exposed through the `vi` pack's `legacy_converters`), `tests/unit/text/test_legacy_convert.py`
+  - **Depends on:** M1-T06
+  - **Do:** mapping tables VNI → Unicode and TCVN3 → Unicode; apply per run where font name matches, else per page when detection score is high; keep original in logs-free form (no text in logs).
+  - **Done when:** `Hôïp ñoàng` → `Hợp đồng`; conversion tests for every mapped char; applies to PDF and Word.
+  - **Result:** _–_
+
+- [ ] **M4-T05 · Plugin integration check**
+  - **Depends on:** M4-T01 … M4-T03
+  - **Do:** confirm the indexing service needed no change to pick up Word files (only registration). If it did, refactor so it does not, and log a decision.
+  - **Done when:** `git diff` for this milestone touches no file in `services/` or `index/` except registration.
+  - **Result:** _–_
+
+- [ ] **M4-T06 · Real samples and golden queries** _(needs set B)_
+  - **Files:** `tests/accuracy/test_golden_word.py` (real queries at `$DOCSEARCH_REAL_DATA/golden.toml`, never committed)
+  - **Depends on:** M4-T05
+  - **Do:** run extractors on real .docx/.doc samples; add Word queries (section numbers as expected location).
+  - **Done when:** 100% recall on Word samples.
+  - **Result:** _–_
+
+- [ ] **M4-T07 · Gate: Word files**
+  - **Depends on:** M4-T01 … M4-T06
+  - **Do:** skill `docsearch-milestone-gate`.
+  - **Done when:** gate passes; docs updated.
+  - **Result:** _–_

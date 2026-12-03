@@ -1,0 +1,78 @@
+# DocSearch – Detailed build plan
+
+Derived from [../../requirements/DocSearch.md](../../requirements/DocSearch.md). Architecture: [../architecture.md](../architecture.md).
+
+## Milestones
+
+Each milestone is done only when its gate task passes (skill `docsearch-milestone-gate`).
+
+| # | Milestone | File | Status | Gate |
+| --- | --- | --- | --- | --- |
+| M0 | Foundation and test harness | [M0-foundation-harness.md](M0-foundation-harness.md) | Not started | Harness runs end to end on generated files and writes a report |
+| M1 | Setup and survey | [M1-setup-survey.md](M1-setup-survey.md) | Not started | Survey runs on the real folder; results set OCR priorities |
+| M2 | Core search (text PDFs) | [M2-core-search.md](M2-core-search.md) | Not started | 100% text accuracy and recall on text PDFs; normalizer tests pass |
+| M3 | OCR pipeline | [M3-ocr-pipeline.md](M3-ocr-pipeline.md) | Not started | CER + scan recall targets on sets A, B; zero silent skips on C; < 1.5 GB |
+| M4 | Word files | [M4-word-files.md](M4-word-files.md) | Not started | Extractor tests pass on real .docx and .doc |
+| M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Not started | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
+| M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Not started | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
+| M7 | Later formats | [M7-later.md](M7-later.md) | Not started | .xlsx plugin added without touching core |
+
+Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
+
+Beyond M7 (feature level only, planned in detail when started): M8 structured finance data, M9 finance checks, M10 meaning-based search, M11 cited local AI assistant, M12 optional cloud AI behind a privacy gateway, M13 local MCP tool server for AI agents, M14 built-in finance agent, M15 small-team use and data exchange, M16 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
+
+## How work runs (and resumes)
+
+- **[STATE.md](STATE.md)** – the one resume pointer: current milestone, task, stage, base commit, open review items, next action. Rewritten at every stage change.
+- **Briefs** – `briefs/<M>/<ID>.md`: detailed, step-by-step instructions for the Haiku implementer (preconditions, exact files, signatures, tests, verify commands with expected output, self-check). Written by Sonnet at the start of each milestone so they match the real code. M0 briefs are ready.
+- **Progress notes** – `progress/<ID>.md` (git-ignored): the implementer appends a line after each brief step, so an interrupted task continues at the right step.
+- **Commits and pushes** – skill `docsearch-commit`. Each task's changed files are recorded while working (`## Files` in its progress file); `commit_tool.py task <ID>` commits exactly those and logs them in [changes/](changes/) `<M>.md`. After a gate passes, `commit_tool.py push <M>` runs every safety check, tags `<M>-done` and pushes (never force). No repo scanning at commit time.
+- **Skills** – `docsearch-phase` runs a milestone; `docsearch-resume` continues after a break. Type `resume` (plain word – `/resume` is Claude Code's built-in conversation picker).
+
+## Task format
+
+Every task in a milestone file looks like this. Keep IDs stable; never renumber.
+
+```markdown
+- [ ] **M2-T03 · Vietnamese normalizer**
+  - **Files:** `src/docsearch/text/normalize.py`, `tests/unit/text/test_normalize.py`
+  - **Depends on:** M0-T02
+  - **Do:** what to build, in bullet points.
+  - **Done when:** checkable acceptance criteria.
+  - **Result:** _(filled on completion: YYYY-MM-DD – summary, files, deviations → D-NNN)_
+```
+
+States:
+
+| State | How it looks |
+| --- | --- |
+| Open | `- [ ] **M2-T03 · …**` |
+| In progress | `- [ ] **M2-T03 · …** _(in progress)_` |
+| Blocked | `- [ ] **M2-T03 · …** _(blocked: needs sample files)_` |
+| Done | `- [x] **M2-T03 · …**` and the **Result** line filled |
+| Dropped | `- [x] ~~**M2-T03 · …**~~ _(dropped → D-NNN)_` |
+
+Find open tasks: `rg "^- \[ \] \*\*M" docs/plan`.
+
+## Rules
+
+- Do tasks in dependency order; within a milestone, lower numbers first unless dependencies allow parallel work.
+- A task is done only when `scripts/check.ps1` passes **and** docs are updated (see [CLAUDE.md](../../CLAUDE.md)).
+- Changes to scope, order or approach → `docsearch-record-change` skill → entry in [../decisions.md](../decisions.md).
+- New work discovered mid-task → add a new task at the end of the right milestone with the next free ID.
+
+## Inputs needed from the project owner
+
+These block specific tasks. Tick when received.
+
+- [ ] Python 3.12 installed (`winget install Python.Python.3.12`) – blocks M0-T01 (see D-005)
+- [x] Project root is the GitHub clone (`.git` with `origin` in the project root) – blocks M0-T01
+- [x] Commit email set to the GitHub no-reply address (public repo, repo-local config) – before the first commit
+- [ ] Licence approach confirmed (MIT source + AGPL notice for builds) – D-009
+- Real samples and real queries go in a folder **outside the repo**; set `DOCSEARCH_REAL_DATA` to it (D-008)
+- [ ] 20–50 real sample files (set B) – blocks M3-T05, M3-T14, M4-T06
+- [ ] Correct text for 5–10 scanned pages – blocks M3-T05 (CER on real scans)
+- [ ] 30–50 real searches with expected file and page – blocks M2-T13 (real half), M3-T14
+- [ ] Run `docsearch survey` on the real folder and share the report – blocks M1-T10
+- [ ] Decision on default OCR mode (proposed: index-only + copies on demand) – see D-002
+- [ ] 3 finance staff available for a usability session – blocks M5-T12
