@@ -1,0 +1,60 @@
+"""Unit of work: one SQLite transaction, normally one per file.
+
+``with UnitOfWork(conn) as uow:`` starts ``BEGIN IMMEDIATE`` (the write lock is taken at
+once, so a busy database fails early instead of mid-file). A clean exit commits; any
+exception rolls back everything the block wrote and is re-raised unchanged.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from types import TracebackType
+from typing import Self
+
+from docsearch.index.bookkeeping import FailureRepository, RunRepository
+from docsearch.index.db import IndexDatabaseError
+from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
+
+
+class TransactionError(IndexDatabaseError):
+    """A transaction cannot start because another one is already open on the connection."""
+
+
+class UnitOfWork:
+    """Transaction scope that exposes the repositories bound to one connection."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+        self.files = FileRepository(conn)
+        self.pages = PageRepository(conn)
+        self.removed_files = RemovedFileRepository(conn)
+        self.failures = FailureRepository(conn)
+        self.runs = RunRepository(conn)
+
+    def __enter__(self) -> Self:
+        if self._conn.in_transaction:
+            raise TransactionError("a transaction is already open on this connection")
+        try:
+            self._conn.execute("BEGIN IMMEDIATE")
+        except sqlite3.Error as exc:
+            raise IndexDatabaseError("cannot start a transaction") from exc
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc: BaseException | None,
+        tb: TracebackType | None,
+    ) -> None:
+        if exc_type is not None:
+            self._rollback()
+            return
+        try:
+            self._conn.execute("COMMIT")
+        except sqlite3.Error as commit_exc:
+            self._rollback()
+            raise IndexDatabaseError("commit failed; the file was rolled back") from commit_exc
+
+    def _rollback(self) -> None:
+        if self._conn.in_transaction:
+            self._conn.execute("ROLLBACK")

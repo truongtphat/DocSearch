@@ -150,3 +150,8 @@ Template:
 - **Context:** the plan fixed the tables but not column types or sync mechanism.
 - **Decision:** timestamps are ISO-8601 UTC text; FTS5 external-content tables are synced by triggers; `state`/`kind` carry no CHECK; `failures.path` is unique; migrations contain no transaction statements.
 - **Consequences:** adding a state or kind needs no migration; tables for M3 (`ocr_jobs`, `pages_tri`) arrive as 0002+.
+
+## D-023 · Repository and unit-of-work details (M2-T02)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** `UnitOfWork` uses `BEGIN IMMEDIATE`, refuses nesting (`TransactionError`) and rolls back on any exception or failed commit. `removed_files.pages` is zlib-compressed JSON (`index/codec.py`). `failures.retry_count` is 0 on first record and +1 per repeat. `FileRepository.iter_by_root` streams in keyset batches so rows can be updated while iterating. `FileRepository.ensure_root` creates roots. `runs` has no `touched` column, so `RunSummary.touched` is not stored.
+- **Consequences:** M2-T07/T08 use these repositories only; no SQL outside `index/`.

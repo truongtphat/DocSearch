@@ -13,12 +13,12 @@
   - **Done when:** fresh DB migrates; re-running is a no-op; schema documented in architecture §4.
   - **Result:** 2026-12-03 – index/db.py, index/migrate.py, migration 0001 (8 tables, FTS5 + triggers); 34 tests; D-022.
 
-- [ ] **M2-T02 · Repositories and unit of work**
+- [x] **M2-T02 · Repositories and unit of work**
   - **Files:** `src/docsearch/index/{repositories,unit_of_work}.py`
   - **Depends on:** M2-T01
   - **Do:** `FileRepository`, `PageRepository`, `RemovedFileRepository`, `FailureRepository`, `RunRepository`; `UnitOfWork` context manager = one transaction per file. All SQL lives here; returns domain objects.
   - **Done when:** tests prove rollback on exception leaves no partial pages.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Repositories + UnitOfWork (index/repositories, bookkeeping, codec, unit_of_work); rollback tests; D-023; 0 fix rounds.
 
 - [ ] **M2-T03 · Language packs and normalizer**
   - **Files:** `src/docsearch/text/languages/{base,__init__}.py`, `src/docsearch/text/languages/vi/__init__.py`, `src/docsearch/text/languages/en/__init__.py`, `src/docsearch/text/normalize.py`, `tests/unit/text/test_languages.py`, `tests/unit/text/test_normalize.py`

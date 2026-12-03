@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from docsearch.domain.enums import FileKind, FileState, RunKind, TextSource
+from docsearch.domain.enums import FailureReason, FileKind, FileState, RunKind, TextSource
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,3 +124,75 @@ class RunSummary:
     deleted: int = 0
     moved: int = 0
     failed: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PageRecord:
+    """One stored unit of text of a file, as kept in the ``pages`` table.
+
+    Attributes:
+        number: 1-based page, section or sheet number. Must be >= 1.
+        text_original: NFC text with accents, shown in snippets.
+        text_search: Offset-preserving normalized text used for search (D-004). Must have
+            exactly the same length as ``text_original``.
+        source: Whether the text came from the text layer or from OCR.
+        extra_tokens: Canonical finance tokens (amounts, dates, codes), space separated.
+        ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer pages.
+        id: Database id; ``None`` before the record is stored.
+    """
+
+    number: int
+    text_original: str
+    text_search: str
+    source: TextSource
+    extra_tokens: str = ""
+    ocr_confidence: float | None = None
+    id: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.number < 1:
+            raise ValueError(f"page number must be >= 1, got {self.number}")
+        if len(self.text_search) != len(self.text_original):
+            raise ValueError("text_search must have the same length as text_original")
+        if self.ocr_confidence is not None and not 0.0 <= self.ocr_confidence <= 1.0:
+            raise ValueError(f"ocr_confidence must be in 0..1, got {self.ocr_confidence}")
+
+
+@dataclass(frozen=True, slots=True)
+class RemovedFileRecord:
+    """Text kept from a removed file so that a moved copy can reuse it (``removed_files``).
+
+    Attributes:
+        hash: Content hash of the removed file.
+        pages: Pages of the removed file, in page order.
+        removed_at: Time the file was removed; timezone-aware.
+        id: Database id; ``None`` before the record is stored.
+    """
+
+    hash: str
+    pages: tuple[PageRecord, ...]
+    removed_at: datetime
+    id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FailureRecord:
+    """A path that could not be indexed (``failures``).
+
+    Attributes:
+        path: Absolute path of the failed file.
+        reason: Stable failure code.
+        first_seen: First time this path failed; timezone-aware.
+        last_seen: Most recent failure; timezone-aware.
+        detail: Short, document-free technical detail, or ``None``.
+        retry_count: Number of repeated failures after the first one.
+        file_id: Id of the file row, when one exists.
+    """
+
+    path: Path
+    reason: FailureReason
+    first_seen: datetime
+    last_seen: datetime
+    detail: str | None = None
+    retry_count: int = 0
+    file_id: int | None = None

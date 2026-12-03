@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T02 Repositories and unit of work
+- What: File, Page, RemovedFile, Failure and Run repositories plus `UnitOfWork` (one transaction per file, rollback leaves no partial pages); domain records `PageRecord`, `RemovedFileRecord`, `FailureRecord`.
+- Files: `src/docsearch/index/{repositories,bookkeeping,codec,unit_of_work}.py`, `src/docsearch/domain/models.py`, `tests/unit/index/`, `tests/unit/domain/`.
+- Decisions: D-023.
+
 ## 2026-12-03 · M2-T01 Database layer and migrations
 - What: `index/db.py` (connection with WAL, foreign keys, busy timeout) and `index/migrate.py` (forward-only migrations tracked by `user_version`, each file in one transaction); initial schema with FTS5 tables and sync triggers.
 - Files: `src/docsearch/index/{db,migrate}.py`, `src/docsearch/index/migrations/0001_initial.sql`, `tests/unit/index/`.
