@@ -34,12 +34,12 @@
   - **Done when:** fake `.pdf` and renamed `.docx` cases tested.
   - **Result:** 2026-12-03 – 2026-12-03 – sniff() and kind_from_extension in scanning/sniff.py; 25 tests. Note: OLE2 renamed .docx is fake_extension.
 
-- [ ] **M1-T05 · PDF page classifier (text vs scanned)**
+- [x] **M1-T05 · PDF page classifier (text vs scanned)**
   - **Files:** `src/docsearch/extractors/pdf_classify.py`, `tests/extractors/test_pdf_classify.py`
   - **Depends on:** M0-T07, M1-T01
   - **Do:** per page: count extractable chars, image area coverage, invisible-text layer detection → `TEXT`, `SCANNED`, `MIXED`. Thresholds in config with documented defaults.
   - **Done when:** ≥ 99% correct on sets A (text) and A-scanned; mixed-page fixture handled.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – pdf_classify.py: 100% on set A text and fake scans; D-020 (repaired PDFs = corrupt).
 
 - [ ] **M1-T06 · Legacy font detection (VNI / TCVN3)**
   - **Files:** `src/docsearch/text/languages/vi/legacy_fonts.py` (detection only – Vietnamese-specific, so it lives in the `vi` language pack folder), `tests/unit/text/test_legacy_detect.py`

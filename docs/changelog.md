@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T05 PDF page classifier (text vs scanned)
+- What: `classify_pdf` / `classify_page` label each page TEXT, SCANNED or MIXED from visible/invisible text counts and image coverage (no rendering); also returns per-page visible text and font names for the survey. Encrypted and damaged PDFs raise typed errors.
+- Files: `src/docsearch/extractors/pdf_classify.py`, `tests/extractors/`.
+- Measurements: set A text 71/71 TEXT, fake scans 142/142 SCANNED; 12 new tests, suite 451 passed.
+- Decisions: D-020.
+
 ## 2026-12-03 · M1-T04 File type sniffing
 - What: `sniff(path)` decides the real kind from magic bytes (PDF, DOCX/XLSX via ZIP members, DOC via OLE2) and reports `empty_file`, `corrupt` or `fake_extension`; a supported file with the wrong extension is reclassified. OS errors propagate.
 - Files: `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`.

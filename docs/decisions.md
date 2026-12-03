@@ -131,3 +131,10 @@ Template:
 - **Decision:** the baseline also matches on a canonical form (dates to ISO, amount separators removed, spaces/dashes removed). It is a normalising reference search, not a naive one. Generator, oracle, metrics and targets were not changed.
 - **Consequences:** M2+ must meet 100% on the same format variants with the real normalisers; the lossy searcher still proves the harness catches regressions.
 
+
+
+## D-020 · PDF classifier: visible text from text traces; repaired PDFs count as corrupt
+- **Date:** 2026-12-03 · **Status:** Accepted (found in M1-T05); revisit at the M1 gate
+- **Context:** `get_text()` also returns invisible (render mode 3) text, so it cannot give "visible text only". MuPDF silently repairs truncated or broken-xref PDFs (`is_repaired`), and truncated files lose their later pages.
+- **Decision:** the classifier builds page text from text-trace spans that are not render mode 3 (no spaces are inserted between glyphs lacking a space character; fine for counting and legacy-font detection, not for search). Any repaired PDF raises `CorruptFileError`.
+- **Consequences:** the survey may count readable PDFs with a damaged xref as `corrupt`. M1-T10 compares the corrupt share with expectations; if it is large, split repaired-but-complete files out (e.g. compare page count with the trailer) before M2 indexing relies on this rule. The M2 PDF extractor must not reuse the classifier's text.
