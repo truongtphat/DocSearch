@@ -12,6 +12,7 @@ from pathlib import Path
 import pymupdf
 import pytest
 
+from docsearch.text.linebreaks import join_hyphenated_lines
 from docsearch_testkit.corpus import fake_mst
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.truth import iter_truth, normalize_for_compare, truth_path
@@ -75,7 +76,8 @@ def test_extracted_text_matches_truth(generated: Path) -> None:
         with pymupdf.open(doc) as pdf:
             assert pdf.page_count == len(truth.units), doc.name
             for unit in truth.units:
-                got = normalize_for_compare(pdf.load_page(unit.number - 1).get_text("text"))
+                drawn = pdf.load_page(unit.number - 1).get_text("text").split("\n")
+                got = normalize_for_compare("\n".join(join_hyphenated_lines(drawn)))
                 want = normalize_for_compare(unit.text)
                 if got != want:
                     problems.append(_page_diff(truth.file, unit.number, want, got))

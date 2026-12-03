@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T06 PDF text extractor
+- What: `PdfExtractor` streams pages in reading order with de-hyphenation and NFC, flags scanned pages for OCR and legacy fonts, raises typed errors for encrypted/corrupt files; registered as a built-in extractor. Shared `text/linebreaks.py`.
+- Files: `src/docsearch/extractors/{pdf,pdf_classify,__init__}.py`, `src/docsearch/text/linebreaks.py`, `src/docsearch_testkit/{pdf_gen,golden_gen}.py`, `tests/extractors/`, `tests/unit/text/test_linebreaks.py`.
+- Measurements: set A (60 files, 233 pages) text equals ground truth on every page.
+- Decisions: D-027.
+
 ## 2026-12-04 · M2-T05 Extractor protocol and registry
 - What: `Extractor` protocol and injectable `ExtractorRegistry` resolving by sniffed kind; unknown kinds raise `UnsupportedFileError`.
 - Files: `src/docsearch/extractors/{base,__init__}.py`, `tests/extractors/test_registry.py`.

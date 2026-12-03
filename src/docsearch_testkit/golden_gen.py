@@ -30,7 +30,6 @@ _NEGATIVE_LETTERS = "bcdfghklmnpqrstvxz"
 _DONG = "đ"
 _DONG_UPPER = "Đ"
 _COVERAGE = frozenset(corpus.COVERAGE_LINES)
-_HYPHEN_BREAK = re.compile(r"(?:(\S+) )?(\S+)-\n(\S+)")
 _DOTTED_AMOUNT = re.compile(r"(?<![\d.,])[1-9]\d{0,2}(?:\.\d{3})+(?!\d)(?![.,]\d)")
 _COMMA_AMOUNT = re.compile(r"(?<![\d.,])[1-9]\d{0,2}(?:,\d{3})+(?!\d)(?![.,]\d)")
 _PLAIN_AMOUNT = re.compile(r"(?<![\d.,])[1-9]\d{6,7}(?!\d)(?![.,]\d)")
@@ -349,12 +348,18 @@ def _codes(pages: Sequence[_Page]) -> list[_Spec]:
 
 
 def _line_breaks(pages: Sequence[_Page]) -> list[_Spec]:
+    """Phrases whose word is split across two lines in the drawn page.
+
+    The truth holds each split word joined, so the phrases come from ``corpus.HYPHEN_PAIRS``
+    (word before the split + the joined word) and are kept only when a page's truth has them.
+    """
     phrases: set[str] = set()
-    for page in pages:
-        for match in _HYPHEN_BREAK.finditer(page.text):
-            prefix, left, right = match.group(1), match.group(2), match.group(3)
-            word = left + right
-            phrases.add(f"{prefix} {word}" if prefix else word)
+    for first, second in corpus.HYPHEN_PAIRS:
+        words = first.split()
+        word = words[-1][:-1] + second.split()[0]
+        phrase = f"{words[-2]} {word}" if len(words) >= 2 else word
+        if any(phrase in page.text for page in pages):
+            phrases.add(phrase)
     return [_Spec("line_break", p, (p,), ("line_break",), form="dehyphen") for p in sorted(phrases)]
 
 

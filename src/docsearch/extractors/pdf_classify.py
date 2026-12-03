@@ -89,7 +89,7 @@ def classify_pdf(path: Path, settings: ClassifySettings) -> Iterator[ClassifiedP
     :class:`CorruptFileError` for files that cannot be opened or whose pages cannot be
     read. The document is closed when the iterator finishes or is closed.
     """
-    doc = _open_document(path)
+    doc = open_pdf(path)
     try:
         for index in range(doc.page_count):
             yield _classify_index(doc, index, settings, path)
@@ -97,7 +97,13 @@ def classify_pdf(path: Path, settings: ClassifySettings) -> Iterator[ClassifiedP
         doc.close()
 
 
-def _open_document(path: Path) -> Any:
+def open_pdf(path: Path) -> Any:
+    """Open the PDF at ``path`` read-only and return the PyMuPDF document.
+
+    Raises :class:`EncryptedFileError` for password-protected files and
+    :class:`CorruptFileError` for files that cannot be opened or were repaired by MuPDF
+    (D-020). The caller must close the returned document.
+    """
     try:
         doc = pymupdf.open(to_os_path(path))
     except RuntimeError as exc:  # pymupdf.FileDataError is a RuntimeError subclass

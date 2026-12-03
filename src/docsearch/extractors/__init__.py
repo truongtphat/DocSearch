@@ -8,6 +8,7 @@ and listing its extractor in `builtin_extractors()`; no other core code changes.
 from __future__ import annotations
 
 from docsearch.extractors.base import Extractor, ExtractorRegistry, ExtractorRegistryError
+from docsearch.extractors.pdf import PdfExtractor
 
 __all__ = [
     "Extractor",
@@ -19,8 +20,8 @@ __all__ = [
 
 
 def builtin_extractors() -> tuple[Extractor, ...]:
-    """The extractors shipped with DocSearch. Empty until the file-type modules are added."""
-    return ()
+    """The extractors shipped with DocSearch: PDF now; Word and Excel are added later."""
+    return (PdfExtractor(),)
 
 
 def builtin_registry() -> ExtractorRegistry:

@@ -41,12 +41,12 @@
   - **Done when:** a fake plugin registered in a test is picked up without core changes.
   - **Result:** 2026-12-04 – ExtractorRegistry + Extractor protocol; D-026; 0 fix rounds.
 
-- [ ] **M2-T06 · PDF text extractor**
+- [x] **M2-T06 · PDF text extractor**
   - **Files:** `src/docsearch/extractors/pdf.py`, `tests/extractors/test_pdf.py`
   - **Depends on:** M2-T05, M1-T05
   - **Do:** skill `docsearch-extractor`. Per page with PyMuPDF, reading-order text, de-hyphenate line breaks, NFC; scanned pages yield `needs_ocr=True, text=None`; encrypted/corrupt raise typed errors; legacy-font flag from M1-T06.
   - **Done when:** 100% exact text vs ground truth on set A; edge cases raise the right errors.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – PdfExtractor (extractors/pdf.py), text/linebreaks.py; set A text exact on 233 pages; D-027; 0 fix rounds.
 
 - [ ] **M2-T07 · Change detection**
   - **Files:** `src/docsearch/scanning/changes.py`, `tests/update/test_changes.py`

@@ -212,9 +212,9 @@ def test_builtin_registry_picks_up_a_plugin_without_core_changes(
     assert registry.resolve(Path("plugin.pdf"), FileKind.PDF) is fake
 
 
-def test_builtin_registry_is_empty_until_file_types_are_added() -> None:
+def test_builtin_registry_holds_pdf_only_until_other_file_types_are_added() -> None:
     registry = builtin_registry()
 
-    assert registry.kinds() == ()
+    assert registry.kinds() == (FileKind.PDF,)
     with pytest.raises(UnsupportedFileError):
-        registry.resolve(Path("a.pdf"), FileKind.PDF)
+        registry.resolve(Path("a.docx"), FileKind.DOCX)

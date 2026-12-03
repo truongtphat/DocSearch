@@ -4,7 +4,8 @@
 
 Each page is: a header line (company), body lines, a footer ``Trang n/total``. One
 ``insert_text`` call per line at a fixed baseline, so extraction returns the lines
-exactly as written. The generator never wraps text.
+exactly as written. The generator never wraps text. A hyphen-split word is drawn on two
+lines, but its truth text holds the joined word (``_logical_lines``).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import pymupdf
 from docsearch_testkit import corpus
 from docsearch_testkit.truth import TruthFile, TruthUnit, write_truth
 
+_HYPHEN_PAIR_SET = frozenset(corpus.HYPHEN_PAIRS)
 PAGE_RECT = pymupdf.paper_rect("a4")
 MARGIN = 56
 FONT_SIZE = 11
@@ -78,13 +80,32 @@ def _write_document(out_dir: Path, index: int, seed: int) -> Path:
         file="/".join(rel_parts),
         kind="pdf",
         units=tuple(
-            TruthUnit(number=number, text="\n".join(lines))
+            TruthUnit(number=number, text="\n".join(_logical_lines(lines)))
             for number, lines in enumerate(pages, start=1)
         ),
         seed=seed * 1000 + index,
     )
     write_truth(path, truth)
     return path
+
+
+def _logical_lines(lines: list[str]) -> list[str]:
+    """Return the text as the author meant it: each hyphen-split word joined into one line.
+
+    The drawn page keeps the split (``to-`` on one line, ``án`` on the next). The known
+    pairs from ``corpus.HYPHEN_PAIRS`` are joined here, independently of the extractor's
+    rule, so the truth is not derived from the code under test.
+    """
+    logical: list[str] = []
+    index = 0
+    while index < len(lines):
+        if index + 1 < len(lines) and (lines[index], lines[index + 1]) in _HYPHEN_PAIR_SET:
+            logical.append(lines[index][:-1] + lines[index + 1])
+            index += 2
+        else:
+            logical.append(lines[index])
+            index += 1
+    return logical
 
 
 def _relative_parts(index: int, doc_type: str) -> tuple[str, ...]:
