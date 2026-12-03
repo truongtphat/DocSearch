@@ -1,0 +1,44 @@
+"""Settings model: one immutable object for everything the user can configure.
+
+Every field has a default, so ``Settings()`` is a valid configuration. Loading, writing and
+validation live in :mod:`docsearch.config.loader`. Build a changed copy with
+``dataclasses.replace``; never mutate a settings object.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from docsearch.domain.enums import OcrMode
+
+# Replaced by the language-pack registry in M2-T03 (architecture section 8).
+KNOWN_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
+
+
+@dataclass(frozen=True, slots=True)
+class ClassifySettings:
+    """Thresholds for classifying PDF pages as text, scanned or mixed (used by M1-T05)."""
+
+    # Visible non-space characters a page needs to count as "has text".
+    min_text_chars: int = 25
+    # Image area / page area from which a text page is MIXED.
+    mixed_image_coverage: float = 0.30
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    """Every user-configurable value."""
+
+    roots: tuple[Path, ...] = ()
+    include_globs: tuple[str, ...] = ("*.pdf", "*.docx", "*.doc")
+    exclude_globs: tuple[str, ...] = ()
+    excluded_folders: tuple[str, ...] = ("$RECYCLE.BIN", "System Volume Information")
+    workers: int = 2
+    ocr_mode: OcrMode = OcrMode.INDEX_ONLY
+    ocr_dpi: int = 300
+    tessdata_model: str = "best"  # "fast" | "best"
+    languages: tuple[str, ...] = ("vi", "en")
+    ui_language: str = "vi"
+    data_dir: Path | None = None  # None = app_data_dir()
+    classify: ClassifySettings = field(default_factory=ClassifySettings)

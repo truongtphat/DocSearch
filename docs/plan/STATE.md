@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M1 – Setup and survey · briefs: ready for M1-T01 … M1-T10
-- **Current task:** none (M0 gate passed)
+- **Current task:** none
 - **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M0 (tag M0-done, 2026-12-03)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** –
 - **Last good commit:** –
-- **Last committed task:** M0-T11
+- **Last committed task:** M1-T01
 - **Uncommitted work expected:** none
 - **Progress file:** –
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** M1-T01: dispatch implementer (docsearch-phase section 2)
+- **Next action:** M1-T02: dispatch implementer
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M1-T01 done (check green, 0 fix rounds).
 - 2026-12-03 – M1 briefs written (T01-T10).
 - 2026-12-03 – M0 pushed, tag M0-done.
 - 2026-12-03 – M0-T11 gate passed; pushing M0.
 - 2026-12-03 – M0-T10 done (check green, 0 fix rounds).
-- 2026-12-03 – M0-T09 done (check green, 0 fix rounds).

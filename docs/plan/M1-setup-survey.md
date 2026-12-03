@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M1-T01 · Configuration model and file**
+- [x] **M1-T01 · Configuration model and file**
   - **Files:** `src/docsearch/config/{settings,loader}.py`, `tests/unit/config/`
   - **Depends on:** M0-T03
   - **Do:** dataclass settings: roots, include/exclude globs, excluded folders, workers (2), OCR mode (index-only), DPI, tessdata model, document languages (`languages = ["vi", "en"]`, validated against the language-pack registry once M2-T03 exists; until then against `{"vi","en"}`), UI language (`ui_language = "vi"`), data dir. TOML load/validate/write with defaults; unknown keys warn, bad values raise `ConfigError` with the key name.
   - **Done when:** round-trip tests; invalid config gives a clear message.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – Settings/ClassifySettings dataclasses and TOML loader/writer in src/docsearch/config; 29 tests. Deviation: none.
 
 - [ ] **M1-T02 · CLI skeleton**
   - **Files:** `src/docsearch/cli/{app,output}.py`, `src/docsearch/cli/commands/config_cmd.py`, `src/docsearch/services/container.py`

@@ -1,0 +1,161 @@
+"""Tests for loading, validating and writing config.toml."""
+
+from __future__ import annotations
+
+import logging
+import os
+from pathlib import Path
+
+import pytest
+
+from docsearch.common.errors import ConfigError
+from docsearch.common.paths import CONFIG_FILE_NAME, ENV_DATA_DIR
+from docsearch.config.loader import load_settings, validate_settings, write_settings
+from docsearch.config.settings import ClassifySettings, Settings
+from docsearch.domain.enums import OcrMode
+
+CUSTOM = Settings(
+    roots=(Path("D:/Tài liệu"), Path("E:/Hồ sơ/2021")),
+    include_globs=("*.pdf", "*.docx"),
+    exclude_globs=("*.tmp", "~$*"),
+    excluded_folders=("Archive", "$RECYCLE.BIN"),
+    workers=4,
+    ocr_mode=OcrMode.INDEX_AND_COPY,
+    ocr_dpi=600,
+    tessdata_model="fast",
+    languages=("en",),
+    ui_language="en",
+    data_dir=Path("D:/DocSearch Data"),
+    classify=ClassifySettings(min_text_chars=40, mixed_image_coverage=0.5),
+)
+
+
+def test_round_trip_default_and_custom(tmp_path: Path) -> None:
+    default_file = tmp_path / "default" / CONFIG_FILE_NAME
+    custom_file = tmp_path / "custom" / CONFIG_FILE_NAME
+
+    write_settings(Settings(), default_file)
+    write_settings(CUSTOM, custom_file)
+
+    assert load_settings(default_file) == Settings()
+    loaded = load_settings(custom_file)
+    assert loaded == CUSTOM
+    assert all(isinstance(root, Path) for root in loaded.roots)
+    assert loaded.roots[0] == Path("D:/Tài liệu")
+    assert isinstance(loaded.languages, tuple)
+    assert isinstance(loaded.data_dir, Path)
+
+
+def test_missing_file_returns_defaults(tmp_path: Path) -> None:
+    assert load_settings(tmp_path / "absent.toml") == Settings()
+
+
+def test_load_default_path_uses_data_dir_env(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv(ENV_DATA_DIR, str(tmp_path / "data"))
+    assert load_settings() == Settings()
+
+    write_settings(CUSTOM, tmp_path / "data" / CONFIG_FILE_NAME)
+
+    assert load_settings() == CUSTOM
+
+
+def test_unknown_key_warns_and_is_ignored(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text(
+        'secret_setting = "hunter2-value"\nworkers = 3\n[classify]\nbogus_flag = 99\n',
+        encoding="utf-8",
+    )
+
+    with caplog.at_level(logging.WARNING, logger="docsearch.config"):
+        loaded = load_settings(path)
+
+    assert loaded == Settings(workers=3)
+    messages = [record.getMessage() for record in caplog.records]
+    assert any("secret_setting" in message for message in messages)
+    assert any("classify.bogus_flag" in message for message in messages)
+    assert all("hunter2-value" not in message and "99" not in message for message in messages)
+
+
+@pytest.mark.parametrize(
+    ("toml_text", "key"),
+    [
+        ("workers = 0\n", "workers"),
+        ("workers = 33\n", "workers"),
+        ('workers = "two"\n', "workers"),
+        ("workers = true\n", "workers"),
+        ("ocr_dpi = 149\n", "ocr_dpi"),
+        ('tessdata_model = "medium"\n', "tessdata_model"),
+        ("languages = []\n", "languages"),
+        ('languages = ["fr"]\n', "languages"),
+        ('ui_language = "de"\n', "ui_language"),
+        ('ocr_mode = "sometimes"\n', "ocr_mode"),
+        ("ocr_mode = 3\n", "ocr_mode"),
+        ("[classify]\nmin_text_chars = 0\n", "classify.min_text_chars"),
+        ("[classify]\nmixed_image_coverage = 0\n", "classify.mixed_image_coverage"),
+        ("[classify]\nmixed_image_coverage = 1.5\n", "classify.mixed_image_coverage"),
+        ('roots = "D:/x"\n', "roots"),
+        ("classify = 3\n", "classify"),
+    ],
+)
+def test_invalid_values_name_the_key(tmp_path: Path, toml_text: str, key: str) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text(toml_text, encoding="utf-8")
+
+    with pytest.raises(ConfigError) as info:
+        load_settings(path)
+
+    assert info.value.message.startswith(f"{key}:")
+
+
+def test_validate_settings_rejects_bad_object() -> None:
+    with pytest.raises(ConfigError) as info:
+        validate_settings(Settings(workers=0))
+
+    assert info.value.message.startswith("workers:")
+
+
+def test_bad_toml_syntax_mentions_file(tmp_path: Path) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text("workers = \n", encoding="utf-8")
+
+    with pytest.raises(ConfigError) as info:
+        load_settings(path)
+
+    assert info.value.message.startswith("invalid TOML")
+    assert info.value.path == path
+    assert CONFIG_FILE_NAME in str(info.value)
+
+
+def test_write_is_atomic_and_creates_parent(tmp_path: Path) -> None:
+    target = tmp_path / "new" / "nested" / CONFIG_FILE_NAME
+
+    write_settings(CUSTOM, target)
+
+    assert load_settings(target) == CUSTOM
+    assert [entry.name for entry in target.parent.iterdir()] == [CONFIG_FILE_NAME]
+
+
+def test_failed_write_removes_temp_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / CONFIG_FILE_NAME
+
+    def refuse_replace(src: str | os.PathLike[str], dst: str | os.PathLike[str]) -> None:
+        raise PermissionError("denied")
+
+    monkeypatch.setattr(os, "replace", refuse_replace)
+
+    with pytest.raises(ConfigError) as info:
+        write_settings(Settings(), target)
+
+    assert info.value.path == target
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_write_rejects_invalid_settings(tmp_path: Path) -> None:
+    target = tmp_path / CONFIG_FILE_NAME
+
+    with pytest.raises(ConfigError):
+        write_settings(Settings(ocr_dpi=50), target)
+
+    assert not target.exists()

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T01 Configuration model and file
+- What: frozen `Settings` / `ClassifySettings` and a TOML loader/writer (atomic write, unknown keys warned by name only, invalid values raise `ConfigError` starting with the key name).
+- Files: `src/docsearch/config/{settings,loader}.py`, `tests/unit/config/`.
+- Measurements: 29 new tests; full suite 361 passed.
+
 ## 2026-12-03 · M0-T11 Gate: harness end to end – M0 done
 - What: `python -m docsearch_testkit demo` generates set A and golden list, runs a baseline and a deliberately lossy searcher plus the text-accuracy run, and writes Markdown + JSON reports to `reports/m0/`. Baseline passes every verdict; lossy recall 0.69 is caught. `docsearch_testkit` is now type-checked by `check.ps1`. README status and roadmap updated.
 - Files: `src/docsearch_testkit/{baseline,harness_demo,__main__}.py`, `tests/accuracy/`, `docs/dev-guide.md`, `reports/m0/`, `pyproject.toml`, `.claude/skills/docsearch-phase/brief-template.md`.

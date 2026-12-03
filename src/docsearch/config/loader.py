@@ -1,0 +1,289 @@
+"""Load, validate and write ``config.toml``.
+
+A missing file means defaults; loading never creates files. Writing is atomic (temp file
+then ``os.replace``). Unknown keys are logged by key name only, never by value.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import tomllib
+from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, TypeGuard
+
+from docsearch.common.errors import ConfigError
+from docsearch.common.paths import config_path
+from docsearch.config.settings import KNOWN_LANGUAGES, ClassifySettings, Settings
+from docsearch.domain.enums import OcrMode
+
+_LOG = logging.getLogger("docsearch.config")
+
+_TOP_KEYS: frozenset[str] = frozenset(
+    {
+        "roots",
+        "include_globs",
+        "exclude_globs",
+        "excluded_folders",
+        "workers",
+        "ocr_mode",
+        "ocr_dpi",
+        "tessdata_model",
+        "languages",
+        "ui_language",
+        "data_dir",
+        "classify",
+    }
+)
+_CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
+_TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
+_UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
+_WORKERS_RANGE: tuple[int, int] = (1, 32)
+_DPI_RANGE: tuple[int, int] = (150, 600)
+
+
+def default_settings() -> Settings:
+    """Return the built-in settings."""
+    return Settings()
+
+
+def load_settings(path: Path | None = None) -> Settings:
+    """Load settings from ``path`` (default: ``config_path()``); a missing file gives defaults."""
+    target = config_path() if path is None else path
+    if not target.is_file():
+        return default_settings()
+    settings = _parse(_read_table(target), target)
+    _validate(settings, target)
+    return settings
+
+
+def validate_settings(settings: Settings) -> None:
+    """Raise ``ConfigError`` (message starts with the dotted key name) for an invalid value."""
+    _validate(settings, None)
+
+
+def write_settings(settings: Settings, path: Path) -> None:
+    """Validate and atomically write ``settings`` as UTF-8 TOML, creating parent folders."""
+    validate_settings(settings)
+    text = _render(settings)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    try:
+        tmp.write_text(text, encoding="utf-8")
+        tmp.replace(path)
+    except OSError as exc:
+        tmp.unlink(missing_ok=True)
+        raise ConfigError("cannot write config file", path=path) from exc
+
+
+# --- reading -----------------------------------------------------------------------------
+
+
+def _read_table(path: Path) -> dict[str, Any]:
+    try:
+        text = path.read_bytes().decode("utf-8-sig")
+    except (OSError, UnicodeDecodeError) as exc:
+        raise ConfigError("cannot read config file", path=path) from exc
+    try:
+        return tomllib.loads(text)
+    except tomllib.TOMLDecodeError as exc:
+        raise ConfigError(f"invalid TOML: {exc}", path=path) from exc
+
+
+def _is_int(value: object) -> TypeGuard[int]:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _is_number(value: object) -> bool:
+    return isinstance(value, int | float) and not isinstance(value, bool)
+
+
+@dataclass(frozen=True, slots=True)
+class _Table:
+    """One TOML table with typed getters that name the key in every error."""
+
+    raw: Mapping[str, Any]
+    prefix: str  # "" for the top level, "classify." for the [classify] table
+    path: Path
+
+    def fail(self, name: str, what: str) -> ConfigError:
+        return ConfigError(f"{self.prefix}{name}: {what}", path=self.path)
+
+    def get_int(self, name: str, default: int) -> int:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not _is_int(value):
+            raise self.fail(name, "expected an integer")
+        return value
+
+    def get_float(self, name: str, default: float) -> float:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not _is_number(value):
+            raise self.fail(name, "expected a number")
+        return float(value)
+
+    def get_str(self, name: str, default: str) -> str:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not isinstance(value, str):
+            raise self.fail(name, "expected a string")
+        return value
+
+    def get_strs(self, name: str, default: tuple[str, ...]) -> tuple[str, ...]:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+            raise self.fail(name, "expected a list of strings")
+        return tuple(value)
+
+    def get_paths(self, name: str, default: tuple[Path, ...]) -> tuple[Path, ...]:
+        if name not in self.raw:
+            return default
+        return tuple(Path(item) for item in self.get_strs(name, ()))
+
+    def get_optional_path(self, name: str) -> Path | None:
+        if name not in self.raw:
+            return None
+        return Path(self.get_str(name, ""))
+
+    def get_ocr_mode(self, name: str, default: OcrMode) -> OcrMode:
+        raw_value = self.get_str(name, default.value)
+        try:
+            return OcrMode(raw_value)
+        except ValueError as exc:
+            choices = ", ".join(repr(mode.value) for mode in OcrMode)
+            raise self.fail(name, f"must be one of {choices}") from exc
+
+    def warn_unknown(self, known: frozenset[str]) -> None:
+        for key in self.raw:
+            if key not in known:
+                _LOG.warning("unknown config key: %s%s", self.prefix, key)
+
+
+def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
+    top = _Table(raw, "", path)
+    top.warn_unknown(_TOP_KEYS)
+    classify_raw = raw.get("classify", {})
+    if not isinstance(classify_raw, Mapping):
+        raise ConfigError("classify: expected a table", path=path)
+    classify_table = _Table(classify_raw, "classify.", path)
+    classify_table.warn_unknown(_CLASSIFY_KEYS)
+    defaults = Settings()
+    default_classify = defaults.classify
+    return Settings(
+        roots=top.get_paths("roots", defaults.roots),
+        include_globs=top.get_strs("include_globs", defaults.include_globs),
+        exclude_globs=top.get_strs("exclude_globs", defaults.exclude_globs),
+        excluded_folders=top.get_strs("excluded_folders", defaults.excluded_folders),
+        workers=top.get_int("workers", defaults.workers),
+        ocr_mode=top.get_ocr_mode("ocr_mode", defaults.ocr_mode),
+        ocr_dpi=top.get_int("ocr_dpi", defaults.ocr_dpi),
+        tessdata_model=top.get_str("tessdata_model", defaults.tessdata_model),
+        languages=top.get_strs("languages", defaults.languages),
+        ui_language=top.get_str("ui_language", defaults.ui_language),
+        data_dir=top.get_optional_path("data_dir"),
+        classify=ClassifySettings(
+            min_text_chars=classify_table.get_int(
+                "min_text_chars", default_classify.min_text_chars
+            ),
+            mixed_image_coverage=classify_table.get_float(
+                "mixed_image_coverage", default_classify.mixed_image_coverage
+            ),
+        ),
+    )
+
+
+# --- validation --------------------------------------------------------------------------
+
+
+def _fail(key: str, what: str, path: Path | None) -> ConfigError:
+    return ConfigError(f"{key}: {what}", path=path)
+
+
+def _check_int_range(key: str, value: object, bounds: tuple[int, int], path: Path | None) -> None:
+    low, high = bounds
+    if not _is_int(value):
+        raise _fail(key, f"must be an integer from {low} to {high}", path)
+    if not low <= value <= high:
+        raise _fail(key, f"must be an integer from {low} to {high}", path)
+
+
+def _check_choice(key: str, value: object, allowed: frozenset[str], path: Path | None) -> None:
+    if not isinstance(value, str) or value not in allowed:
+        choices = ", ".join(repr(item) for item in sorted(allowed))
+        raise _fail(key, f"must be one of {choices}", path)
+
+
+def _check_languages(languages: tuple[str, ...], path: Path | None) -> None:
+    if not languages:
+        raise _fail("languages", "must not be empty", path)
+    for code in languages:
+        if code not in KNOWN_LANGUAGES:
+            raise _fail("languages", f"unsupported language {code!r}", path)
+
+
+def _check_ocr_mode(value: str, path: Path | None) -> None:
+    try:
+        OcrMode(value)
+    except ValueError as exc:
+        choices = ", ".join(repr(mode.value) for mode in OcrMode)
+        raise _fail("ocr_mode", f"must be one of {choices}", path) from exc
+
+
+def _validate(settings: Settings, path: Path | None) -> None:
+    _check_int_range("workers", settings.workers, _WORKERS_RANGE, path)
+    _check_int_range("ocr_dpi", settings.ocr_dpi, _DPI_RANGE, path)
+    _check_choice("tessdata_model", settings.tessdata_model, _TESSDATA_MODELS, path)
+    _check_languages(settings.languages, path)
+    _check_choice("ui_language", settings.ui_language, _UI_LANGUAGES, path)
+    _check_ocr_mode(settings.ocr_mode, path)
+    classify = settings.classify
+    if not _is_int(classify.min_text_chars) or classify.min_text_chars < 1:
+        raise _fail("classify.min_text_chars", "must be an integer of at least 1", path)
+    coverage = classify.mixed_image_coverage
+    if not _is_number(coverage) or not 0 < coverage <= 1:
+        raise _fail("classify.mixed_image_coverage", "must be greater than 0 and at most 1", path)
+
+
+# --- writing -----------------------------------------------------------------------------
+
+
+def _quote(text: str) -> str:
+    """TOML basic string. JSON escapes are valid TOML; ``ensure_ascii`` must stay off."""
+    return json.dumps(text, ensure_ascii=False)
+
+
+def _str_array(items: Iterable[str]) -> str:
+    return "[" + ", ".join(_quote(item) for item in items) + "]"
+
+
+def _render(settings: Settings) -> str:
+    classify = settings.classify
+    lines = [
+        f"roots = {_str_array(root.as_posix() for root in settings.roots)}",
+        f"include_globs = {_str_array(settings.include_globs)}",
+        f"exclude_globs = {_str_array(settings.exclude_globs)}",
+        f"excluded_folders = {_str_array(settings.excluded_folders)}",
+        f"workers = {settings.workers}",
+        f"ocr_mode = {_quote(OcrMode(settings.ocr_mode).value)}",
+        f"ocr_dpi = {settings.ocr_dpi}",
+        f"tessdata_model = {_quote(settings.tessdata_model)}",
+        f"languages = {_str_array(settings.languages)}",
+        f"ui_language = {_quote(settings.ui_language)}",
+    ]
+    if settings.data_dir is not None:
+        lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")
+    lines += [
+        "",
+        "[classify]",
+        f"min_text_chars = {classify.min_text_chars}",
+        f"mixed_image_coverage = {float(classify.mixed_image_coverage)!r}",
+    ]
+    return "\n".join(lines) + "\n"
