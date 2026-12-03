@@ -56,7 +56,39 @@ markers = [
 
 [tool.importlinter]
 root_packages = ["docsearch"]
+
 [[tool.importlinter.contracts]]
-name = "Interfaces sit above common"
+name = "Layered architecture"
 type = "layers"
-layers = ["docsearch.cli", "docsearch.common"]
+layers = [
+  "docsearch.cli | docsearch.gui",
+  "docsearch.services",
+  "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy",
+  "docsearch.text | docsearch.config",
+  "docsearch.domain",
+  "docsearch.common",
+]
+
+[[tool.importlinter.contracts]]
+name = "Extractors do not depend on other infrastructure"
+type = "forbidden"
+source_modules = ["docsearch.extractors"]
+forbidden_modules = ["docsearch.ocr", "docsearch.index", "docsearch.search", "docsearch.jobs", "docsearch.scanning", "docsearch.accuracy"]
+
+[[tool.importlinter.contracts]]
+name = "OCR does not depend on other infrastructure"
+type = "forbidden"
+source_modules = ["docsearch.ocr"]
+forbidden_modules = ["docsearch.extractors", "docsearch.index", "docsearch.search", "docsearch.jobs", "docsearch.scanning", "docsearch.accuracy"]
+
+[[tool.importlinter.contracts]]
+name = "Index is a leaf of infrastructure"
+type = "forbidden"
+source_modules = ["docsearch.index"]
+forbidden_modules = ["docsearch.extractors", "docsearch.ocr", "docsearch.search", "docsearch.jobs", "docsearch.scanning", "docsearch.platform", "docsearch.accuracy"]
+
+[[tool.importlinter.contracts]]
+name = "Accuracy harness is independent of the engine"
+type = "forbidden"
+source_modules = ["docsearch.accuracy"]
+forbidden_modules = ["docsearch.extractors", "docsearch.ocr", "docsearch.index", "docsearch.search", "docsearch.jobs", "docsearch.scanning", "docsearch.platform"]

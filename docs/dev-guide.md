@@ -48,6 +48,15 @@ powershell -ExecutionPolicy Bypass -File scripts/install-hooks.ps1   # once per 
 git config user.email "<id>+<username>@users.noreply.github.com"
 ```
 
+## Architecture checks
+`import-linter` (run by `check.ps1` as the `imports` step, or directly with `.venv\Scripts\lint-imports`) enforces the layer rules from [architecture.md](architecture.md) §1. The contracts live in `[tool.importlinter]` in `pyproject.toml`:
+- **Layered architecture** – `cli` and `gui` sit above `services`; `services` sits above the infrastructure packages; infrastructure sits above `text`/`config`, then `domain`, then `common`. Siblings separated by `|` may not import each other; siblings separated by `:` may, but the forbidden contracts below still apply.
+- **Forbidden contracts** – `extractors`, `ocr`, `index`, and `accuracy` may not import the infrastructure packages they must stay independent of.
+
+Reading a failure: `lint-imports` prints `Contracts: N kept, M broken`. Under **Broken contracts** it names the contract, then each offending import as `source -> target (l.<line>)`. Fix the import (move the shared helper down a layer, or pass the dependency in through the constructor); do not edit the contract to make it pass.
+
+Bans on external libraries (network modules, `fitz`, `sqlite3`, and similar) are not import-linter contracts. They live in `tests/test_bans.py` (added in M0-T05), which runs as part of the pytest step.
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.

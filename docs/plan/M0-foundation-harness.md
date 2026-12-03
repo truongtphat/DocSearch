@@ -20,14 +20,14 @@
   - **Done when:** `scripts/check.ps1` runs green on an empty package; dev-guide explains setup and commands.
   - **Result:** 2026-12-03 – Repo bootstrap: Python 3.12 venv, `pyproject.toml` (ruff, strict mypy, pytest markers, import-linter), `scripts/check.ps1`/`check.sh`, package skeleton, smoke test, dev-guide setup/commands. Deviations: import-linter runs via `lint-imports.exe`; pymupdf 2.x pulls extra transitive deps (see changelog note).
 
-- [ ] **M0-T02 · Layered package skeleton and import contracts**
+- [x] **M0-T02 · Layered package skeleton and import contracts**
   - **Files:** `src/docsearch/**/__init__.py`, `pyproject.toml` (`[tool.importlinter]`)
   - **Depends on:** M0-T01
   - **Do:**
     - Create every package from architecture §2 with a module docstring stating its responsibility.
     - import-linter `layers` contract (cli|gui → services → infrastructure → core) and `forbidden` contracts (e.g. no `fitz` outside `extractors`/`ocr`, no `sqlite3` outside `index`, no `win32*` outside `platform`).
   - **Done when:** `lint-imports` passes; a deliberate bad import in a scratch test fails it (documented in dev-guide).
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – 15 layer packages + testkit with docstrings; import-linter layers + 4 forbidden contracts; test_architecture.py (17 tests); dev-guide Architecture checks. check.ps1 green, 0 fix rounds.
 
 - [ ] **M0-T03 · Common utilities**
   - **Files:** `src/docsearch/common/{errors,logging,paths,fs,hashing,timing}.py`, `tests/unit/common/`

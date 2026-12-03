@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T02 Layered package skeleton and import contracts
+- What: all 15 `docsearch` layer packages plus `docsearch_testkit` created with docstrings; import-linter layers contract and 4 forbidden contracts; `tests/test_architecture.py`; dev-guide 'Architecture checks'. A deliberate bad import was shown to fail `lint-imports`.
+- Files: `src/docsearch/*/__init__.py`, `src/docsearch_testkit/__init__.py`, `pyproject.toml`, `tests/test_architecture.py`, `docs/dev-guide.md`.
+
 ## 2026-12-03 · M0-T13 Workflow harness tools in skills
 - What: plan_tool, state_tool, commit_tool, skill_lint with tests; check.ps1 covers skills; phase/resume/commit skills updated.
 - Files: .claude/skills/*/scripts and tests, scripts/check.ps1, pyproject.toml.
