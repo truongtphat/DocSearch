@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T09 Query parser and FTS builder
+- What: `QueryParser` (words, phrases, filters, finance expansion) and `build_plan` produce a safe FTS5 MATCH string and table choice; about 70 hostile inputs never raise a syntax error.
+- Files: `src/docsearch/search/{query,fts}.py`, `tests/unit/search/`.
+- Decisions: D-030.
+
 ## 2026-12-04 · M2-T08 Indexing service, pass 1
 - What: `IndexingService` applies change events: extract, normalize, add finance tokens, write one file per transaction; reuses text of moved or returned files; offline roots never delete; failures recorded by reason; `runs` row with counts; 30-day purge; scanned pages queued as `ocr_pending`.
 - Files: `src/docsearch/services/indexing*.py`, `src/docsearch/services/container.py`, `src/docsearch/index/db.py`, `tests/integration/test_indexing_pass1.py`.

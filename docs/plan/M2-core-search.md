@@ -62,12 +62,12 @@
   - **Done when:** integration tests for full and incremental runs; crash mid-run (killed process) leaves no half-indexed file.
   - **Result:** 2026-12-04 – IndexingService pass 1 (services/indexing*.py): per-file transactions, move reuse, offline safe, failures, runs row, purge, ocr_pending; 14 tests; D-029; 1 resume after stall.
 
-- [ ] **M2-T09 · Query parser and FTS builder**
+- [x] **M2-T09 · Query parser and FTS builder**
   - **Files:** `src/docsearch/search/{query,fts}.py`, `tests/unit/search/`
   - **Depends on:** M2-T03, M2-T04
   - **Do:** plain words (implicit AND), optional `"phrases"`, filters (`folder`, `type`, year/date range); safe escaping of FTS5 syntax characters; expand finance tokens; choose table by mode (normal / exact / fuzzy later).
   - **Done when:** tests including hostile input (`"`, `*`, `NEAR`, `-`, `:`) never raise SQL errors.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – search/query.py + search/fts.py: safe MATCH builder, filters, finance expansion; hostile-input tests; D-030; 0 fix rounds.
 
 - [ ] **M2-T10 · Search engine and service**
   - **Files:** `src/docsearch/search/engine.py`, `src/docsearch/services/search.py`, `src/docsearch/text/snippet.py`
