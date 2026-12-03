@@ -5,20 +5,20 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
-- **Current task:** M0-T02
-- **Stage:** implementing
+- **Current task:** none (next: M0-T03)
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** ad00c1f
+- **Base commit for current task:** –
 - **Last good commit:** –
 - **Last committed task:** M0-T02
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M0-T02.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T13)
+- **Progress file:** –
+- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T02)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** review M0-T02 after implementer returns
+- **Next action:** M0-T03 via docsearch-phase
 
 ## Recent history (last 5, newest first)
 
