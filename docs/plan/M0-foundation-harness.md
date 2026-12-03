@@ -58,7 +58,7 @@
   - **Done when:** both checks run in `check.ps1`; a planted `import urllib.request` makes the build fail.
   - **Result:** 2026-12-03 – 2026-12-03 – static network/confinement bans + autouse runtime socket guard; planted violation fails; 56 ban tests; check.ps1 green, 0 fix rounds.
 
-- [ ] **M0-T06 · Test set A generator – text PDFs with known text**
+- [x] **M0-T06 · Test set A generator – text PDFs with known text**
   - **Files:** `src/docsearch_testkit/{truth,corpus,pdf_gen,__main__}.py`, `tests/unit/testkit/` (font: Noto Sans from the `pymupdf-fonts` package, no font files committed)
   - **Depends on:** M0-T03
   - **Do:**
@@ -66,7 +66,7 @@
     - Generate multi-page PDFs with PyMuPDF; write ground truth JSON (`file, page, text`) next to each.
     - Deterministic (seeded) so reruns produce identical files.
   - **Done when:** generator produces ≥ 50 PDFs; extracting them back with PyMuPDF matches ground truth exactly (NFC).
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – testkit set A generator: 60 PDFs/233 pages, deterministic, truth==extraction, fake MSTs fail checksum; 8 tests; check.ps1 green, 0 fix rounds.
 
 - [ ] **M0-T07 · Fake-scan generator (degradation profiles)**
   - **Files:** `src/docsearch_testkit/scan_effects.py`, `src/docsearch_testkit/profiles.toml`

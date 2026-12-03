@@ -12,18 +12,18 @@
 - **Fix round:** 0 / 3
 - **Base commit for current task:** –
 - **Last good commit:** –
-- **Last committed task:** M0-T05
+- **Last committed task:** M0-T06
 - **Uncommitted work expected:** none
 - **Progress file:** –
-- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T05)
+- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T06)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** next M0 task via docsearch-phase
+- **Next action:** next M0 task via docsearch-phase; fold docsearch_testkit into check.ps1 mypy
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M0-T06 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T05 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T04 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T03 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T02 done (check green, 0 fix rounds).
-- 2026-12-03 – M0-T13 done: workflow tools built; commits now via commit_tool.

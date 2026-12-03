@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T06 Test set A generator – text PDFs with known text
+- What: `python -m docsearch_testkit a --out <dir>` generates a deterministic (seeded) corpus of synthetic Vietnamese/English PDFs with per-page ground truth: all Vietnamese letters, amount/date/code formats, hyphen splits, headers/footers, nested and Vietnamese-named folders. Fictional companies; tax codes deliberately fail the checksum.
+- Files: `src/docsearch_testkit/{truth,corpus,pdf_gen,__main__}.py`, `tests/unit/testkit/`.
+- Measurements: default set 60 PDFs / 233 pages; extraction matches truth on every page; 8 tests.
+- Note: `check.ps1` mypy covers only `docsearch` – `docsearch_testkit` was checked with a separate `--strict` run (to be folded into check.ps1).
+
 ## 2026-12-03 · M0-T05 Offline guarantee and library confinement checks
 - What: static ban on network imports (incl. `importlib` strings) across `src` and skill scripts; confinement of fitz, sqlite3, win32*, PySide6, typer to their layers; autouse runtime guard that blocks non-loopback sockets in tests. Planted `urllib` import was shown to fail the build.
 - Files: `tests/test_bans.py`, `tests/conftest.py`, `tests/_guards.py`, `docs/dev-guide.md`.
