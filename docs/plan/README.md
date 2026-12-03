@@ -8,7 +8,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 
 | # | Milestone | File | Status | Gate |
 | --- | --- | --- | --- | --- |
-| M0 | Foundation and test harness | [M0-foundation-harness.md](M0-foundation-harness.md) | Not started | Harness runs end to end on generated files and writes a report |
+| M0 | Foundation and test harness | [M0-foundation-harness.md](M0-foundation-harness.md) | Done (2026-12-03) | Harness runs end to end on generated files and writes a report |
 | M1 | Setup and survey | [M1-setup-survey.md](M1-setup-survey.md) | Not started | Survey runs on the real folder; results set OCR priorities |
 | M2 | Core search (text PDFs) | [M2-core-search.md](M2-core-search.md) | Not started | 100% text accuracy and recall on text PDFs; normalizer tests pass |
 | M3 | OCR pipeline | [M3-ocr-pipeline.md](M3-ocr-pipeline.md) | Not started | CER + scan recall targets on sets A, B; zero silent skips on C; < 1.5 GB |

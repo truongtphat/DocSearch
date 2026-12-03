@@ -124,3 +124,10 @@ Template:
 - **Decision:** an expectation or `must_not` without `page` matches any returned page of that file. Page accuracy counts only expectations that name a page. Empty aggregates score 1.0 with count 0. A file both indexed and failed counts as indexed for completeness.
 - **Consequences:** `docsearch.accuracy.metrics` implements these rules; its fold helper is temporary until M2-T03.
 
+
+## D-019 · Harness baseline searcher normalises number, date and code formats
+- **Date:** 2026-12-03 · **Status:** Accepted (found at the M0 gate)
+- **Context:** the brief called the baseline a naive folded-substring search that must score 100%. Measured: a plain substring search misses 22 of 93 golden queries (money, date, code and line-break variants) by design of the golden list.
+- **Decision:** the baseline also matches on a canonical form (dates to ISO, amount separators removed, spaces/dashes removed). It is a normalising reference search, not a naive one. Generator, oracle, metrics and targets were not changed.
+- **Consequences:** M2+ must meet 100% on the same format variants with the real normalisers; the lossy searcher still proves the harness catches regressions.
+

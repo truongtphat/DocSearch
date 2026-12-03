@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-03
 - **Milestone:** M0 – Foundation and test harness · briefs: ready for M0-T01 … M0-T12; M0-T13 brief written
-- **Current task:** none (next: see plan_tool next)
-- **Stage:** ready
+- **Current task:** none (M0 gate passed)
+- **Stage:** pushing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** – (pushed once per milestone after its gate; tag `<M>-done`)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** –
 - **Last good commit:** –
-- **Last committed task:** M0-T10
+- **Last committed task:** M0-T11
 - **Uncommitted work expected:** none
 - **Progress file:** –
-- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T10)
+- **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** review M0-T10 after implementer returns
+- **Next action:** push M0
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M0-T11 gate passed; pushing M0.
 - 2026-12-03 – M0-T10 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T09 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T08 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T07 done (check green, 0 fix rounds).
-- 2026-12-03 – M0-T06 done (check green, 0 fix rounds).

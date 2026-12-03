@@ -19,6 +19,7 @@ Path: `docs/plan/briefs/<M>/<ID>.md`. Write for a capable but literal implemente
 - (e.g. `.venv\Scripts\python -c "import docsearch.common.errors"` → no error)
 
 ## Files
+<!-- The implementer records these in the progress file `## Files` manifest (only `A|M|D path` lines); progress notes go under a separate `## Notes` heading. -->
 - Create: `path` – one-line purpose
 - Modify: `path` – what changes
 - Do not touch: anything else (especially plan/STATE/decisions/changelog)

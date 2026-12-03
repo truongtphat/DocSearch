@@ -2,7 +2,7 @@
 
 **Goal:** a clean, enforced project skeleton plus an accuracy harness that can measure everything later milestones build.
 **Gate:** the harness runs end to end on generated files and produces a report.
-**Status:** Not started
+**Status:** Done (2026-12-03)
 
 > Project bootstrap is part of M0 (not M1) because the harness needs a package to live in – see D-001.
 > Detailed Haiku briefs: [briefs/M0/](briefs/M0/) – the brief is the contract; this file is the summary.
@@ -116,8 +116,27 @@
   - **Done when:** each tool tested (success, every failure exit code, unrelated content preserved byte-for-byte); `commit_tool` tests prove it never stages unlisted files, refuses unexpected changes, never force-pushes and stops on behind/diverged remotes; `plan_tool lint` and `skill_lint` pass on the real repo; `plan_tool next` returns the expected task; M0-T13 itself is committed with `commit_tool.py task M0-T13`; skills updated; check.ps1 green.
   - **Result:** 2026-12-03 – `plan_tool`, `state_tool`, `commit_tool`, `skill_lint` (stdlib, typed, 56 tests incl. temp-repo commit/push tests with a bare origin); check.ps1 now covers `.claude/skills` and runs both lints; skills updated to use the tools. Extra safety: hook failure restores ledger/STATE; failed push removes the local tag.
 
-- [ ] **M0-T11 · Gate: harness end to end**
+- [ ] **M0-T11 · Gate: harness end to end** _(in progress)_
   - **Depends on:** M0-T01 … M0-T10, M0-T12, M0-T13
   - **Do:** run generators → baseline searcher (naive substring over ground truth) → runner → report. Use skill `docsearch-milestone-gate`.
   - **Done when:** report produced; `check.ps1` green; README milestone status updated; changelog entry.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – gate passed; demo, reports in `reports/m0/`; see Gate result below.
+
+## Gate result (2026-12-03)
+
+Gate: the harness runs end to end on generated files and produces a report. **Passed.**
+
+| Criterion | Measured | Result |
+| --- | --- | --- |
+| Tasks M0-T01 … M0-T13 done | 13 of 13 (this gate is T11) | pass |
+| `check.ps1` (ruff, format, mypy strict, import-linter, pytest, plan lint, skill lint) | CHECK OK, 327 tests | pass |
+| Demo `python -m docsearch_testkit demo` end to end | set A (60 PDFs / 233 pages), 93 golden queries, reports written | pass |
+| Baseline searcher | 5/5 verdicts: recall 1.0, page accuracy 1.0, must-not 0, CER 0, silent skips 0 | pass |
+| Deliberately lossy searcher is caught | recall 0.69, failed ids listed | pass |
+| Network ban and library confinement tests | planted violation fails the build | pass |
+
+Reports: [accuracy-baseline.md](../../reports/m0/accuracy-baseline.md), [accuracy-lossy.md](../../reports/m0/accuracy-lossy.md) (+ JSON). All data synthetic.
+
+Notes: the baseline normalises money/date/code/line-break forms (a plain substring search missed 22 of 93 queries on purpose-built format variants) – D-019. The scan generator (240 scanned files) was verified separately; the demo does not include it.
+
+Retrospective: (1) each task repeated the same close sequence (changelog entry, `plan_tool mark`, `state_tool set`, `add-files`, `commit_tool task`) – candidate for a `close_task` harness script in `docsearch-phase`; (2) implementers twice put notes inside the `## Files` manifest – the brief template now says to use `## Notes`; (3) `state_tool set` rejects unknown key names with no hint – add key list to its error. Skills checked: commands and formats still match.

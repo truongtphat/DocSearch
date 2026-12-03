@@ -3,7 +3,7 @@
 **Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
 Built for Vietnamese and English office documents, including scanned papers.
 
-> **Status: in development – not usable yet.** The plan and architecture are done; coding starts with milestone M0. See [Roadmap](#roadmap).
+> **Status: in development – not usable yet.** The foundation and the accuracy test harness (M0) are done; the search features come next. See [Roadmap](#roadmap).
 
 ## Why
 
@@ -35,7 +35,7 @@ An installer will be provided at milestone M6; no Python needed for users.
 
 | Milestone | What | Status |
 | --- | --- | --- |
-| M0 | Project foundation and accuracy test harness | Not started |
+| M0 | Project foundation and accuracy test harness | Done |
 | M1 | Configuration and folder survey | Not started |
 | M2 | Search for text PDFs | Not started |
 | M3 | OCR for scanned PDFs | Not started |
@@ -64,7 +64,7 @@ Tech: Python 3.12, PyMuPDF with Tesseract OCR, SQLite FTS5, Typer, PySide6, PyIn
 
 ## Contributing
 
-Issues and pull requests are welcome once M0 is done. Please:
+Issues and pull requests are welcome. Please:
 - run `scripts/check.ps1` before opening a pull request;
 - never commit real documents or personal data – use the synthetic test generators (see [CLAUDE.md](CLAUDE.md), "Public repository").
 

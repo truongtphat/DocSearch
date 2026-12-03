@@ -37,7 +37,7 @@ ignore = ["PLR0913", "PLR2004"]
 python_version = "3.12"
 strict = true
 mypy_path = "src"
-packages = ["docsearch"]
+packages = ["docsearch", "docsearch_testkit"]
 warn_unreachable = true
 [[tool.mypy.overrides]]
 module = ["fitz", "fitz.*", "pymupdf", "pymupdf.*"]

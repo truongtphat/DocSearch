@@ -5,6 +5,7 @@ Usage::
     python -m docsearch_testkit a --out DIR [--count 60] [--seed 1234]
     python -m docsearch_testkit scans --set-a DIR --out DIR [--profiles ...] [--seed 99]
     python -m docsearch_testkit golden --set-a DIR --out FILE.toml [--seed 7]
+    python -m docsearch_testkit demo --work DIR --out DIR [--count 60]
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from docsearch.accuracy.golden import dump_golden
 from docsearch_testkit.golden_gen import build_golden
+from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -40,6 +42,10 @@ def build_parser() -> argparse.ArgumentParser:
     golden.add_argument("--set-a", type=Path, required=True, help="set A folder")
     golden.add_argument("--out", type=Path, required=True, help="output TOML file")
     golden.add_argument("--seed", type=int, default=7, help="random seed")
+    demo = commands.add_parser("demo", help="run the accuracy harness end to end (M0-T11)")
+    demo.add_argument("--work", type=Path, required=True, help="work folder: set A and golden")
+    demo.add_argument("--out", type=Path, required=True, help="report folder")
+    demo.add_argument("--count", type=int, default=60, help="documents in set A if generated")
     return parser
 
 
@@ -68,6 +74,13 @@ def _run_golden(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_demo(args: argparse.Namespace) -> int:
+    results = run_demo(args.work, args.out, count=args.count)
+    for name, verdicts in results.items():
+        print(summary_line(name, verdicts))
+    return 0 if all(as_expected(name, v) for name, v in results.items()) else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = build_parser()
@@ -78,6 +91,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_scans(args)
     if args.command == "golden":
         return _run_golden(args)
+    if args.command == "demo":
+        return _run_demo(args)
     parser.print_help()
     return 2
 

@@ -1,0 +1,3996 @@
+{
+  "completeness": {
+    "failed": 0,
+    "indexed": 60,
+    "silent_skips": [],
+    "total": 60
+  },
+  "search": {
+    "by_tag": {
+      "accents": {
+        "count": 6,
+        "failed_ids": [
+          "gen-accents-003",
+          "gen-accents-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9166666666666666,
+        "recall": 0.6666666666666666
+      },
+      "case": {
+        "count": 6,
+        "failed_ids": [
+          "gen-case-003",
+          "gen-case-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "code": {
+        "count": 6,
+        "failed_ids": [
+          "gen-code-003",
+          "gen-code-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "company_name": {
+        "count": 6,
+        "failed_ids": [
+          "gen-company-name-003",
+          "gen-company-name-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "d_letter": {
+        "count": 6,
+        "failed_ids": [
+          "gen-d-letter-003",
+          "gen-d-letter-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "date": {
+        "count": 6,
+        "failed_ids": [
+          "gen-date-003",
+          "gen-date-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "english": {
+        "count": 6,
+        "failed_ids": [
+          "gen-english-003",
+          "gen-english-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "header_footer": {
+        "count": 6,
+        "failed_ids": [
+          "gen-header-footer-002",
+          "gen-header-footer-005"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "line_break": {
+        "count": 4,
+        "failed_ids": [
+          "gen-line-break-003"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.75
+      },
+      "money": {
+        "count": 6,
+        "failed_ids": [
+          "gen-money-003",
+          "gen-money-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "negative": {
+        "count": 5,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "no_accents": {
+        "count": 6,
+        "failed_ids": [
+          "gen-no-accents-003",
+          "gen-no-accents-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9166666666666666,
+        "recall": 0.6666666666666666
+      },
+      "number": {
+        "count": 6,
+        "failed_ids": [
+          "gen-number-003",
+          "gen-number-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "person_name": {
+        "count": 6,
+        "failed_ids": [
+          "gen-person-name-003",
+          "gen-person-name-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "phrase": {
+        "count": 30,
+        "failed_ids": [
+          "gen-accents-003",
+          "gen-accents-006",
+          "gen-no-accents-003",
+          "gen-no-accents-006",
+          "gen-d-letter-003",
+          "gen-d-letter-006",
+          "gen-case-003",
+          "gen-case-006",
+          "gen-english-003",
+          "gen-english-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9666666666666667,
+        "recall": 0.6666666666666666
+      },
+      "table": {
+        "count": 6,
+        "failed_ids": [
+          "gen-table-002",
+          "gen-table-005"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      },
+      "word": {
+        "count": 6,
+        "failed_ids": [
+          "gen-word-003",
+          "gen-word-006"
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 0.6666666666666666
+      }
+    },
+    "errors": [],
+    "overall": {
+      "count": 93,
+      "failed_ids": [
+        "gen-accents-003",
+        "gen-accents-006",
+        "gen-no-accents-003",
+        "gen-no-accents-006",
+        "gen-d-letter-003",
+        "gen-d-letter-006",
+        "gen-case-003",
+        "gen-case-006",
+        "gen-word-003",
+        "gen-word-006",
+        "gen-company-name-003",
+        "gen-company-name-006",
+        "gen-person-name-003",
+        "gen-person-name-006",
+        "gen-english-003",
+        "gen-english-006",
+        "gen-money-003",
+        "gen-money-006",
+        "gen-date-003",
+        "gen-date-006",
+        "gen-number-003",
+        "gen-number-006",
+        "gen-code-003",
+        "gen-code-006",
+        "gen-line-break-003",
+        "gen-table-002",
+        "gen-table-005",
+        "gen-header-footer-002",
+        "gen-header-footer-005"
+      ],
+      "must_not_violations": 0,
+      "page_accuracy": 1.0,
+      "precision": 0.989247311827957,
+      "recall": 0.6881720430107527
+    },
+    "query_texts": {
+      "gen-accents-001": "khoản, hạn 14-03-2022",
+      "gen-accents-002": "Ngày ký: 11-12-2022",
+      "gen-accents-003": "ngày 2023-03-26. Thank",
+      "gen-accents-004": "27.178.000 mỗi tháng",
+      "gen-accents-005": "Attention: Dương Ngọc",
+      "gen-accents-006": "trước ngày 23-06-2022",
+      "gen-case-001": "CHÍNH QUÝ 2/2021",
+      "gen-case-002": "VẬN HÀNH: 93,653,000",
+      "gen-case-003": "SỞ: SỐ 184",
+      "gen-case-004": "54 ĐƯỜNG MẪU",
+      "gen-case-005": "ÁNH DƯƠNG DEMO",
+      "gen-case-006": "DIỆN: BÙI NGỌC",
+      "gen-code-001": "HĐ2021/876",
+      "gen-code-002": "HĐ2021/317",
+      "gen-code-003": "HĐ2021/862",
+      "gen-code-004": "7292933653",
+      "gen-code-005": "HĐ2024/332",
+      "gen-code-006": "HĐ2022/201",
+      "gen-company-name-001": "Công ty TNHH Hoa Đăng Thử Nghiệm",
+      "gen-company-name-002": "Công ty Cổ phần Hoa Đăng Thử Nghiệm",
+      "gen-company-name-003": "Công ty TNHH Đại Bàng Thử",
+      "gen-company-name-004": "Công ty Cổ phần Suối Ngọc Giả Lập",
+      "gen-company-name-005": "Công ty TNHH MTV Hoa Đăng Thử Nghiệm",
+      "gen-company-name-006": "Công ty TNHH MTV Ánh Dương Demo",
+      "gen-d-letter-001": "14 Dường Mẫu",
+      "gen-d-letter-002": "4.763.000 d is",
+      "gen-d-letter-003": "dồng ý cho",
+      "gen-d-letter-004": "dơn số 0009304",
+      "gen-d-letter-005": "28.912.000 VND mỗi",
+      "gen-d-letter-006": "Số 10 Dường",
+      "gen-date-001": "09-05-2022",
+      "gen-date-002": "20/02/2024",
+      "gen-date-003": "27/03/2022",
+      "gen-date-004": "21/09/2023",
+      "gen-date-005": "17-11-2021",
+      "gen-date-006": "12/12/2022",
+      "gen-english-001": "ed invoice before the",
+      "gen-english-002": "Fictional Pine Holdings Ltd",
+      "gen-english-003": "Each party keeps one",
+      "gen-english-004": "Operating expenses remained within",
+      "gen-english-005": "We write to confirm",
+      "gen-english-006": "Dear Sir or Madam",
+      "gen-header-footer-001": "Công ty Cổ phần Ngân Hà Giả Định",
+      "gen-header-footer-002": "Công ty Cổ phần Suối Ngọc Giả Lập",
+      "gen-header-footer-003": "Trang 1/12",
+      "gen-header-footer-004": "Công ty TNHH Sao Mai Giả Lập",
+      "gen-header-footer-005": "Công ty TNHH Biển Xanh Mẫu",
+      "gen-header-footer-006": "Trang 3/5",
+      "gen-line-break-001": "kế toán",
+      "gen-line-break-002": "thanh toán",
+      "gen-line-break-003": "the attached",
+      "gen-line-break-004": "trạng nhà",
+      "gen-money-001": "6465000",
+      "gen-money-002": "81093000",
+      "gen-money-003": "15,161,000",
+      "gen-money-004": "65986000",
+      "gen-money-005": "14427000",
+      "gen-money-006": "70705000",
+      "gen-negative-001": "gvscdzp qvtddmv",
+      "gen-negative-002": "cntnr btqhfvc",
+      "gen-negative-003": "nglrrv htrzm",
+      "gen-negative-004": "szmsqr gdhgll",
+      "gen-negative-005": "vhmnb szqpgx",
+      "gen-no-accents-001": "chi: so 128",
+      "gen-no-accents-002": "ngay ky: 2021-03-07",
+      "gen-no-accents-003": "ty tnhh bien",
+      "gen-no-accents-004": "48.729.000 vnd is",
+      "gen-no-accents-005": "thanh anh -",
+      "gen-no-accents-006": "gui: tran huu",
+      "gen-number-001": "0006095",
+      "gen-number-002": "0006572",
+      "gen-number-003": "0009839",
+      "gen-number-004": "0005920",
+      "gen-number-005": "0004372",
+      "gen-number-006": "0003978",
+      "gen-person-name-001": "Dương Thị Đào",
+      "gen-person-name-002": "Phan Thị Hương",
+      "gen-person-name-003": "Dương Thanh Đức",
+      "gen-person-name-004": "Phạm Hữu Hiếu",
+      "gen-person-name-005": "Lê Văn Quang",
+      "gen-person-name-006": "Phan Thị Ánh",
+      "gen-table-001": "Số hóa đơn: 0006343",
+      "gen-table-002": "Số hóa đơn: 0004032",
+      "gen-table-003": "93.747.000 VNĐ",
+      "gen-table-004": "Số hóa đơn: 0001922",
+      "gen-table-005": "85.363.000 đ",
+      "gen-table-006": "Số hóa đơn: 0008728",
+      "gen-word-001": "Logistics",
+      "gen-word-002": "Fictional",
+      "gen-word-003": "Partners",
+      "gen-word-004": "Sample",
+      "gen-word-005": "Valley",
+      "gen-word-006": "Trading"
+    },
+    "scores": [
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.5,
+        "query_id": "gen-accents-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 8
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+            "page": 12
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Thu tu/Hóa đơn 51.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Bao cao/Memo_mixed_014.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.5,
+        "query_id": "gen-no-accents-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+            "page": 12
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Thu tu/Hợp đồng mua bán 15.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+            "page": 2
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hop dong/BC_quy_032.pdf",
+            "page": 2
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Bao cao/Letter_EN_058.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 5
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Thư tiếng Anh 53.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Bao cao/Letter_EN_058.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 3
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hop dong/HD_mua_ban_016.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Báo cáo quý 37.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 5
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 6
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 7
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 8
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 9
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 10
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 11
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 12
+          },
+          {
+            "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Thu tu/Hóa đơn 11.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 2
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 5
+          },
+          {
+            "file": "2021/Hóa đơn/Hóa đơn 01.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Thu tu/Thư tiếng Anh 03.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hop dong/Memo_mixed_004.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Thu tu/Hóa đơn 31.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2024/Hop dong/BC_quy_012.pdf",
+            "page": 2
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Thu tu/Hợp đồng mua bán 15.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 5
+          },
+          {
+            "file": "2021/Thu tu/Thư tiếng Anh 03.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Thư tiếng Anh 53.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Thư tiếng Anh 53.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Bao cao/Letter_EN_058.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Bao cao/Letter_EN_058.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Bao cao/Letter_EN_058.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/Letter_EN_008.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hop dong/Letter_EN_008.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hop dong/Letter_EN_008.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/Letter_EN_008.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Hop dong/Letter_EN_028.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hop dong/Letter_EN_028.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hop dong/Letter_EN_028.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Bao cao/BC_quy_022.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+            "page": 6
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2023/Bao cao/HD_mua_ban_026.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 8
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+            "page": 5
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-006",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-line-break-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-line-break-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Bao cao/Letter_EN_018.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 5
+          },
+          {
+            "file": "2021/Hop dong/BC_quy_032.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 5
+          },
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 7
+          },
+          {
+            "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+            "page": 5
+          },
+          {
+            "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+            "page": 7
+          },
+          {
+            "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+            "page": 10
+          },
+          {
+            "file": "2021/Thu tu/Hóa đơn 51.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/BC_quy_022.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Memo_mixed_054.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hop dong/BC_quy_052.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hop dong/BC_quy_052.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 5
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 8
+          },
+          {
+            "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+            "page": 10
+          },
+          {
+            "file": "2022/Thu tu/Báo cáo quý 07.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Hop dong/Letter_EN_008.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+            "page": 9
+          },
+          {
+            "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+            "page": 10
+          },
+          {
+            "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+            "page": 11
+          },
+          {
+            "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+            "page": 3
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 4
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 7
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 11
+          },
+          {
+            "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+            "page": 12
+          },
+          {
+            "file": "2023/Thu tu/Hóa đơn 11.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Thu tu/Hóa đơn 11.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 1
+          },
+          {
+            "file": "2024/Bao cao/Memo_mixed_014.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Bao cao/Memo_mixed_014.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Hop dong/BC_quy_012.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hop dong/Letter_EN_028.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+            "page": 5
+          },
+          {
+            "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+            "page": 11
+          },
+          {
+            "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+            "page": 2
+          },
+          {
+            "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Thu tu/Hóa đơn 31.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-line-break-003",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-line-break-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+            "page": 1
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-002",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 2
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-005",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 1
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 3
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 4
+          },
+          {
+            "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+            "page": 5
+          },
+          {
+            "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+            "page": 1
+          },
+          {
+            "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+            "page": 2
+          },
+          {
+            "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+            "page": 3
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-002",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [
+          {
+            "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+            "page": 2
+          },
+          {
+            "file": "2021/Thu tu/Hóa đơn 51.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Bao cao/Letter_EN_038.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 1
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 2
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 3
+          },
+          {
+            "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+            "page": 4
+          },
+          {
+            "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+            "page": 5
+          },
+          {
+            "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+            "page": 3
+          },
+          {
+            "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+            "page": 4
+          },
+          {
+            "file": "2024/Bao cao/Memo_mixed_014.pdf",
+            "page": 4
+          }
+        ],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-005",
+        "recall": 0.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-005",
+        "recall": 1.0
+      }
+    ],
+    "seconds": 0.026136500062420964
+  },
+  "text": {
+    "mean_cer": 0.0,
+    "mean_cer_no_accents": 0.0,
+    "missing": 0,
+    "units": [
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/BC_quy_002.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/a/b/c/d/e/f/Letter_EN_048.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/BC_quy_032.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/BC_quy_032.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/BC_quy_032.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/HD_mua_ban_016.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/HD_mua_ban_016.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hop dong/HD_thue_nha_000.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Biên bản ghi nhớ 49.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Báo cáo quý 17.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Báo cáo quý 17.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Hóa đơn 01.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Hóa đơn 01.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Hóa đơn 01.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Hóa đơn 01.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Hóa đơn/Thư tiếng Anh 33.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Biên bản ghi nhớ 19.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Hóa đơn 51.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Hợp đồng mua bán 35.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Thu tu/Thư tiếng Anh 03.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/a/b/c/d/e/f/HD_mua_ban_006.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/BC_quy_022.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/BC_quy_022.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/Letter_EN_038.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/Letter_EN_038.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Bao cao/Memo_mixed_054.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/a/b/c/d/e/f/HD_thue_nha_020.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/BC_quy_052.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/BC_quy_052.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/HD_mua_ban_036.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/HD_mua_ban_036.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/HD_mua_ban_036.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/Memo_mixed_004.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/Memo_mixed_004.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/Memo_mixed_004.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hop dong/Memo_mixed_004.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Báo cáo quý 37.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Báo cáo quý 37.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Báo cáo quý 37.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hóa đơn 21.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Hợp đồng mua bán 05.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Thư tiếng Anh 53.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Hóa đơn/Thư tiếng Anh 53.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/a/b/c/d/e/f/Hợp đồng mua bán 55.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Biên bản ghi nhớ 39.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Báo cáo quý 07.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Báo cáo quý 07.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2022/Thu tu/Thư tiếng Anh 23.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/BC_quy_042.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/BC_quy_042.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/BC_quy_042.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/HD_mua_ban_026.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/HD_thue_nha_010.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/Letter_EN_058.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/Letter_EN_058.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Bao cao/Letter_EN_058.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_mua_ban_056.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/HD_thue_nha_040.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Letter_EN_008.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Letter_EN_008.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Letter_EN_008.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Letter_EN_008.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Memo_mixed_024.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hop dong/Memo_mixed_024.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/a/b/c/d/e/f/Hóa đơn 41.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Biên bản ghi nhớ 09.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Báo cáo quý 57.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Hóa đơn/Hợp đồng mua bán 25.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/a/b/c/d/e/f/Báo cáo quý 27.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Biên bản ghi nhớ 59.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Hóa đơn 11.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Hóa đơn 11.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Hóa đơn 11.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2023/Thu tu/Thư tiếng Anh 43.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_mua_ban_046.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/HD_thue_nha_030.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/Memo_mixed_014.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/Memo_mixed_014.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/Memo_mixed_014.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/Memo_mixed_014.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Bao cao/Memo_mixed_014.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/BC_quy_012.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/BC_quy_012.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/BC_quy_012.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/Letter_EN_028.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/Letter_EN_028.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/Letter_EN_028.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hop dong/Memo_mixed_044.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/a/b/c/d/e/f/Thư tiếng Anh 13.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 6
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 7
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 8
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 9
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 10
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 11
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Biên bản ghi nhớ 29.pdf",
+        "missing": false,
+        "unit": 12
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Hóa đơn/Hợp đồng mua bán 45.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Báo cáo quý 47.pdf",
+        "missing": false,
+        "unit": 5
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Hóa đơn 31.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2024/Thu tu/Hợp đồng mua bán 15.pdf",
+        "missing": false,
+        "unit": 1
+      }
+    ],
+    "worst": [
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/BC_quy_002.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/HD_thue_nha_050.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 3
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/Letter_EN_018.pdf",
+        "missing": false,
+        "unit": 4
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 1
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 2
+      },
+      {
+        "cer": 0.0,
+        "cer_no_accents": 0.0,
+        "file": "2021/Bao cao/a/b/c/d/e/f/Memo_mixed_034.pdf",
+        "missing": false,
+        "unit": 3
+      }
+    ]
+  },
+  "title": "Accuracy harness demo: lossy",
+  "verdicts": [
+    {
+      "name": "Recall",
+      "passed": false,
+      "target": ">= 100%",
+      "value": 0.6881720430107527
+    },
+    {
+      "name": "Page accuracy",
+      "passed": true,
+      "target": ">= 100%",
+      "value": 1.0
+    },
+    {
+      "name": "Must-not violations",
+      "passed": true,
+      "target": "= 0",
+      "value": 0.0
+    },
+    {
+      "name": "Text CER (text)",
+      "passed": true,
+      "target": "<= 0.0%",
+      "value": 0.0
+    },
+    {
+      "name": "Silent skips",
+      "passed": true,
+      "target": "<= 0",
+      "value": 0.0
+    }
+  ]
+}

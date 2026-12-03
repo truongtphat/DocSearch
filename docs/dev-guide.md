@@ -66,6 +66,29 @@ Bans on external libraries are not import-linter contracts. They live in `tests/
 
 **Proving the check fails:** add `import urllib.request` to a module under `src/docsearch`, run `.venv\Scripts\python -m pytest tests/test_bans.py -q`, and confirm it fails with the module name in the message. Remove the line and rerun.
 
+## Accuracy harness
+The harness measures search and extraction against ground truth. Its code is `src/docsearch/accuracy` (scoring, runner, reports) and `src/docsearch_testkit` (test-data generators and the baseline searchers). Generated data goes to `tests/.generated/` (git-ignored).
+
+**Generate the test data** (set A is text PDFs with exact truth sidecars `*.truth.json`; the golden list is built from those sidecars, never from extraction):
+```powershell
+.venv\Scripts\python -m docsearch_testkit a --out tests\.generated\set_a --count 60
+.venv\Scripts\python -m docsearch_testkit scans --set-a tests\.generated\set_a --out tests\.generated\scans
+.venv\Scripts\python -m docsearch_testkit golden --set-a tests\.generated\set_a --out tests\.generated\golden.toml
+```
+The golden list is TOML (`docsearch.accuracy.golden`). Each query has the expected `(file, page)` locations and optional `must_not` locations. The generator's oracle (`golden_gen.fold`) is written separately from `docsearch.text`, so the engine is not tested against its own normalisation.
+
+**Run the demo** (M0-T11, end to end: set A, golden list, a baseline searcher and a deliberately lossy copy of it):
+```powershell
+.venv\Scripts\python -m docsearch_testkit demo --work tests\.generated\demo --out reports\m0
+```
+It prints one line per run, for example `baseline: 5/5 verdicts passed` and `lossy: recall 0.69 – FAILED (expected)`. The exit code is 0 only when the baseline passes every verdict and the lossy run fails. An existing set A or golden list in `--work` is reused; delete the folder to regenerate it.
+
+**Reports** go to the `--out` folder: `accuracy-<run>.md` (verdicts first, then search, text and completeness sections, failed queries listed by id and query) and `accuracy-<run>.json` (same numbers, sorted keys). Reports hold numbers, file paths and query strings, never page text. Reports from real data go to `reports/real/` (git-ignored). `reports/m0/` holds the gate reports, which are committed only at the milestone gate.
+
+**Targets** are the defaults of `docsearch.accuracy.runner.Targets` (requirements/DocSearch.md, "Targets"). Do not change them to make a run pass; fix the cause instead.
+
+**Searchers.** A searcher is any callable `(query, options) -> list[Location]`; a text provider is `(file, unit) -> str | None`. The demo uses `BaselineSearcher` (scans the truth texts, so it is a perfect extractor plus a simple search) and `truth_text_fn`. Its matching also normalises the forms the golden list asks for (number and date formats, spaces and dashes in codes, line-break hyphens), so it scores 100%; a plain substring search does not. From M2 on, the real `SearchService` replaces the baseline: wrap its search method in a `SearchFn`, pass it to `run_search` in place of `BaselineSearcher`, and read the text from the real extracted store. The rest of the harness stays unchanged.
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.

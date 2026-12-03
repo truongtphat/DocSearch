@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T11 Gate: harness end to end – M0 done
+- What: `python -m docsearch_testkit demo` generates set A and golden list, runs a baseline and a deliberately lossy searcher plus the text-accuracy run, and writes Markdown + JSON reports to `reports/m0/`. Baseline passes every verdict; lossy recall 0.69 is caught. `docsearch_testkit` is now type-checked by `check.ps1`. README status and roadmap updated.
+- Files: `src/docsearch_testkit/{baseline,harness_demo,__main__}.py`, `tests/accuracy/`, `docs/dev-guide.md`, `reports/m0/`, `pyproject.toml`, `.claude/skills/docsearch-phase/brief-template.md`.
+- Measurements: 327 tests; baseline 5/5 verdicts.
+- Decisions: D-019.
+
 ## 2026-12-03 · M0-T10 Harness runner and report
 - What: `docsearch.accuracy.runner` runs golden queries and text-accuracy checks against injected search/text functions (engine errors are recorded, not fatal) and evaluates verdicts against the requirement targets; `report` writes Markdown + JSON with no document text.
 - Files: `src/docsearch/accuracy/{runner,report}.py`, `tests/unit/accuracy/test_{runner,report}.py`.
