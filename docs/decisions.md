@@ -144,3 +144,9 @@ Template:
 - **Context:** M1-T10 needs the survey run on the owner's real folder. The owner asked to continue autonomously; the real data is not available to this session.
 - **Decision:** the gate closes on the synthetic survey (all M1 checks green). Until real numbers exist the requirement defaults stay: legacy-font (VNI/TCVN3) conversion stays scheduled (M4-T04 kept), OCR runs with 2 workers in index-only mode (D-002), `.doc` uses Word COM with a LibreOffice fallback, and the D-020 corrupt rule stays. `docs/survey-results.md` is a template with no numbers.
 - **Consequences:** when the owner runs `docsearch survey <folder> --aggregate-only --out reports/real/survey.md`, fill in `docs/survey-results.md` with aggregates only and re-check these defaults and D-020 (a large corrupt share means splitting repaired-but-complete PDFs). Any change gets its own decision.
+
+## D-022 · Index schema details (M2-T01)
+- **Date:** 2026-12-03 · **Status:** Accepted
+- **Context:** the plan fixed the tables but not column types or sync mechanism.
+- **Decision:** timestamps are ISO-8601 UTC text; FTS5 external-content tables are synced by triggers; `state`/`kind` carry no CHECK; `failures.path` is unique; migrations contain no transaction statements.
+- **Consequences:** adding a state or kind needs no migration; tables for M3 (`ocr_jobs`, `pages_tri`) arrive as 0002+.

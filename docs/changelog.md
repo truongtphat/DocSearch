@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M2-T01 Database layer and migrations
+- What: `index/db.py` (connection with WAL, foreign keys, busy timeout) and `index/migrate.py` (forward-only migrations tracked by `user_version`, each file in one transaction); initial schema with FTS5 tables and sync triggers.
+- Files: `src/docsearch/index/{db,migrate}.py`, `src/docsearch/index/migrations/0001_initial.sql`, `tests/unit/index/`.
+- Decisions: D-022.
+
 ## 2026-12-03 · M1 gate
 - What: M1 closed on synthetic data; real-folder survey still owed by the owner (D-021). `docs/survey-results.md` added as a template.
 - Files: `docs/survey-results.md`, `docs/decisions.md`, plan and README status.

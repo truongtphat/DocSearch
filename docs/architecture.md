@@ -113,6 +113,8 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
 
+Implemented in `index/migrations/0001_initial.sql` (M2-T01): tables above except `pages_tri` and `ocr_jobs` (added by later migrations in M3). `pages_fts` / `pages_exact` are kept in sync by triggers on `pages`. Timestamps are ISO-8601 UTC text. `files.kind` and `files.state` have no CHECK (new enum members need no migration). `failures.path` is unique and `failures.file_id` is nullable. Migration files hold no BEGIN/COMMIT: the migrator runs each file and its `user_version` update in one transaction.
+
 Rules:
 - One file = one transaction (delete old pages + insert new + update `files`). Search never sees half a file.
 - `text_search` is produced from `text_original` by an **offset-preserving** normalizer (one char in → one char out: NFC, lowercase, diacritics stripped, `đ→d`). Highlight offsets found in `text_search` therefore map 1:1 onto `text_original`.

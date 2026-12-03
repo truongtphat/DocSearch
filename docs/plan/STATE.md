@@ -6,15 +6,15 @@
 - **Updated:** 2026-12-03
 - **Milestone:** M2 – Core search
 - **Current task:** M2-T01
-- **Stage:** ready
+- **Stage:** implementing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M1 (tag M1-done, 2026-12-03)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** ff4b34d
+- **Base commit for current task:** 0c715e2
 - **Last good commit:** –
-- **Last committed task:** M1-T10
+- **Last committed task:** M2-T01
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M1-T09.md
+- **Progress file:** docs/plan/progress/M2-T01.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M2-T01 done (check green, 0 fix rounds, D-022).
 - 2026-12-03 – M1-T08 done (check green, 0 fix rounds).
 - 2026-12-03 – M1-T07 done (check green, 1 fix round).
 - 2026-12-03 – M1-T06 done (check green, 0 fix rounds).
 - 2026-12-03 – M1-T05 done (check green, 0 fix rounds, D-020).
-- 2026-12-03 – M1-T04 done (check green, 0 fix rounds).

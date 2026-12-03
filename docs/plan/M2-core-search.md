@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M2-T01 · Database layer and migrations**
+- [x] **M2-T01 · Database layer and migrations**
   - **Files:** `src/docsearch/index/{db,migrate}.py`, `src/docsearch/index/migrations/0001_initial.sql`, `tests/unit/index/`
   - **Depends on:** M0-T04
   - **Do:** connection factory with pragmas (architecture §4); forward-only migrations tracked by `user_version`; initial schema: `roots, files, pages, pages_fts, pages_exact, removed_files, failures, runs`.
   - **Done when:** fresh DB migrates; re-running is a no-op; schema documented in architecture §4.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – index/db.py, index/migrate.py, migration 0001 (8 tables, FTS5 + triggers); 34 tests; D-022.
 
 - [ ] **M2-T02 · Repositories and unit of work**
   - **Files:** `src/docsearch/index/{repositories,unit_of_work}.py`
