@@ -20,12 +20,12 @@
   - **Done when:** tests prove rollback on exception leaves no partial pages.
   - **Result:** 2026-12-04 – Repositories + UnitOfWork (index/repositories, bookkeeping, codec, unit_of_work); rollback tests; D-023; 0 fix rounds.
 
-- [ ] **M2-T03 · Language packs and normalizer**
+- [x] **M2-T03 · Language packs and normalizer**
   - **Files:** `src/docsearch/text/languages/{base,__init__}.py`, `src/docsearch/text/languages/vi/__init__.py`, `src/docsearch/text/languages/en/__init__.py`, `src/docsearch/text/normalize.py`, `tests/unit/text/test_languages.py`, `tests/unit/text/test_normalize.py`
   - **Depends on:** M0-T02, M1-T06
   - **Do:** `LanguagePack` protocol + registry (architecture §3, §8); `vi` pack (`fold_map` đ/Đ→d, tesseract `vie`, legacy converters hook from M1-T06) and `en` pack (`eng`, empty fold map); startup validation (fold maps 1:1, no conflicts). Normalizer built from the enabled packs: `to_nfc()`, `normalize_for_search()` – offset-preserving (1 char → 1 char): NFC, lowercase, strip diacritics, apply pack fold maps; `normalize_query()`; `--exact` variant keeping accents. Replace the temporary `_fold` in `accuracy/metrics.py` with this normalizer (the testkit oracle stays independent on purpose).
   - **Done when:** tests cover NFC vs NFD input, all 134 Vietnamese accented letters, `đ`, mixed English, and a property test (hypothesis) that `len(out) == len(nfc(in))`; a fake third language pack registered in a test works without core changes; a non-1:1 fold map is rejected.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Language packs (vi, en), registry, offset-preserving Normalizer; metrics use it; D-024; 0 fix rounds.
 
 - [ ] **M2-T04 · Finance normalizers (amounts, dates, codes)**
   - **Files:** `src/docsearch/text/finance.py`, `tests/unit/text/test_finance.py`

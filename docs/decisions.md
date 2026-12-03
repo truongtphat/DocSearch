@@ -155,3 +155,8 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** `UnitOfWork` uses `BEGIN IMMEDIATE`, refuses nesting (`TransactionError`) and rolls back on any exception or failed commit. `removed_files.pages` is zlib-compressed JSON (`index/codec.py`). `failures.retry_count` is 0 on first record and +1 per repeat. `FileRepository.iter_by_root` streams in keyset batches so rows can be updated while iterating. `FileRepository.ensure_root` creates roots. `runs` has no `touched` column, so `RunSummary.touched` is not stored.
 - **Consequences:** M2-T07/T08 use these repositories only; no SQL outside `index/`.
+
+## D-024 · Normalizer order and `--exact` (M2-T03)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** the normalizer works one character at a time (strip marks, lower-case, apply pack fold map), so output length equals NFC input length. `--exact` keeps accents but stays case-insensitive. The `vi` pack's `legacy_converters` is empty until M4-T04; the `finance` rules attribute is added to the protocol and both packs in M2-T04. Packs are enabled at startup via `builtin_registry().enabled(settings.languages)` then `Normalizer(packs)`.
+- **Consequences:** offsets found in `text_search` map 1:1 onto the NFC original (D-004).

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T03 Language packs and normalizer
+- What: `LanguagePack` protocol and registry with `vi` and `en` packs; offset-preserving `Normalizer` (NFC, lower case, accents stripped, pack fold maps, `--exact` variant, query form); accuracy metrics now use it.
+- Files: `src/docsearch/text/languages/`, `src/docsearch/text/normalize.py`, `src/docsearch/accuracy/metrics.py`, `tests/unit/text/`.
+- Decisions: D-024.
+
 ## 2026-12-04 · M2-T02 Repositories and unit of work
 - What: File, Page, RemovedFile, Failure and Run repositories plus `UnitOfWork` (one transaction per file, rollback leaves no partial pages); domain records `PageRecord`, `RemovedFileRecord`, `FailureRecord`.
 - Files: `src/docsearch/index/{repositories,bookkeeping,codec,unit_of_work}.py`, `src/docsearch/domain/models.py`, `tests/unit/index/`, `tests/unit/domain/`.

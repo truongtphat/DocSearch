@@ -7,6 +7,7 @@ location with ``page=None`` covers every page of its file (as in the golden exam
 
 from __future__ import annotations
 
+import functools
 import re
 import unicodedata
 from collections.abc import Iterable, Sequence
@@ -15,9 +16,10 @@ from dataclasses import dataclass
 from rapidfuzz.distance import Levenshtein
 
 from docsearch.accuracy.golden import GoldenQuery, Location
+from docsearch.text.languages import builtin_registry
+from docsearch.text.normalize import Normalizer
 
 _WHITESPACE = re.compile(r"\s+")
-_VIETNAMESE_D = str.maketrans({"đ": "d", "Đ": "D"})
 
 
 def normalize_ws(text: str) -> str:
@@ -25,15 +27,10 @@ def normalize_ws(text: str) -> str:
     return _WHITESPACE.sub(" ", unicodedata.normalize("NFC", text)).strip()
 
 
-def _fold(text: str) -> str:
-    """Drop accents: NFD, remove combining marks, map đ/Đ to d/D.
-
-    TEMPORARY: M2-T03 replaces this with ``docsearch.text.normalize`` once that module exists
-    (accuracy may then import ``text``, which is a lower layer).
-    """
-    decomposed = unicodedata.normalize("NFD", text)
-    kept = "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
-    return unicodedata.normalize("NFC", kept).translate(_VIETNAMESE_D)
+@functools.cache
+def _accent_folder() -> Normalizer:
+    """Accent folding from the shipped language packs (M2-T03). Immutable, built once."""
+    return Normalizer(builtin_registry().enabled(("vi", "en")))
 
 
 def cer(reference: str, hypothesis: str, *, ignore_accents: bool = False) -> float:
@@ -45,7 +42,8 @@ def cer(reference: str, hypothesis: str, *, ignore_accents: bool = False) -> flo
     ref = normalize_ws(reference)
     hyp = normalize_ws(hypothesis)
     if ignore_accents:
-        ref, hyp = _fold(ref), _fold(hyp)
+        folder = _accent_folder()
+        ref, hyp = folder.fold_accents(ref), folder.fold_accents(hyp)
     if not ref:
         return 0.0 if not hyp else 1.0
     return Levenshtein.distance(ref, hyp) / len(ref)
