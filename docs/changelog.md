@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T08 Indexing service, pass 1
+- What: `IndexingService` applies change events: extract, normalize, add finance tokens, write one file per transaction; reuses text of moved or returned files; offline roots never delete; failures recorded by reason; `runs` row with counts; 30-day purge; scanned pages queued as `ocr_pending`.
+- Files: `src/docsearch/services/indexing*.py`, `src/docsearch/services/container.py`, `src/docsearch/index/db.py`, `tests/integration/test_indexing_pass1.py`.
+- Decisions: D-029.
+
 ## 2026-12-04 · M2-T07 Change detection
 - What: `detect_changes` streams the walker against the index and yields New, Changed, Touched, Deleted, Moved and RootOffline events; hashing only when size/mtime differ or the path is new; moves found via same-run or `removed_files` hash.
 - Files: `src/docsearch/scanning/changes.py`, `tests/update/test_changes.py`.

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from docsearch.config.settings import Settings
 from docsearch.scanning.walker import Walker
+from docsearch.services.indexing import IndexingService
 from docsearch.services.survey import SurveyService
 
 
@@ -19,9 +20,11 @@ class Container:
 
     settings: Settings
     survey: SurveyService
+    indexing: IndexingService
 
 
 def build_container(settings: Settings) -> Container:
-    """Create the container for the given settings. Does no I/O."""
+    """Create the container for the given settings. Does no I/O (the index opens per run)."""
     survey = SurveyService(settings, Walker.from_settings(settings))
-    return Container(settings=settings, survey=survey)
+    indexing = IndexingService(settings)
+    return Container(settings=settings, survey=survey, indexing=indexing)

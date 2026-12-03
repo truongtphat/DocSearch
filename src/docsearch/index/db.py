@@ -24,6 +24,11 @@ class IndexDatabaseError(DocSearchError):
     """The index database cannot be opened or configured."""
 
 
+# An open connection to ``index.db``. Services name the type through this alias so that only
+# ``index/`` imports ``sqlite3`` (architecture section 1).
+IndexConnection = sqlite3.Connection
+
+
 def connect(path: Path) -> sqlite3.Connection:
     """Open the index database at ``path`` with the standard pragmas applied.
 

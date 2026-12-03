@@ -1,0 +1,130 @@
+"""Indexing service, pass 1: bring ``index.db`` in line with the configured folders (M2-T08).
+
+``IndexingService.run`` opens the index, then for each configured root streams the change
+events of ``ChangeDetector`` and applies them one by one (see ``indexing_events``). Each file
+is written in its own transaction, so a crash leaves at most the files already committed.
+After the roots, removed-file text older than 30 days is purged and the ``runs`` row gets
+its counters.
+
+Scanned pages are not OCR-ed here: their files are set to ``ocr_pending``; M3 builds the
+queue. Every collaborator is injected in the constructor; ``build_container`` wires the
+defaults.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+
+from docsearch.common.hashing import hash_file
+from docsearch.common.paths import db_path
+from docsearch.config.settings import Settings
+from docsearch.domain.enums import RunKind
+from docsearch.domain.models import RunSummary
+from docsearch.extractors import builtin_registry
+from docsearch.extractors.base import ExtractorRegistry
+from docsearch.index.db import IndexConnection, IndexDatabaseError
+from docsearch.index.migrate import open_migrated_index
+from docsearch.index.repositories import FileRepository, RemovedFileRepository
+from docsearch.scanning.changes import REMOVED_WINDOW, ChangeDetector
+from docsearch.scanning.sniff import SniffResult, sniff
+from docsearch.scanning.walker import Walker
+from docsearch.services.indexing_events import EventHandler
+from docsearch.services.indexing_pages import PageBuilder
+from docsearch.services.indexing_writes import IndexWriter
+from docsearch.text import languages
+from docsearch.text.finance import FinanceTokenizer
+from docsearch.text.languages.base import LanguagePack
+from docsearch.text.normalize import Normalizer
+
+
+def utc_now() -> datetime:
+    """The real clock, timezone-aware (UTC)."""
+    return datetime.now(UTC)
+
+
+def open_default_index() -> IndexConnection:
+    """Open (creating the folder and the schema when needed) the index in the app data folder."""
+    path = db_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    except OSError as exc:
+        raise IndexDatabaseError("cannot create the data folder", path=path.parent) from exc
+    return open_migrated_index(path)
+
+
+class IndexingService:
+    """Pass 1 of indexing. One instance may run several times; each run opens its own connection."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        connect: Callable[[], IndexConnection] = open_default_index,
+        walker: Walker | None = None,
+        registry: ExtractorRegistry | None = None,
+        packs: Sequence[LanguagePack] | None = None,
+        sniffer: Callable[[Path], SniffResult] = sniff,
+        hasher: Callable[[Path], str] = hash_file,
+        clock: Callable[[], datetime] = utc_now,
+    ) -> None:
+        self._settings = settings
+        self._connect = connect
+        self._walker = Walker.from_settings(settings) if walker is None else walker
+        self._registry = builtin_registry() if registry is None else registry
+        enabled = languages.builtin_registry().enabled(settings.languages)
+        chosen = enabled if packs is None else tuple(packs)
+        self._builder = PageBuilder(Normalizer(chosen), FinanceTokenizer(chosen))
+        self._sniffer = sniffer
+        self._hasher = hasher
+        self._clock = clock
+
+    def run(self, kind: RunKind = RunKind.MANUAL) -> RunSummary:
+        """Index every configured root once and return the counters of the run."""
+        conn = self._connect()
+        try:
+            return self._run(conn, kind)
+        finally:
+            conn.close()
+
+    def _run(self, conn: IndexConnection, kind: RunKind) -> RunSummary:
+        started = self._clock()
+        writer = IndexWriter(conn, self._clock)
+        run_id = writer.start_run(kind, started)
+        handler = EventHandler(conn, writer, self._registry, self._builder, self._sniffer)
+        detector = ChangeDetector(
+            self._walker,
+            FileRepository(conn),
+            RemovedFileRepository(conn),
+            now=self._clock,
+            hasher=self._hasher,
+        )
+        for root in self._settings.roots:
+            self._index_root(root, writer, handler, detector)
+        writer.purge_removed(self._clock() - REMOVED_WINDOW)
+        counts = handler.counts
+        summary = RunSummary(
+            kind=kind,
+            started=started,
+            finished=self._clock(),
+            new=counts.new,
+            changed=counts.changed,
+            touched=counts.touched,
+            deleted=counts.deleted,
+            moved=counts.moved,
+            failed=counts.failed,
+        )
+        writer.finish_run(run_id, summary)
+        return summary
+
+    def _index_root(
+        self,
+        root: Path,
+        writer: IndexWriter,
+        handler: EventHandler,
+        detector: ChangeDetector,
+    ) -> None:
+        root_id = writer.ensure_root(root)
+        for item in detector.detect(root, root_id):
+            handler.handle(item, root_id)

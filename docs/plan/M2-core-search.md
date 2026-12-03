@@ -55,12 +55,12 @@
   - **Done when:** each row of the requirements "File changes" table has a test.
   - **Result:** 2026-12-04 – scanning/changes.py: New/Changed/Touched/Deleted/Moved/RootOffline events; 26 tests; D-028; 0 fix rounds.
 
-- [ ] **M2-T08 · Indexing service – pass 1**
+- [x] **M2-T08 · Indexing service – pass 1**
   - **Files:** `src/docsearch/services/indexing.py`, `tests/integration/test_indexing_pass1.py`
   - **Depends on:** M2-T04, M2-T06, M2-T07
   - **Do:** apply events: extract → normalize → write per file in one unit of work; reuse removed-file text by hash; file read twice-stat check (changed while reading → retry next run); offline roots → mark files offline, never delete; failures recorded with reason; `runs` row with counts; purge `removed_files` older than 30 days; scanned pages queued as `ocr_pending` (queue built in M3).
   - **Done when:** integration tests for full and incremental runs; crash mid-run (killed process) leaves no half-indexed file.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – IndexingService pass 1 (services/indexing*.py): per-file transactions, move reuse, offline safe, failures, runs row, purge, ocr_pending; 14 tests; D-029; 1 resume after stall.
 
 - [ ] **M2-T09 · Query parser and FTS builder**
   - **Files:** `src/docsearch/search/{query,fts}.py`, `tests/unit/search/`
