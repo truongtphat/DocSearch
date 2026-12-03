@@ -34,12 +34,12 @@
   - **Done when:** table-driven tests per format, including ambiguous cases (e.g. `1.500` – amount or decimal) documented as decisions.
   - **Result:** 2026-12-04 – FinanceTokenizer (text/finance.py) with per-pack FinanceRules for vi/en; D-025; 0 fix rounds.
 
-- [ ] **M2-T05 · Extractor protocol and registry**
+- [x] **M2-T05 · Extractor protocol and registry**
   - **Files:** `src/docsearch/extractors/{base,__init__}.py`, `tests/extractors/test_registry.py`
   - **Depends on:** M0-T04
   - **Do:** `Extractor` protocol and registry as in architecture §3; resolution by sniffed `FileKind`; unknown kinds → `FailureReason.UNSUPPORTED`.
   - **Done when:** a fake plugin registered in a test is picked up without core changes.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – ExtractorRegistry + Extractor protocol; D-026; 0 fix rounds.
 
 - [ ] **M2-T06 · PDF text extractor**
   - **Files:** `src/docsearch/extractors/pdf.py`, `tests/extractors/test_pdf.py`

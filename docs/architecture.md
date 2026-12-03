@@ -70,7 +70,8 @@ class Extractor(Protocol):
 
 # ExtractedPage(number, text: str | None, source: TextSource, needs_ocr: bool, legacy_font: bool)
 
-register_extractor(ext: Extractor) -> None      # registry; plugins self-register in extractors/__init__.py
+ExtractorRegistry(extractors).resolve(path, sniffed) -> Extractor   # injectable, no global state
+# plugins are listed in builtin_extractors() in extractors/__init__.py; unknown kind -> UnsupportedFileError (service maps to FailureReason.UNSUPPORTED)
 
 # ocr/base.py
 class OcrEngine(Protocol):
@@ -142,7 +143,7 @@ Rules:
 
 | To add | Touch only |
 | --- | --- |
-| A file type | new `extractors/<type>.py` + registration line + tests (skill `docsearch-extractor`) |
+| A file type | new `extractors/<type>.py` + a line in `builtin_extractors()` + tests (skill `docsearch-extractor`) |
 | An OCR engine / preprocess step | new module in `ocr/` + registration + benchmark row |
 | A CLI command | `cli/commands/<name>.py` + service method (skill `docsearch-cli-command`) |
 | A DB change | new migration file + repository method + this doc §4 |

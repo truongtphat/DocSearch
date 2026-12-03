@@ -1,1 +1,28 @@
-"""File-type plugins that turn a document into pages of text (PDF, Word). Protocol and registry."""
+"""File-type plugins that turn a document into pages of text (PDF, Word). Protocol and registry.
+
+`ExtractorRegistry` is built by the composition root (`builtin_registry()` for the shipped
+extractors) and passed on by constructor injection. Adding a file type means adding a module
+and listing its extractor in `builtin_extractors()`; no other core code changes.
+"""
+
+from __future__ import annotations
+
+from docsearch.extractors.base import Extractor, ExtractorRegistry, ExtractorRegistryError
+
+__all__ = [
+    "Extractor",
+    "ExtractorRegistry",
+    "ExtractorRegistryError",
+    "builtin_extractors",
+    "builtin_registry",
+]
+
+
+def builtin_extractors() -> tuple[Extractor, ...]:
+    """The extractors shipped with DocSearch. Empty until the file-type modules are added."""
+    return ()
+
+
+def builtin_registry() -> ExtractorRegistry:
+    """A new registry holding the shipped extractors."""
+    return ExtractorRegistry(builtin_extractors())

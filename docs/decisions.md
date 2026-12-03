@@ -165,3 +165,8 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** rules come from each pack's `FinanceRules` (`decimal_sep`, `thousands_sep`, `date_order`, `currency_words`, `code_labels`; separators `.`, `,`, `'` only). A single separator plus exactly 3 digits is thousands only if it is the first pack's thousands separator and the integer part has at most 3 digits (`1.500` is `amt1500` with `vi` first, `amt1p5` with `en` first). The first enabled pack decides ambiguous dates (`03/04/2024`); a number that does not fit it is read by the next pack. Amounts are emitted when grouped, followed by a currency word, or with 4+ integer digits; fractions are `amt<int>p<digits>`. Dates need a 4-digit year and one separator kind; invalid calendar dates give no token and are masked. Codes are digit groups after a pack label (MST, invoice no, …), compacted; no label, no token. API: `FinanceTokenizer(packs).tokens(text)` / `.extra_tokens(text)` used at index and query time.
 - **Consequences:** plain numbers like `2024` in text produce `amt2024`; M2-T09 decides how queries use these tokens.
+
+## D-026 · Extractor registry is an injectable class (M2-T05)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** `ExtractorRegistry` is built from a list (`builtin_extractors()`), not a module-level `register_extractor()`, because global mutable state is forbidden. Several extractors may share a kind: the first whose `can_handle` accepts wins. An unknown or declined kind raises `UnsupportedFileError`; the indexing service (M2-T08) maps it to `FailureReason.UNSUPPORTED`.
+- **Consequences:** adding a file type = new module + one line in `builtin_extractors()`; architecture §3 and §7 updated.

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T05 Extractor protocol and registry
+- What: `Extractor` protocol and injectable `ExtractorRegistry` resolving by sniffed kind; unknown kinds raise `UnsupportedFileError`.
+- Files: `src/docsearch/extractors/{base,__init__}.py`, `tests/extractors/test_registry.py`.
+- Decisions: D-026.
+
 ## 2026-12-04 · M2-T04 Finance normalizers
 - What: `FinanceTokenizer` turns amounts, dates and labelled codes into canonical tokens (`amt1500000`, `d20240315`, compact codes) from per-pack `FinanceRules`; `vi` and `en` rules added to the packs.
 - Files: `src/docsearch/text/finance.py`, `src/docsearch/text/languages/`, `tests/unit/text/`.
