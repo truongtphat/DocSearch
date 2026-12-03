@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T08 `survey` command
+- What: `docsearch survey [FOLDERS] [--out report.md|.json] [--aggregate-only] [--json]` prints a summary table with a progress line on stderr; the report file never holds document text, and `--aggregate-only` removes every path. Exit 4 when all roots are offline. Rendering lives in `services/survey_report.py`.
+- Files: `src/docsearch/cli/commands/survey_cmd.py`, `src/docsearch/services/survey_report.py`, `src/docsearch/cli/app.py`, `docs/dev-guide.md`, `tests/unit/`.
+
 ## 2026-12-03 · M1-T07 Survey service
 - What: `SurveyService` streams the roots once and builds a `SurveyReport` (files by type, pages by kind, failures by reason, legacy-font suspects, top-10 largest and most-pages files, deepest/longest path, OCR time estimate); a failing file adds no pages and an offline root does not stop the others. `services/failures.py` maps exceptions to failure codes (reuses the walker's OS-error rules).
 - Files: `src/docsearch/services/{survey,survey_tally,failures,container}.py`, `tests/unit/services/`, `tests/integration/test_survey.py`.

@@ -66,6 +66,42 @@ Bans on external libraries are not import-linter contracts. They live in `tests/
 
 **Proving the check fails:** add `import urllib.request` to a module under `src/docsearch`, run `.venv\Scripts\python -m pytest tests/test_bans.py -q`, and confirm it fails with the module name in the message. Remove the line and rerun.
 
+## Survey
+
+`docsearch survey [ROOT ...] [--out FILE] [--aggregate-only]` counts files, pages and problems
+under the source folders. Without arguments it uses the `roots` set in the config.
+
+- Progress is one status line on stderr, shown only in a terminal. `docsearch --json survey`
+  prints the report as JSON on stdout and nothing else.
+- `--out FILE` writes the report: `.md` for Markdown, `.json` for JSON. Any other extension is
+  a usage error (exit 2). Parent folders are created.
+- `--aggregate-only` removes every file path from the report and from the warnings, leaving
+  numbers only. Use it for any report that may be copied into the repository.
+- Keep real reports in `reports/real/` (git-ignored), for example
+  `docsearch survey --out reports/real/survey.md`. Committed docs may hold aggregate numbers only.
+- Exit codes: 0 when the survey ran (also when some roots were offline), 2 usage, 3 config,
+  4 when every root was offline.
+
+Sample table from a generated set (`.venv\Scripts\python -m docsearch_testkit a --out <folder>
+--count 6`; synthetic data, no real files):
+
+```
+Measure               Value
+--------------------  ---------
+Files seen            6
+Files readable        6
+Files with problems   0
+Total size (bytes)    1,625,479
+PDF pages             16
+Text pages            16
+Scanned pages         0
+Mixed pages           0
+Scanned share         0.0%
+Legacy font files     0
+OCR estimate (hours)  0.0
+No problems found.
+```
+
 ## Accuracy harness
 The harness measures search and extraction against ground truth. Its code is `src/docsearch/accuracy` (scoring, runner, reports) and `src/docsearch_testkit` (test-data generators and the baseline searchers). Generated data goes to `tests/.generated/` (git-ignored).
 

@@ -55,12 +55,12 @@
   - **Done when:** correct counts on a generated tree with known composition.
   - **Result:** 2026-12-03 – 2026-12-03 – SurveyService/SurveyReport (services/survey.py, survey_tally.py) and failures.py; exact counts on a generated tree; 1 fix round (file split).
 
-- [ ] **M1-T08 · `survey` command**
+- [x] **M1-T08 · `survey` command**
   - **Files:** `src/docsearch/cli/commands/survey_cmd.py`
   - **Depends on:** M1-T02, M1-T07
   - **Do:** progress bar, summary table, `--out report.md|.json`. Report never includes document text.
   - **Done when:** CLI test; sample output pasted in dev-guide.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – docsearch survey command (cli/commands/survey_cmd.py, services/survey_report.py): summary table, --out md/json, --aggregate-only; 0 fix rounds.
 
 - [ ] **M1-T09 · Survey robustness tests**
   - **Files:** `tests/robustness/test_survey_edge.py`

@@ -14,7 +14,7 @@ from typing import Annotated
 
 import typer
 
-from docsearch.cli.commands import config_cmd
+from docsearch.cli.commands import config_cmd, survey_cmd
 from docsearch.cli.context import CliContext, get_context, load_container
 from docsearch.common.logging import setup_logging
 from docsearch.common.paths import logs_dir
@@ -23,7 +23,10 @@ __all__ = ["CliContext", "app", "configure_utf8", "get_context", "load_container
 
 app = typer.Typer(name="docsearch", no_args_is_help=True, add_completion=False)
 
-_COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (config_cmd.register,)
+_COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (
+    config_cmd.register,
+    survey_cmd.register,
+)
 
 
 @app.callback()
