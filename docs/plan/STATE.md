@@ -4,11 +4,11 @@
 > On resume: read this file, then verify it against `git status` / `git log` (git wins if they disagree). See skill `docsearch-resume`.
 
 - **Updated:** 2026-12-03
-- **Milestone:** M1 – Setup and survey · briefs: ready for M1-T01 … M1-T10
-- **Current task:** M1-T09
-- **Stage:** implementing
+- **Milestone:** M2 – Core search
+- **Current task:** M2-T01
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
-- **Last pushed:** M0 (tag M0-done, 2026-12-03)
+- **Last pushed:** M1 (tag M1-done, 2026-12-03)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** ff4b34d
 - **Last good commit:** –
@@ -18,7 +18,7 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** review M1-T09 after implementer returns
+- **Next action:** run M2-T01
 
 ## Recent history (last 5, newest first)
 
