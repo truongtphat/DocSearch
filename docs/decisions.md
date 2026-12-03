@@ -160,3 +160,8 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** the normalizer works one character at a time (strip marks, lower-case, apply pack fold map), so output length equals NFC input length. `--exact` keeps accents but stays case-insensitive. The `vi` pack's `legacy_converters` is empty until M4-T04; the `finance` rules attribute is added to the protocol and both packs in M2-T04. Packs are enabled at startup via `builtin_registry().enabled(settings.languages)` then `Normalizer(packs)`.
 - **Consequences:** offsets found in `text_search` map 1:1 onto the NFC original (D-004).
+
+## D-025 · Finance token rules (M2-T04)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** rules come from each pack's `FinanceRules` (`decimal_sep`, `thousands_sep`, `date_order`, `currency_words`, `code_labels`; separators `.`, `,`, `'` only). A single separator plus exactly 3 digits is thousands only if it is the first pack's thousands separator and the integer part has at most 3 digits (`1.500` is `amt1500` with `vi` first, `amt1p5` with `en` first). The first enabled pack decides ambiguous dates (`03/04/2024`); a number that does not fit it is read by the next pack. Amounts are emitted when grouped, followed by a currency word, or with 4+ integer digits; fractions are `amt<int>p<digits>`. Dates need a 4-digit year and one separator kind; invalid calendar dates give no token and are masked. Codes are digit groups after a pack label (MST, invoice no, …), compacted; no label, no token. API: `FinanceTokenizer(packs).tokens(text)` / `.extra_tokens(text)` used at index and query time.
+- **Consequences:** plain numbers like `2024` in text produce `amt2024`; M2-T09 decides how queries use these tokens.

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T04 Finance normalizers
+- What: `FinanceTokenizer` turns amounts, dates and labelled codes into canonical tokens (`amt1500000`, `d20240315`, compact codes) from per-pack `FinanceRules`; `vi` and `en` rules added to the packs.
+- Files: `src/docsearch/text/finance.py`, `src/docsearch/text/languages/`, `tests/unit/text/`.
+- Decisions: D-025.
+
 ## 2026-12-04 · M2-T03 Language packs and normalizer
 - What: `LanguagePack` protocol and registry with `vi` and `en` packs; offset-preserving `Normalizer` (NFC, lower case, accents stripped, pack fold maps, `--exact` variant, query form); accuracy metrics now use it.
 - Files: `src/docsearch/text/languages/`, `src/docsearch/text/normalize.py`, `src/docsearch/accuracy/metrics.py`, `tests/unit/text/`.

@@ -9,6 +9,8 @@ import pytest
 from docsearch.common.errors import DocSearchError
 from docsearch.text.languages import LanguageRegistry, builtin_packs, builtin_registry
 from docsearch.text.languages.base import (
+    DateOrder,
+    FinanceRules,
     LanguagePackError,
     StaticLanguagePack,
     check_pack,
@@ -24,6 +26,7 @@ def _pack(
         code=code,
         tesseract_code=tesseract,
         fold_map=MappingProxyType(fold or {}),
+        finance=FinanceRules(decimal_sep=".", thousands_sep=",", date_order=DateOrder.DMY),
     )
 
 

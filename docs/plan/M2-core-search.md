@@ -27,12 +27,12 @@
   - **Done when:** tests cover NFC vs NFD input, all 134 Vietnamese accented letters, `đ`, mixed English, and a property test (hypothesis) that `len(out) == len(nfc(in))`; a fake third language pack registered in a test works without core changes; a non-1:1 fold map is rejected.
   - **Result:** 2026-12-04 – Language packs (vi, en), registry, offset-preserving Normalizer; metrics use it; D-024; 0 fix rounds.
 
-- [ ] **M2-T04 · Finance normalizers (amounts, dates, codes)**
+- [x] **M2-T04 · Finance normalizers (amounts, dates, codes)**
   - **Files:** `src/docsearch/text/finance.py`, `tests/unit/text/test_finance.py`
   - **Depends on:** M2-T03
   - **Do:** generic engine driven by each enabled pack's `FinanceRules` (no hard-coded locale in `finance.py`); `vi` and `en` rules defined in their packs. Detect and emit canonical tokens: amounts (`1500000`, `1.500.000`, `1,500,000`, `1.500.000 đ` → `amt1500000`), dates (`15/03/2024`, `15-03-2024`, `15.03.2024`, `2024-03-15` → `d20240315`), codes (MST, invoice/contract numbers with spaces/dashes → compact form). Same functions used at index time (→ `extra_tokens`) and query time.
   - **Done when:** table-driven tests per format, including ambiguous cases (e.g. `1.500` – amount or decimal) documented as decisions.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – FinanceTokenizer (text/finance.py) with per-pack FinanceRules for vi/en; D-025; 0 fix rounds.
 
 - [ ] **M2-T05 · Extractor protocol and registry**
   - **Files:** `src/docsearch/extractors/{base,__init__}.py`, `tests/extractors/test_registry.py`
