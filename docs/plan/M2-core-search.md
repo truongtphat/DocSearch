@@ -48,12 +48,12 @@
   - **Done when:** 100% exact text vs ground truth on set A; edge cases raise the right errors.
   - **Result:** 2026-12-04 – PdfExtractor (extractors/pdf.py), text/linebreaks.py; set A text exact on 233 pages; D-027; 0 fix rounds.
 
-- [ ] **M2-T07 · Change detection**
+- [x] **M2-T07 · Change detection**
   - **Files:** `src/docsearch/scanning/changes.py`, `tests/update/test_changes.py`
   - **Depends on:** M1-T03, M2-T02
   - **Do:** stream walker output against DB → events `New, Changed, Touched, Deleted, Moved, RootOffline`. Hash only when size/mtime differ or path is new. Moved = deleted path + new path with same hash (same run) or a `removed_files` hash match (≤ 30 days).
   - **Done when:** each row of the requirements "File changes" table has a test.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – scanning/changes.py: New/Changed/Touched/Deleted/Moved/RootOffline events; 26 tests; D-028; 0 fix rounds.
 
 - [ ] **M2-T08 · Indexing service – pass 1**
   - **Files:** `src/docsearch/services/indexing.py`, `tests/integration/test_indexing_pass1.py`

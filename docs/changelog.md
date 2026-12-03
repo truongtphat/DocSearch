@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T07 Change detection
+- What: `detect_changes` streams the walker against the index and yields New, Changed, Touched, Deleted, Moved and RootOffline events; hashing only when size/mtime differ or the path is new; moves found via same-run or `removed_files` hash.
+- Files: `src/docsearch/scanning/changes.py`, `tests/update/test_changes.py`.
+- Decisions: D-028.
+
 ## 2026-12-04 · M2-T06 PDF text extractor
 - What: `PdfExtractor` streams pages in reading order with de-hyphenation and NFC, flags scanned pages for OCR and legacy fonts, raises typed errors for encrypted/corrupt files; registered as a built-in extractor. Shared `text/linebreaks.py`.
 - Files: `src/docsearch/extractors/{pdf,pdf_classify,__init__}.py`, `src/docsearch/text/linebreaks.py`, `src/docsearch_testkit/{pdf_gen,golden_gen}.py`, `tests/extractors/`, `tests/unit/text/test_linebreaks.py`.

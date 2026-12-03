@@ -176,3 +176,8 @@ Template:
 - **Context:** the plan requires de-hyphenating line breaks and 100% exact text against set A, but the old truth kept the drawn split (`to-` / `án`).
 - **Decision:** the extractor joins line-break hyphens through the shared `text/linebreaks.py` (real hyphens kept). Set A truth now holds the joined word, taken from the known `corpus.HYPHEN_PAIRS`, not from the extractor's rule, so the oracle stays independent; drawn pages are unchanged and the four golden `line_break` phrases are built from the same pairs. Only SCANNED pages give `needs_ocr=True, text=None`; MIXED pages return their text layer. Invisible (OCR) text is included. PDFs open by path via `pdf_classify.open_pdf` (read-only), a zero-page PDF yields nothing and is not corrupt.
 - **Consequences:** the testkit truth changed in this one place only; M0 accuracy baselines still hold (check green).
+
+## D-028 · Change detector contract (M2-T07)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** `scanning/changes.py` takes `FileIndex` / `RemovedIndex` protocols (scanning may not import index) and writes nothing. `Moved(from_record=None)` means the text comes from a `removed_files` row of the last 30 days; M2-T08 reuses text for both kinds of move. Walker and hash errors pass through the stream as `WalkError`, not as change events, so the caller records the failure. An offline row whose size and mtime match again gives `Touched` (no hashing) so T08 can bring it online. `Deleted` only when stat of the stored path raises not-found; the root is re-checked after the walk, so a root lost mid-run deletes nothing. Memory is bounded by the missing-path candidates of one root.
+- **Consequences:** the "result opened after file vanished" row is UI (M2-T11); crash safety is M2-T08.
