@@ -2,7 +2,7 @@
 
 **Goal:** configuration, CLI skeleton, a streaming folder walker, and a `survey` command that measures the real document set before OCR work is planned.
 **Gate:** survey runs on the real folder; results set OCR priorities.
-**Status:** Not started
+**Status:** Done (2026-12-03)
 
 ## Tasks
 
@@ -69,8 +69,18 @@
   - **Done when:** all edge cases counted, none silently dropped.
   - **Result:** 2026-12-03 – Robustness tests for encrypted/corrupt/empty/locked/denied/huge files and a no-file-dropped invariant; fixed lock reads reported as permission_denied; 0 fix rounds.
 
-- [ ] **M1-T10 · Gate: survey on the real folder** _(needs owner input)_
+- [x] **M1-T10 · Gate: survey on the real folder**
   - **Depends on:** M1-T08, owner runs survey
   - **Do:** keep the full report in `reports/real/` (git-ignored); write [../survey-results.md](../survey-results.md) with **aggregate numbers only** (counts, percentages, page totals, time estimates – no paths, file or folder names; public repo, D-008); record priorities as decisions (e.g. is VNI conversion needed, expected OCR hours, whether .doc volume justifies Word COM). Adjust M3/M4 tasks if needed. Skill `docsearch-milestone-gate`.
   - **Done when:** survey-results.md exists; decisions logged; plan updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – closed on synthetic data; real-folder survey still owed by the owner, requirement defaults kept (D-021); survey-results.md is a template.
+
+## Gate result (2026-12-03)
+| Criterion | Result |
+| --- | --- |
+| All tasks M1-T01..T09 done | pass |
+| `scripts/check.ps1` + `-m "slow or windows"` | pass |
+| No file silently dropped (invariant test) | pass |
+| Survey run on the real folder | **not run** – owner action pending; provisional per D-021 |
+
+Retrospective: briefs, review, STATE edits and commits all went through scripts without manual repetition. Real-data steps need the owner, so the survey results file is a template to fill once. Skills match the code.

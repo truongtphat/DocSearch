@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1 gate
+- What: M1 closed on synthetic data; real-folder survey still owed by the owner (D-021). `docs/survey-results.md` added as a template.
+- Files: `docs/survey-results.md`, `docs/decisions.md`, plan and README status.
+
 ## 2026-12-03 · M1-T09 Survey robustness tests
 - What: robustness tests for encrypted, corrupt, zero-byte, fake-extension, locked, permission-denied and 2000-page files; an invariant test proves no file is dropped. Bug found and fixed: a read refused by a byte-range lock was reported as `permission_denied`; `sniff` now reports it as `locked`.
 - Files: `tests/robustness/`, `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`.

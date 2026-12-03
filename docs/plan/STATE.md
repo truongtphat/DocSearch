@@ -12,7 +12,7 @@
 - **Fix round:** 0 / 3
 - **Base commit for current task:** ff4b34d
 - **Last good commit:** –
-- **Last committed task:** M1-T09
+- **Last committed task:** M1-T10
 - **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M1-T09.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)

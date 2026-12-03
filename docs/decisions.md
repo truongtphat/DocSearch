@@ -138,3 +138,9 @@ Template:
 - **Context:** `get_text()` also returns invisible (render mode 3) text, so it cannot give "visible text only". MuPDF silently repairs truncated or broken-xref PDFs (`is_repaired`), and truncated files lose their later pages.
 - **Decision:** the classifier builds page text from text-trace spans that are not render mode 3 (no spaces are inserted between glyphs lacking a space character; fine for counting and legacy-font detection, not for search). Any repaired PDF raises `CorruptFileError`.
 - **Consequences:** the survey may count readable PDFs with a damaged xref as `corrupt`. M1-T10 compares the corrupt share with expectations; if it is large, split repaired-but-complete files out (e.g. compare page count with the trailer) before M2 indexing relies on this rule. The M2 PDF extractor must not reuse the classifier's text.
+
+## D-021 · M1 gate closed without the real-folder survey; requirement defaults stand
+- **Date:** 2026-12-03 · **Status:** Accepted (provisional until the owner runs the survey)
+- **Context:** M1-T10 needs the survey run on the owner's real folder. The owner asked to continue autonomously; the real data is not available to this session.
+- **Decision:** the gate closes on the synthetic survey (all M1 checks green). Until real numbers exist the requirement defaults stay: legacy-font (VNI/TCVN3) conversion stays scheduled (M4-T04 kept), OCR runs with 2 workers in index-only mode (D-002), `.doc` uses Word COM with a LibreOffice fallback, and the D-020 corrupt rule stays. `docs/survey-results.md` is a template with no numbers.
+- **Consequences:** when the owner runs `docsearch survey <folder> --aggregate-only --out reports/real/survey.md`, fill in `docs/survey-results.md` with aggregates only and re-check these defaults and D-020 (a large corrupt share means splitting repaired-but-complete PDFs). Any change gets its own decision.
