@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T07 Fake-scan generator (degradation profiles)
+- What: `python -m docsearch_testkit scans --set-a <dir> --out <dir>` renders set A PDFs to image-only PDFs under four profiles (clean_300, office_scan, poor_fax, phone_photo) from six composable, seeded effects (tilt, blur, noise, grey background, faded ink, JPEG). Ground truth is copied with the profile name.
+- Files: `src/docsearch_testkit/{scan_effects,scan_gen}.py`, `profiles.toml`, `__main__.py`, `tests/unit/testkit/`.
+- Measurements: 240 scanned files from the default set (about 10 min to generate); 32 new tests.
+- Deviation: page images are JPEG q95 even for clean_300 (PNG would be several MB per page).
+
 ## 2026-12-03 · M0-T06 Test set A generator – text PDFs with known text
 - What: `python -m docsearch_testkit a --out <dir>` generates a deterministic (seeded) corpus of synthetic Vietnamese/English PDFs with per-page ground truth: all Vietnamese letters, amount/date/code formats, hyphen splits, headers/footers, nested and Vietnamese-named folders. Fictional companies; tax codes deliberately fail the checksum.
 - Files: `src/docsearch_testkit/{truth,corpus,pdf_gen,__main__}.py`, `tests/unit/testkit/`.

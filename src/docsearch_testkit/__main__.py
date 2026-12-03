@@ -3,16 +3,21 @@
 Usage::
 
     python -m docsearch_testkit a --out DIR [--count 60] [--seed 1234]
+    python -m docsearch_testkit scans --set-a DIR --out DIR [--profiles ...] [--seed 99]
 """
 
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from docsearch_testkit.pdf_gen import generate_set_a
+from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
+
+DEFAULT_PROFILES = "clean_300,office_scan,poor_fax,phone_photo"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -23,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
     set_a.add_argument("--out", type=Path, required=True, help="output folder")
     set_a.add_argument("--count", type=int, default=60, help="number of documents")
     set_a.add_argument("--seed", type=int, default=1234, help="random seed")
+    scans = commands.add_parser("scans", help="generate fake scans of set A (image-only PDFs)")
+    scans.add_argument("--set-a", type=Path, required=True, help="set A folder")
+    scans.add_argument("--out", type=Path, required=True, help="output folder")
+    scans.add_argument("--profiles", default=DEFAULT_PROFILES, help="comma-separated profile names")
+    scans.add_argument("--seed", type=int, default=99, help="random seed")
     return parser
 
 
@@ -33,12 +43,25 @@ def _run_set_a(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_scans(args: argparse.Namespace) -> int:
+    names = [name.strip() for name in args.profiles.split(",") if name.strip()]
+    try:
+        paths = generate_scans(args.set_a, args.out, names, seed=args.seed)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    print(f"generated {len(paths)} scanned files")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
     if args.command == "a":
         return _run_set_a(args)
+    if args.command == "scans":
+        return _run_scans(args)
     parser.print_help()
     return 2
 

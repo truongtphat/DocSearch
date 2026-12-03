@@ -1,0 +1,15 @@
+[clean_300]
+dpi = 300
+steps = []
+
+[office_scan]
+dpi = 300
+steps = [{name="tilt", max_degrees=1.5}, {name="noise", sigma=6}, {name="jpeg", quality=80}]
+
+[poor_fax]
+dpi = 200
+steps = [{name="tilt", max_degrees=3}, {name="blur", radius=1.2}, {name="noise", sigma=15}, {name="faded_ink", strength=0.35}, {name="jpeg", quality=55}]
+
+[phone_photo]
+dpi = 200
+steps = [{name="tilt", max_degrees=4}, {name="grey_background", level=200}, {name="blur", radius=0.8}, {name="jpeg", quality=60}]

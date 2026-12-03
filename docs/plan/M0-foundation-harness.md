@@ -68,12 +68,12 @@
   - **Done when:** generator produces ≥ 50 PDFs; extracting them back with PyMuPDF matches ground truth exactly (NFC).
   - **Result:** 2026-12-03 – 2026-12-03 – testkit set A generator: 60 PDFs/233 pages, deterministic, truth==extraction, fake MSTs fail checksum; 8 tests; check.ps1 green, 0 fix rounds.
 
-- [ ] **M0-T07 · Fake-scan generator (degradation profiles)**
+- [x] **M0-T07 · Fake-scan generator (degradation profiles)**
   - **Files:** `src/docsearch_testkit/scan_effects.py`, `src/docsearch_testkit/profiles.toml`
   - **Depends on:** M0-T06
   - **Do:** render set A pages to images at 200/300 DPI and apply composable effects: tilt, blur, noise, grey background, faded ink, JPEG artifacts. Named profiles (`clean_300`, `office_scan`, `poor_fax`, `phone_photo`). Output image-only PDFs + same ground truth.
   - **Done when:** each profile generates output; produced PDFs have no text layer (verified).
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – 4 scan profiles from 6 seeded effects; scanned PDFs have no text layer; truth copied; 32 tests; check.ps1 green, 0 fix rounds. Deviation: JPEG q95 page images.
 
 - [ ] **M0-T08 · Golden query format and loader**
   - **Files:** `src/docsearch/accuracy/golden.py`, `src/docsearch_testkit/golden_gen.py`, `tests/fixtures/golden/{schema.md,example.toml}` (the generated list is produced next to set A, not committed)

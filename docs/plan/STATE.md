@@ -12,18 +12,18 @@
 - **Fix round:** 0 / 3
 - **Base commit for current task:** –
 - **Last good commit:** –
-- **Last committed task:** M0-T06
+- **Last committed task:** M0-T07
 - **Uncommitted work expected:** none
 - **Progress file:** –
-- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T06)
+- **Last check (`scripts/check.ps1`):** CHECK OK (M0-T07)
 - **Open review items:** none
 - **Waiting on owner:** install hook (`scripts/install-hooks.ps1`); stop stale pytest PIDs 6604/22544; licence D-009
-- **Next action:** next M0 task via docsearch-phase; fold docsearch_testkit into check.ps1 mypy
+- **Next action:** review M0-T07 after implementer returns
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-03 – M0-T07 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T06 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T05 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T04 done (check green, 0 fix rounds).
 - 2026-12-03 – M0-T03 done (check green, 0 fix rounds).
-- 2026-12-03 – M0-T02 done (check green, 0 fix rounds).
