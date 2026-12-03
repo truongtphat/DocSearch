@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T03 Common utilities
+- What: `docsearch.common` helpers – typed error hierarchy, app-data paths, read-only file access with long-path support (single audited `open_readonly`), streamed BLAKE2b-256 hashing, Stopwatch, rotating-file logging with a document-text filter.
+- Files: `src/docsearch/common/*.py`, `tests/unit/common/`.
+- Measurements: 28 tests, 100% coverage of `common`.
+
 ## 2026-12-03 · M0-T02 Layered package skeleton and import contracts
 - What: all 15 `docsearch` layer packages plus `docsearch_testkit` created with docstrings; import-linter layers contract and 4 forbidden contracts; `tests/test_architecture.py`; dev-guide 'Architecture checks'. A deliberate bad import was shown to fail `lint-imports`.
 - Files: `src/docsearch/*/__init__.py`, `src/docsearch_testkit/__init__.py`, `pyproject.toml`, `tests/test_architecture.py`, `docs/dev-guide.md`.

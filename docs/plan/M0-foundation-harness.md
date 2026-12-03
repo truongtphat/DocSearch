@@ -29,7 +29,7 @@
   - **Done when:** `lint-imports` passes; a deliberate bad import in a scratch test fails it (documented in dev-guide).
   - **Result:** 2026-12-03 – 2026-12-03 – 15 layer packages + testkit with docstrings; import-linter layers + 4 forbidden contracts; test_architecture.py (17 tests); dev-guide Architecture checks. check.ps1 green, 0 fix rounds.
 
-- [ ] **M0-T03 · Common utilities**
+- [x] **M0-T03 · Common utilities**
   - **Files:** `src/docsearch/common/{errors,logging,paths,fs,hashing,timing}.py`, `tests/unit/common/`
   - **Depends on:** M0-T02
   - **Do:**
@@ -39,7 +39,7 @@
     - `hashing.py`: streaming BLAKE2b (1 MiB chunks).
     - `logging.py`: rotating file handler + filter that drops any record flagged as containing document text.
   - **Done when:** unit tests cover each helper, including a > 260-char path and a 0-byte file hash.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – common errors/paths/fs/hashing/timing/logging; 28 tests, 100% coverage; check.ps1 green, 0 fix rounds.
 
 - [ ] **M0-T04 · Domain models and enums**
   - **Files:** `src/docsearch/domain/{models,enums}.py`, `tests/unit/domain/`
