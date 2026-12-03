@@ -42,7 +42,7 @@ An installer will be provided at milestone M6; no Python needed for users.
 | M4 | Word files | Not started |
 | M5 | Desktop app | Not started |
 | M6 | Polish and Windows installer | Not started |
-| M7 | More formats and languages | Later |
+| M7 | More formats and languages | Not started |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
 - **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.

@@ -29,6 +29,9 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PTH", "PL"]
 ignore = ["PLR0913", "PLR2004"]
+[tool.ruff.lint.per-file-ignores]
+# Skill harness scripts match the typographic dashes and middle dots used in docs/plan.
+".claude/skills/**" = ["RUF001", "RUF002", "RUF003"]
 
 [tool.mypy]
 python_version = "3.12"

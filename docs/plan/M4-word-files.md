@@ -35,6 +35,7 @@
   - **Result:** _–_
 
 - [ ] **M4-T05 · Plugin integration check**
+  - **Files:** `tests/integration/test_word_plugin_registration.py` (no core changes expected)
   - **Depends on:** M4-T01 … M4-T03
   - **Do:** confirm the indexing service needed no change to pick up Word files (only registration). If it did, refactor so it does not, and log a decision.
   - **Done when:** `git diff` for this milestone touches no file in `services/` or `index/` except registration.

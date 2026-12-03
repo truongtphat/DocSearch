@@ -1,0 +1,390 @@
+"""Tests for commit_tool.py on temporary git repos with a local bare "origin".
+
+No test touches the real repository or the network. Fake author addresses are built at
+runtime so that no address-like literal sits in tracked files.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import commit_tool
+
+NOREPLY = "x" + "@" + "users.noreply.github.com"
+OTHER_AUTHOR = "dev" + "@" + "example" + ".com"
+GITIGNORE = "docs/plan/progress/\nbuild/out/\n"
+PLAN_README = (
+    "| # | Milestone | File | Status | Gate |\n"
+    "| --- | --- | --- | --- | --- |\n"
+    "| M0 | Fake | [M0-fake.md](M0-fake.md) | Not started | gate |\n"
+)
+ROADMAP = "| Milestone | What | Status |\n| --- | --- | --- |\n| M0 | Fake | Not started |\n"
+MILESTONE = (
+    "# M0 fake\n\n## Tasks\n\n"
+    "- [ ] **M0-T01 · First task**\n  - **Files:** src/a.py\n\n"
+    "- [ ] **M0-T02 · Second task**\n  - **Files:** src/b.py\n"
+)
+STATE = (
+    "# Execution state\n\n- **Stage:** implementing\n- **Last committed task:** none\n\n"
+    "## Recent history (last 5, newest first)\n\n"
+)
+
+
+@dataclass(frozen=True)
+class Env:
+    repo: Path
+    origin: Path
+
+
+def git(cwd: Path, *args: str, stdin: str | None = None) -> str:
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=cwd,
+        input=stdin,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=False,
+    )
+    if proc.returncode != 0:
+        pytest.fail(f"git {args[0]} failed: {proc.stderr}")
+    return proc.stdout
+
+
+def put(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
+def make_env(tmp_path: Path) -> Env:
+    origin = tmp_path / "origin.git"
+    repo = tmp_path / "work"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(origin))
+    git(tmp_path, "init", "-q", "-b", "main", str(repo))
+    git(repo, "config", "user.name", "Fake Author")
+    git(repo, "config", "user.email", NOREPLY)
+    git(repo, "config", "commit.gpgsign", "false")
+    put(repo / ".gitignore", GITIGNORE)
+    put(repo / "CLAUDE.md", "# fake\n")
+    put(repo / "README.md", ROADMAP)
+    put(repo / "docs" / "plan" / "README.md", PLAN_README)
+    put(repo / "docs" / "plan" / "M0-fake.md", MILESTONE)
+    put(repo / "docs" / "plan" / "STATE.md", STATE)
+    put(repo / "src" / "base.py", "BASE = 1\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", "base")
+    git(repo, "remote", "add", "origin", str(origin))
+    git(repo, "push", "-q", "origin", "main")
+    return Env(repo, origin)
+
+
+def commit_task(env: Env, task_id: str, files: dict[str, str]) -> int:
+    """Write files, record them in the task manifest, run `task`; return the exit code."""
+    lines = ["# progress", "", "## Files"]
+    for rel, text in files.items():
+        action = "M" if (env.repo / rel).exists() else "A"
+        lines.append(f"{action} {rel}")
+        put(env.repo / rel, text)
+    put(env.repo / "docs" / "plan" / "progress" / f"{task_id}.md", "\n".join(lines) + "\n")
+    return commit_tool.main(["--root", str(env.repo), "task", task_id])
+
+
+def head_files(repo: Path) -> set[str]:
+    out = git(repo, "diff-tree", "--root", "--no-commit-id", "--name-only", "-r", "HEAD")
+    return {line for line in out.splitlines() if line}
+
+
+def staged(repo: Path) -> list[str]:
+    return [line for line in git(repo, "diff", "--cached", "--name-only").splitlines() if line]
+
+
+def head_sha(repo: Path) -> str:
+    return git(repo, "rev-parse", "HEAD").strip()
+
+
+def origin_ref(env: Env, ref: str) -> str:
+    return git(env.origin, "rev-parse", "-q", "--verify", ref).strip()
+
+
+def origin_tags(env: Env) -> list[str]:
+    return [t for t in git(env.origin, "tag", "-l").splitlines() if t]
+
+
+def run_push(env: Env, *extra: str) -> int:
+    return commit_tool.main(["--root", str(env.repo), "push", "M0", *extra])
+
+
+def test_task_commits_exactly_manifest_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "src" / "other.py", "OTHER = 1\n")
+    git(env.repo, "add", "src/other.py")
+    git(env.repo, "commit", "-q", "-m", "other")
+    files = {"src/new.py": "NEW = 1\n", "src/base.py": "BASE = 2\n"}
+    assert commit_task(env, "M0-T01", files) == 0
+    assert "OK " in capsys.readouterr().out
+    assert head_files(env.repo) == {
+        "src/new.py",
+        "src/base.py",
+        "docs/plan/changes/M0.md",
+        "docs/plan/STATE.md",
+    }
+    message = git(env.repo, "log", "-1", "--format=%B")
+    assert message.startswith("M0-T01: First task\n\n")
+    assert "Co-Authored-By: Claude" in message
+
+
+def test_task_never_stages_unlisted_files(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "build" / "out" / "ignored.bin", "not for git\n")
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    files = head_files(env.repo)
+    assert "build/out/ignored.bin" not in files
+    assert not any(f.startswith("docs/plan/progress/") for f in files)
+    assert git(env.repo, "ls-files", "build").strip() == ""
+
+
+def test_task_refuses_unexpected_changes_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    before = head_sha(env.repo)
+    put(env.repo / "src" / "stray.py", "STRAY = 1\n")
+    put(env.repo / "docs" / "plan" / "progress" / "M0-T01.md", "# p\n\n## Files\nA src/new.py\n")
+    put(env.repo / "src" / "new.py", "NEW = 1\n")
+    assert commit_tool.main(["--root", str(env.repo), "task", "M0-T01"]) == 1
+    out = capsys.readouterr().out
+    assert "FAIL unexpected: src/stray.py" in out
+    assert head_sha(env.repo) == before
+    assert staged(env.repo) == []
+    assert not (env.repo / "docs" / "plan" / "changes" / "M0.md").exists()
+
+
+def test_task_nothing_to_commit_exit_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "docs" / "plan" / "progress" / "M0-T01.md", "# p\n\n## Files\nM src/base.py\n")
+    before = head_sha(env.repo)
+    assert commit_tool.main(["--root", str(env.repo), "task", "M0-T01"]) == 2
+    out = capsys.readouterr().out
+    assert "WARN listed-but-unchanged: src/base.py" in out
+    assert "NOTHING to commit" in out
+    assert head_sha(env.repo) == before
+
+
+def test_task_writes_ledger_and_state(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    ledger = (env.repo / "docs" / "plan" / "changes" / "M0.md").read_text(encoding="utf-8")
+    assert ledger.startswith("# M0 change ledger\n\n## M0-T01 · First task\n")
+    assert "- src/new.py\n" in ledger
+    state = (env.repo / "docs" / "plan" / "STATE.md").read_text(encoding="utf-8")
+    assert "- **Last committed task:** M0-T01\n" in state
+    assert "- **Stage:** implementing\n" in state
+    assert not (env.repo / "docs" / "plan" / "progress" / "M0-T01.md").exists()
+
+
+def test_task_refuses_second_ledger_entry(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    assert commit_task(env, "M0-T01", {"src/more.py": "MORE = 1\n"}) == 1
+    assert "already has a ledger entry" in capsys.readouterr().out
+
+
+def test_task_hook_failure_aborts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    before = head_sha(env.repo)
+    hook = env.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_bytes(b"#!/bin/sh\necho hygiene-check-failed\nexit 1\n")
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 1
+    assert "hygiene-check-failed" in capsys.readouterr().out
+    assert head_sha(env.repo) == before
+    assert staged(env.repo) == []
+    assert not (env.repo / "docs" / "plan" / "changes" / "M0.md").exists()
+    state = (env.repo / "docs" / "plan" / "STATE.md").read_text(encoding="utf-8")
+    assert "- **Last committed task:** none" in state
+
+
+def test_push_ok_tags_and_pushes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    assert run_push(env) == 0
+    out = capsys.readouterr().out
+    assert "PASS fast-forward only" in out
+    assert "SUMMARY M0: 2 task(s), 2 commit(s)" in out
+    assert "M0-done" in origin_tags(env)
+    assert origin_ref(env, "main") == head_sha(env.repo)
+
+
+def test_push_behind_remote_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    git(env.repo, "push", "-q", "origin", "main")
+    other = tmp_path / "other"
+    git(tmp_path, "clone", "-q", str(env.origin), str(other))
+    git(other, "config", "user.name", "Fake Author")
+    git(other, "config", "user.email", NOREPLY)
+    put(other / "src" / "remote.py", "REMOTE = 1\n")
+    git(other, "add", "-A")
+    git(other, "commit", "-q", "-m", "remote-only")
+    git(other, "push", "-q", "origin", "main")
+    pushed_before = origin_ref(env, "main")
+    assert run_push(env) == 1
+    assert "FAIL fast-forward only" in capsys.readouterr().out
+    assert origin_ref(env, "main") == pushed_before
+    assert "M0-done" not in origin_tags(env)
+
+
+def test_push_diverged_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    other = tmp_path / "other"
+    git(tmp_path, "clone", "-q", str(env.origin), str(other))
+    git(other, "config", "user.name", "Fake Author")
+    git(other, "config", "user.email", NOREPLY)
+    put(other / "src" / "remote.py", "REMOTE = 1\n")
+    git(other, "add", "-A")
+    git(other, "commit", "-q", "-m", "remote-only")
+    git(other, "push", "-q", "origin", "main")
+    remote_before = origin_ref(env, "main")
+    assert run_push(env) == 1
+    assert "FAIL fast-forward only" in capsys.readouterr().out
+    assert origin_ref(env, "main") == remote_before
+    assert "M0-done" not in origin_tags(env)
+
+
+def test_push_never_uses_force(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    calls: list[tuple[str, ...]] = []
+    real_run = commit_tool.run_git
+
+    def recording(root: Path, *args: str, stdin: str | None = None) -> Any:
+        calls.append(args)
+        return real_run(root, *args, stdin=stdin)
+
+    monkeypatch.setattr(commit_tool, "run_git", recording)
+    assert run_push(env) == 0
+    pushes = [c for c in calls if c and c[0] == "push"]
+    assert pushes == [("push", "origin", "main"), ("push", "origin", "M0-done")]
+    assert not any("--force" in c or "-f" in c or "--force-with-lease" in c for c in calls)
+
+
+def test_push_blocks_forbidden_outgoing_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"reports/real/run.log": "row\n"}) == 0
+    assert run_push(env) == 1
+    out = capsys.readouterr().out
+    assert "FAIL no forbidden outgoing files: 1 outgoing file(s)" in out
+    assert "M0-done" not in origin_tags(env)
+
+
+def test_push_blocks_non_noreply_author(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    git(env.repo, "config", "user.email", OTHER_AUTHOR)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    git(env.repo, "config", "user.email", NOREPLY)
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    assert run_push(env) == 1
+    out = capsys.readouterr().out
+    assert "FAIL no-reply author emails: author domain(s) not no-reply: example.com" in out
+
+
+def test_push_readme_roadmap_mismatch_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    put(env.repo / "README.md", ROADMAP.replace("Not started", "Later"))
+    git(env.repo, "add", "README.md")
+    git(env.repo, "commit", "-q", "-m", "roadmap drift")
+    assert run_push(env) == 1
+    assert "FAIL README roadmap matches plan: README roadmap differs" in capsys.readouterr().out
+
+
+def test_push_existing_tag_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    git(env.repo, "tag", "M0-done")
+    assert run_push(env) == 1
+    assert "FAIL tag free: tag M0-done already exists" in capsys.readouterr().out
+    assert origin_tags(env) == []
+
+
+def test_push_dry_run_pushes_nothing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    remote_before = origin_ref(env, "main")
+    assert run_push(env, "--dry-run") == 0
+    assert "DRY RUN" in capsys.readouterr().out
+    assert origin_ref(env, "main") == remote_before
+    assert origin_tags(env) == []
+    assert git(env.repo, "tag", "-l", "M0-done").strip() == ""
+
+
+def test_push_rejects_bad_milestone_name(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_tool.main(["--root", str(env.repo), "push", "milestone-zero"]) == 1
+    assert "milestone must look like M0" in capsys.readouterr().out
+
+
+def test_push_fetch_failure_exit_3(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    env.origin.rename(tmp_path / "origin-moved.git")
+    assert run_push(env) == 3
+    assert "FAIL fetch origin" in capsys.readouterr().out
+
+
+def test_push_main_failure_exit_3_removes_local_tag(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    real_run = commit_tool.run_git
+
+    def refuse_main(root: Path, *args: str, stdin: str | None = None) -> Any:
+        if args == ("push", "origin", "main"):
+            return subprocess.CompletedProcess(args, 1, "", "denied")
+        return real_run(root, *args, stdin=stdin)
+
+    monkeypatch.setattr(commit_tool, "run_git", refuse_main)
+    assert run_push(env) == 3
+    assert "PUSH FAILED (main)" in capsys.readouterr().out
+    assert git(env.repo, "tag", "-l", "M0-done").strip() == ""
+    assert origin_tags(env) == []
+
+
+def test_add_files_records_action_letters(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "src" / "new.py", "NEW = 1\n")
+    assert (
+        commit_tool.main(
+            ["--root", str(env.repo), "add-files", "M0-T01", "src/new.py", "src/base.py"]
+        )
+        == 0
+    )
+    manifest = (env.repo / "docs" / "plan" / "progress" / "M0-T01.md").read_text(encoding="utf-8")
+    assert "A src/new.py" in manifest
+    assert "M src/base.py" in manifest
+    assert commit_tool.main(["--root", str(env.repo), "add-files", "M0-T01", "../escape.py"]) == 1

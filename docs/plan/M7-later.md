@@ -21,6 +21,7 @@
   - **Result:** _–_
 
 - [ ] **M7-T02 · Format backlog review**
+  - **Files:** `docs/roadmap.md`, `docs/plan/M7-later.md`
   - **Depends on:** M7-T01
   - **Do:** list candidate formats (e.g. .xls, .txt, .rtf, images) with demand from users; add tasks as needed.
   - **Done when:** backlog recorded here.

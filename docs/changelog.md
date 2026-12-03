@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T13 Workflow harness tools in skills
+- What: plan_tool, state_tool, commit_tool, skill_lint with tests; check.ps1 covers skills; phase/resume/commit skills updated.
+- Files: .claude/skills/*/scripts and tests, scripts/check.ps1, pyproject.toml.
+
 ## 2026-12-03 · M0-T12 Public repo hygiene check and pre-commit hook
 - What: hygiene scan over all publishable files (office docs, size, emails, user paths, secrets, env files, valid tax codes, real-data dirs); hook script + installer; dev-guide section.
 - Files: tests/test_repo_hygiene.py, .githooks/pre-commit, scripts/install-hooks.ps1, tests/fixtures/hygiene_allowlist.txt.

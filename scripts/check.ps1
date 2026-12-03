@@ -7,7 +7,9 @@ $steps = @(
   @("ruff format", $py, @("-m","ruff","format","--check","src","tests",".claude/skills")),
   @("mypy",        $py, @("-m","mypy")),
   @("imports",     $linter, @()),
-  @("pytest",      $py, @("-m","pytest","-q","-m","not slow and not ocr and not gui and not windows and not real_data"))
+  @("pytest",      $py, @("-m","pytest","-q","-m","not slow and not ocr and not gui and not windows and not real_data")),
+  @("plan lint",   $py, @(".claude/skills/docsearch-phase/scripts/plan_tool.py","lint")),
+  @("skill lint",  $py, @(".claude/skills/docsearch-skill-authoring/scripts/skill_lint.py"))
 )
 foreach ($s in $steps) {
   Write-Host "== $($s[0])"

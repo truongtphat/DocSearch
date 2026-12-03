@@ -75,3 +75,9 @@ Stop after the milestone gate (or when blocked) and tell the user in a few lines
 
 ## Context discipline
 Keep your own context small: review through `git diff`, test output and targeted reads, not by reading whole packages. Do not re-read the requirements unless a brief needs them.
+
+## Harness tools (M0-T13 – use these instead of hand-editing)
+- `py -3 .claude/skills/docsearch-phase/scripts/plan_tool.py next|status|lint` and `mark <ID> --in-progress|--blocked "why"|--done "result"|--open` – select tasks, edit task/Result lines.
+- `py -3 .claude/skills/docsearch-phase/scripts/state_tool.py show|get <key>|set Key=value …|history "text"` – edit STATE.md (validates Stage, refreshes Updated).
+- `py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py check|add-files|task|push` – see [docsearch-commit](../docsearch-commit/SKILL.md).
+- `py -3 .claude/skills/docsearch-skill-authoring/scripts/skill_lint.py` – lint skills (also run by `scripts/check.ps1`).

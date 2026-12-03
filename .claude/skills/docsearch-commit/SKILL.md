@@ -8,7 +8,7 @@ model: sonnet
 
 Principle: **know what changed by recording it, not by searching for it.** Files are recorded while the work happens; this skill verifies the record against git in one step and commits exactly those files.
 
-Harness tool: `.claude/skills/docsearch-commit/scripts/commit_tool.py` (built in M0-T13; until then use **Manual fallback** below). Run with `py -3` (stdlib only).
+Harness tool: `.claude/skills/docsearch-commit/scripts/commit_tool.py` (built in M0-T13). Run with `py -3` (stdlib only).
 
 ## Inputs the workflow keeps up to date
 - **Task manifest** – section `## Files` in `docs/plan/progress/<ID>.md`: one line per path, `A path` (added), `M path` (modified), `D path` (deleted). The implementer appends as it works; the orchestrator appends files it changes itself (`commit_tool.py add-files <ID> <paths…>`).
@@ -53,8 +53,8 @@ Run `scripts/check.ps1` before `push` (the gate already did; re-run only if anyt
 - Hygiene hook failure: fix the content (never bypass the hook), re-run.
 - Push check failure: set STATE `blocked: <check> – <message>` and tell the user.
 
-## Manual fallback (only until M0-T13 delivers the tool)
-Same rules, by hand: read the manifest; `git status --porcelain`; compare; `git add -- <paths>`; `git commit -m "<ID>: <title>"` + attribution; append the ledger entry. For push: run each check above with one git command each, then tag and push. Never `git add -A`, never force.
+## Manual fallback
+Only if the tool itself is broken: same rules by hand (read the manifest, one `git status --porcelain`, `git add -- <paths>`, commit `<ID>: <title>` + attribution, append the ledger entry). Never `git add -A`, never force.
 
 ## Very first commit
 If the planning files (CLAUDE.md, docs/, .claude/, README.md, requirements/) are not committed yet, commit them first as `plan: project plan and workflow` before M0-T01's commit.

@@ -35,6 +35,7 @@
   - **Result:** _–_
 
 - [ ] **M6-T05 · Fuzzy toggle in GUI**
+  - **Files:** `src/docsearch/gui/` (search view), `tests/gui/`
   - **Depends on:** M3-T10, M5-T03
   - **Do:** checkbox wired to fuzzy mode; tooltip in plain language.
   - **Done when:** parity test covers fuzzy queries.

@@ -104,7 +104,7 @@
   - **Result:** 2026-12-03 – `tests/test_repo_hygiene.py` (8 rules, masked output, planted-violation self-tests), `.githooks/pre-commit`, `scripts/install-hooks.ps1`, empty allowlist, dev-guide section. Hook file is committed but NOT yet installed (`core.hooksPath` needs owner/orchestrator approval to set).
   - _Run this right after M0-T01 (before other tasks) so every later commit is protected._
 
-- [ ] **M0-T13 · Workflow harness tools in skills**
+- [x] **M0-T13 · Workflow harness tools in skills**
   - **Files:** `.claude/skills/docsearch-phase/scripts/{plan_tool,state_tool}.py` + tests; `.claude/skills/docsearch-commit/scripts/commit_tool.py` + tests; `.claude/skills/docsearch-skill-authoring/scripts/skill_lint.py` + tests; SKILL.md updates for `docsearch-phase`, `docsearch-resume`, `docsearch-milestone-gate`, `docsearch-commit`
   - **Depends on:** M0-T01, M0-T12
   - **Do:** follow `docsearch-skill-authoring`; stdlib-only scripts with `--root` for tests:
@@ -114,7 +114,7 @@
     - `skill_lint.py` – every skill: frontmatter name = folder, description present, relative links resolve, each script has a test, unique script/test names, stdlib-only and no network imports, listed in CLAUDE.md; agents have name/description/model.
     - Update the skills to call these tools instead of manual steps.
   - **Done when:** each tool tested (success, every failure exit code, unrelated content preserved byte-for-byte); `commit_tool` tests prove it never stages unlisted files, refuses unexpected changes, never force-pushes and stops on behind/diverged remotes; `plan_tool lint` and `skill_lint` pass on the real repo; `plan_tool next` returns the expected task; M0-T13 itself is committed with `commit_tool.py task M0-T13`; skills updated; check.ps1 green.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – `plan_tool`, `state_tool`, `commit_tool`, `skill_lint` (stdlib, typed, 56 tests incl. temp-repo commit/push tests with a bare origin); check.ps1 now covers `.claude/skills` and runs both lints; skills updated to use the tools. Extra safety: hook failure restores ledger/STATE; failed push removes the local tag.
 
 - [ ] **M0-T11 · Gate: harness end to end**
   - **Depends on:** M0-T01 … M0-T10, M0-T12, M0-T13
