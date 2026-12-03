@@ -13,12 +13,12 @@
   - **Done when:** round-trip tests; invalid config gives a clear message.
   - **Result:** 2026-12-03 – 2026-12-03 – Settings/ClassifySettings dataclasses and TOML loader/writer in src/docsearch/config; 29 tests. Deviation: none.
 
-- [ ] **M1-T02 · CLI skeleton**
+- [x] **M1-T02 · CLI skeleton**
   - **Files:** `src/docsearch/cli/{app,output}.py`, `src/docsearch/cli/commands/config_cmd.py`, `src/docsearch/services/container.py`
   - **Depends on:** M1-T01
   - **Do:** Typer root app, entry point `docsearch`; global `--config`, `--verbose`, `--json`; `output.py` for tables/colours/exit codes; composition root building services from config. Commands `config init`, `config show`. Use skill `docsearch-cli-command`.
   - **Done when:** `docsearch --help` and `docsearch config show` work; CLI tests via `typer.testing.CliRunner`.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – Typer CLI skeleton, output helpers, container, config init/show; 20 tests. Deviation: extra cli/context.py to avoid circular import.
 
 - [ ] **M1-T03 · Streaming folder walker**
   - **Files:** `src/docsearch/scanning/walker.py`, `tests/unit/scanning/test_walker.py`

@@ -1,0 +1,68 @@
+"""Typer root app: global options, command registration and the console entry point.
+
+Importing this module has no side effects (no logging, no file access). Logging starts only
+when ``--verbose`` is given. A new command module adds one line to ``_COMMANDS``.
+"""
+
+from __future__ import annotations
+
+import logging
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from docsearch.cli.commands import config_cmd
+from docsearch.cli.context import CliContext, get_context, load_container
+from docsearch.common.logging import setup_logging
+from docsearch.common.paths import logs_dir
+
+__all__ = ["CliContext", "app", "configure_utf8", "get_context", "load_container", "main"]
+
+app = typer.Typer(name="docsearch", no_args_is_help=True, add_completion=False)
+
+_COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (config_cmd.register,)
+
+
+@app.callback()
+def root(
+    ctx: typer.Context,
+    config: Annotated[
+        Path | None,
+        typer.Option(
+            "--config",
+            envvar="DOCSEARCH_CONFIG",
+            help="Path of config.toml. Default: the file in the app data folder.",
+        ),
+    ] = None,
+    verbose: Annotated[
+        bool, typer.Option("--verbose", "-v", help="Write debug messages to the log file.")
+    ] = False,
+    as_json: Annotated[
+        bool, typer.Option("--json", help="Print machine-readable JSON on stdout.")
+    ] = False,
+) -> None:
+    """DocSearch: offline search over your PDF and Word files."""
+    if verbose:
+        setup_logging(logs_dir(), level=logging.DEBUG)
+    ctx.obj = CliContext(config_path=config, verbose=verbose, as_json=as_json)
+
+
+for _register in _COMMANDS:
+    _register(app)
+
+
+def configure_utf8(*streams: object) -> None:
+    """Switch each stream that supports ``reconfigure`` to UTF-8 so Vietnamese prints."""
+    for stream in streams:
+        reconfigure = getattr(stream, "reconfigure", None)
+        if callable(reconfigure):
+            reconfigure(encoding="utf-8")
+
+
+def main() -> None:
+    """Console entry point (``docsearch``)."""
+    configure_utf8(sys.stdout, sys.stderr)
+    app()

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T02 CLI skeleton
+- What: `docsearch` Typer root app (global `--config`, `--verbose`, `--json`), output helpers with exit codes, composition root `services/container.py`, commands `config init` / `config show`. Commands register through one tuple in `cli/app.py`.
+- Files: `src/docsearch/cli/{app,context,output}.py`, `src/docsearch/cli/commands/config_cmd.py`, `src/docsearch/services/container.py`, `tests/unit/cli/`.
+- Measurements: 20 new tests; full suite 393 passed.
+- Deviation: `cli/context.py` added (CliContext, get_context, load_container) to avoid a circular import; `app.py` re-exports them.
+
 ## 2026-12-03 · M1-T01 Configuration model and file
 - What: frozen `Settings` / `ClassifySettings` and a TOML loader/writer (atomic write, unknown keys warned by name only, invalid values raise `ConfigError` starting with the key name).
 - Files: `src/docsearch/config/{settings,loader}.py`, `tests/unit/config/`.
