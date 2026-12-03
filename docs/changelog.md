@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M0-T10 Harness runner and report
+- What: `docsearch.accuracy.runner` runs golden queries and text-accuracy checks against injected search/text functions (engine errors are recorded, not fatal) and evaluates verdicts against the requirement targets; `report` writes Markdown + JSON with no document text.
+- Files: `src/docsearch/accuracy/{runner,report}.py`, `tests/unit/accuracy/test_{runner,report}.py`.
+- Measurements: 8 new tests; full suite 322 passed.
+- Review fix: recorded engine errors keep the exception type name only, because messages could contain document text (privacy rule).
+
 ## 2026-12-03 · M0-T09 Accuracy metrics
 - What: `docsearch.accuracy.metrics` – character error rate (NFC-normalised, accent-sensitive and accent-insensitive), per-query recall/precision/page accuracy/must-not violations, aggregation by tag, and indexing completeness (detects silently skipped files).
 - Files: `src/docsearch/accuracy/metrics.py`, `tests/unit/accuracy/test_metrics.py`.

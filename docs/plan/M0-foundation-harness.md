@@ -89,12 +89,12 @@
   - **Done when:** tests with hand-computed expected values pass, including Vietnamese accent-only differences.
   - **Result:** 2026-12-03 – 2026-12-03 – CER, recall/precision/page accuracy, must_not, tag aggregation, completeness; 27 tests, 100% coverage; check.ps1 green, 0 fix rounds. Decisions: D-018.
 
-- [ ] **M0-T10 · Harness runner and report**
+- [x] **M0-T10 · Harness runner and report**
   - **Files:** `src/docsearch/accuracy/{runner,report}.py`, `tests/accuracy/test_harness_e2e.py`
   - **Depends on:** M0-T08, M0-T09
   - **Do:** runner takes a `search(query, options) -> list[SearchHit]` callable and a text provider, so it works before the real engine exists. Writes `reports/accuracy-<date>.md` and `.json` with per-category tables and a pass/fail against targets.
   - **Done when:** runner works with a fake search function in tests.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – runner + verdicts + Markdown/JSON report, engine errors non-fatal, no document text in reports; 8 tests; check.ps1 green, 0 fix rounds (one orchestrator privacy fix).
 
 - [x] **M0-T12 · Public repo hygiene check and pre-commit hook**
   - **Files:** `tests/test_repo_hygiene.py`, `.githooks/pre-commit`, `scripts/install-hooks.ps1`, `tests/fixtures/hygiene_allowlist.txt`
