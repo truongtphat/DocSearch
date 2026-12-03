@@ -221,3 +221,13 @@ def test_status_counts(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
 def test_real_repo_lint_passes(capsys: pytest.CaptureFixture[str]) -> None:
     assert plan_tool.main(["--root", str(plan_tool.default_root()), "lint"]) == 0
     assert "lint OK" in capsys.readouterr().out
+
+
+def test_lint_allows_milestone_without_briefs_dir(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A milestone whose briefing has not started (no briefs folder) is not an error."""
+    body = milestone_text(task_block("M0-T01", "First"))
+    write_repo(tmp_path, {"M0-fake.md": body})
+    assert run(tmp_path, "lint") == 0
+    assert "missing brief" not in capsys.readouterr().out

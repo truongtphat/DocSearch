@@ -372,6 +372,8 @@ def _brief_problems(root: Path, plan: Plan) -> list[str]:
     if current is None:
         return []
     brief_dir = plan_dir(root) / "briefs" / current.key
+    if not brief_dir.is_dir():
+        return []  # briefing for this milestone has not started yet (docsearch-phase section 1)
     return [
         f"{t.task_id}: missing brief docs/plan/briefs/{current.key}/{t.task_id}.md"
         for t in plan.tasks
