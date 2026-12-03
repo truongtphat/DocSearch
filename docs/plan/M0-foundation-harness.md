@@ -116,11 +116,11 @@
   - **Done when:** each tool tested (success, every failure exit code, unrelated content preserved byte-for-byte); `commit_tool` tests prove it never stages unlisted files, refuses unexpected changes, never force-pushes and stops on behind/diverged remotes; `plan_tool lint` and `skill_lint` pass on the real repo; `plan_tool next` returns the expected task; M0-T13 itself is committed with `commit_tool.py task M0-T13`; skills updated; check.ps1 green.
   - **Result:** 2026-12-03 – `plan_tool`, `state_tool`, `commit_tool`, `skill_lint` (stdlib, typed, 56 tests incl. temp-repo commit/push tests with a bare origin); check.ps1 now covers `.claude/skills` and runs both lints; skills updated to use the tools. Extra safety: hook failure restores ledger/STATE; failed push removes the local tag.
 
-- [ ] **M0-T11 · Gate: harness end to end** _(in progress)_
+- [x] **M0-T11 · Gate: harness end to end**
   - **Depends on:** M0-T01 … M0-T10, M0-T12, M0-T13
   - **Do:** run generators → baseline searcher (naive substring over ground truth) → runner → report. Use skill `docsearch-milestone-gate`.
   - **Done when:** report produced; `check.ps1` green; README milestone status updated; changelog entry.
-  - **Result:** 2026-12-03 – gate passed; demo, reports in `reports/m0/`; see Gate result below.
+  - **Result:** 2026-12-03 – 2026-12-03 – gate passed; demo, reports in reports/m0/; see Gate result below.
 
 ## Gate result (2026-12-03)
 
