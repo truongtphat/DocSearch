@@ -62,12 +62,12 @@
   - **Done when:** CLI test; sample output pasted in dev-guide.
   - **Result:** 2026-12-03 – docsearch survey command (cli/commands/survey_cmd.py, services/survey_report.py): summary table, --out md/json, --aggregate-only; 0 fix rounds.
 
-- [ ] **M1-T09 · Survey robustness tests**
+- [x] **M1-T09 · Survey robustness tests**
   - **Files:** `tests/robustness/test_survey_edge.py`
   - **Depends on:** M1-T07
   - **Do:** encrypted, corrupt, 0-byte, locked, huge page count files do not crash the survey and are counted under the right reason.
   - **Done when:** all edge cases counted, none silently dropped.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – Robustness tests for encrypted/corrupt/empty/locked/denied/huge files and a no-file-dropped invariant; fixed lock reads reported as permission_denied; 0 fix rounds.
 
 - [ ] **M1-T10 · Gate: survey on the real folder** _(needs owner input)_
   - **Depends on:** M1-T08, owner runs survey

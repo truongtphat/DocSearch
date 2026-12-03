@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import io
 import zipfile
-from collections.abc import Iterable
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from pathlib import Path
+from typing import BinaryIO, cast
 
 import pytest
 
+from docsearch.common.errors import FileLockedError
 from docsearch.domain.enums import FailureReason, FileKind
 from docsearch.scanning import sniff as sniff_module
 from docsearch.scanning.sniff import SniffResult, kind_from_extension, sniff
@@ -136,6 +140,28 @@ def test_permission_error_propagates(tmp_path: Path, monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(sniff_module, "open_readonly", _deny)
 
     with pytest.raises(PermissionError):
+        sniff(path)
+
+
+class _ReadRefusedHandle(io.BytesIO):
+    """Opens fine, but every read is refused the way a byte-range lock refuses it."""
+
+    def read(self, size: int | None = -1) -> bytes:
+        raise PermissionError(13, "Permission denied")
+
+
+def test_read_refused_by_lock_is_file_locked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = _write_bytes(tmp_path / "in_use.pdf", PDF_BODY)
+
+    @contextmanager
+    def _open_refusing_reads(_path: Path) -> Iterator[BinaryIO]:
+        yield cast(BinaryIO, _ReadRefusedHandle(PDF_BODY))
+
+    monkeypatch.setattr(sniff_module, "open_readonly", _open_refusing_reads)
+
+    with pytest.raises(FileLockedError):
         sniff(path)
 
 

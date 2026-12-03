@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T09 Survey robustness tests
+- What: robustness tests for encrypted, corrupt, zero-byte, fake-extension, locked, permission-denied and 2000-page files; an invariant test proves no file is dropped. Bug found and fixed: a read refused by a byte-range lock was reported as `permission_denied`; `sniff` now reports it as `locked`.
+- Files: `tests/robustness/`, `src/docsearch/scanning/sniff.py`, `tests/unit/scanning/test_sniff.py`.
+
 ## 2026-12-03 · M1-T08 `survey` command
 - What: `docsearch survey [FOLDERS] [--out report.md|.json] [--aggregate-only] [--json]` prints a summary table with a progress line on stderr; the report file never holds document text, and `--aggregate-only` removes every path. Exit 4 when all roots are offline. Rendering lives in `services/survey_report.py`.
 - Files: `src/docsearch/cli/commands/survey_cmd.py`, `src/docsearch/services/survey_report.py`, `src/docsearch/cli/app.py`, `docs/dev-guide.md`, `tests/unit/`.

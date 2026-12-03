@@ -3,7 +3,9 @@
 ``sniff`` reads at most ``_SNIFF_BYTES`` for magic numbers and, for ZIP containers, the
 central directory through the same read-only handle. It never writes and never reads the
 whole file. ``PermissionError`` and other ``OSError`` values propagate unchanged; the
-service boundary maps them to failure codes.
+service boundary maps them to failure codes. The one exception: a ``PermissionError`` raised
+by a read is a byte-range lock held by another program (Windows reports it as a plain
+EACCES on read), so it becomes ``FileLockedError``.
 """
 
 from __future__ import annotations
@@ -13,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import BinaryIO
 
+from docsearch.common.errors import FileLockedError
 from docsearch.common.fs import open_readonly
 from docsearch.domain.enums import FailureReason, FileKind
 
@@ -56,9 +59,17 @@ def sniff(path: Path) -> SniffResult:
     """Return the real kind of the file at ``path`` and any failure it implies."""
     ext_kind = kind_from_extension(path.name)
     with open_readonly(path) as handle:
-        head = handle.read(_SNIFF_BYTES)
-        content_kind, failure = _detect(handle, head, ext_kind)
+        content_kind, failure = _read_and_detect(handle, path, ext_kind)
     return _combine(ext_kind, content_kind, failure)
+
+
+def _read_and_detect(handle: BinaryIO, path: Path, ext_kind: FileKind) -> _Detected:
+    """Read the head and detect the kind; a read refused by the OS means a lock."""
+    try:
+        head = handle.read(_SNIFF_BYTES)
+        return _detect(handle, head, ext_kind)
+    except PermissionError as exc:
+        raise FileLockedError("file is locked by another program", path=path) from exc
 
 
 def _detect(handle: BinaryIO, head: bytes, ext_kind: FileKind) -> _Detected:
