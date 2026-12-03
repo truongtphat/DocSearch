@@ -41,12 +41,12 @@
   - **Done when:** ≥ 99% correct on sets A (text) and A-scanned; mixed-page fixture handled.
   - **Result:** 2026-12-03 – 2026-12-03 – pdf_classify.py: 100% on set A text and fake scans; D-020 (repaired PDFs = corrupt).
 
-- [ ] **M1-T06 · Legacy font detection (VNI / TCVN3)**
+- [x] **M1-T06 · Legacy font detection (VNI / TCVN3)**
   - **Files:** `src/docsearch/text/languages/vi/legacy_fonts.py` (detection only – Vietnamese-specific, so it lives in the `vi` language pack folder), `tests/unit/text/test_legacy_detect.py`
   - **Depends on:** M0-T02
   - **Do:** heuristic score on extracted text (characteristic byte patterns like `ñ`, `ö`, `ï` in Vietnamese context) + PDF font names (`VNI-*`, `.Vn*`). Conversion comes in M4-T04.
   - **Done when:** detects known VNI and TCVN3 samples; no false positives on set A.
-  - **Result:** _–_
+  - **Result:** 2026-12-03 – 2026-12-03 – vi/legacy_fonts.py detection (font names + marker density); no false positives on set A/vi/en/fr. Caveat: recall on real files unverified until survey.
 
 - [ ] **M1-T07 · Survey service**
   - **Files:** `src/docsearch/services/survey.py`, `tests/integration/test_survey.py`

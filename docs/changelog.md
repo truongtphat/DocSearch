@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-03 · M1-T06 Legacy font detection (VNI / TCVN3)
+- What: `detect_legacy_font_name` / `detect_legacy_text` / `is_legacy_suspect` in the Vietnamese language folder; font-name prefixes plus a marker-letter density heuristic with named thresholds. Detection only; conversion is M4-T04.
+- Files: `src/docsearch/text/languages/vi/legacy_fonts.py`, `tests/unit/text/`.
+- Measurements: 13 new tests; no false positives on set A, proper Vietnamese (NFC/NFD), English, French. Suite 470 passed.
+- Caveat: marker sets come from a partial hand-made VNI/TCVN3 mapping, so recall on real files is unverified until the M1 survey; French letters were excluded from the markers on purpose.
+
 ## 2026-12-03 · M1-T05 PDF page classifier (text vs scanned)
 - What: `classify_pdf` / `classify_page` label each page TEXT, SCANNED or MIXED from visible/invisible text counts and image coverage (no rendering); also returns per-page visible text and font names for the survey. Encrypted and damaged PDFs raise typed errors.
 - Files: `src/docsearch/extractors/pdf_classify.py`, `tests/extractors/`.
