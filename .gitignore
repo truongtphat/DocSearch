@@ -239,6 +239,8 @@ __marimo__/
 # Generated test data, real-data reports, work in progress
 tests/.generated/
 reports/real/
+reports/m3/
+reports/m3/
 real_data/
 docs/plan/progress/
 # Local machine settings

@@ -50,7 +50,7 @@ class Settings:
     workers: int = 2
     ocr_mode: OcrMode = OcrMode.INDEX_ONLY
     ocr_dpi: int = 300
-    tessdata_model: str = "best"  # "fast" | "best"
+    tessdata_model: str = "fast"  # "fast" | "best"
     languages: tuple[str, ...] = ("vi", "en")
     ui_language: str = "vi"
     data_dir: Path | None = None  # None = app_data_dir()

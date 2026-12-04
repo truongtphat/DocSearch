@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T05 OCR experiments and settings decision (set A half)
+- What: `scripts/ocr_benchmark.py` measures CER, accent-insensitive CER, seconds per page and peak memory over the grid (DPI 200/300/400, fast/best language data, preprocessing off/on, PyMuPDF or direct Tesseract); full grid run on synthetic scans of four quality levels - results in `docs/ocr-experiments.md`. Direct Tesseract wins on every profile; `fast` data at 300 DPI without preprocessing is the provisional default (CER 1.4%, 1.6-3.7 s/page). The survey's OCR time estimate now uses 3.0 s/page instead of 6.0. The real-scan path (`--real`) is built and tested on a stand-in folder; it still needs the owner's samples.
+- Files: `scripts/ocr_benchmark.py`, `src/docsearch_testkit/ocr_bench/`, `docs/ocr-experiments.md`, `src/docsearch/config/settings.py`, `src/docsearch/services/survey.py`, `.gitignore`, `tests/unit/test_ocr_benchmark_cli.py`.
+- Decisions: D-046.
+
 ## 2026-12-04 · M3-T13 Memory test under OCR
 - What: a slow test indexes a 12-page A3 scan (scanned at 400 DPI, `office_scan` profile) with 2 real Tesseract workers and samples the memory of the main process and both workers every 50 ms. Measured: peak 1,101 MB (budget 1,500 MB), 86.5 s for the OCR pass, 8.3 pages per minute; all pages stored, no worker left alive. Note: pages are rendered for OCR at the default 300 DPI; if M3-T05 picks 400 DPI, re-run this test.
 - Files: `tests/performance/{test_ocr_memory,rss,test_index_perf}.py`.

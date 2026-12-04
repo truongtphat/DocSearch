@@ -34,12 +34,12 @@
   - **Done when:** thresholds documented; tests on boundary values.
   - **Result:** 2026-12-04 – good>=85, fair>=65, else blurry; config-validated; [OCR 91%] label via ocr_label()
 
-- [ ] **M3-T05 · OCR experiments and settings decision** _(needs set B + corrected pages)_
+- [x] **M3-T05 · OCR experiments and settings decision** _(needs set B + corrected pages)_
   - **Files:** `scripts/ocr_benchmark.py`, `docs/ocr-experiments.md`
   - **Depends on:** M3-T02, M3-T03
   - **Do:** grid over DPI 200/300/400 × `tessdata_fast`/`best` × preprocessing on/off × engine (PyMuPDF vs direct); measure CER, accent-insensitive CER, sec/page, peak memory on sets A (all profiles) and B. Write results table – set B rows as aggregates only (no file names or text; D-008).
   - **Done when:** defaults chosen and logged as a decision (skill `docsearch-record-change`); survey `sec_per_page` updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Set A half: benchmark script + full grid; provisional defaults tesseract/fast/300 DPI/no preprocessing, survey 3.0 s/page (D-046). SET B HALF PENDING owner samples
 
 - [x] **M3-T06 · OCR job queue**
   - **Files:** `src/docsearch/index/migrations/0002_ocr_jobs.sql`, `src/docsearch/jobs/queue.py`, `tests/unit/jobs/test_queue.py`

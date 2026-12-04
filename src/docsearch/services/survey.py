@@ -46,7 +46,7 @@ __all__ = [
     "SurveyService",
 ]
 
-DEFAULT_SEC_PER_PAGE = 6.0  # refined by M3-T05
+DEFAULT_SEC_PER_PAGE = 3.0  # measured by M3-T05 (D-046): Tesseract fast, 300 DPI, 1.6-3.7 s/page
 PROGRESS_EVERY = 100
 _COUNTED_KINDS = frozenset({FileKind.PDF, FileKind.DOCX, FileKind.DOC})
 
