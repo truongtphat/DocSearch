@@ -22,6 +22,7 @@ from docsearch.ocr.base import OcrSettings
 from docsearch.services.indexing import IndexingService
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass, OcrPool
+from docsearch.services.ocr_results import PageCopySink
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 from tests.integration.indexing_support import T0, Clock, file_row, record_id
@@ -56,6 +57,7 @@ def ocr_pass_with(
     settings: Settings,
     clock: FakeClock,
     pool_factory: Callable[[OcrSettings], OcrPool],
+    copies: PageCopySink | None = None,
 ) -> OcrPass:
     """Pass 2 whose pool comes from ``pool_factory``, which receives the pass's OcrSettings."""
     packs = languages.builtin_registry().enabled(settings.languages)
@@ -69,6 +71,7 @@ def ocr_pass_with(
         registry=ExtractorRegistry([PdfExtractor()]),
         clock=clock,
         sleep=lambda _seconds: None,
+        copies=copies,
     )
 
 

@@ -61,17 +61,18 @@ class FakeEngine:
     fail_pages: frozenset[tuple[str, int]] = frozenset()
     calls: list[tuple[str, int]] = field(default_factory=list)
     settings_seen: list[OcrSettings] = field(default_factory=list)
+    # When True and the caller asks for it, the page PDF is a generated one-page PDF whose
+    # text layer is the same marker as the OCR text (M3-T09 copies).
+    with_pdf: bool = False
 
     def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult:
         self.calls.append((pdf.name, page_no))
         self.settings_seen.append(settings)
         if (pdf.name, page_no) in self.fail_pages:
             raise FakePageError("synthetic page failure")
-        return OcrResult(
-            text=f"scanned sheet {page_no} marker {pdf.stem}",
-            mean_confidence=88.0,
-            pdf_page_bytes=None,
-        )
+        text = f"scanned sheet {page_no} marker {pdf.stem}"
+        pdf_bytes = one_page_pdf(text) if self.with_pdf and settings.want_pdf_page else None
+        return OcrResult(text=text, mean_confidence=88.0, pdf_page_bytes=pdf_bytes)
 
     def pages_called(self, name: str) -> list[int]:
         return [page for file_name, page in self.calls if file_name == name]
@@ -140,7 +141,9 @@ class FakeOcrPool:
         queue.complete(job)
         if self._take_loss(path.name, job.page):
             return
-        result = OcrPageResult(job.file_id, job.page, WORKER, ocr.text, ocr.mean_confidence)
+        result = OcrPageResult(
+            job.file_id, job.page, WORKER, ocr.text, ocr.mean_confidence, ocr.pdf_page_bytes
+        )
         yield result
         if self.duplicate:
             yield result
@@ -177,6 +180,18 @@ def write_layout_pdf(path: Path, layout: Sequence[str | None]) -> None:
         doc.save(str(path))
     finally:
         doc.close()
+
+
+def one_page_pdf(text: str) -> bytes:
+    """A one-page PDF with ``text`` as its text layer (stands in for an OCR'd page PDF)."""
+    doc = pymupdf.open()
+    try:
+        page = doc.new_page(width=PAGE_SIZE[0], height=PAGE_SIZE[1])
+        page.insert_text((56, 100), text, fontname="helv", fontsize=11)
+        data: bytes = doc.tobytes()
+    finally:
+        doc.close()
+    return data
 
 
 def _grey_png() -> bytes:

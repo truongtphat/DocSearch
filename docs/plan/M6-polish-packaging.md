@@ -65,7 +65,7 @@
 - [ ] **M6-T09 · PyInstaller build**
   - **Files:** `build/docsearch.spec`, `scripts/build.ps1`
   - **Depends on:** M5-T13
-  - **Do:** onedir build; bundle tessdata `vie` + `eng` (model chosen in M3-T05), fonts, i18n; exclude `docsearch_testkit`, QtWebEngine, network modules; size report. Ship `LICENSE`, `THIRD_PARTY_NOTICES.md` and dependency licence texts (PyMuPDF AGPL-3.0, Tesseract/tessdata Apache-2.0, PySide6 LGPL-3.0) per D-009.
+  - **Do:** onedir build; bundle tessdata `vie` + `eng` (model chosen in M3-T05) and wire `Settings.tessdata_model` + the bundled folder into OCR settings (D-041; today only `TESSDATA_PREFIX` is read), fonts, i18n; exclude `docsearch_testkit`, QtWebEngine, network modules; size report. Ship `LICENSE`, `THIRD_PARTY_NOTICES.md` and dependency licence texts (PyMuPDF AGPL-3.0, Tesseract/tessdata Apache-2.0, PySide6 LGPL-3.0) per D-009.
   - **Done when:** built exe runs `--help`, `search`, GUI on a machine without Python.
   - **Result:** _–_
 

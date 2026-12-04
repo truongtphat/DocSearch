@@ -62,12 +62,12 @@
   - **Done when:** integration test: mixed folder ends with all pages searchable and states correct.
   - **Result:** 2026-12-04 – Pass 2: OCR pool -> searchable pages, states, cancel/resume/reconcile, offline fix (D-041); 1 fix round
 
-- [ ] **M3-T09 · Hybrid output modes and searchable copies**
+- [x] **M3-T09 · Hybrid output modes and searchable copies**
   - **Files:** `src/docsearch/ocr/searchable_copy.py`, `src/docsearch/services/copies.py`
   - **Depends on:** M3-T08
   - **Do:** modes `index-only` (default), `index+copy`, `on-demand`; copies in cache folder named by content hash; text pages copied as-is, scanned pages replaced with OCR'd page bytes; delete copy when source deleted.
   - **Done when:** test asserts originals' hashes unchanged after every mode; copy is Ctrl+F searchable (text extractable).
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 3 output modes, hash-named searchable copies, originals untouched (D-042)
 
 - [ ] **M3-T10 · Fuzzy (trigram) search**
   - **Files:** `src/docsearch/index/migrations/0003_trigram.sql`, `src/docsearch/search/fts.py` (extend)

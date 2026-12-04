@@ -52,6 +52,7 @@ class OcrPageResult:
         worker: Name of the worker that OCR'd the page.
         text: Recognised text. Never logged.
         mean_confidence: Mean word confidence 0-100, or ``None``.
+        pdf_page_bytes: One-page searchable PDF, or ``None`` when it was not requested (M3-T09).
     """
 
     file_id: int
@@ -59,6 +60,7 @@ class OcrPageResult:
     worker: str
     text: str
     mean_confidence: float | None
+    pdf_page_bytes: bytes | None = None
 
 
 @dataclass(frozen=True)
@@ -167,7 +169,14 @@ def _ocr_one(tools: _Tools, job: OcrJob, lost: threading.Event) -> None:
     if lost.is_set():
         return
     tools.results.put(
-        OcrPageResult(job.file_id, job.page, tools.spec.worker_id, ocr.text, ocr.mean_confidence)
+        OcrPageResult(
+            job.file_id,
+            job.page,
+            tools.spec.worker_id,
+            ocr.text,
+            ocr.mean_confidence,
+            ocr.pdf_page_bytes,
+        )
     )
     try:
         tools.queue.complete(job)

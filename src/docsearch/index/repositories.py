@@ -97,6 +97,20 @@ class FileRepository:
         ).fetchone()
         return None if row is None else _file_from_row(tuple(row))
 
+    def get_by_id(self, file_id: int) -> FileRecord | None:
+        """Return the file with database id ``file_id``, or ``None``."""
+        row = self._conn.execute(
+            f"SELECT {_FILE_COLUMNS} FROM files WHERE id = ?", (file_id,)
+        ).fetchone()
+        return None if row is None else _file_from_row(tuple(row))
+
+    def has_content_hash(self, content_hash: str) -> bool:
+        """True when some indexed file has this content hash (copies are keyed by hash)."""
+        row = self._conn.execute(
+            "SELECT 1 FROM files WHERE hash = ? LIMIT 1", (content_hash,)
+        ).fetchone()
+        return row is not None
+
     def update(self, record: FileRecord, *, indexed_at: datetime | None = None) -> None:
         """Overwrite the metadata of an existing file. ``indexed_at`` is kept when ``None``."""
         if record.id is None:

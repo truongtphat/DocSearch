@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from docsearch.common.paths import db_path
+from docsearch.common.paths import app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_registry
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
@@ -16,6 +16,8 @@ from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
 from docsearch.scanning.walker import Walker
+from docsearch.services.copies import CopyService
+from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
@@ -34,13 +36,15 @@ class Container:
     indexing: IndexingService
     search: SearchService
     opening: OpenService
+    copies: CopyService
 
 
-def build_ocr_pass(settings: Settings) -> OcrPass:
+def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
     """Pass 2 wired to the real index, the Tesseract worker pool and the enabled languages.
 
     The pool gets the OCR settings built by ``OcrPass`` (DPI and languages from ``settings``).
-    The tessdata folder is left to TESSDATA_PREFIX (see the M6 installer).
+    The tessdata folder is left to TESSDATA_PREFIX (see the M6 installer). ``copies`` receives
+    the searchable-copy material (M3-T09); without it no copy is made.
     """
     packs = languages.builtin_registry().enabled(settings.languages)
     return OcrPass(
@@ -54,13 +58,17 @@ def build_ocr_pass(settings: Settings) -> OcrPass:
         builder=make_page_builder(packs),
         registry=builtin_registry(),
         clock=utc_now,
+        copies=copies,
     )
 
 
 def build_container(settings: Settings) -> Container:
     """Create the container for the given settings. Does no I/O (the index opens per run)."""
     survey = SurveyService(settings, Walker.from_settings(settings))
-    indexing = IndexingService(settings, ocr=build_ocr_pass(settings))
+    store = CopyStore(app_data_dir)
+    ocr = build_ocr_pass(settings, store)
+    copies = CopyService(store=store, ocr=ocr, connect=open_default_index)
+    indexing = IndexingService(settings, ocr=ocr, copies=copies)
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
     return Container(
@@ -69,4 +77,5 @@ def build_container(settings: Settings) -> Container:
         indexing=indexing,
         search=search,
         opening=opening,
+        copies=copies,
     )

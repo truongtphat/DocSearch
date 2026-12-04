@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T09 Hybrid output modes and searchable copies
+- What: three OCR output modes - `index-only` (default), `index+copy`, `on-demand` - and searchable PDF copies of scanned files in the app data folder (named by content hash; text pages copied as they are, scanned pages replaced by OCR'd pages; atomic write; deleted with the source). Originals are never modified (hash checked in every mode).
+- Files: `src/docsearch/ocr/searchable_copy.py`, `src/docsearch/services/{copies,copy_store,ocr_pass,ocr_results,indexing,container}.py`, `src/docsearch/jobs/worker_proc.py`, `src/docsearch/index/repositories.py`, `docs/architecture.md`, `tests/`.
+- Decisions: D-042.
+
 ## 2026-12-04 · M3-T08 Indexing service - pass 2
 - What: after pass 1, `index` OCRs every scanned page in the background pool and stores the text as searchable pages (with confidence); a file is `complete` when all its pages are done and `failed` (reason `ocr_failed`) when a page fails after 3 attempts while its other pages stay searchable. Changed or deleted files cancel their jobs; lost or duplicated worker results are repaired; an unchanged re-run starts no workers; `on-demand` mode OCRs only when asked. Found and fixed: a scanned file whose folder went offline was later marked complete without OCR.
 - Files: `src/docsearch/services/{ocr_pass,ocr_results,indexing,indexing_events,indexing_pages,indexing_writes,container}.py`, `src/docsearch/index/{ocr_jobs,repositories}.py`, `src/docsearch/jobs/queue.py`, `docs/architecture.md`, `tests/integration/`.

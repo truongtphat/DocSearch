@@ -9,6 +9,12 @@ and each file with no jobs left becomes ``complete`` or ``failed``.
 Re-running is safe: enqueueing skips queued pages, so finished pages are not redone. In
 ``on-demand`` mode :meth:`OcrPass.run` does nothing; :meth:`OcrPass.ocr_files` does the same
 work for the paths it is given. Pools, queues and the connection are injected.
+
+Searchable copies (M3-T09, D-002): in ``index+copy`` mode, and for ``ocr_files(with_copy=True)``,
+the pool also returns a one-page searchable PDF per page. Those are handed to a
+:class:`PageCopySink` as they arrive, and the copy of each file that finishes is assembled
+(complete or failed: the pages that were read are kept). Jobs of such a file are dropped first,
+so every scanned page is OCR'd again and has its PDF.
 """
 
 from __future__ import annotations
@@ -36,7 +42,7 @@ from docsearch.jobs.workers import PoolProgress
 from docsearch.ocr.base import OcrSettings, language_string
 from docsearch.services.failures import failure_reason_for
 from docsearch.services.indexing_pages import PageBuilder
-from docsearch.services.ocr_results import OcrResultWriter
+from docsearch.services.ocr_results import OcrResultWriter, PageCopySink, assemble_copy_quietly
 from docsearch.text.languages.base import LanguagePack
 
 log = logging.getLogger("docsearch.ocr")
@@ -100,6 +106,7 @@ class OcrPass:
         registry: ExtractorRegistry,
         clock: Callable[[], datetime],
         sleep: Callable[[float], None] = time.sleep,
+        copies: PageCopySink | None = None,
     ) -> None:
         self._settings = settings
         # The engine gets the configured DPI and the enabled languages (never a literal).
@@ -111,33 +118,45 @@ class OcrPass:
         self._registry = registry
         self._clock = clock
         self._sleep = sleep
+        self._copies = copies
 
     def run(self) -> OcrPassCounts:
-        """OCR every ``ocr_pending`` file. Does nothing in ``on-demand`` mode."""
-        if self._settings.ocr_mode is OcrMode.ON_DEMAND:
+        """OCR every ``ocr_pending`` file. Does nothing in ``on-demand`` mode.
+
+        In ``index+copy`` mode the searchable copies of the files that finish are built.
+        """
+        mode = self._settings.ocr_mode
+        if mode is OcrMode.ON_DEMAND:
             return OcrPassCounts()
+        copy = mode is OcrMode.INDEX_AND_COPY and self._copies is not None
         conn = self._connect()
         try:
-            return self._run_pending(conn)
+            return self._run_pending(conn, copy)
         finally:
             conn.close()
 
-    def ocr_files(self, paths: Sequence[Path]) -> OcrPassCounts:
-        """OCR the scanned pages of the indexed files at ``paths``, whatever the mode is."""
+    def ocr_files(self, paths: Sequence[Path], *, with_copy: bool = False) -> OcrPassCounts:
+        """OCR the scanned pages of the indexed files at ``paths``, whatever the mode is.
+
+        With ``with_copy`` every scanned page is OCR'd again (its jobs are dropped first) and
+        the searchable copy of each file that finishes is built. Needs a copy sink.
+        """
+        if with_copy and self._copies is None:
+            raise OcrPassError("searchable copies need a copy store")
         conn = self._connect()
         try:
-            return self._run_paths(conn, paths)
+            return self._run_paths(conn, paths, with_copy)
         finally:
             conn.close()
 
-    def _run_pending(self, conn: IndexConnection) -> OcrPassCounts:
+    def _run_pending(self, conn: IndexConnection, copy: bool) -> OcrPassCounts:
         queue = self._queue_factory(conn)
         enqueued = 0
         for record in FileRepository(conn).iter_by_state(FileState.OCR_PENDING):
-            enqueued += self._enqueue_file(conn, queue, record)
-        return self._drain(conn, queue, enqueued)
+            enqueued += self._enqueue_file(conn, queue, record, fresh=False)
+        return self._drain(conn, queue, enqueued, copy)
 
-    def _run_paths(self, conn: IndexConnection, paths: Sequence[Path]) -> OcrPassCounts:
+    def _run_paths(self, conn: IndexConnection, paths: Sequence[Path], copy: bool) -> OcrPassCounts:
         queue = self._queue_factory(conn)
         files = FileRepository(conn)
         enqueued = 0
@@ -145,19 +164,26 @@ class OcrPass:
             record = files.get_by_path(path)
             if record is None:
                 continue
-            added = self._enqueue_file(conn, queue, record)
+            added = self._enqueue_file(conn, queue, record, fresh=copy)
             enqueued += added
             if queue.remaining(_id_of(record)) > 0 and record.state is not FileState.OCR_PENDING:
                 _set_state(conn, record, FileState.OCR_PENDING)
-        return self._drain(conn, queue, enqueued)
+        return self._drain(conn, queue, enqueued, copy)
 
-    def _enqueue_file(self, conn: IndexConnection, queue: OcrJobQueue, record: FileRecord) -> int:
-        """Queue the scanned pages of one file; a failure is recorded, the file is kept."""
+    def _enqueue_file(
+        self, conn: IndexConnection, queue: OcrJobQueue, record: FileRecord, *, fresh: bool
+    ) -> int:
+        """Queue the scanned pages of one file; a failure is recorded, the file is kept.
+
+        ``fresh`` drops the file's existing jobs first, so its pages are OCR'd again.
+        """
         if not reachable(record.path):
             # Its root is away: no jobs, no failure. The file stays ocr_pending.
             log.info("OCR deferred: source not reachable")
             return 0
         try:
+            if fresh:
+                queue.discard_file(_id_of(record))
             return self._queue_scanned(queue, record)
         except Exception as exc:  # file boundary: the failure is recorded, never dropped
             _record_failure(
@@ -170,18 +196,21 @@ class OcrPass:
         numbers = (unit.number for unit in extractor.iter_pages(record.path) if unit.needs_ocr)
         return queue.enqueue(_id_of(record), numbers, priority=record.page_count or 1)
 
-    def _drain(self, conn: IndexConnection, queue: OcrJobQueue, enqueued: int) -> OcrPassCounts:
+    def _drain(
+        self, conn: IndexConnection, queue: OcrJobQueue, enqueued: int, copy: bool
+    ) -> OcrPassCounts:
         """Run the pool until no job is pending, then finish the files that are done."""
-        writer = OcrResultWriter(conn, queue, self._builder, self._clock)
+        copies = self._copies if copy else None
+        writer = OcrResultWriter(conn, queue, self._builder, self._clock, copies)
         stored = 0
         if _has_work(queue):
-            pool = self._pool_factory(self._ocr_settings)
+            pool = self._pool_factory(replace(self._ocr_settings, want_pdf_page=copy))
             pool.start()
             try:
                 stored = self._collect(pool, queue, writer)
             finally:
                 pool.close()
-        complete, failed = self._finish(conn, queue, writer)
+        complete, failed = self._finish(conn, queue, writer, copies)
         log.info(
             "OCR pass: %d queued, %d pages stored, %d files complete, %d failed",
             enqueued,
@@ -209,7 +238,11 @@ class OcrPass:
                 self._sleep(POLL_SECONDS)
 
     def _finish(
-        self, conn: IndexConnection, queue: OcrJobQueue, writer: OcrResultWriter
+        self,
+        conn: IndexConnection,
+        queue: OcrJobQueue,
+        writer: OcrResultWriter,
+        copies: PageCopySink | None,
     ) -> tuple[int, int]:
         """Set each pending file with no jobs left to its end state; return (complete, failed)."""
         complete = failed = 0
@@ -220,6 +253,8 @@ class OcrPass:
                 failed += 1
             else:
                 complete += 1
+            if copies is not None:
+                assemble_copy_quietly(copies, record)
         return complete, failed
 
 

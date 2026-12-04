@@ -31,6 +31,7 @@ from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.scanning.changes import REMOVED_WINDOW, ChangeDetector
 from docsearch.scanning.sniff import SniffResult, sniff
 from docsearch.scanning.walker import Walker
+from docsearch.services.copies import CopyService
 from docsearch.services.indexing_events import EventHandler
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.indexing_writes import IndexWriter
@@ -69,6 +70,7 @@ class IndexingService:
         hasher: Callable[[Path], str] = hash_file,
         clock: Callable[[], datetime] = utc_now,
         ocr: OcrPass | None = None,
+        copies: CopyService | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
@@ -81,17 +83,23 @@ class IndexingService:
         self._hasher = hasher
         self._clock = clock
         self._ocr = ocr
+        self._copies = copies
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
     ) -> RunSummary:
-        """Index ``roots`` (default: the configured roots) once and return the run's counters."""
+        """Index ``roots`` (default: the configured roots) once and return the run's counters.
+
+        Afterwards the searchable copies of files that are gone or changed are deleted (M3-T09).
+        """
         chosen = self._settings.roots if roots is None else tuple(roots)
         conn = self._connect()
         try:
             summary = self._run(conn, kind, chosen)
         finally:
             conn.close()
+        if self._copies is not None:
+            self._copies.prune_orphans()
         if self._ocr is not None:
             self._ocr.run()
         return summary
