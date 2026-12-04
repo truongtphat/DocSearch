@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · OCR guide
+- What: `docs/ocr-guide.md` (setup, pipeline settings, running, validation, tuning, troubleshooting, manual walkthrough, glossary); set B results added to `docs/ocr-experiments.md`; fixed a broken Windows path in `docs/dev-guide.md`.
+- Files: `docs/ocr-guide.md`, `docs/ocr-experiments.md`, `docs/dev-guide.md`, `docs/changelog.md`.
+- Decisions: none.
+
 ## 2026-12-04 · M3-T14 Gate: OCR pipeline
 - What: set B added (aggregates only): 67 documents, 51% scanned pages; OCR benchmark on 3 corrected real pages confirms the defaults. Real-scan recall is not measured end to end (gap recorded).
 - Files: `docs/decisions.md`, `docs/plan/M3-ocr-pipeline.md`, `docs/plan/STATE.md`, `.gitignore` (`/samples/` ignored).

@@ -155,11 +155,21 @@ Observations for the decision (not a decision):
 - **`best` vs `fast`:** Tesseract `best` is 1.2 to 1.7 times slower than `fast` and is not
   clearly more accurate here.
 
-## Set B: pending the owner's samples
+## Set B: owner's samples (small, 2026-12-04)
 
-Status: **not run.** No real samples are available to the implementation, so no set B row exists
-and no number here is from real documents. The orchestrator closes M3-T05 with the set-A
-decision only if the owner records a deferral of set B (see the task brief).
+Status: **run on 3 corrected real pages** (aggregates only; see D-048). The set is small, and
+stamps over headers and tables raise CER, so the figures compare settings and do not test the
+2 % target.
+
+| Configuration | CER | s/page |
+| --- | ---: | ---: |
+| PyMuPDF OCR, 200 to 400 DPI | 26 to 29 % | 1.0 to 7.3 |
+| Tesseract, 300 DPI, fast, preprocess off (default, D-046) | 15.9 % | 2.8 |
+| Tesseract, 300 DPI, best, preprocess on (lowest CER) | 14.1 % | 5.2 |
+
+Tesseract wins again; the best cell is about 2 points better at about twice the time, so the
+defaults stand. Peak memory stays under 470 MB. A larger set (10+ pages) is wanted for a firmer
+result. How to build set B: [ocr-guide.md](ocr-guide.md).
 
 What is implemented (`--real`, tested with a synthetic stand-in folder):
 

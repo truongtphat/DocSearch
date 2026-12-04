@@ -179,10 +179,12 @@ It prints one line per run, for example `baseline: 5/5 verdicts passed` and `los
 
 ## OCR setup (M3)
 
+Full guide (setup, pipeline, validation, tuning, troubleshooting): [ocr-guide.md](ocr-guide.md). Short version:
+
 OCR needs Tesseract and its language data. Developer setup on Windows:
 
 1. `winget install --id UB-Mannheim.TesseractOCR` (installs to `C:\Program Files\Tesseract-OCR`; only `eng` and `osd` come with it).
-2. Download `vie.traineddata`, `eng.traineddata` and `osd.traineddata` from the `tessdata_fast` and `tessdata_best` repositories of `tesseract-ocr` on GitHub into two folders outside the repo, for example `%LOCALAPPDATA%\DocSearchDev	essdata_fast` and `...	essdata_best` (no admin rights needed).
+2. Download `vie.traineddata`, `eng.traineddata` and `osd.traineddata` from the `tessdata_fast` and `tessdata_best` repositories of `tesseract-ocr` on GitHub into two folders outside the repo, for example `%LOCALAPPDATA%\DocSearchDev\tessdata_fast` and `...\tessdata_best` (no admin rights needed).
 3. Set `TESSDATA_PREFIX` to the folder to use (user environment variable; open a new terminal afterwards). `tessdata_fast` is the working default until M3-T05 chooses by measurement.
 4. Check: `tesseract --tessdata-dir <folder> --list-langs` lists `eng`, `osd`, `vie`.
 
