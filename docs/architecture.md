@@ -42,8 +42,8 @@ src/docsearch/
                  preprocess.py (pluggable steps), confidence.py, searchable_copy.py
   index/         db.py (connection, pragmas), migrations/ (NNNN_*.sql), migrate.py,
                  repositories.py (files, pages, removed_files, failures, runs), unit_of_work.py
-  search/        query.py (parse plain text → Query), fts.py (build safe MATCH), engine.py (rank, page,
-                 filters), results_cache.py (for `open N`)
+  search/        query.py (parse plain text → Query), fts.py (build safe MATCH), fuzzy.py (trigram rules, M3-T10),
+                 engine.py (rank, page, filters), results_cache.py (for `open N`)
   jobs/          queue.py (OCR job table ops, leases), workers.py (process pool, priority, timeouts),
                  control.py (OCR run state: run/paused/stopped over index/control.py)
   platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), priority.py (worker priority, Win32), scheduler.py
@@ -109,7 +109,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `pages` | `id, file_id, number, text_original, text_search, extra_tokens, source (text/ocr), ocr_conf` |
 | `pages_fts` | FTS5 external-content on `pages(text_search, extra_tokens)`, tokenizer `unicode61 remove_diacritics 2` |
 | `pages_exact` | FTS5 on `text_original` (lower-cased NFC, diacritics kept) for `--exact` |
-| `pages_tri` | FTS5 `trigram` on `text_search` for `--fuzzy` (built in M3) |
+| `pages_tri` | FTS5 `trigram` external-content table on `text_search`, kept in sync by `pages_tri_ai/ad/au` triggers; finds fuzzy candidates for `--fuzzy` (migration 0004, M3-T10) |
 | `removed_files` | `hash, pages blob (compressed), removed_at` – reuse text for moves; purged after 30 days |
 | `ocr_jobs` | `file_id (FK files, cascade), page, state (pending/running/done/failed), attempts, priority, lease_until, worker, error`; PK `(file_id, page)`; index `(state, priority, file_id, page)` (migration 0002, M3-T06) |
 | `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
@@ -117,6 +117,8 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
 
 Implemented in `index/migrations/0001_initial.sql` (M2-T01): tables above except `pages_tri` and `ocr_jobs` (added by later migrations in M3). `pages_fts` / `pages_exact` are kept in sync by triggers on `pages`. Timestamps are ISO-8601 UTC text. `files.kind` and `files.state` have no CHECK (new enum members need no migration). `failures.path` is unique and `failures.file_id` is nullable. Migration files hold no BEGIN/COMMIT: the migrator runs each file and its `user_version` update in one transaction.
+
+`pages_tri` (migration 0004, M3-T10) needs SQLite 3.34 or later (the bundled SQLite is tested). Fuzzy search (`--fuzzy`) works in two steps. **Candidates:** `index/search_queries.py` reads, streamed and capped at 2000 pages per search, the pages whose trigrams match the first fuzzy word of the query (for a word of four to seven letters, the trigrams of every one-letter substitution, deletion or insertion of it, so that a typo that removes all of the word's own trigrams is still found; eight letters or more: the word's own trigrams). **Verification:** `search/fuzzy.py` checks each candidate with a Levenshtein distance (rapidfuzz): a plain word of four or more letters is satisfied by a page word within one edit (4-7 letters) or two edits (8 or more), and that page word must itself have at least four letters, so `thue` does not match `thu`. Every query word must be satisfied, exactly or fuzzily, on the same page. **Ranking:** exact `pages_fts` hits come first (tier 0, bm25); fuzzy-only pages follow (tier 1), fewest total edits first, then most shared trigrams, then page id. Phrases and words under four letters are exact only. Measured on a synthetic 500-page index, the trigram table grows the index by about 56% (size ratio 1.56, `tests/performance/test_trigram_size.py`); a fuzzy search on that index takes under 0.1 s (`tests/performance/test_fuzzy_speed.py`).
 
 `ocr_jobs` (migration 0002) is the persistent per-page OCR queue. `priority` is the file's page count, so small files are claimed first; ties go by `file_id`, then `page`. `claim` runs in one `BEGIN IMMEDIATE` transaction, first returning expired leases (`lease_until` before now) to pending, or to failed once `attempts` reached the limit. `attempts` is the fencing token: complete, fail and heartbeat only apply while the stored `attempts` equals the claimed value, so a worker with a lost lease gets `LeaseLostError`. Failed jobs are retried until `max_attempts`. SQL is in `index/ocr_jobs.py`; the policy (lease length, clock) is in `jobs/queue.py`.
 

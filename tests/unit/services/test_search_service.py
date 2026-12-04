@@ -243,7 +243,6 @@ def test_result_reports_page_and_elapsed_time(db_path: Path) -> None:
     [
         ("   ", {}),
         ("type:docx", {}),
-        ("hop dong", {"mode": SearchMode.FUZZY}),
         ("hop dong", {"page": 0}),
         ("hop dong", {"page_size": 0}),
     ],

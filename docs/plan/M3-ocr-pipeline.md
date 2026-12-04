@@ -69,12 +69,12 @@
   - **Done when:** test asserts originals' hashes unchanged after every mode; copy is Ctrl+F searchable (text extractable).
   - **Result:** 2026-12-04 – 3 output modes, hash-named searchable copies, originals untouched (D-042)
 
-- [ ] **M3-T10 · Fuzzy (trigram) search**
+- [x] **M3-T10 · Fuzzy (trigram) search**
   - **Files:** `src/docsearch/index/migrations/0003_trigram.sql`, `src/docsearch/search/fts.py` (extend)
   - **Depends on:** M2-T10
   - **Do:** `pages_tri` FTS5 trigram table on `text_search`; `--fuzzy` mode with ranking that prefers exact token hits. Measure DB size impact.
   - **Done when:** OCR-typo queries (ơ/ờ/ở, single-char errors) found on set A scans; size impact recorded.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Fuzzy search: trigram candidates + edit distance; scan typo recall 88/88; trigram table +56% size (D-043); 1 fix round
 
 - [ ] **M3-T11 · `status`, `pause`, `resume` commands**
   - **Files:** `src/docsearch/services/status.py`, `src/docsearch/cli/commands/{status_cmd,control_cmd}.py`

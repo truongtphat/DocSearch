@@ -28,9 +28,8 @@ def test_exact_mode_uses_the_exact_table() -> None:
     assert table_for(SearchMode.EXACT) == "pages_exact" == EXACT_TABLE
 
 
-def test_fuzzy_mode_is_not_available_until_m3() -> None:
-    with pytest.raises(QueryError, match="fuzzy"):
-        table_for(SearchMode.FUZZY)
+def test_fuzzy_mode_ranks_exact_hits_on_the_normal_table() -> None:
+    assert table_for(SearchMode.FUZZY) == "pages_fts"
 
 
 def test_quote_text_wraps_and_doubles_inner_quotes() -> None:

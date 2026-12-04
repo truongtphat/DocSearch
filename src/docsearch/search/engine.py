@@ -8,13 +8,15 @@ SQLite store lives in ``index/search_queries.py``.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from typing import Protocol
 
 from docsearch.common.timing import Stopwatch
-from docsearch.domain.models import MatchScope, PageMatch
+from docsearch.domain.models import FuzzyCandidate, FuzzyTerm, MatchScope, PageMatch
 from docsearch.search.fts import MatchPlan
+from docsearch.search.fuzzy import rank_fuzzy
 from docsearch.search.query import FilterSpec, QueryError
 
 DEFAULT_PAGE_SIZE = 10
@@ -33,6 +35,16 @@ class MatchStore(Protocol):
         self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
     ) -> tuple[PageMatch, ...]:
         """Matching pages ordered best first, starting at ``offset``, at most ``limit`` of them."""
+        ...
+
+    def fuzzy_candidates(
+        self, match: str, scope: MatchScope, fuzzy: tuple[FuzzyTerm, ...]
+    ) -> Iterable[FuzzyCandidate]:
+        """Pages outside the exact tier that may match fuzzily (M3-T10), at most a fixed number."""
+        ...
+
+    def fetch_pages(self, page_ids: Sequence[int]) -> tuple[PageMatch, ...]:
+        """The pages with these ids, in the same order (M3-T10)."""
         ...
 
 
@@ -83,6 +95,34 @@ def check_paging(page: int, page_size: int) -> None:
         raise QueryError(f"page size must be between 1 and {MAX_PAGE_SIZE}")
 
 
+def _fuzzy_ids(store: MatchStore, plan: MatchPlan, scope: MatchScope) -> list[int]:
+    """Ids of the fuzzy tier, best first. Empty unless some term has candidate trigrams."""
+    if not any(term.candidates for term in plan.fuzzy):
+        return []
+    return rank_fuzzy(store.fuzzy_candidates(plan.match, scope, plan.fuzzy), plan.fuzzy)
+
+
+def _page_of(
+    store: MatchStore,
+    plan: MatchPlan,
+    *,
+    scope: MatchScope,
+    exact_total: int,
+    fuzzy_ids: Sequence[int],
+    offset: int,
+    size: int,
+) -> tuple[PageMatch, ...]:
+    """One page of results: exact hits first, then the fuzzy tier."""
+    matches: tuple[PageMatch, ...] = ()
+    if offset < exact_total:
+        matches = store.fetch(plan.table, plan.match, scope, limit=size, offset=offset)
+    room = size - len(matches)
+    start = max(0, offset - exact_total)
+    if room > 0 and start < len(fuzzy_ids):
+        matches = (*matches, *store.fetch_pages(fuzzy_ids[start : start + room]))
+    return matches
+
+
 def run_search(
     store: MatchStore,
     plan: MatchPlan,
@@ -92,20 +132,26 @@ def run_search(
 ) -> EngineResult:
     """Count the matches of ``plan`` and fetch the requested page of them.
 
-    The count is always exact. The page is skipped when nothing matches.
+    The count is always exact. Exact hits come first; a fuzzy plan adds the fuzzy tier after
+    them (M3-T10). The page is skipped when nothing matches.
     """
     check_paging(page, page_size)
     scope = scope_from_filters(plan.filters)
+    offset = (page - 1) * page_size
     with Stopwatch() as clock:
-        total = store.count(plan.table, plan.match, scope)
+        exact_total = store.count(plan.table, plan.match, scope)
+        fuzzy_ids = _fuzzy_ids(store, plan, scope)
+        total = exact_total + len(fuzzy_ids)
         matches: tuple[PageMatch, ...] = ()
         if total:
-            matches = store.fetch(
-                plan.table,
-                plan.match,
-                scope,
-                limit=page_size,
-                offset=(page - 1) * page_size,
+            matches = _page_of(
+                store,
+                plan,
+                scope=scope,
+                exact_total=exact_total,
+                fuzzy_ids=fuzzy_ids,
+                offset=offset,
+                size=page_size,
             )
     return EngineResult(
         matches=matches,

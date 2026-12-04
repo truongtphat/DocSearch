@@ -141,13 +141,13 @@ def test_no_match_prints_a_short_message(runner: CliRunner) -> None:
     assert "No matches." in result.stdout
 
 
-def test_fuzzy_is_reported_as_not_available(runner: CliRunner) -> None:
+def test_fuzzy_flag_finds_a_word_with_an_ocr_typo(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop dong", "--fuzzy"])
+    result = runner.invoke(app, ["search", "hop donh", "--fuzzy"])
 
-    assert result.exit_code == ExitCode.USAGE
-    assert "not available" in result.stderr
+    assert result.exit_code == ExitCode.OK
+    assert "scan_hop_dong.pdf" in result.stdout
 
 
 def test_exact_and_fuzzy_together_is_a_usage_error(runner: CliRunner) -> None:

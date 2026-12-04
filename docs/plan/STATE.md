@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-04
 - **Milestone:** M3 – OCR pipeline
-- **Current task:** M3-T10
+- **Current task:** M3-T11
 - **Stage:** implementing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M2 (tag M2-done, 2026-12-04)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 4262260
+- **Base commit for current task:** 643c57d
 - **Last good commit:** –
-- **Last committed task:** M3-T09
+- **Last committed task:** M3-T10
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M3-T10.md
+- **Progress file:** docs/plan/progress/M3-T11.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** real sample set B + corrected scan pages + real golden queries (block M3-T05, M3-T14); decision on default OCR mode D-002; earlier items: install hook, close idle PIDs 22472/13824/6604/22544, licence D-009, real-folder survey D-021
-- **Next action:** review M3-T10
+- **Next action:** review M3-T11
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-04 – M3-T10 done (check green, 1 fix round, D-043).
 - 2026-12-04 – M3-T09 done (check green, 0 fix rounds, D-042).
 - 2026-12-04 – M3-T08 done (check green, 1 fix round, D-041).
 - 2026-12-04 – M3-T07 done (check green, 1 fix round, D-040).
 - 2026-12-04 – M3-T06 done (check green, 0 fix rounds, D-039).
-- 2026-12-04 – M3-T04 done (check green, 0 fix rounds).

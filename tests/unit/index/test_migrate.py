@@ -53,8 +53,8 @@ def _write(folder: Path, name: str, sql: str) -> Path:
 def test_fresh_database_migrates_to_latest_version(tmp_path: Path) -> None:
     conn = open_migrated_index(tmp_path / "index.db")
     try:
-        assert current_version(conn) == 3
-        assert _table_names(conn) >= EXPECTED_TABLES | {"ocr_jobs"}
+        assert current_version(conn) == 4
+        assert _table_names(conn) >= EXPECTED_TABLES | {"ocr_jobs", "pages_tri"}
     finally:
         conn.close()
 
@@ -69,8 +69,8 @@ def test_rerunning_migrations_is_a_no_op(tmp_path: Path) -> None:
 
     reopened = open_migrated_index(db_path)
     try:
-        assert current_version(reopened) == 3
-        assert apply_migrations(reopened, discover_migrations()) == 3
+        assert current_version(reopened) == 4
+        assert apply_migrations(reopened, discover_migrations()) == 4
         assert _schema_snapshot(reopened) == before
     finally:
         reopened.close()
@@ -78,11 +78,12 @@ def test_rerunning_migrations_is_a_no_op(tmp_path: Path) -> None:
 
 def test_packaged_migrations_start_with_initial_schema() -> None:
     steps = discover_migrations()
-    assert [step.version for step in steps] == [1, 2, 3]
+    assert [step.version for step in steps] == [1, 2, 3, 4]
     assert steps[0].name == "0001_initial.sql"
     assert "CREATE TABLE roots" in steps[0].sql
     assert steps[1].name == "0002_ocr_jobs.sql"
     assert steps[2].name == "0003_control.sql"
+    assert steps[3].name == "0004_trigram.sql"
 
 
 def test_discover_orders_by_version_and_reads_utf8(tmp_path: Path) -> None:

@@ -41,7 +41,7 @@ class QueryError(DocSearchError):
 
 
 class SearchMode(StrEnum):
-    """How a query is matched. NORMAL ignores accents, EXACT keeps them, FUZZY is M3."""
+    """How a query is matched. NORMAL ignores accents, EXACT keeps them, FUZZY adds typo matches."""
 
     NORMAL = "normal"
     EXACT = "exact"
@@ -222,7 +222,7 @@ class QueryParser:
         if not _has_letter_or_digit(text):
             return None
         tokens: tuple[str, ...] = ()
-        if mode is SearchMode.NORMAL:
+        if mode is not SearchMode.EXACT:
             tokens = tuple(tok for tok in self._finance.tokens(raw) if tok != text)
         return Term(text=text, tokens=tokens)
 

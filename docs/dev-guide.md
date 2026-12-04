@@ -109,7 +109,9 @@ No problems found.
   when no root is given, 3 for a bad config.
 - `docsearch search "words" [--folder DIR] [--type pdf|docx|doc] [--exact] [--page N]` prints
   numbered hits with a highlighted snippet. Words match without accents unless `--exact`.
-  `--fuzzy` is accepted but not available until M3. `--json` prints the hits as data.
+  `--fuzzy` also finds words with OCR typos: a word of four or more letters matches a page word
+  one letter off (two letters off for eight or more letters); exact hits are listed first.
+  Words under four letters and phrases match exactly. `--json` prints the hits as data.
 - `docsearch open N [--folder]` opens hit N of the last search: a PDF opens at its page in
   SumatraPDF when it is on PATH or in Program Files, otherwise in the default viewer. `--folder`
   selects the file in Explorer. A moved or deleted file exits with 1 and asks for `docsearch index`.

@@ -217,6 +217,38 @@ class MatchScope:
 
 
 @dataclass(frozen=True, slots=True)
+class FuzzyTerm:
+    """One query term for fuzzy search, as FTS MATCH texts and the plain word (M3-T10).
+
+    Attributes:
+        exact: MATCH text of the term as an exact search (``pages_fts``).
+        word: The normalised word checked by edit distance. Empty when the term has no fuzzy form
+            (a phrase, or a word shorter than four letters).
+        candidates: MATCH texts of the trigrams that find candidate pages in ``pages_tri``. Empty
+            exactly when ``word`` is empty.
+    """
+
+    exact: str
+    word: str = ""
+    candidates: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class FuzzyCandidate:
+    """A page that may match a fuzzy query, read from the index (M3-T10).
+
+    Attributes:
+        page_id: Database id of the page.
+        text_search: Search form of the page, used to check edit distances.
+        exact: For each query term, whether the page matches it exactly.
+    """
+
+    page_id: int
+    text_search: str
+    exact: tuple[bool, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class PageMatch:
     """A stored page that matched a search, before its snippet is built (M2-T10).
 

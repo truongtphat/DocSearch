@@ -19,6 +19,7 @@ from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, check_paging, run_search
 from docsearch.search.fts import build_plan
+from docsearch.search.fuzzy import best_page_words
 from docsearch.search.query import (
     FilterSpec,
     Query,
@@ -114,7 +115,8 @@ class SearchService:
             conn.close()
 
     def _hit(self, match: PageMatch, query: Query, words: frozenset[str]) -> SearchHit:
-        snippet = build_snippet(match.text_original, self._search_form(match, query), words)
+        hit_words = _highlight_words(match, query, words)
+        snippet = build_snippet(match.text_original, self._search_form(match, query), hit_words)
         is_ocr = match.source is TextSource.OCR
         return SearchHit(
             file_path=match.file_path,
@@ -133,6 +135,15 @@ class SearchService:
         if query.mode is not SearchMode.EXACT:
             return match.text_search
         return self._normalizer.normalize_for_search(to_nfc(match.text_original), keep_accents=True)
+
+
+def _highlight_words(match: PageMatch, query: Query, words: frozenset[str]) -> frozenset[str]:
+    """Words to highlight. A fuzzy search also marks, for each query word, the page word that
+    shares the most trigrams with it (M3-T10); exact words are always marked."""
+    if query.mode is not SearchMode.FUZZY:
+        return words
+    plain = [term.text for term in query.terms if not term.phrase]
+    return words | best_page_words(match.text_search, plain)
 
 
 def _with_folder_normalized(filters: FilterSpec | None) -> FilterSpec | None:

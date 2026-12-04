@@ -57,7 +57,7 @@ def search(
     ] = None,
     exact: Annotated[bool, typer.Option("--exact", help="Accents must match exactly.")] = False,
     fuzzy: Annotated[
-        bool, typer.Option("--fuzzy", help="Allow OCR typos (available in a later release).")
+        bool, typer.Option("--fuzzy", help="Also find words with OCR typos (exact hits first).")
     ] = False,
     page: Annotated[int, typer.Option("--page", min=1, help="Result page to show.")] = 1,
 ) -> None:

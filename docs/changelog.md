@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T10 Fuzzy search
+- What: `search --fuzzy` finds words with OCR typos (a wrong, missing or extra letter; wrong tone marks) - trigram index for candidates, edit distance (1 edit for 4-7 letters, 2 for 8+) to decide; exact hits come first and the matched page word is highlighted. On synthetic scans: recall 88/88 for typo words (normal search 0/88); 500-page search under 0.05 s. The trigram table adds 56% to a synthetic database (1.50 MB to 2.33 MB for 500 pages).
+- Files: `src/docsearch/search/{fuzzy,fts,engine,query}.py`, `src/docsearch/index/{search_queries,migrations/0004_trigram.sql}`, `src/docsearch/services/search.py`, `src/docsearch/cli/commands/search_cmd.py`, `docs/`, `tests/`.
+- Decisions: D-043.
+
 ## 2026-12-04 · M3-T09 Hybrid output modes and searchable copies
 - What: three OCR output modes - `index-only` (default), `index+copy`, `on-demand` - and searchable PDF copies of scanned files in the app data folder (named by content hash; text pages copied as they are, scanned pages replaced by OCR'd pages; atomic write; deleted with the source). Originals are never modified (hash checked in every mode).
 - Files: `src/docsearch/ocr/searchable_copy.py`, `src/docsearch/services/{copies,copy_store,ocr_pass,ocr_results,indexing,container}.py`, `src/docsearch/jobs/worker_proc.py`, `src/docsearch/index/repositories.py`, `docs/architecture.md`, `tests/`.
