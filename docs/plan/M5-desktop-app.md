@@ -20,12 +20,12 @@
   - **Done when:** language switch works at runtime; no hard-coded UI strings (lint check).
   - **Result:** 2026-12-04 – 2026-12-04 – i18n catalog (vi default, en), Language menu, lint test for hard-coded strings; Word core-diff guard pinned to M3-done..M4-done.
 
-- [ ] **M5-T03 · Search window**
+- [x] **M5-T03 · Search window**
   - **Files:** `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/widgets/result_list.py`
   - **Depends on:** M5-T02
   - **Do:** single search box, results as you type (debounced), `QListView` + model for long lists; filters: type, folder, year/date range, exact, fuzzy; banner when index incomplete; per-file "Not fully read yet".
   - **Done when:** view-model tests; 10k results scroll smoothly.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 – search window, lazy result list, filters, banner, needs_ocr mark (D-052).
 
 - [ ] **M5-T04 · Preview with highlighted page image**
   - **Files:** `src/docsearch/gui/widgets/preview.py`, `src/docsearch/services/preview.py`

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M5-T03 Search window
+- What: main window with one search box (250 ms debounce), lazily paged result list (10,000 rows scroll in about 0.02 s), filters (type, folder, dates, normal/exact/fuzzy), a banner while scans are still being read, and a "Not fully read yet" mark per file. Searches run on a thread pool, never on the UI thread.
+- Files: `src/docsearch/gui/{views/main_window.py,viewmodels/search_vm.py,viewmodels/result_model.py,widgets/result_list.py,workers.py}`, `services/search.py`, `index/search_queries.py`, `domain/models.py`, `cli/commands/search_cmd.py`.
+- Measurements: full check passed.
+- Decisions: D-052.
+
 ## 2026-12-04 · M5-T02 i18n (Vietnamese default, English switch)
 - What: key-based UI catalog (`gui/i18n`, one TOML per language, discovered automatically), Vietnamese default with an English switch in a Language menu, plain-language text for every failure reason and file state, English fallback logged once per key, and a test that rejects hard-coded UI strings. The language choice is not saved between runs yet.
 - Files: `src/docsearch/gui/i18n/`, `gui/views/shell_window.py`, `gui/container.py`, `gui/app.py`, `tests/gui/test_i18n.py`, `tests/gui/test_no_hardcoded_ui_strings.py`, `tests/integration/test_word_plugin_registration.py` (the Word no-core-change guard now covers only `M3-done..M4-done`, so later milestones may change core code).

@@ -11,9 +11,10 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from datetime import date
 
 from docsearch.config.settings import Settings
-from docsearch.domain.enums import FileKind, TextSource
+from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import CorpusCounts, PageMatch, SearchHit
 from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
@@ -41,6 +42,8 @@ UNIT_LABELS: dict[FileKind, str] = {
     FileKind.DOC: "section",
     FileKind.XLSX: "sheet",
 }
+# File types a user can pick in a search (CLI ``--type`` and the GUI type filter).
+FILE_TYPES: tuple[str, ...] = ("pdf", "docx", "doc")
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +131,7 @@ class SearchService:
             source=match.source,
             ocr_confidence=match.ocr_confidence if is_ocr else None,
             score=match.score,
+            needs_ocr=match.file_state is FileState.OCR_PENDING,
         )
 
     def _search_form(self, match: PageMatch, query: Query) -> str:
@@ -135,6 +139,27 @@ class SearchService:
         if query.mode is not SearchMode.EXACT:
             return match.text_search
         return self._normalizer.normalize_for_search(to_nfc(match.text_original), keep_accents=True)
+
+
+def build_filters(
+    folder: str | None = None,
+    kinds: Sequence[str] = (),
+    modified_from: date | None = None,
+    modified_to: date | None = None,
+) -> FilterSpec | None:
+    """The filters of a search as plain values, or ``None`` when nothing is filtered.
+
+    Shared by the CLI flags and the GUI filter bar (M5-T03): both call this, so the same
+    choices give the same search. ``folder`` is a path text; it is normalised by the service.
+    """
+    if folder is None and not kinds and modified_from is None and modified_to is None:
+        return None
+    return FilterSpec(
+        folder=folder,
+        kinds=tuple(kinds),
+        modified_from=modified_from,
+        modified_to=modified_to,
+    )
 
 
 def _highlight_words(match: PageMatch, query: Query, words: frozenset[str]) -> frozenset[str]:

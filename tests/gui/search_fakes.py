@@ -1,0 +1,134 @@
+"""Fakes shared by the search window tests (M5-T03): a search service, a status source, runners.
+
+Paths are fictional (``Contracts/file-N.pdf``). Nothing here reads the index or a document.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from docsearch.domain.enums import FileKind, FileState, TextSource
+from docsearch.domain.models import CorpusCounts, SearchHit
+from docsearch.domain.status import OcrProgress, StatusReport
+from docsearch.gui.i18n import Catalog, load_catalog
+from docsearch.gui.viewmodels.result_model import PAGE_SIZE
+from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.services.search import SearchResult
+
+FICTIONAL_FOLDER = Path("Contracts")
+
+
+@dataclass(frozen=True, slots=True)
+class SearchCall:
+    """One call the view model made to the service."""
+
+    text: str
+    mode: SearchMode
+    filters: FilterSpec | None
+    page: int
+    page_size: int
+
+
+def make_hit(number: int, *, needs_ocr: bool = False) -> SearchHit:
+    """A hit on page ``number`` of a fictional file."""
+    return SearchHit(
+        file_path=FICTIONAL_FOLDER / f"file-{number}.pdf",
+        kind=FileKind.PDF,
+        unit_label="page",
+        unit_number=number,
+        snippet="Total amount 500 units",
+        highlights=((6, 12),),
+        source=TextSource.TEXT,
+        ocr_confidence=None,
+        score=1.0,
+        needs_ocr=needs_ocr,
+    )
+
+
+class FakeSearchService:
+    """Serves ``total`` hits in pages and records every call. ``error`` is raised instead."""
+
+    def __init__(
+        self, total: int = 3, *, error: Exception | None = None, needs_ocr: bool = False
+    ) -> None:
+        self.total = total
+        self.error = error
+        self.needs_ocr = needs_ocr
+        self.calls: list[SearchCall] = []
+
+    def search(
+        self,
+        text: str,
+        *,
+        mode: SearchMode = SearchMode.NORMAL,
+        filters: FilterSpec | None = None,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ) -> SearchResult:
+        """One page of the fake result; records the call first."""
+        self.calls.append(SearchCall(text, mode, filters, page, page_size))
+        if self.error is not None:
+            raise self.error
+        first = (page - 1) * page_size
+        count = max(0, min(page_size, self.total - first))
+        hits = tuple(
+            make_hit(first + offset + 1, needs_ocr=self.needs_ocr) for offset in range(count)
+        )
+        return SearchResult(
+            hits=hits, total=self.total, page=page, page_size=page_size, elapsed=0.02
+        )
+
+    def corpus_counts(self) -> CorpusCounts:
+        """Fixed counts: five files, fifty pages."""
+        return CorpusCounts(files=5, pages=50)
+
+
+class FakeStatusSource:
+    """Returns the report it was given."""
+
+    def __init__(self, report: StatusReport | None = None) -> None:
+        self.report = StatusReport(indexed=True) if report is None else report
+
+    def snapshot(self) -> StatusReport:
+        """The fixed report."""
+        return self.report
+
+
+def incomplete_report(pending_files: int = 2) -> StatusReport:
+    """An index where OCR still has pages left, in ``pending_files`` files."""
+    return StatusReport(
+        indexed=True,
+        files_by_state={FileState.OCR_PENDING: pending_files},
+        ocr=OcrProgress(total=10, done=3),
+    )
+
+
+def sync_runner[T](work: Callable[[], T], done: Callable[[T], None]) -> None:
+    """Runs the work at once, on this thread."""
+    done(work())
+
+
+class DeferredRunner:
+    """Keeps every job until the test runs it, so the order of results can be chosen."""
+
+    def __init__(self) -> None:
+        self.jobs: list[tuple[Callable[[], Any], Callable[[Any], None]]] = []
+
+    def __call__[T](self, work: Callable[[], T], done: Callable[[T], None]) -> None:
+        """Queue the job."""
+        self.jobs.append((work, done))
+
+    def run_at(self, index: int) -> None:
+        """Run the queued job at ``index`` and deliver its result."""
+        work, done = self.jobs.pop(index)
+        done(work())
+
+
+def english_catalog() -> Catalog:
+    """The catalog in English, as the tests expect the texts."""
+    catalog = load_catalog()
+    catalog.set_language("en")
+    return catalog

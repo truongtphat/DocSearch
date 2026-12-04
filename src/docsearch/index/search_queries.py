@@ -26,8 +26,10 @@ FUZZY_CANDIDATE_CAP = 2000
 _FROM = "FROM {table} JOIN pages ON pages.id = {table}.rowid JOIN files ON files.id = pages.file_id"
 _SELECT_COLUMNS = (
     "files.path, files.kind, pages.number, pages.text_original, pages.text_search, "
-    "pages.source, pages.ocr_conf"
+    "pages.source, pages.ocr_conf, files.state"
 )
+# Position of the bm25 rank in a ``fetch`` row: the page columns come first (M5-T03 added state).
+_RANK_INDEX = 8
 
 
 def _check_table(table: str) -> None:
@@ -65,6 +67,7 @@ def _match_row(row: tuple[object, ...], score: float) -> PageMatch:
     source = TextSource(str(row[5]))
     confidence = None if row[6] is None else float(str(row[6]))
     return PageMatch(
+        file_state=FileState(str(row[7])),
         file_path=Path(str(row[0])),
         kind=FileKind(str(row[1])),
         number=int(str(row[2])),
@@ -121,7 +124,7 @@ class SqlMatchStore:
         rows: list[tuple[object, ...]] = self._conn.execute(
             sql, (match, *scope_params, limit, offset)
         ).fetchall()
-        return tuple(_match_row(row, -float(str(row[7]))) for row in rows)
+        return tuple(_match_row(row, -float(str(row[_RANK_INDEX]))) for row in rows)
 
     def fuzzy_candidates(
         self, match: str, scope: MatchScope, fuzzy: tuple[FuzzyTerm, ...]

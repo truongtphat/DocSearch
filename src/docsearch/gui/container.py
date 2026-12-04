@@ -12,12 +12,15 @@ from dataclasses import dataclass
 from docsearch.config.settings import Settings
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
+from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
+from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
 from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import DaemonState, clear_stop, daemon_state, request_stop
 from docsearch.services.indexing import open_default_index
-from docsearch.services.status import default_index_exists
+from docsearch.services.search import SearchService
+from docsearch.services.status import StatusService, default_index_exists
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +30,7 @@ class GuiContainer:
     container: Container
     indexer: IndexerProcess
     shell: ShellViewModel
+    search: SearchViewModel
     catalog: Catalog
 
 
@@ -40,7 +44,24 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         reset=_clear_stop,
     )
     shell = ShellViewModel(status=container.status, indexer=indexer)
-    return GuiContainer(container=container, indexer=indexer, shell=shell, catalog=load_catalog())
+    catalog = load_catalog()
+    search = build_search_view_model(container.search, container.status, catalog)
+    return GuiContainer(
+        container=container, indexer=indexer, shell=shell, search=search, catalog=catalog
+    )
+
+
+def build_search_view_model(
+    service: SearchService, status: StatusService, catalog: Catalog
+) -> SearchViewModel:
+    """The search window's view model: searches run on the thread pool, never the UI thread."""
+    return SearchViewModel(
+        service=service,
+        status=status,
+        index_exists=default_index_exists,
+        catalog=catalog,
+        runner=PoolRunner(),
+    )
 
 
 def _with_existing_index[T](action: Callable[[IndexConnection], T], missing: T) -> T:

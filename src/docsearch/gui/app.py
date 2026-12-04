@@ -1,7 +1,8 @@
 """Desktop app entry point (``docsearch-gui``, M5-T01).
 
 ``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows
-the main window and starts the indexer process. The indexer is stopped when the app quits.
+the main window (the search window since M5-T03) and starts the indexer process. The indexer is
+stopped when the app quits.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ from PySide6.QtWidgets import QApplication
 from docsearch.common.errors import ConfigError
 from docsearch.config.loader import load_settings
 from docsearch.gui.container import build_gui_container
-from docsearch.gui.views.shell_window import ShellWindow
+from docsearch.gui.views.main_window import MainWindow
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
 EXIT_OK = 0
@@ -43,7 +44,7 @@ def main() -> int:
         return EXIT_CONFIG
     app = _application()
     gui = build_gui_container(settings)
-    window = ShellWindow(gui.shell, gui.catalog)
+    window = MainWindow(gui.search, gui.shell, gui.catalog)
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()
     gui.shell.start_indexer()

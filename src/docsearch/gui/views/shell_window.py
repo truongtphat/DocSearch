@@ -7,12 +7,12 @@ the language changes.
 from __future__ import annotations
 
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QLabel, QMainWindow, QMenu, QWidget
+from PySide6.QtWidgets import QLabel, QMainWindow, QWidget
 
 from docsearch.domain.enums import FileState
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
+from docsearch.gui.widgets.language_menu import LanguageMenu
 from docsearch.services.daemon import DaemonState
 
 REFRESH_MS = 1000
@@ -52,9 +52,7 @@ class ShellWindow(QMainWindow):
         self._catalog = catalog
         self._label = QLabel(self)
         self.setCentralWidget(self._label)
-        self._language_menu: QMenu = self.menuBar().addMenu(self._t("menu.language"))
-        self._language_actions: dict[str, QAction] = {}
-        self._build_language_menu()
+        self._language = LanguageMenu(self.menuBar().addMenu(self._t("menu.language")), catalog)
         shell.subscribe(self.show_state)
         catalog.subscribe(self._on_language_changed)
         self._timer = QTimer(self)
@@ -67,22 +65,9 @@ class ShellWindow(QMainWindow):
     def _t(self, key: str, **params: object) -> str:
         return self._catalog.t(key, **params)
 
-    def _build_language_menu(self) -> None:
-        for code, name in self._catalog.available():
-            action = QAction(name, self)
-            action.setCheckable(True)
-            action.triggered.connect(
-                lambda _checked=False, code=code: self._catalog.set_language(code)
-            )
-            self._language_menu.addAction(action)
-            self._language_actions[code] = action
-
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._t("app.title"))
-        self._language_menu.setTitle(self._t("menu.language"))
-        current = self._catalog.language
-        for code, action in self._language_actions.items():
-            action.setChecked(code == current)
+        self._language.apply_texts()
 
     def _on_language_changed(self) -> None:
         self._apply_texts()

@@ -79,6 +79,8 @@ class SearchHit:
         source: Whether the matching text came from the text layer or OCR.
         ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer hits.
         score: Ranking score; higher is better.
+        needs_ocr: True when the file is still waiting for OCR, so the text may be incomplete
+            (the GUI shows "Not fully read yet", M5-T03).
     """
 
     file_path: Path
@@ -90,6 +92,7 @@ class SearchHit:
     source: TextSource
     ocr_confidence: float | None
     score: float
+    needs_ocr: bool = False
 
     def __post_init__(self) -> None:
         for start, end in self.highlights:
@@ -261,6 +264,7 @@ class PageMatch:
         source: Whether the text came from the text layer or from OCR.
         ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer pages.
         score: Relevance; higher is better.
+        file_state: Indexing state of the file that holds the page (M5-T03).
     """
 
     file_path: Path
@@ -271,6 +275,7 @@ class PageMatch:
     source: TextSource
     ocr_confidence: float | None
     score: float
+    file_state: FileState = FileState.COMPLETE
 
 
 @dataclass(frozen=True, slots=True)

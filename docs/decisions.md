@@ -310,3 +310,9 @@ Template:
 - **Context:** The desktop app must stay responsive while indexing and OCR run, and the plan allows no sockets.
 - **Decision:** the GUI starts `python -m docsearch index --daemon` as a separate process. They share only `index.db`. Control keys in the `control` table: `daemon` (`run`/`stop`/`stopped`), `daemon_activity`, `daemon_heartbeat` (written every second by a thread, so a long pass is not shown as dead; older than 15 s counts as stopped), `daemon_error` (exception class name only). View models are plain Python with a shared `Observable` (`common/`); `QTimer` polls once per second. SQLite `busy_timeout` is now set before `journal_mode = WAL` so two processes opening a fresh index do not fail.
 - **Consequences:** the daemon's second OCR step is redundant (`IndexingService.run` already runs pass 2); clean up later. The launch command must be revisited for the PyInstaller build in M6.
+
+## D-052 · Search hit carries the file's OCR state; filter mapping shared by CLI and GUI (M5-T03)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** The window must mark files that are "Not fully read yet", and the CLI and GUI must build filters identically.
+- **Decision:** the search SQL also reads `files.state`; `SearchHit.needs_ocr` is true for `ocr_pending` files (no extra query per row; CLI JSON unchanged). The CLI filter mapping moved to `services/search.py` (`build_filters`, `FILE_TYPES`); both interfaces call it. The result list knows its total up front and loads pages of 100 when a row is painted (no `fetchMore` growth), so the scrollbar is exact.
+- **Consequences:** the old `ShellWindow` is no longer shown; remove it in a later task.

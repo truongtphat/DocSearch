@@ -30,9 +30,8 @@ from docsearch.domain.models import CorpusCounts, SearchHit
 from docsearch.ocr.confidence import ocr_label
 from docsearch.search.query import FilterSpec, QueryError, SearchMode
 from docsearch.services.opening import OpenService
-from docsearch.services.search import SearchResult, SearchService
+from docsearch.services.search import FILE_TYPES, SearchResult, SearchService, build_filters
 
-FILE_TYPES: tuple[str, ...] = ("pdf", "docx", "doc")
 _HIGHLIGHT_OPEN = "[bold yellow]"
 _HIGHLIGHT_CLOSE = "[/bold yellow]"
 _RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
@@ -92,10 +91,8 @@ def _filters(folder: Path | None, file_type: str | None) -> FilterSpec | None:
             print_error("--type must be one of: " + ", ".join(FILE_TYPES))
             raise typer.Exit(code=ExitCode.USAGE)
         kinds = (wanted,)
-    if folder is None and not kinds:
-        return None
     folder_text = None if folder is None else str(folder)
-    return FilterSpec(folder=folder_text, kinds=kinds)
+    return build_filters(folder=folder_text, kinds=kinds)
 
 
 def _run_search(

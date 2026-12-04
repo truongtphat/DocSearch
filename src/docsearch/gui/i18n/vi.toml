@@ -36,8 +36,54 @@ language = "Ngôn ngữ"
 [status]
 line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
 no_index = "Chưa có chỉ mục | Trình lập chỉ mục: {daemon}"
+searched = "Đã tìm trong {files} tệp, {pages} trang"
 
 [status.daemon]
 idle = "rảnh"
 running = "đang chạy"
 stopped = "đã dừng"
+
+[banner]
+still_reading = "Chỉ mục chưa đầy đủ: {count} tệp chưa đọc xong, nên kết quả có thể thiếu một phần chữ."
+
+[error]
+query = "Nội dung tìm kiếm hoặc bộ lọc không hợp lệ."
+search = "Không thể tìm kiếm. Xem nhật ký."
+
+[filter]
+date_any = "Mọi ngày"
+date_from = "Từ"
+date_to = "Đến"
+folder = "Thư mục"
+folder_any = "Mọi thư mục"
+folder_choose = "Chọn..."
+folder_clear = "Xóa"
+folder_dialog = "Chọn thư mục cần tìm"
+types = "Loại tệp"
+
+[kind]
+doc = "Word (.doc)"
+docx = "Word"
+pdf = "PDF"
+
+[mode]
+exact = "Giữ nguyên dấu"
+fuzzy = "Gồm lỗi OCR"
+label = "Cách tìm"
+normal = "Thông thường"
+
+[results]
+busy = "Đang tìm..."
+none = "Không có kết quả."
+summary = "Tìm thấy {total} kết quả trong {seconds} s"
+
+[row]
+unit = "{label} {number}"
+
+[search]
+placeholder = "Nhập từ cần tìm"
+
+[unit]
+page = "trang"
+section = "phần"
+sheet = "trang tính"
