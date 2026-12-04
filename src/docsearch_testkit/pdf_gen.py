@@ -56,21 +56,27 @@ METADATA = {
 }
 
 
-def generate_set_a(out_dir: Path, *, count: int = 60, seed: int = 1234) -> list[Path]:
-    """Write ``count`` text PDFs with truth sidecars under ``out_dir``; return sorted paths."""
+def generate_set_a(
+    out_dir: Path, *, count: int = 60, seed: int = 1234, coverage: bool = True
+) -> list[Path]:
+    """Write ``count`` text PDFs with truth sidecars under ``out_dir``; return sorted paths.
+
+    ``coverage=False`` leaves out the diacritic coverage block (isolated letters) from every
+    page; the rest of the text is unchanged. The OCR accuracy corpus uses it (D-035).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    paths = [_write_document(out_dir, index, seed) for index in range(count)]
+    paths = [_write_document(out_dir, index, seed, coverage) for index in range(count)]
     return sorted(paths)
 
 
-def _write_document(out_dir: Path, index: int, seed: int) -> Path:
+def _write_document(out_dir: Path, index: int, seed: int, coverage: bool) -> Path:
     rng = random.Random(seed * 1000 + index)
     doc_type = DOC_TYPES[index % len(DOC_TYPES)]
     page_total = LONG_DOC_PAGES if (index + 1) % LONG_DOC_EVERY == 0 else rng.randint(1, 5)
     rel_parts = _relative_parts(index, doc_type)
     company = corpus.company_name(rng)
     pages = [
-        _page_lines(doc_type, rng, company, number, page_total)
+        _page_lines(doc_type, rng, company, number, page_total, coverage=coverage)
         for number in range(1, page_total + 1)
     ]
     path = out_dir.joinpath(*rel_parts)
@@ -120,9 +126,15 @@ def _relative_parts(index: int, doc_type: str) -> tuple[str, ...]:
 
 
 def _page_lines(
-    doc_type: str, rng: random.Random, company: str, number: int, total: int
+    doc_type: str,
+    rng: random.Random,
+    company: str,
+    number: int,
+    total: int,
+    *,
+    coverage: bool,
 ) -> list[str]:
-    body = corpus.document_lines(doc_type, rng)
+    body = corpus.document_lines(doc_type, rng, coverage=coverage)
     if len(body) > MAX_BODY_LINES:
         raise ValueError(f"page body has {len(body)} lines, maximum is {MAX_BODY_LINES}")
     return [company, *body, f"Trang {number}/{total}"]

@@ -7,12 +7,14 @@ from __future__ import annotations
 import difflib
 import random
 import re
+import unicodedata
 from pathlib import Path
 
 import pymupdf
 import pytest
 
 from docsearch.text.linebreaks import join_hyphenated_lines
+from docsearch_testkit import corpus
 from docsearch_testkit.corpus import fake_mst
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.truth import iter_truth, normalize_for_compare, truth_path
@@ -126,3 +128,37 @@ def test_fake_mst_fails_checksum() -> None:
     assert all(len(mst) == 10 and mst.isdigit() for mst in msts)
     valid = [mst for mst in msts if is_valid_mst(mst)]
     assert not valid, f"{len(valid)} generated MST(s) pass the checksum"
+
+
+def _truth_by_file(root: Path) -> dict[str, list[str]]:
+    return {truth.file: [unit.text for unit in truth.units] for _, truth in iter_truth(root)}
+
+
+def test_default_matches_explicit_coverage_true(tmp_path: Path) -> None:
+    default_dir = tmp_path / "default"
+    explicit_dir = tmp_path / "explicit"
+    generate_set_a(default_dir, count=4, seed=7)
+    generate_set_a(explicit_dir, count=4, seed=7, coverage=True)
+    assert _truth_by_file(default_dir) == _truth_by_file(explicit_dir)
+
+
+def test_coverage_false_drops_only_the_coverage_block(tmp_path: Path) -> None:
+    with_block = tmp_path / "with_block"
+    without_block = tmp_path / "without_block"
+    generate_set_a(with_block, count=4, seed=7)
+    generate_set_a(without_block, count=4, seed=7, coverage=False)
+    block = [unicodedata.normalize("NFC", line) for line in corpus.COVERAGE_LINES]
+    full = _truth_by_file(with_block)
+    reduced = _truth_by_file(without_block)
+    assert full.keys() == reduced.keys()
+    for name, full_pages in full.items():
+        reduced_pages = reduced[name]
+        assert len(full_pages) == len(reduced_pages)
+        for full_text, reduced_text in zip(full_pages, reduced_pages, strict=True):
+            # Each page is: company header, coverage block, body, footer.
+            full_lines = full_text.split("\n")
+            reduced_lines = reduced_text.split("\n")
+            assert full_lines[0] == reduced_lines[0], name
+            assert full_lines[1 : 1 + len(block)] == block, name
+            assert full_lines[1 + len(block) :] == reduced_lines[1:], name
+            assert not any(line in block for line in reduced_lines), name

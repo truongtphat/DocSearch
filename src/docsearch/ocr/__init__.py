@@ -1,1 +1,16 @@
-"""OCR engine plugins and page preprocessing for scanned pages. Protocol and registry."""
+"""OCR engine plugins and page preprocessing for scanned pages. Protocol and registry.
+
+`OcrEngineRegistry` is built by the composition root from `builtin_engines()` and passed on by
+constructor injection. Adding an engine means adding a module and listing it in
+`builtin_engines()`; no other core code changes.
+"""
+
+from __future__ import annotations
+
+from docsearch.ocr.base import OcrEngine
+from docsearch.ocr.pymupdf_engine import PymupdfOcrEngine
+
+
+def builtin_engines() -> tuple[OcrEngine, ...]:
+    """The OCR engines shipped with DocSearch: PyMuPDF now; direct Tesseract is added in M3-T02."""
+    return (PymupdfOcrEngine(),)

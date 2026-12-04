@@ -313,16 +313,19 @@ _TEMPLATES = {
 }
 
 
-def document_lines(doc_type: str, rng: random.Random) -> list[str]:
+def document_lines(doc_type: str, rng: random.Random, *, coverage: bool = True) -> list[str]:
     """Return the already-wrapped body lines of one page for ``doc_type``.
 
-    The coverage block (all Vietnamese vowels with all tones) is always included.
-    Lines are never wrapped by the renderer, so the truth equals the rendered lines.
+    With ``coverage`` (the default) the coverage block (all Vietnamese vowels with all tones)
+    comes first. The template draws from ``rng`` either way, so the other lines are the same
+    with or without the block. Lines are never wrapped by the renderer, so the truth equals the
+    rendered lines.
     """
     template = _TEMPLATES.get(doc_type)
     if template is None:
         raise ValueError(f"unknown doc type: {doc_type}")
-    lines = [_nfc(line) for line in (*COVERAGE_LINES, *template(rng))]
+    block = COVERAGE_LINES if coverage else ()
+    lines = [_nfc(line) for line in (*block, *template(rng))]
     too_long = [line for line in lines if len(line) > MAX_LINE_CHARS]
     if too_long:
         raise ValueError(f"template line longer than {MAX_LINE_CHARS} chars")

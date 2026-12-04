@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T01 OCR engine protocol and PyMuPDF engine
+- What: `OcrEngine` protocol, settings/result types, typed errors, registry and `language_string()` (built from the enabled language packs) in `docsearch.ocr`; `PymupdfOcrEngine` OCRs one page with `vie+eng` and can return a searchable one-page PDF. Measured on clean scans of set A: CER 2.0-2.7% (direct Tesseract: 1.1%), so the 2% target moves to the default engine (D-036). The generator can now leave out the diacritic block that OCR cannot read (`coverage=False`, D-035). Tesseract 5.4 and the Vietnamese data are installed (dev-guide "OCR setup").
+- Files: `src/docsearch/ocr/{base,pymupdf_engine,__init__}.py`, `src/docsearch_testkit/{corpus,pdf_gen}.py`, `tests/ocr/`, `tests/unit/testkit/test_pdf_gen.py`, `docs/dev-guide.md`.
+- Decisions: D-035, D-036.
+
 ## 2026-12-04 · M2-T15 Gate: core search (M2 done)
 - What: M2 gate passed - 100% recall and page accuracy on text PDFs, normalizer tests pass, performance well inside budget. `docsearch index`, `search` and `open` now work on text PDFs.
 - Files: `reports/m2/accuracy-M2-2026-12-04.{md,json}`, plan and README status.

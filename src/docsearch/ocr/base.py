@@ -1,0 +1,126 @@
+"""OCR engine protocol, settings, result, errors and registry.
+
+An OCR engine reads one page of a PDF and returns its recognised text from one OCR pass.
+Engines are plugins: they are passed to ``OcrEngineRegistry`` by constructor injection, so
+there is no global state and tests can register fakes. The Tesseract language string is built
+from the enabled language packs by :func:`language_string`; no other code writes it.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+from docsearch.common.errors import DocSearchError
+from docsearch.text.languages.base import LanguagePack
+
+DEFAULT_LANGUAGES = "vie+eng"
+DEFAULT_DPI = 300
+
+
+class OcrError(DocSearchError):
+    """OCR of a page failed."""
+
+
+class OcrUnavailableError(OcrError):
+    """Tesseract or its language data is missing, so no page can be OCR'd."""
+
+
+class OcrRegistryError(DocSearchError):
+    """An OCR engine is invalid for the registry (bad name or missing method) or unknown."""
+
+
+@dataclass(frozen=True)
+class OcrSettings:
+    """How one page is OCR'd.
+
+    Attributes:
+        languages: Tesseract language string such as ``"vie+eng"``.
+        dpi: Resolution at which the page is rendered for OCR.
+        tessdata_dir: Folder with the ``*.traineddata`` files; ``None`` uses TESSDATA_PREFIX.
+        want_pdf_page: Also return a searchable one-page PDF of the page. This costs a second
+            OCR pass on the page (PyMuPDF's pdfocr_tobytes runs its own Tesseract pass).
+    """
+
+    languages: str = DEFAULT_LANGUAGES
+    dpi: int = DEFAULT_DPI
+    tessdata_dir: Path | None = None
+    want_pdf_page: bool = False
+
+
+@dataclass(frozen=True)
+class OcrResult:
+    """The outcome of OCR on one page.
+
+    Attributes:
+        text: Recognised text of the page.
+        mean_confidence: Mean word confidence 0-100, or ``None`` when the engine cannot measure it.
+        pdf_page_bytes: A searchable one-page PDF, or ``None`` when it was not requested.
+    """
+
+    text: str
+    mean_confidence: float | None
+    pdf_page_bytes: bytes | None
+
+
+class OcrEngine(Protocol):
+    """An OCR plugin. Implementations live in ``ocr/<engine>.py``.
+
+    Attributes:
+        name: Registry key of the engine, unique and non-empty.
+    """
+
+    name: str
+
+    def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult:
+        """OCR page ``page_no`` (1-based) of ``pdf``. Never writes to ``pdf``."""
+        ...
+
+
+def language_string(packs: Sequence[LanguagePack]) -> str:
+    """Tesseract language string for the packs: their codes joined by ``+``, in order, once each."""
+    codes: list[str] = []
+    for pack in packs:
+        if pack.tesseract_code not in codes:
+            codes.append(pack.tesseract_code)
+    if not codes:
+        raise OcrError("no OCR language is enabled")
+    return "+".join(codes)
+
+
+def check_engine(engine: OcrEngine) -> None:
+    """Raise ``OcrRegistryError`` when an engine does not satisfy the protocol."""
+    name = getattr(engine, "name", None)
+    if not isinstance(name, str) or not name.strip():
+        raise OcrRegistryError("OCR engine name must be a non-empty string")
+    if not callable(getattr(engine, "ocr_page", None)):
+        raise OcrRegistryError("OCR engine has no callable ocr_page")
+
+
+class OcrEngineRegistry:
+    """OCR engines by name. Names are unique."""
+
+    def __init__(self, engines: Iterable[OcrEngine] = ()) -> None:
+        self._by_name: dict[str, OcrEngine] = {}
+        for engine in engines:
+            self.register(engine)
+
+    def register(self, engine: OcrEngine) -> None:
+        """Add an engine. Raises ``OcrRegistryError`` if it is invalid or its name is taken."""
+        check_engine(engine)
+        if engine.name in self._by_name:
+            raise OcrRegistryError(f"OCR engine {engine.name!r} is registered twice")
+        self._by_name[engine.name] = engine
+
+    def names(self) -> tuple[str, ...]:
+        """Registered engine names in registration order."""
+        return tuple(self._by_name)
+
+    def get(self, name: str) -> OcrEngine:
+        """Return the engine with this name. Raises ``OcrRegistryError`` when unknown."""
+        try:
+            return self._by_name[name]
+        except KeyError:
+            raise OcrRegistryError(f"unknown OCR engine {name!r}") from None
