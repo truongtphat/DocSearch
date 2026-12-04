@@ -19,9 +19,12 @@ PACK = StaticLanguagePack(
         decimal_sep=",",
         thousands_sep=".",
         date_order=DateOrder.DMY,
+        date_words=("ngày", "tháng", "năm"),
         currency_words=("đồng", "VNĐ", "vnđ", "VND", "đ", "₫"),
         code_labels=(
             "MST",
+            "HĐ",
+            "HD",
             "Mã số thuế",
             "Ma so thue",
             "Số hóa đơn",

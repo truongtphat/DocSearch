@@ -171,3 +171,17 @@ def test_english_queries_are_english_words(queries: list[GoldenQuery]) -> None:
 
     assert english
     assert all(query.query.isascii() and not re.search(r"[\d:]", query.query) for query in english)
+
+
+def test_whole_word_oracle_does_not_match_a_longer_name() -> None:
+    pages = [
+        golden_gen._Page(file="a.pdf", number=1, text="Đại diện: Đặng Thị Ánh - Giám đốc"),
+        golden_gen._Page(file="b.pdf", number=1, text="Đại diện: Đặng Thị An - Giám đốc"),
+    ]
+    needle = ("Đặng Thị An",)
+
+    whole = golden_gen._search(pages, needle, "plain", bounded=False, whole_word=True)
+    substring = golden_gen._search(pages, needle, "plain", bounded=False)
+
+    assert whole == [Location(file="b.pdf", page=1)]
+    assert [loc.file for loc in substring] == ["a.pdf", "b.pdf"]

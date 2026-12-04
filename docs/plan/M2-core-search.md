@@ -90,12 +90,12 @@
   - **Done when:** every scenario asserts DB state and search results; OCR is never re-run for moved files (spy on extractor).
   - **Result:** 2026-12-04 – 16 scenario tests on real services; fixed locked file aborting the run (D-033)
 
-- [ ] **M2-T13 · Golden list on text PDFs**
+- [x] **M2-T13 · Golden list on text PDFs**
   - **Files:** `tests/accuracy/test_golden_text.py` (owner's real queries live outside the repo at `$DOCSEARCH_REAL_DATA/golden.toml` – never committed, D-008)
   - **Depends on:** M2-T10, M0-T10
   - **Do:** wire harness to `SearchService`; run generated list; run owner's real queries when present (`real_data` marker; reports to `reports/real/`).
   - **Done when:** 100% recall and page accuracy on text PDFs.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Generated golden list: 100% recall and page accuracy on text PDFs; finance dates/HĐ codes fixed (D-034); 1 fix round
 
 - [ ] **M2-T14 · Performance smoke test**
   - **Files:** `tests/performance/test_index_perf.py`, `src/docsearch_testkit/bulk_tree.py`

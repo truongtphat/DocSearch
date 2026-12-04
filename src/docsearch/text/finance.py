@@ -27,7 +27,7 @@ _DMY_OR_MDY = re.compile(r"(?<!\w)(\d{1,2})([./-])(\d{1,2})\2(\d{4})(?!\w)")
 _YMD = re.compile(r"(?<!\w)(\d{4})([./-])(\d{1,2})\2(\d{1,2})(?!\w)")
 # A code starts with a digit (letters may come first) and continues with digit groups.
 _CODE_BODY = r"(?:[A-Za-z]{1,6}[ /-]*)?\d[A-Za-z0-9]*(?:[ /-]+\d[A-Za-z0-9]*)*"
-_LABEL_TAIL = r"[ \t:#.]*"
+_LABEL_TAIL = r"[ \t:#.-]*"
 
 
 def _words_alternation(words: Iterable[str]) -> str:
@@ -60,11 +60,27 @@ def _code_pattern(code_labels: Sequence[str]) -> re.Pattern[str] | None:
     return re.compile(
         r"(?<!\w)(?:"
         + _words_alternation(code_labels)
-        + r")(?!\w)"
+        + r")(?![A-Za-z])"
         + _LABEL_TAIL
         + r"(?P<code>"
         + _CODE_BODY
         + r")(?![A-Za-z0-9])",
+        re.IGNORECASE,
+    )
+
+
+def _word_date_pattern(triples: Sequence[Sequence[str]]) -> re.Pattern[str] | None:
+    """Day, month and year written out ("ngày 02 tháng 10 năm 2024"), one union of all packs.
+
+    Each word stands before its number. Words match without regard to case; the digits are
+    checked as a calendar date by the caller.
+    """
+    if not triples:
+        return None
+    day, month, year = (_words_alternation(item[i] for item in triples) for i in range(3))
+    return re.compile(
+        rf"(?<!\w)(?:{day})\s*(?P<d>\d{{1,2}})\s*(?:{month})\s*(?P<m>\d{{1,2}})"
+        rf"\s*(?:{year})\s*(?P<y>\d{{4}})(?!\w)",
         re.IGNORECASE,
     )
 
@@ -171,6 +187,10 @@ def _year_first_token(match: re.Match[str]) -> str | None:
     return _calendar_token(int(match.group(1)), int(match.group(3)), int(match.group(4)))
 
 
+def _word_date_token(match: re.Match[str]) -> str | None:
+    return _calendar_token(int(match.group("y")), int(match.group("m")), int(match.group("d")))
+
+
 def _compact_code(match: re.Match[str]) -> str:
     return re.sub(r"[^a-z0-9]", "", match.group("code").lower())
 
@@ -208,11 +228,16 @@ class FinanceTokenizer:
         chars = (ch for item in self._rules for ch in (item.decimal_sep, item.thousands_sep))
         self._amounts = _amount_pattern(currency, chars)
         self._codes = _code_pattern(labels)
+        triples = [item.date_words for item in self._rules if item.date_words]
+        if any(len(item) != 3 for item in triples):
+            raise LanguagePackError("date words must be day, month and year words")
+        self._word_dates = _word_date_pattern(triples)
 
     def tokens(self, text: str) -> tuple[str, ...]:
         """Distinct canonical tokens in order of appearance: dates, codes, then amounts."""
         found: list[str] = []
-        rest = self._collect_dates(to_nfc(text), found)
+        rest = self._collect_word_dates(to_nfc(text), found)
+        rest = self._collect_dates(rest, found)
         rest = self._collect_codes(rest, found)
         self._collect_amounts(rest, found)
         return tuple(dict.fromkeys(found))
@@ -220,6 +245,14 @@ class FinanceTokenizer:
     def extra_tokens(self, text: str) -> str:
         """The tokens as one space-separated string, the form stored in `extra_tokens`."""
         return " ".join(self.tokens(text))
+
+    def _collect_word_dates(self, text: str, found: list[str]) -> str:
+        if self._word_dates is None:
+            return text
+        for match in self._word_dates.finditer(text):
+            _keep(_word_date_token(match), found)
+            text = _mask(text, match)
+        return text
 
     def _collect_dates(self, text: str, found: list[str]) -> str:
         for match in _DMY_OR_MDY.finditer(text):

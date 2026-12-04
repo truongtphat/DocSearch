@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T13 Golden list on text PDFs
+- What: the generated golden list (30 synthetic PDFs, 93 queries) runs through `SearchService` with the accuracy harness: recall 100%, page accuracy 100%, nothing silently skipped. The owner's real list runs the same way when `DOCSEARCH_REAL_DATA` is set. Gaps found and fixed: dates written out in words and `HĐ` contract codes are now found; the name oracle matches whole words.
+- Files: `tests/accuracy/test_golden_text.py`, `src/docsearch/text/finance.py`, `src/docsearch/text/languages/{base,vi/__init__}.py`, `src/docsearch_testkit/golden_gen.py`, `tests/unit/`.
+- Decisions: D-034.
+
 ## 2026-12-04 · M2-T12 Update scenario tests
 - What: 16 scenario tests on the real indexing and search services: new, updated, touched, deleted, renamed, moved, moved out and back (30/31 days), root offline, locked, `~$` temp file, changed during read; extraction never re-runs for moves. Bug fixed: a locked file no longer aborts the whole run.
 - Files: `tests/update/test_scenarios.py`, `src/docsearch/scanning/changes.py`.

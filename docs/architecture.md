@@ -91,7 +91,7 @@ class LanguagePack(Protocol):
     code: str                              # BCP-47-ish: "vi", "en"
     tesseract_code: str                    # "vie", "eng"
     fold_map: Mapping[str, str]            # extra 1-char -> 1-char folds, e.g. {"đ": "d", "Đ": "d"}
-    finance: FinanceRules                  # decimal/thousand separators, date orders, currency words
+    finance: FinanceRules                  # decimal/thousand separators, date orders, currency words, code labels, written-date words
     legacy_converters: Sequence[LegacyConverter]   # e.g. VNI, TCVN3 for "vi"; empty for "en"
     word_segmentation: bool                # True for languages without spaces (th, zh, ja) -> trigram search
 ```
@@ -160,7 +160,7 @@ Everything language-specific lives in a **language pack**; core code never hard-
 | --- | --- |
 | OCR | `"+".join(pack.tesseract_code for enabled packs)` → `"vie+eng"`; tessdata files bundled per pack |
 | Accent-insensitive search | Generic: NFC + casefold + strip combining marks. Pack adds `fold_map` (must be 1:1 chars to keep offsets, D-004) – e.g. `đ→d` |
-| Finance tokens | `FinanceRules` per pack: separators (`1.500.000` vs `1,500,000`), date order (DMY/MDY/YMD), currency words (`đ`, `VNĐ`, `USD`) |
+| Finance tokens | `FinanceRules` per pack: separators (`1.500.000` vs `1,500,000`), date order (DMY/MDY/YMD), currency words (`đ`, `VNĐ`, `USD`), code labels (`MST`, `HĐ`), written-date words (`ngày`, `tháng`, `năm`) |
 | Legacy encodings | `legacy_converters` – VNI/TCVN3 in `vi`; none in `en` |
 | Tokenizing | FTS5 `unicode61` works for space-separated scripts. Packs with `word_segmentation=True` (Thai, Chinese, Japanese) must be searched through the trigram table – documented limit, implement when such a pack is added |
 | UI text | Separate from document languages: `gui/i18n/<code>.toml` |

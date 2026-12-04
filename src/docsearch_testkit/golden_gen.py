@@ -64,6 +64,7 @@ class _Spec:
     tags: tuple[str, ...]
     form: str = "plain"
     bounded: bool = False
+    whole_word: bool = False
 
 
 def fold(text: str) -> str:
@@ -135,8 +136,11 @@ def _load_pages(root: Path) -> list[_Page]:
     ]
 
 
-def _pattern(needle: str, bounded: bool) -> re.Pattern[str]:
+def _pattern(needle: str, bounded: bool, whole_word: bool = False) -> re.Pattern[str]:
+    """Plain substring, digit-bounded (money, date, code) or whole-word (person names)."""
     escaped = re.escape(needle)
+    if whole_word:
+        return re.compile(rf"(?<!\w){escaped}(?!\w)")
     return re.compile(rf"(?<![0-9]){escaped}(?![0-9])" if bounded else escaped)
 
 
@@ -145,10 +149,14 @@ def _present(text: str, variant: str) -> bool:
 
 
 def _search(
-    pages: Sequence[_Page], needles: Sequence[str], form: str, bounded: bool
+    pages: Sequence[_Page],
+    needles: Sequence[str],
+    form: str,
+    bounded: bool,
+    whole_word: bool = False,
 ) -> list[Location]:
     to_form = _FORMS[form]
-    patterns = [_pattern(to_form(needle), bounded) for needle in needles]
+    patterns = [_pattern(to_form(needle), bounded, whole_word) for needle in needles]
     hits = {
         Location(file=page.file, page=page.number)
         for page in pages
@@ -158,7 +166,7 @@ def _search(
 
 
 def _to_query(index: int, spec: _Spec, pages: Sequence[_Page]) -> GoldenQuery:
-    expect = _search(pages, spec.needles, spec.form, spec.bounded)
+    expect = _search(pages, spec.needles, spec.form, spec.bounded, spec.whole_word)
     return GoldenQuery(
         id=f"gen-{spec.category.replace('_', '-')}-{index:03d}",
         query=spec.query,
@@ -254,7 +262,7 @@ def _d_letter(pages: Sequence[_Page]) -> list[_Spec]:
     specs = []
     for phrase in phrases:
         query = phrase.replace(_DONG, "d").replace(_DONG_UPPER, "D")
-        specs.append(_Spec("d_letter", query, (phrase,), ("d_letter", "phrase")))
+        specs.append(_Spec("d_letter", query, (phrase,), ("d_letter", "phrase"), whole_word=True))
     return specs
 
 
@@ -305,7 +313,10 @@ def _persons(pages: Sequence[_Page]) -> list[_Spec]:
         match = _PERSON.search(line)
         if match:
             names.add(match.group(1).strip())
-    return [_Spec("person_name", name, (name,), ("person_name",)) for name in sorted(names)]
+    return [
+        _Spec("person_name", name, (name,), ("person_name",), whole_word=True)
+        for name in sorted(names)
+    ]
 
 
 def _money(pages: Sequence[_Page]) -> list[_Spec]:

@@ -34,6 +34,8 @@ class FinanceRules:
     `decimal_sep` and `thousands_sep` are single characters and must differ. `date_order`
     picks the reading of a date that is valid both ways. `currency_words` may follow an
     amount, and `code_labels` introduce a tax or document number ("MST", "Invoice No").
+    `date_words` are the day, month and year words of a date written out ("ngày 2 tháng 10
+    năm 2024"), each word before its number; empty when the language has none.
     """
 
     decimal_sep: str
@@ -41,6 +43,7 @@ class FinanceRules:
     date_order: DateOrder
     currency_words: tuple[str, ...] = ()
     code_labels: tuple[str, ...] = ()
+    date_words: tuple[str, ...] = ()
 
 
 class LegacyConverter(Protocol):
@@ -110,9 +113,11 @@ def check_finance_rules(code: str, rules: FinanceRules) -> None:
             raise LanguagePackError(f"pack {code!r}: separator {sep!r} must be . , or '")
     if rules.decimal_sep == rules.thousands_sep:
         raise LanguagePackError(f"pack {code!r}: decimal and thousands separators are equal")
-    for word in (*rules.currency_words, *rules.code_labels):
+    for word in (*rules.currency_words, *rules.code_labels, *rules.date_words):
         if not word.strip():
             raise LanguagePackError(f"pack {code!r}: finance rules contain an empty word")
+    if rules.date_words and len(rules.date_words) != 3:
+        raise LanguagePackError(f"pack {code!r}: date words are day, month and year words")
 
 
 def check_fold_map(code: str, fold_map: Mapping[str, str]) -> None:

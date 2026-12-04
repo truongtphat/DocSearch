@@ -21,6 +21,7 @@ from docsearch.text.languages.base import (
     FinanceRules,
     LanguagePackError,
     StaticLanguagePack,
+    check_finance_rules,
     check_pack,
 )
 
@@ -250,3 +251,61 @@ def test_pack_separator_outside_the_allowed_set_is_rejected() -> None:
     )
     with pytest.raises(LanguagePackError, match="must be"):
         check_pack(pack)
+
+
+WORD_DATE_CASES = [
+    ("ngày 02 tháng 10 năm 2024", ("d20241002",)),
+    ("Ngày 2 Tháng 3 Năm 2024", ("d20240302",)),  # words match without regard to case
+    ("ký ngày 29 tháng 02 năm 2024.", ("d20240229",)),
+    ("ngày 31 tháng 02 năm 2024", ()),  # invalid calendar date: no token and no amount
+    ("ngày 15 tháng 13 năm 2024", ()),
+]
+
+
+@pytest.mark.parametrize(("text", "expected"), WORD_DATE_CASES)
+def test_dates_written_out_in_vietnamese(
+    vi_first: FinanceTokenizer, text: str, expected: tuple[str, ...]
+) -> None:
+    assert vi_first.tokens(text) == expected
+
+
+def test_written_out_date_has_the_same_token_as_numeric_form(vi_first: FinanceTokenizer) -> None:
+    assert vi_first.tokens("ngày 02 tháng 10 năm 2024") == vi_first.tokens("02/10/2024")
+
+
+def test_date_words_come_from_the_pack_not_the_code(en_first: FinanceTokenizer) -> None:
+    en_only = FinanceTokenizer(builtin_registry().enabled(("en",)))
+
+    assert en_only.tokens("ngày 02 tháng 10 năm 2024") == ("amt2024",)
+    assert en_first.tokens("ngày 02 tháng 10 năm 2024") == ("d20241002",)
+
+
+def test_date_words_must_be_three_words() -> None:
+    rules = FinanceRules(
+        decimal_sep=",",
+        thousands_sep=".",
+        date_order=DateOrder.DMY,
+        date_words=("ngày", "tháng"),
+    )
+    with pytest.raises(LanguagePackError):
+        check_finance_rules("xx", rules)
+    pack = StaticLanguagePack(
+        code="xx", tesseract_code="xxx", fold_map=MappingProxyType({}), finance=rules
+    )
+    with pytest.raises(LanguagePackError):
+        FinanceTokenizer([pack])
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["HĐ-2023/515", "HĐ2023/515", "HĐ 2023/515", "HD-2023/515", "HD2023/515"],
+)
+def test_contract_code_label_with_or_without_separator(
+    vi_first: FinanceTokenizer, text: str
+) -> None:
+    assert vi_first.tokens(text) == ("2023515",)
+
+
+def test_code_label_followed_by_letters_is_not_a_label(vi_first: FinanceTokenizer) -> None:
+    # letters glued to the label: no code, and the digits follow a letter so no amount either
+    assert vi_first.tokens("HĐX2023") == ()
