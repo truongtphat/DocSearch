@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T12 Usability session kit (prepared; session not yet held)
+- What: everything for the 3-person session on synthetic data: facilitator script with the 5 tasks (`docs/usability/script.md`), a 30-minute how-to (`README.md`), a findings template for P1-P3 (`findings-template.md`), and `scripts/usability_targets.py` that prints the five targets (query, file, page) for a seed from the generated truth (tested, 8 tests).
+- Not done: the session itself needs 3 finance staff. The task stays open until all 3 finish the 5 tasks unaided after fixes.
+- Notes: the company-name target is not unique to one file (names come from a short list), so the script accepts any contract of that company. The session setup (index the set A folder, start `docsearch-gui` with a separate data folder) was not run in the real app.
+
 ## 2026-12-05 · M5-T11 Responsiveness test
 - What: `tests/gui/test_responsive.py` measures how long the window's event loop is blocked. Scenario A (always runs): slow fake services (status 30 ms, search 80 ms), 20 typed searches and previews. Scenario B (needs Tesseract, marked slow): the real indexer process reads 76 pages of generated fake scans while the real window polls.
 - Measurements: worst stall A 3.2 ms, B 2.0 ms (limit 100 ms); B finished 76 of 76 pages in about 57 s with 0 failures. A scratch test with a blocking 80 ms search read 76 ms, so the probe detects real stalls.

@@ -83,7 +83,7 @@
   - **Done when:** max UI stall < 100 ms.
   - **Result:** 2026-12-05 – 2026-12-05 – UI stall max 3.2 ms (A) and 2.0 ms (B, real OCR) vs 100 ms limit.
 
-- [ ] **M5-T12 · Usability session** _(needs 3 finance staff)_
+- [ ] **M5-T12 · Usability session** _(needs 3 finance staff)_ _(blocked: needs 3 finance staff; kit prepared (script, README, template, targets tool))_
   - **Files:** `docs/usability/script.md`, `docs/usability/findings-<date>.md`
   - **Depends on:** M5-T03 … M5-T09
   - **Do:** 5 tasks (invoice by number, contract by company, amount, date, open page); record problems; create fix tasks at end of this file. Use the synthetic set A (not real files) for the session; participants are P1–P3 in notes, no names or screenshots of real documents (D-008).
