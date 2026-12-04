@@ -4,9 +4,9 @@
 > On resume: read this file, then verify it against `git status` / `git log` (git wins if they disagree). See skill `docsearch-resume`.
 
 - **Updated:** 2026-12-05
-- **Milestone:** M5 – Desktop app
-- **Current task:** M5-T13
-- **Stage:** milestone-done
+- **Milestone:** M6 – Polish and packaging
+- **Current task:** M6-T01
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M5 (tag M5-done, 2026-12-05)
 - **Fix round:** 0 / 3
@@ -18,7 +18,7 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M5 gate; gui/windows/ocr/slow suites pass)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; install hook; licence D-009
-- **Next action:** M6 briefing (docsearch-phase)
+- **Next action:** dispatch M6-T01
 
 ## Recent history (last 5, newest first)
 
