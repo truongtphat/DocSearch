@@ -78,9 +78,9 @@ class Catalog:
             (code, table.get(LANGUAGE_NAME_KEY, code)) for code, table in self._languages.items()
         )
 
-    def subscribe(self, callback: Callable[[], None]) -> None:
-        """Call ``callback`` after every :meth:`set_language`."""
-        self._changed.subscribe(lambda _none: callback())
+    def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
+        """Call ``callback`` after every :meth:`set_language`; returns an unsubscribe function."""
+        return self._changed.subscribe(lambda _none: callback())
 
     def t(self, key: str, **params: object) -> str:
         """The text for ``key`` in the current language, formatted with ``{name}`` parameters."""

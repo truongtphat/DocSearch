@@ -8,7 +8,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 
+from docsearch.common.paths import config_path
+from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import Settings
 from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
@@ -18,6 +21,7 @@ from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
+from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
@@ -32,6 +36,7 @@ from docsearch.services.daemon import (
 )
 from docsearch.services.export import ExportService
 from docsearch.services.indexing import open_default_index
+from docsearch.services.maintenance import MaintenanceService
 from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
 from docsearch.services.status import default_index_exists
@@ -51,18 +56,52 @@ class GuiContainer:
     saved: SavedSearchesViewModel
     activity: ActivityViewModel
     problems: ProblemsViewModel
+    maintenance: MaintenanceService
+    save: Callable[[Settings], None]
+    load: Callable[[], Settings]
 
 
-def build_gui_container(settings: Settings) -> GuiContainer:
-    """Build the services, the view models and the UI text catalog. Reads no user files."""
-    container = build_container(settings)
-    indexer = IndexerProcess(
+def build_indexer() -> IndexerProcess:
+    """The indexer process controller. Creating it starts nothing."""
+    return IndexerProcess(
         launcher=launch_daemon,
         state=_current_daemon_state,
         stop=_request_stop,
         reset=_clear_stop,
         wake=_request_wake,
     )
+
+
+def config_saver(config_file: Path | None) -> Callable[[Settings], None]:
+    """Writes settings to ``config_file`` (default: the app config file) via the config layer."""
+
+    def save(settings: Settings) -> None:
+        write_settings(settings, config_file if config_file is not None else config_path())
+
+    return save
+
+
+def config_loader(config_file: Path | None) -> Callable[[], Settings]:
+    """Reads the settings from ``config_file`` (default: the app config file) on each call."""
+
+    def load() -> Settings:
+        return load_settings(config_file)
+
+    return load
+
+
+def build_gui_container(
+    settings: Settings,
+    *,
+    config_file: Path | None = None,
+    indexer: IndexerProcess | None = None,
+) -> GuiContainer:
+    """Build the services, the view models and the UI text catalog. Reads no user files.
+
+    ``indexer`` lets the first-run wizard hand over the process it started (M5-T08).
+    """
+    container = build_container(settings)
+    indexer = build_indexer() if indexer is None else indexer
     shell = ShellViewModel(status=container.status, indexer=indexer, runner=PoolRunner())
     catalog = load_catalog()
     saved_service = SavedSearchService()
@@ -86,6 +125,21 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         saved=saved,
         activity=activity,
         problems=problems,
+        maintenance=MaintenanceService(container.status),
+        save=config_saver(config_file),
+        load=config_loader(config_file),
+    )
+
+
+def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
+    """The settings window's view model, from the config file as it is now (M5-T08)."""
+    return SettingsViewModel(
+        base=gui.load(),
+        save=gui.save,
+        indexer=gui.indexer,
+        maintenance=gui.maintenance,
+        catalog=gui.catalog,
+        runner=PoolRunner(),
     )
 
 

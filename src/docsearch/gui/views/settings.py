@@ -1,0 +1,311 @@
+"""Settings window of the desktop app (M5-T08): a General and an Advanced tab.
+
+General: folders to search, language, notifications. Advanced (behind a warning): scanned-page
+mode, scan resolution, files read at once, folders to skip, Rebuild index and Delete index.
+Rebuild and Delete ask for confirmation first; rebuild shows its time estimate in the question.
+The window forwards every change to ``SettingsViewModel`` and never writes a file itself.
+Every visible text comes from the UI text catalog.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from pathlib import Path
+
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction
+from PySide6.QtWidgets import (
+    QCheckBox,
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFileDialog,
+    QInputDialog,
+    QLabel,
+    QListWidget,
+    QMainWindow,
+    QMenu,
+    QMessageBox,
+    QPushButton,
+    QSpinBox,
+    QTabWidget,
+    QVBoxLayout,
+    QWidget,
+)
+
+from docsearch.domain.enums import OcrMode
+from docsearch.gui.i18n import Catalog
+from docsearch.gui.viewmodels.settings_vm import (
+    WORKERS_MAX,
+    WORKERS_MIN,
+    SettingsViewModel,
+    describe_estimate,
+)
+from docsearch.services.maintenance import RebuildEstimate
+
+MENU_KEY = "menu.settings"
+OCR_LABEL_KEYS: dict[OcrMode, str] = {
+    OcrMode.INDEX_ONLY: "settings.ocr_index_only",
+    OcrMode.INDEX_AND_COPY: "settings.ocr_index_copy",
+    OcrMode.ON_DEMAND: "settings.ocr_on_demand",
+}
+DPI_MIN = 150
+DPI_MAX = 400
+
+
+class SettingsDialog(QDialog):
+    """The settings window; OK applies the changes, Cancel drops them."""
+
+    def __init__(
+        self, vm: SettingsViewModel, catalog: Catalog, parent: QWidget | None = None
+    ) -> None:
+        super().__init__(parent)
+        self._vm = vm
+        self._catalog = catalog
+        self._tabs = QTabWidget(self)
+        self._message = QLabel(self)
+        self._message.setWordWrap(True)
+        self._build_general()
+        self._build_advanced()
+        self._buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
+            self,
+        )
+        self._buttons.accepted.connect(self._on_ok)
+        self._buttons.rejected.connect(self.reject)
+        layout = QVBoxLayout(self)
+        layout.addWidget(self._tabs)
+        layout.addWidget(self._message)
+        layout.addWidget(self._buttons)
+        self._unsubscribe = catalog.subscribe(self._apply_texts)
+        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        self._apply_texts()
+        self._reload_folders()
+        self._reload_excluded()
+
+    def done(self, result: int) -> None:
+        """Close the window: stop listening to the catalog, then let Qt finish closing."""
+        self._unsubscribe()
+        super().done(result)
+
+    # --- building -----------------------------------------------------------------------
+    def _build_general(self) -> None:
+        page = QWidget(self)
+        self._folders_title = QLabel(page)
+        self._folders = QListWidget(page)
+        self._folder_add = QPushButton(page)
+        self._folder_remove = QPushButton(page)
+        self._folder_add.clicked.connect(self._on_add_folder)
+        self._folder_remove.clicked.connect(self._on_remove_folder)
+        self._language_title = QLabel(page)
+        self._language = QComboBox(page)
+        for code, name in self._catalog.available():
+            self._language.addItem(name, code)
+        self._language.currentIndexChanged.connect(self._on_language_changed)
+        self._notifications = QCheckBox(page)
+        self._notifications.toggled.connect(self._vm.set_notifications)
+        layout = QVBoxLayout(page)
+        for widget in (
+            self._folders_title,
+            self._folders,
+            self._folder_add,
+            self._folder_remove,
+            self._language_title,
+            self._language,
+            self._notifications,
+        ):
+            layout.addWidget(widget)
+        self._tabs.addTab(page, "")
+        self._general_index = self._tabs.count() - 1
+
+    def _build_advanced(self) -> None:
+        page = QWidget(self)
+        self._warning = QLabel(page)
+        self._warning.setWordWrap(True)
+        self._ocr_title = QLabel(page)
+        self._ocr_mode = QComboBox(page)
+        for mode in OcrMode:
+            self._ocr_mode.addItem("", mode)
+        self._ocr_mode.currentIndexChanged.connect(self._on_ocr_changed)
+        self._dpi_title = QLabel(page)
+        self._dpi = QSpinBox(page)
+        self._dpi.setRange(DPI_MIN, DPI_MAX)
+        self._dpi.valueChanged.connect(self._vm.set_dpi)
+        self._workers_title = QLabel(page)
+        self._workers = QSpinBox(page)
+        self._workers.setRange(WORKERS_MIN, WORKERS_MAX)
+        self._workers.valueChanged.connect(self._vm.set_workers)
+        self._excluded_title = QLabel(page)
+        self._excluded = QListWidget(page)
+        self._excluded_add = QPushButton(page)
+        self._excluded_remove = QPushButton(page)
+        self._excluded_add.clicked.connect(self._on_add_excluded)
+        self._excluded_remove.clicked.connect(self._on_remove_excluded)
+        self._rebuild = QPushButton(page)
+        self._delete = QPushButton(page)
+        self._rebuild.clicked.connect(self._on_rebuild)
+        self._delete.clicked.connect(self._on_delete)
+        layout = QVBoxLayout(page)
+        for widget in (
+            self._warning,
+            self._ocr_title,
+            self._ocr_mode,
+            self._dpi_title,
+            self._dpi,
+            self._workers_title,
+            self._workers,
+            self._excluded_title,
+            self._excluded,
+            self._excluded_add,
+            self._excluded_remove,
+            self._rebuild,
+            self._delete,
+        ):
+            layout.addWidget(widget)
+        self._tabs.addTab(page, "")
+        self._advanced_index = self._tabs.count() - 1
+
+    # --- texts and values ----------------------------------------------------------------
+    def _apply_texts(self) -> None:
+        self.setWindowTitle(self._catalog.t("settings.title"))
+        self._tabs.setTabText(self._general_index, self._catalog.t("settings.tab_general"))
+        self._tabs.setTabText(self._advanced_index, self._catalog.t("settings.tab_advanced"))
+        self._folders_title.setText(self._catalog.t("settings.folders"))
+        self._folder_add.setText(self._catalog.t("settings.add"))
+        self._folder_remove.setText(self._catalog.t("settings.remove"))
+        self._language_title.setText(self._catalog.t("settings.language"))
+        self._notifications.setText(self._catalog.t("settings.notifications"))
+        self._warning.setText(self._catalog.t("settings.advanced_warning"))
+        self._ocr_title.setText(self._catalog.t("settings.ocr_mode"))
+        for index, mode in enumerate(OcrMode):
+            self._ocr_mode.setItemText(index, self._catalog.t(OCR_LABEL_KEYS[mode]))
+        self._dpi_title.setText(self._catalog.t("settings.dpi"))
+        self._workers_title.setText(self._catalog.t("settings.workers"))
+        self._excluded_title.setText(self._catalog.t("settings.excluded"))
+        self._excluded_add.setText(self._catalog.t("settings.add"))
+        self._excluded_remove.setText(self._catalog.t("settings.remove"))
+        self._rebuild.setText(self._catalog.t("settings.rebuild"))
+        self._delete.setText(self._catalog.t("settings.delete"))
+        self._reload_values()
+
+    def _reload_values(self) -> None:
+        self._notifications.setChecked(self._vm.notifications)
+        self._dpi.setValue(self._vm.dpi)
+        self._workers.setValue(self._vm.workers)
+        self._select_data(self._ocr_mode, self._vm.ocr_mode)
+        self._select_data(self._language, self._vm.ui_language)
+
+    @staticmethod
+    def _select_data(combo: QComboBox, value: object) -> None:
+        index = combo.findData(value)
+        if index >= 0:
+            combo.setCurrentIndex(index)
+
+    def _reload_folders(self) -> None:
+        self._folders.clear()
+        for path in self._vm.roots:
+            self._folders.addItem(str(path))
+
+    def _reload_excluded(self) -> None:
+        self._excluded.clear()
+        self._excluded.addItems(list(self._vm.excluded_folders))
+
+    def _show(self, key: str | None) -> None:
+        self._message.setText("" if key is None else self._catalog.t(key))
+
+    # --- handlers ------------------------------------------------------------------------
+    def _on_language_changed(self, index: int) -> None:
+        code = self._language.itemData(index)
+        if isinstance(code, str):
+            self._vm.set_ui_language(code)
+
+    def _on_ocr_changed(self, index: int) -> None:
+        mode = self._ocr_mode.itemData(index)
+        if isinstance(mode, OcrMode):
+            self._vm.set_ocr_mode(mode)
+
+    def _on_add_folder(self) -> None:
+        chosen = QFileDialog.getExistingDirectory(self, self._catalog.t("settings.choose_title"))
+        if not chosen:
+            return
+        problem = self._vm.add_root(Path(chosen))
+        self._reload_folders()
+        self._show(problem)
+
+    def _on_remove_folder(self) -> None:
+        row = self._folders.currentRow()
+        if 0 <= row < len(self._vm.roots):
+            self._vm.remove_root(self._vm.roots[row])
+            self._reload_folders()
+
+    def _on_add_excluded(self) -> None:
+        name, ok = QInputDialog.getText(
+            self,
+            self._catalog.t("settings.excluded_title"),
+            self._catalog.t("settings.excluded_label"),
+        )
+        if ok and not self._vm.add_excluded(name):
+            self._show(None)
+        self._reload_excluded()
+
+    def _on_remove_excluded(self) -> None:
+        item = self._excluded.currentItem()
+        if item is not None:
+            self._vm.remove_excluded(item.text())
+            self._reload_excluded()
+
+    def _on_ok(self) -> None:
+        outcome = self._vm.apply()
+        self._show(outcome.error)
+        if outcome.error is None:
+            self.accept()
+
+    def _on_rebuild(self) -> None:
+        self._vm.request_estimate(self._confirm_rebuild)
+
+    def _confirm_rebuild(self, estimate: RebuildEstimate | None) -> None:
+        text = self._catalog.t(
+            "rebuild.confirm_text", estimate=describe_estimate(estimate, self._catalog)
+        )
+        answer = QMessageBox.question(
+            self,
+            self._catalog.t("rebuild.confirm_title"),
+            text,
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._vm.start_rebuild(self._after_maintenance("rebuild.done", "rebuild.failed"))
+
+    def _on_delete(self) -> None:
+        answer = QMessageBox.question(
+            self,
+            self._catalog.t("delete.confirm_title"),
+            self._catalog.t("delete.confirm_text"),
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+        )
+        if answer == QMessageBox.StandardButton.Yes:
+            self._vm.start_delete(self._after_maintenance("delete.done", "delete.failed"))
+
+    def _after_maintenance(self, done_key: str, failed_key: str) -> Callable[[bool], None]:
+        def show_result(ok: bool) -> None:
+            self._show(done_key if ok else failed_key)
+
+        return show_result
+
+
+def add_settings_menu(
+    window: QMainWindow, catalog: Catalog, open_settings: Callable[[], None]
+) -> QAction:
+    """Add a Settings menu with one entry that calls ``open_settings``; returns the entry."""
+    menu: QMenu = window.menuBar().addMenu("")
+    action = QAction("", menu)
+    action.triggered.connect(lambda _checked=False: open_settings())
+    menu.addAction(action)
+
+    def apply_texts() -> None:
+        menu.setTitle(catalog.t(MENU_KEY))
+        action.setText(catalog.t("settings.title"))
+
+    catalog.subscribe(apply_texts)
+    apply_texts()
+    return action

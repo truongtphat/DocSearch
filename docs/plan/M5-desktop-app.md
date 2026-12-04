@@ -55,12 +55,12 @@
   - **Done when:** every row of the requirements "Background work is always visible" table is implemented and screenshot in docs.
   - **Result:** 2026-12-05 – 2026-12-05 – status bar, activity window, problem list with Retry, banner; status polling off the UI thread; screenshots in docs/img/gui (D-055).
 
-- [ ] **M5-T08 · First-run wizard and settings**
+- [x] **M5-T08 · First-run wizard and settings**
   - **Files:** `src/docsearch/gui/views/{wizard,settings}.py`
   - **Depends on:** M5-T02
   - **Do:** wizard asks only for folders; settings with Advanced (OCR mode, DPI, workers, excluded folders, rebuild index with time estimate + confirm, delete index).
   - **Done when:** config written through `config` layer; view-model tests.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – first-run wizard, settings with Advanced, rebuild/delete index with containment checks.
 
 - [ ] **M5-T09 · Tray, hotkey, notifications**
   - **Files:** `src/docsearch/gui/tray.py`, `src/docsearch/platform/{hotkey,notify}.py`

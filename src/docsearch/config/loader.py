@@ -38,6 +38,7 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "tessdata_model",
         "languages",
         "ui_language",
+        "notifications",
         "data_dir",
         "classify",
         "confidence",
@@ -134,6 +135,14 @@ class _Table:
             raise self.fail(name, "expected a number")
         return float(value)
 
+    def get_bool(self, name: str, default: bool) -> bool:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not isinstance(value, bool):
+            raise self.fail(name, "expected true or false")
+        return value
+
     def get_str(self, name: str, default: str) -> str:
         if name not in self.raw:
             return default
@@ -203,6 +212,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         tessdata_model=top.get_str("tessdata_model", defaults.tessdata_model),
         languages=top.get_strs("languages", defaults.languages),
         ui_language=top.get_str("ui_language", defaults.ui_language),
+        notifications=top.get_bool("notifications", defaults.notifications),
         data_dir=top.get_optional_path("data_dir"),
         classify=ClassifySettings(
             min_text_chars=classify_table.get_int(
@@ -306,6 +316,7 @@ def _render(settings: Settings) -> str:
         f"tessdata_model = {_quote(settings.tessdata_model)}",
         f"languages = {_str_array(settings.languages)}",
         f"ui_language = {_quote(settings.ui_language)}",
+        f"notifications = {'true' if settings.notifications else 'false'}",
     ]
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")

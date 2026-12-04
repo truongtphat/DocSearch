@@ -1,8 +1,9 @@
 """Desktop app entry point (``docsearch-gui``, M5-T01).
 
-``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows
-the main window (the search window since M5-T03) and starts the indexer process. The indexer is
-stopped when the app quits.
+``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows the
+first-run wizard when it is needed (M5-T08), shows the main window (the search window since
+M5-T03) and starts the indexer process. The indexer is stopped when the app quits. The Settings
+menu opens the settings window (M5-T08).
 """
 
 from __future__ import annotations
@@ -15,8 +16,18 @@ from PySide6.QtWidgets import QApplication
 
 from docsearch.common.errors import ConfigError
 from docsearch.config.loader import load_settings
-from docsearch.gui.container import build_gui_container
+from docsearch.config.settings import Settings
+from docsearch.gui.container import (
+    GuiContainer,
+    build_gui_container,
+    build_indexer,
+    build_settings_view_model,
+)
+from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.main_window import MainWindow
+from docsearch.gui.views.settings import SettingsDialog, add_settings_menu
+from docsearch.gui.views.wizard import FirstRunWizard
+from docsearch.services.status import default_index_exists
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
 EXIT_OK = 0
@@ -35,15 +46,39 @@ def _application() -> QApplication:
     return QApplication(sys.argv)
 
 
+def _run_first_run_wizard(settings: Settings, gui: GuiContainer) -> None:
+    """Show the wizard when no folder or no index exists; it saves and starts the indexer."""
+    if not needs_wizard(settings, default_index_exists()):
+        return
+    vm = WizardViewModel(base=settings, save=gui.save, indexer=gui.indexer)
+    FirstRunWizard(vm, gui.catalog).exec()
+
+
+def _open_settings(window: MainWindow, gui: GuiContainer) -> None:
+    """Show the settings window, built from the config file as it is now."""
+    vm = build_settings_view_model(gui)
+    SettingsDialog(vm, gui.catalog, window).exec()
+
+
 def main() -> int:
     """Run the desktop app until its last window closes. Returns the process exit code."""
+    config_file = _config_path()
     try:
-        settings = load_settings(_config_path())
+        settings = load_settings(config_file)
     except ConfigError as exc:
         sys.stderr.write(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
-    gui = build_gui_container(settings)
+    indexer = build_indexer()
+    gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
+    _run_first_run_wizard(settings, gui)
+    try:
+        settings = gui.load()
+    except ConfigError as exc:
+        sys.stderr.write(f"{exc}\n")
+        return EXIT_CONFIG
+    if settings != gui.container.settings:
+        gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
     window = MainWindow(
         gui.search,
         gui.shell,
@@ -54,6 +89,7 @@ def main() -> int:
         activity=gui.activity,
         problems=gui.problems,
     )
+    add_settings_menu(window, gui.catalog, lambda: _open_settings(window, gui))
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()
     gui.shell.start_indexer()

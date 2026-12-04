@@ -32,6 +32,18 @@ class ProcessHandle(Protocol):
         ...
 
 
+class IndexerControl(Protocol):
+    """What the view models need from the indexer: start it and stop it (M5-T08)."""
+
+    def start(self) -> None:
+        """Start the indexer unless it runs."""
+        ...
+
+    def stop(self) -> None:
+        """Stop the indexer."""
+        ...
+
+
 def _nothing() -> None:
     """Default for the optional hooks."""
 

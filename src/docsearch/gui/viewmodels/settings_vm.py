@@ -1,0 +1,274 @@
+"""View model of the settings window and of the index rebuild and delete (M5-T08). No Qt.
+
+The window edits a copy of the ``Settings`` fields. ``apply`` validates them, writes the changed
+ones through the config layer (the ``save`` callable), changes the UI language when asked and
+restarts the indexer when a setting it reads has changed. Rebuild and delete stop the indexer
+first; both run through the ``Runner`` so the UI thread never waits for the indexer.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Callable
+from dataclasses import dataclass, fields, replace
+from pathlib import Path
+from typing import Protocol
+
+from docsearch.common.errors import ConfigError
+from docsearch.config.settings import Settings
+from docsearch.domain.enums import OcrMode
+from docsearch.gui.i18n import Catalog
+from docsearch.gui.indexer_process import IndexerControl
+from docsearch.gui.viewmodels.background import Runner, guarded, run_now
+from docsearch.gui.viewmodels.source_folders import SourceFolders, first_overlap
+from docsearch.services.maintenance import RebuildEstimate
+
+DPI_RANGE: tuple[int, int] = (150, 400)
+WORKERS_MIN = 1
+# The config layer accepts up to 32 workers; this window never offers more than the machine has.
+CONFIG_WORKERS_MAX = 32
+WORKERS_MAX = max(WORKERS_MIN, min(os.cpu_count() or WORKERS_MIN, CONFIG_WORKERS_MAX))
+# Settings the indexer process reads when it starts. Changing one restarts the indexer.
+RESTART_FIELDS: frozenset[str] = frozenset(
+    {"roots", "excluded_folders", "ocr_mode", "ocr_dpi", "workers"}
+)
+ERROR_DPI = "settings.error.dpi"
+ERROR_WORKERS = "settings.error.workers"
+ERROR_SAVE = "settings.error.save"
+ESTIMATE_UNKNOWN_KEY = "rebuild.unknown"
+ESTIMATE_HOURS_KEY = "rebuild.estimate_hours"
+ESTIMATE_MINUTES_KEY = "rebuild.estimate_minutes"
+
+
+class MaintenanceControl(Protocol):
+    """The part of ``MaintenanceService`` the settings use."""
+
+    def estimate_rebuild(self, roots: tuple[Path, ...]) -> RebuildEstimate:
+        """Estimate the rebuild time."""
+        ...
+
+    def rebuild_index(self, roots: tuple[Path, ...]) -> None:
+        """Rebuild the index."""
+        ...
+
+    def delete_index(self, roots: tuple[Path, ...]) -> None:
+        """Delete the index."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class ApplyOutcome:
+    """What ``apply`` did. ``error`` is a catalog key; ``None`` when nothing failed."""
+
+    changed: tuple[str, ...] = ()
+    restarted: bool = False
+    error: str | None = None
+
+
+def changed_fields(old: Settings, new: Settings) -> tuple[str, ...]:
+    """Names of the ``Settings`` fields whose values differ, in declaration order."""
+    return tuple(
+        field.name
+        for field in fields(Settings)
+        if getattr(old, field.name) != getattr(new, field.name)
+    )
+
+
+def describe_estimate(estimate: RebuildEstimate | None, catalog: Catalog) -> str:
+    """The estimate in plain words, from the catalog; the unknown wording when there is none."""
+    if estimate is None or estimate.hours is None:
+        return catalog.t(ESTIMATE_UNKNOWN_KEY)
+    if estimate.hours < 1:
+        return catalog.t(ESTIMATE_MINUTES_KEY, minutes=max(1, round(estimate.hours * 60)))
+    return catalog.t(ESTIMATE_HOURS_KEY, hours=round(estimate.hours))
+
+
+def _ignore(_result: object) -> None:
+    """Default delivery for work whose result nobody shows."""
+
+
+class SettingsViewModel:
+    """The editable copy of the settings and the actions of the Advanced page."""
+
+    def __init__(
+        self,
+        *,
+        base: Settings,
+        save: Callable[[Settings], None],
+        indexer: IndexerControl,
+        maintenance: MaintenanceControl,
+        catalog: Catalog,
+        runner: Runner = run_now,
+    ) -> None:
+        self._base = base
+        self._save = save
+        self._indexer = indexer
+        self._maintenance = maintenance
+        self._catalog = catalog
+        self._runner = runner
+        self._folders = SourceFolders(base.roots)
+        self._excluded: list[str] = list(base.excluded_folders)
+        self._ocr_mode = OcrMode(base.ocr_mode)
+        self._dpi = base.ocr_dpi
+        self._workers = base.workers
+        self._language = base.ui_language
+        self._notifications = base.notifications
+
+    # --- the editable values ---------------------------------------------------------------
+    @property
+    def roots(self) -> tuple[Path, ...]:
+        """The folders to search, as edited."""
+        return self._folders.folders
+
+    @property
+    def excluded_folders(self) -> tuple[str, ...]:
+        """Folder names the indexer skips, as edited."""
+        return tuple(self._excluded)
+
+    @property
+    def ocr_mode(self) -> OcrMode:
+        """The scanned-page mode, as edited."""
+        return self._ocr_mode
+
+    @property
+    def dpi(self) -> int:
+        """The scan reading resolution, as edited."""
+        return self._dpi
+
+    @property
+    def workers(self) -> int:
+        """Files read at the same time, as edited."""
+        return self._workers
+
+    @property
+    def ui_language(self) -> str:
+        """The language code chosen for the window texts."""
+        return self._language
+
+    @property
+    def notifications(self) -> bool:
+        """Whether desktop notifications are wanted."""
+        return self._notifications
+
+    def set_ocr_mode(self, mode: OcrMode) -> None:
+        """Choose the scanned-page mode."""
+        self._ocr_mode = OcrMode(mode)
+
+    def set_dpi(self, value: int) -> None:
+        """Set the reading resolution; ``validate`` reports values out of range."""
+        self._dpi = value
+
+    def set_workers(self, value: int) -> None:
+        """Set the number of files read at the same time; ``validate`` checks the range."""
+        self._workers = value
+
+    def set_ui_language(self, code: str) -> None:
+        """Choose the language of the window texts (applied by ``apply``)."""
+        self._language = code
+
+    def set_notifications(self, enabled: bool) -> None:
+        """Turn desktop notifications on or off (read by the notifier, M5-T09)."""
+        self._notifications = enabled
+
+    def add_root(self, path: Path) -> str | None:
+        """Add a folder to search; returns the catalog key of a refusal, or ``None``."""
+        return self._folders.add(path)
+
+    def remove_root(self, path: Path) -> None:
+        """Remove a folder from the list to search."""
+        self._folders.remove(path)
+
+    def add_excluded(self, name: str) -> bool:
+        """Add a folder name to skip; False when the name is empty or already listed."""
+        clean = name.strip()
+        if not clean or clean in self._excluded:
+            return False
+        self._excluded.append(clean)
+        return True
+
+    def remove_excluded(self, name: str) -> None:
+        """Remove a folder name from the skip list."""
+        self._excluded = [item for item in self._excluded if item != name]
+
+    # --- validation and apply ------------------------------------------------------------
+    def validate(self) -> tuple[str, ...]:
+        """Catalog keys of every problem with the edited values; empty when all is valid."""
+        problems: list[str] = []
+        if not DPI_RANGE[0] <= self._dpi <= DPI_RANGE[1]:
+            problems.append(ERROR_DPI)
+        if not WORKERS_MIN <= self._workers <= WORKERS_MAX:
+            problems.append(ERROR_WORKERS)
+        overlap = first_overlap(self._folders.folders)
+        if overlap is not None:
+            problems.append(overlap)
+        return tuple(problems)
+
+    def apply(self) -> ApplyOutcome:
+        """Validate, write the changed settings, apply the language and restart if needed."""
+        problems = self.validate()
+        if problems:
+            return ApplyOutcome(error=problems[0])
+        new = self._candidate()
+        changed = changed_fields(self._base, new)
+        if not changed:
+            return ApplyOutcome()
+        try:
+            self._save(new)
+        except ConfigError:
+            return ApplyOutcome(error=ERROR_SAVE)
+        self._base = new
+        if new.ui_language != self._catalog.language:
+            self._catalog.set_language(new.ui_language)
+        restart = bool(RESTART_FIELDS.intersection(changed))
+        if restart:
+            self._runner(self._restart_indexer, _ignore)
+        return ApplyOutcome(changed=changed, restarted=restart)
+
+    def _candidate(self) -> Settings:
+        return replace(
+            self._base,
+            roots=self._folders.folders,
+            excluded_folders=tuple(self._excluded),
+            ocr_mode=self._ocr_mode,
+            ocr_dpi=self._dpi,
+            workers=self._workers,
+            ui_language=self._language,
+            notifications=self._notifications,
+        )
+
+    def _restart_indexer(self) -> None:
+        self._indexer.stop()
+        self._indexer.start()
+
+    # --- rebuild and delete --------------------------------------------------------------
+    def _known_roots(self) -> tuple[Path, ...]:
+        """Saved and edited folders: the index work must not touch either set."""
+        return tuple(dict.fromkeys((*self._base.roots, *self._folders.folders)))
+
+    def request_estimate(self, on_ready: Callable[[RebuildEstimate | None], None]) -> None:
+        """Estimate the rebuild in the background; ``None`` is passed when it cannot be read."""
+        roots = self._known_roots()
+        self._runner(lambda: guarded(lambda: self._maintenance.estimate_rebuild(roots)), on_ready)
+
+    def start_rebuild(self, done: Callable[[bool], None]) -> None:
+        """Stop the indexer, rebuild the index, start the indexer again; ``done(ok)`` after."""
+        roots = self._known_roots()
+        self._runner(lambda: guarded(lambda: self._rebuild_steps(roots)) is True, done)
+
+    def _rebuild_steps(self, roots: tuple[Path, ...]) -> bool:
+        self._indexer.stop()
+        try:
+            self._maintenance.rebuild_index(roots)
+        finally:
+            self._indexer.start()
+        return True
+
+    def start_delete(self, done: Callable[[bool], None]) -> None:
+        """Stop the indexer and delete the index; the indexer stays stopped. ``done(ok)`` after."""
+        roots = self._known_roots()
+        self._runner(lambda: guarded(lambda: self._delete_steps(roots)) is True, done)
+
+    def _delete_steps(self, roots: tuple[Path, ...]) -> bool:
+        self._indexer.stop()
+        self._maintenance.delete_index(roots)
+        return True

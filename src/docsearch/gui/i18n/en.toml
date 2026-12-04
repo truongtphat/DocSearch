@@ -32,6 +32,7 @@ name = "English"
 
 [menu]
 language = "Language"
+settings = "Settings"
 
 [status]
 line = "Files complete: {complete} of {total} | Pages left to read: {pages} | Indexer: {daemon}"
@@ -195,3 +196,64 @@ prev = "Previous"
 next = "Next"
 page = "Page {page} of {pages}"
 none = "No file could not be read."
+
+[folder]
+missing = "This folder does not exist."
+duplicate = "This folder is already in the list."
+nested = "This folder is inside another folder in the list, or holds one."
+
+[wizard]
+title = "Set up DocSearch"
+page_folders = "Folders with your documents"
+welcome = "Choose the folders that hold your documents. DocSearch reads them so you can search them. It never changes or moves them."
+add = "Add folder..."
+remove = "Remove folder"
+choose_title = "Choose a folder with documents"
+no_folders = "Add at least one folder to continue."
+page_start = "Start reading"
+start_text = "DocSearch will now read the folders in the background. You can search while it works. You can change the folders later in Settings."
+start = "Start reading"
+save_failed = "The settings could not be saved. See the log."
+
+[settings]
+title = "Settings"
+tab_general = "General"
+tab_advanced = "Advanced"
+folders = "Folders to search"
+add = "Add..."
+remove = "Remove"
+choose_title = "Choose a folder to search in"
+language = "Language"
+notifications = "Show desktop notifications"
+advanced_warning = "Change these only when searching or reading is slow or fails. The defaults suit most computers. Changing a value restarts the reader."
+ocr_mode = "Scanned pages"
+ocr_index_only = "Index only (fastest, no searchable copy)"
+ocr_index_copy = "Index and keep a searchable copy"
+ocr_on_demand = "Read a scanned page only when it is opened"
+dpi = "Scan reading quality (dpi, from 150 to 400)"
+workers = "Files read at the same time"
+excluded = "Folder names to skip"
+excluded_title = "Skip a folder"
+excluded_label = "Name of the folder to skip"
+rebuild = "Rebuild index"
+delete = "Delete index"
+
+[settings.error]
+dpi = "The scan reading quality must be from 150 to 400 dpi."
+workers = "The number of files read at the same time is not valid for this computer."
+save = "The settings could not be saved. See the log."
+
+[rebuild]
+unknown = "The time is not known yet, because DocSearch has not read these folders."
+estimate_hours = "About {hours} hours. The computer stays usable while it works."
+estimate_minutes = "About {minutes} minutes. The computer stays usable while it works."
+confirm_title = "Rebuild index"
+confirm_text = "Build the index again from the start? {estimate} Your documents are not changed."
+done = "The index is being built again."
+failed = "The index could not be rebuilt. See the log."
+
+[delete]
+confirm_title = "Delete index"
+confirm_text = "Delete the search index? Your documents are never changed or deleted. You can build the index again later."
+done = "The index was deleted."
+failed = "The index could not be deleted. See the log."

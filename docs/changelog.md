@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T08 First-run wizard and settings
+- What: on first run the app asks only for folders (a two-page wizard, "Start reading"). A settings window has a simple page (folders, language, notifications) and an Advanced page (OCR mode, DPI 150-400, workers, excluded folders, Rebuild index with a time estimate and confirmation, Delete index). Settings are written through the config layer and the indexer is restarted when they change. Rebuild and delete only remove files inside the app data folder and never anything under a source folder. New config key `notifications` (default on).
+- Files: `services/maintenance.py`, `config/{settings,loader}.py`, `gui/{views/{wizard,settings}.py,viewmodels/{wizard_vm,settings_vm,source_folders}.py,app.py,container.py,indexer_process.py}`.
+- Measurements: full check passed; 172 GUI tests. Default OCR mode unchanged (D-002 still open).
+- Open: dialog layout checked offscreen only; Vietnamese texts need a native review; the search window's folder choices may refresh only after a restart.
+
 ## 2026-12-05 · M5-T07 Background visibility
 - What: status bar (what is happening, progress, time left, Pause/Resume, Update now, Details), activity window (file and page now, queue, run history) with a Problems tab (plain reason, Retry per file, Retry all, paged), and the banner above results driven by the same status reading. Status is now read off the UI thread. Retry re-queues without touching the original file.
 - Screenshots of the three widgets are in `docs/img/gui/`, generated from synthetic data by `scripts/make_gui_screenshots.py` (D-055).

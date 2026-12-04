@@ -32,6 +32,7 @@ name = "Tiếng Việt"
 
 [menu]
 language = "Ngôn ngữ"
+settings = "Cài đặt"
 
 [status]
 line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
@@ -195,3 +196,64 @@ prev = "Trước"
 next = "Sau"
 page = "Trang {page} / {pages}"
 none = "Không có tệp nào bị lỗi khi đọc."
+
+[folder]
+missing = "Thư mục này không tồn tại."
+duplicate = "Thư mục này đã có trong danh sách."
+nested = "Thư mục này nằm trong một thư mục đã có trong danh sách, hoặc chứa một thư mục như vậy."
+
+[wizard]
+title = "Thiết lập DocSearch"
+page_folders = "Các thư mục chứa tài liệu"
+welcome = "Hãy chọn các thư mục chứa tài liệu của bạn. DocSearch đọc chúng để bạn có thể tìm kiếm. Chương trình không bao giờ thay đổi hay di chuyển chúng."
+add = "Thêm thư mục..."
+remove = "Bỏ thư mục"
+choose_title = "Chọn thư mục chứa tài liệu"
+no_folders = "Hãy thêm ít nhất một thư mục để tiếp tục."
+page_start = "Bắt đầu đọc"
+start_text = "DocSearch sẽ đọc các thư mục ở chế độ nền. Bạn có thể tìm kiếm trong lúc chương trình làm việc. Bạn có thể đổi thư mục sau trong Cài đặt."
+start = "Bắt đầu đọc"
+save_failed = "Không lưu được cài đặt. Xem nhật ký để biết thêm."
+
+[settings]
+title = "Cài đặt"
+tab_general = "Chung"
+tab_advanced = "Nâng cao"
+folders = "Thư mục cần tìm"
+add = "Thêm..."
+remove = "Bỏ"
+choose_title = "Chọn thư mục cần tìm"
+language = "Ngôn ngữ"
+notifications = "Hiện thông báo trên máy tính"
+advanced_warning = "Chỉ đổi các mục này khi tìm kiếm hoặc đọc tài liệu chậm hoặc bị lỗi. Mặc định phù hợp với đa số máy tính. Đổi giá trị sẽ khởi động lại bộ đọc."
+ocr_mode = "Tài liệu scan"
+ocr_index_only = "Chỉ lập chỉ mục (nhanh nhất, không tạo bản sao tìm kiếm)"
+ocr_index_copy = "Lập chỉ mục và giữ một bản sao tìm kiếm được"
+ocr_on_demand = "Chỉ đọc trang scan khi được mở"
+dpi = "Độ phân giải đọc scan (dpi, từ 150 đến 400)"
+workers = "Số tệp đọc cùng lúc"
+excluded = "Tên thư mục cần bỏ qua"
+excluded_title = "Bỏ qua một thư mục"
+excluded_label = "Tên thư mục cần bỏ qua"
+rebuild = "Tạo lại chỉ mục"
+delete = "Xóa chỉ mục"
+
+[settings.error]
+dpi = "Độ phân giải đọc scan phải từ 150 đến 400 dpi."
+workers = "Số tệp đọc cùng lúc không hợp lệ với máy tính này."
+save = "Không lưu được cài đặt. Xem nhật ký để biết thêm."
+
+[rebuild]
+unknown = "Chưa biết thời gian, vì DocSearch chưa đọc các thư mục này."
+estimate_hours = "Khoảng {hours} giờ. Máy tính vẫn dùng được trong lúc chương trình làm việc."
+estimate_minutes = "Khoảng {minutes} phút. Máy tính vẫn dùng được trong lúc chương trình làm việc."
+confirm_title = "Tạo lại chỉ mục"
+confirm_text = "Tạo lại chỉ mục từ đầu? {estimate} Tài liệu của bạn không bị thay đổi."
+done = "Đang tạo lại chỉ mục."
+failed = "Không tạo lại được chỉ mục. Xem nhật ký để biết thêm."
+
+[delete]
+confirm_title = "Xóa chỉ mục"
+confirm_text = "Xóa chỉ mục tìm kiếm? Tài liệu của bạn không bao giờ bị thay đổi hay xóa. Bạn có thể tạo lại chỉ mục sau."
+done = "Đã xóa chỉ mục."
+failed = "Không xóa được chỉ mục. Xem nhật ký để biết thêm."

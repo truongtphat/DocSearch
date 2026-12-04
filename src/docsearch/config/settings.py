@@ -53,6 +53,7 @@ class Settings:
     tessdata_model: str = "fast"  # "fast" | "best"
     languages: tuple[str, ...] = ("vi", "en")
     ui_language: str = "vi"
+    notifications: bool = True  # desktop notifications; read by the notifier (M5-T09)
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)
