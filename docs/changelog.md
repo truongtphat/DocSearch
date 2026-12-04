@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T14 Performance smoke test
+- What: a slow test builds a synthetic 5,000-PDF nested tree, indexes it, re-runs on the unchanged tree and times searches. Measured: first index 80.6 s, peak memory 75 MB (budget 1.5 GB), database 5.2 MB, unchanged re-run 0.49 s (budget 30 s), search p95 3.3 ms (budget 0.2 s). The slow test is excluded from `check.ps1` (about 5 minutes, mostly generating PDFs).
+- Files: `src/docsearch_testkit/bulk_tree.py`, `tests/performance/test_index_perf.py`.
+- Decisions: none.
+
 ## 2026-12-04 · M2-T13 Golden list on text PDFs
 - What: the generated golden list (30 synthetic PDFs, 93 queries) runs through `SearchService` with the accuracy harness: recall 100%, page accuracy 100%, nothing silently skipped. The owner's real list runs the same way when `DOCSEARCH_REAL_DATA` is set. Gaps found and fixed: dates written out in words and `HĐ` contract codes are now found; the name oracle matches whole words.
 - Files: `tests/accuracy/test_golden_text.py`, `src/docsearch/text/finance.py`, `src/docsearch/text/languages/{base,vi/__init__}.py`, `src/docsearch_testkit/golden_gen.py`, `tests/unit/`.

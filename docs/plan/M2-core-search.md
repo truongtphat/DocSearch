@@ -97,12 +97,12 @@
   - **Done when:** 100% recall and page accuracy on text PDFs.
   - **Result:** 2026-12-04 – Generated golden list: 100% recall and page accuracy on text PDFs; finance dates/HĐ codes fixed (D-034); 1 fix round
 
-- [ ] **M2-T14 · Performance smoke test**
+- [x] **M2-T14 · Performance smoke test**
   - **Files:** `tests/performance/test_index_perf.py`, `src/docsearch_testkit/bulk_tree.py`
   - **Depends on:** M2-T08
   - **Do:** generate 5,000-file nested tree; measure index time, peak RSS (psutil sampling), DB size, unchanged re-run time (seconds), search latency p95.
   - **Done when:** peak < 1.5 GB, unchanged re-run < 30 s, search p95 < 0.2 s; numbers recorded in changelog.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 5,000 synthetic files: index 80.6 s, peak 75 MB, re-run 0.49 s, search p95 3.3 ms
 
 - [ ] **M2-T15 · Gate: core search**
   - **Depends on:** M2-T01 … M2-T14
