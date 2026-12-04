@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M4-T01 · .docx extractor**
+- [x] **M4-T01 · .docx extractor**
   - **Files:** `src/docsearch/extractors/docx.py`, `tests/extractors/test_docx.py`, `src/docsearch_testkit/docx_gen.py`
   - **Depends on:** M2-T05
   - **Do:** skill `docsearch-extractor`. Read `word/document.xml` with streaming `iterparse` (no python-docx); paragraphs, tables, text boxes, headers/footers, footnotes. Unit = Word section (`sectPr`); split very long sections into parts of ~N chars (decision to log).
   - **Done when:** 100% exact text on generated .docx; registered without core changes.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - DocxExtractor (streaming, unit = section, split at 4,000 chars), docx_gen with truth; exact on generated files, 19 MB peak, 22 real files read without error → D-049
 
 - [ ] **M4-T02 · .doc via Word COM**
   - **Files:** `src/docsearch/extractors/doc_word_com.py`, `src/docsearch/platform/word_com.py`

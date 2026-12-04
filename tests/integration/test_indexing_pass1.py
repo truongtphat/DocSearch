@@ -34,7 +34,6 @@ from tests.integration.indexing_support import (
     record_id,
     run_once,
     run_row_finished,
-    write_docx,
     write_pdf,
     write_scanned_pdf,
 )
@@ -166,8 +165,8 @@ def test_removed_text_is_purged_after_thirty_days(root: Path, db: Path) -> None:
 def test_unreadable_files_are_recorded_with_reason_and_no_text(root: Path, db: Path) -> None:
     fake = root / "fake.pdf"
     fake.write_bytes(b"<html>secret wording</html>")
-    docx = root / "letter.docx"
-    write_docx(docx)
+    legacy = root / "old.doc"
+    legacy.write_bytes(bytes.fromhex("D0CF11E0A1B11AE1") + bytes(504))
 
     summary = run_once(root, db)
 
@@ -175,7 +174,7 @@ def test_unreadable_files_are_recorded_with_reason_and_no_text(root: Path, db: P
     fake_failure = failure_of(db, fake)
     assert fake_failure.reason is FailureReason.FAKE_EXTENSION
     assert fake_failure.detail is not None and "secret" not in fake_failure.detail
-    assert failure_of(db, docx).reason is FailureReason.UNSUPPORTED
+    assert failure_of(db, legacy).reason is FailureReason.UNSUPPORTED
 
 
 def test_failed_content_marks_row_failed_and_keeps_no_pages(root: Path, db: Path) -> None:

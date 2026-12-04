@@ -37,7 +37,7 @@ src/docsearch/
   scanning/      walker.py (streaming os.scandir), sniff.py (magic bytes → FileKind),
                  changes.py (stat diff vs DB → ChangeSet events)
   extractors/    base.py (Extractor protocol + registry), pdf.py, pdf_classify.py (text vs scanned page),
-                 docx.py, doc_word_com.py, doc_libreoffice.py, xlsx.py (M7)
+                 docx.py + docx_text.py (M4-T01), doc_word_com.py, doc_libreoffice.py, xlsx.py (M7)
   ocr/           base.py (OcrEngine protocol + registry), pymupdf_engine.py, tesseract_engine.py,
                  preprocess.py (pluggable steps), confidence.py, searchable_copy.py
   index/         db.py (connection, pragmas), migrations/ (NNNN_*.sql), migrate.py,

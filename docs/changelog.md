@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T01 .docx extractor
+- What: `DocxExtractor` reads `word/document.xml` with streaming `iterparse` (no python-docx): paragraphs, tables, text boxes, headers/footers, footnotes; unit = section, long sections split at 4,000 characters; generator `docx_gen` with exact truth. Exact text on all 6 generated files (10 units); peak memory 19 MB on a 60,000-paragraph file; all 22 real samples extract with no error (33 units, none empty, aggregates only).
+- Files: `src/docsearch/extractors/docx.py`, `docx_text.py`, `src/docsearch_testkit/docx_gen.py`, `tests/extractors/test_docx.py`, registration line in `extractors/__init__.py`, three tests updated because DOCX is now supported.
+- Decisions: D-049.
+
 ## 2026-12-04 · OCR guide
 - What: `docs/ocr-guide.md` (setup, pipeline settings, running, validation, tuning, troubleshooting, manual walkthrough, glossary); set B results added to `docs/ocr-experiments.md`; fixed a broken Windows path in `docs/dev-guide.md`.
 - Files: `docs/ocr-guide.md`, `docs/ocr-experiments.md`, `docs/dev-guide.md`, `docs/changelog.md`.

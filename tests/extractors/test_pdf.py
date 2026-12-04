@@ -221,7 +221,7 @@ def test_builtin_registry_resolves_pdf_from_sniffed_kind(tmp_path: Path) -> None
 
 def test_builtin_registry_still_rejects_kinds_without_extractor(tmp_path: Path) -> None:
     with pytest.raises(UnsupportedFileError):
-        builtin_registry().resolve(tmp_path / "a.docx", FileKind.DOCX)
+        builtin_registry().resolve(tmp_path / "a.xlsx", FileKind.XLSX)
 
 
 def test_numbering_continues_across_scanned_pages(tmp_path: Path) -> None:
