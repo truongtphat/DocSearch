@@ -41,12 +41,12 @@
   - **Done when:** `git diff` for this milestone touches no file in `services/` or `index/` except registration.
   - **Result:** 2026-12-04 – 2026-12-04 - no core change needed: no core import of Word modules, empty core diff since M3-done, generated docx and a Word-saved .doc indexed and searchable by section, no-converter .doc recorded as UNSUPPORTED
 
-- [ ] **M4-T06 · Real samples and golden queries** _(needs set B)_
+- [x] **M4-T06 · Real samples and golden queries** _(needs set B)_
   - **Files:** `tests/accuracy/test_golden_word.py` (real queries at `$DOCSEARCH_REAL_DATA/golden.toml`, never committed)
   - **Depends on:** M4-T05
   - **Do:** run extractors on real .docx/.doc samples; add Word queries (section numbers as expected location).
   - **Done when:** 100% recall on Word samples.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - real Word golden test: 24 Word files all indexed (0 failed, 0 silent skips), 4 queries recall 100%, page accuracy 100%; queries drafted from the extractor's own output (owner-written queries still wanted)
 
 - [ ] **M4-T07 · Gate: Word files**
   - **Depends on:** M4-T01 … M4-T06

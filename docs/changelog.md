@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T06 Real samples and golden queries (Word)
+- What: `tests/accuracy/test_golden_word.py` runs the owner's real golden queries that point at Word files through the real search service (recall and page accuracy 100%, no must-not hit, no silent skip) and writes an aggregate-only report to `reports/real/`. It skips with a plain reason when `DOCSEARCH_REAL_DATA` is unset, `golden.toml` is missing, or it holds no Word query. Shared harness code moved to `tests/accuracy/golden_support.py`.
+- Real data (aggregates only): 24 Word files (22 `.docx`, 2 `.doc`), all indexed, 0 failed, 0 silent skips; 4 Word queries, recall 100%, page accuracy 100%, precision 60% (the folder holds many near-copies, so extra hits are expected).
+- Caveat: the 4 queries were drafted from phrases the extractor itself produced, so they test indexing and search, not extraction; queries the owner writes from real searches would be a stronger test. A first draft with two non-contiguous phrases failed correctly and was replaced.
+- Files: `tests/accuracy/{test_golden_word,golden_support,test_golden_text}.py`.
+- Decisions: none.
+
 ## 2026-12-04 · M4-T05 Plugin integration check
 - What: five integration tests prove Word files came in as plugins only: no core package imports a Word module; `git diff M3-done..HEAD` touches nothing in `services/`, `index/`, `search/`; 6 generated `.docx` (10 units) are indexed and every unit is found by a phrase at its section number; a `.doc` saved by real Word is indexed and found; with no converter installed a `.doc` ends `failed` with reason `UNSUPPORTED` (never skipped silently).
 - Files: `tests/integration/test_word_plugin_registration.py`.
