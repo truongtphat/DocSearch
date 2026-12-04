@@ -251,3 +251,6 @@ build/out/
 
 # Real owner data - never commit (public repo)
 /samples/
+
+# GUI stall measurement written by tests/gui/test_responsive.py (aggregate numbers, regenerated)
+reports/gui_stall.txt

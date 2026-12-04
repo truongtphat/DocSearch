@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T11 Responsiveness test
+- What: `tests/gui/test_responsive.py` measures how long the window's event loop is blocked. Scenario A (always runs): slow fake services (status 30 ms, search 80 ms), 20 typed searches and previews. Scenario B (needs Tesseract, marked slow): the real indexer process reads 76 pages of generated fake scans while the real window polls.
+- Measurements: worst stall A 3.2 ms, B 2.0 ms (limit 100 ms); B finished 76 of 76 pages in about 57 s with 0 failures. A scratch test with a blocking 80 ms search read 76 ms, so the probe detects real stalls.
+- Files: `tests/gui/{stall_probe,test_responsive}.py`, `.gitignore` (the measurement file `reports/gui_stall.txt` is ignored).
+- Gaps: scenario B used English only (the `vie` language data is not installed on this machine); `IndexerProcess.stop()` blocks the window for 0.4-1.1 s on quit or stop (not during OCR), worth fixing if quitting should never freeze.
+
 ## 2026-12-05 · M5-T10 CLI parity test
 - What: `tests/gui/test_parity.py` runs the synthetic golden list through the command line (`search --json`) and through the app's search view model on the same index and compares the ordered hits and totals: 103 cases (93 golden, 5 exact, 5 fuzzy), 0 differences.
 - Files: `tests/gui/test_parity.py`.

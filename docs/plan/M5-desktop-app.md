@@ -76,12 +76,12 @@
   - **Done when:** identical results.
   - **Result:** 2026-12-05 – 2026-12-05 – CLI and app give identical ordered results on 103 golden cases.
 
-- [ ] **M5-T11 · Responsiveness test**
+- [x] **M5-T11 · Responsiveness test**
   - **Files:** `tests/gui/test_responsive.py`
   - **Depends on:** M5-T07
   - **Do:** pytest-qt: measure event-loop latency while indexer OCRs.
   - **Done when:** max UI stall < 100 ms.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – UI stall max 3.2 ms (A) and 2.0 ms (B, real OCR) vs 100 ms limit.
 
 - [ ] **M5-T12 · Usability session** _(needs 3 finance staff)_
   - **Files:** `docs/usability/script.md`, `docs/usability/findings-<date>.md`
