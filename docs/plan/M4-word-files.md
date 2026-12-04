@@ -2,7 +2,7 @@
 
 **Goal:** index .docx and .doc as plugins, plus legacy Vietnamese font conversion if the survey shows it is needed.
 **Gate:** extractor tests pass on real .docx and .doc samples.
-**Status:** Not started
+**Status:** Done (2026-12-04)
 
 ## Tasks
 
@@ -48,8 +48,28 @@
   - **Done when:** 100% recall on Word samples.
   - **Result:** 2026-12-04 – 2026-12-04 - real Word golden test: 24 Word files all indexed (0 failed, 0 silent skips), 4 queries recall 100%, page accuracy 100%; queries drafted from the extractor's own output (owner-written queries still wanted)
 
-- [ ] **M4-T07 · Gate: Word files**
+- [x] **M4-T07 · Gate: Word files**
   - **Depends on:** M4-T01 … M4-T06
   - **Do:** skill `docsearch-milestone-gate`.
   - **Done when:** gate passes; docs updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - gate passed: 24 real Word files indexed (0 failed, 0 silent skips), 4 real queries 100%, no core change; gaps: real LibreOffice not run, queries from extractor output → reports/m4-gate/word-M4-2026-12-04.md
+
+## Gate result (2026-12-04)
+
+Report: `reports/m4-gate/word-M4-2026-12-04.md` (aggregates only).
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| Tasks M4-T01 ... M4-T06 | all done | yes |
+| Generated `.docx`, exact text | 6 files, 10 units, 0 mismatches | yes |
+| Real `.docx` | 22 files, all read, 33 units, none empty | yes |
+| Real `.doc` (through Word) | 2 files, both read, about 5.9 s per file | yes |
+| Hung Word document | killed after the timeout; 0 `WINWORD` left | yes |
+| `.doc` through LibreOffice | fake `soffice` only (not installed on the dev PC) | not verified on the real program |
+| No core change for Word (M4-T05) | empty diff in `services/`, `index/`, `search/` since `M3-done` | yes |
+| Legacy fonts VNI / TCVN3 (M4-T04) | 132 + 134 table entries tested; Unicode never changed | yes |
+| Real Word queries (M4-T06) | 4 queries, recall 100%, page accuracy 100% | yes |
+| Completeness on 24 real Word files | 24 indexed, 0 failed, 0 silent skips | yes |
+| `scripts/check.ps1` and slow/windows/ocr/real_data suites | CHECK OK; 71 passed, 1 skipped | yes |
+
+Gaps recorded: real LibreOffice not run; the 4 real queries come from the extractor's own output (owner-written queries still wanted); the conversion has not met a real garbled file (D-050); `.doc` costs about 6 s per file. Decisions: D-049, D-050.

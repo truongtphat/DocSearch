@@ -12,7 +12,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M1 | Setup and survey | [M1-setup-survey.md](M1-setup-survey.md) | Done (2026-12-03) | Survey runs on the real folder; results set OCR priorities |
 | M2 | Core search (text PDFs) | [M2-core-search.md](M2-core-search.md) | Done (2026-12-04) | 100% text accuracy and recall on text PDFs; normalizer tests pass |
 | M3 | OCR pipeline | [M3-ocr-pipeline.md](M3-ocr-pipeline.md) | Done (2026-12-04) | CER + scan recall targets on sets A, B; zero silent skips on C; < 1.5 GB |
-| M4 | Word files | [M4-word-files.md](M4-word-files.md) | Not started | Extractor tests pass on real .docx and .doc |
+| M4 | Word files | [M4-word-files.md](M4-word-files.md) | Done (2026-12-04) | Extractor tests pass on real .docx and .doc |
 | M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Not started | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Not started | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
 | M7 | Later formats | [M7-later.md](M7-later.md) | Not started | .xlsx plugin added without touching core |

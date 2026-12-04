@@ -2,7 +2,7 @@
 
 **Goal:** OCR scanned pages in a resumable, low-priority background pass, with settings chosen by measurement, hybrid output modes and fuzzy search.
 **Gate:** CER and scan-recall targets met on sets A and B; zero silent skips on set C; peak memory < 1.5 GB.
-**Status:** Not started
+**Status:** Done (2026-12-04)
 
 ## Tasks
 

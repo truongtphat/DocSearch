@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T07 Gate: Word files
+- What: M4 gate passed. Real Word files (24: 22 `.docx`, 2 `.doc`) are all indexed with 0 failures and 0 silent skips; the 4 real Word queries reach recall 100% and page accuracy 100%; `.docx` extraction is exact on generated files; the Word plugin needed no core change; a hung Word is killed with no orphan process. The README status and roadmap now describe what works (OCR and Word are done, command line only).
+- Gaps: real LibreOffice was not run (not installed; fake `soffice` only); the real queries come from the extractor's own output; the legacy-font conversion has not met a real garbled file; `.doc` costs about 6 s per file.
+- Skill: new harness tool `docsearch-record-change/scripts/doc_tool.py` (`decision`, `changelog`: UTF-8, atomic, refuses to shrink a file) after a hand-written edit script emptied `docs/decisions.md` once; 10 tests.
+- Files: `docs/plan/M4-word-files.md`, `docs/plan/M3-ocr-pipeline.md` (status header), `docs/plan/README.md`, `README.md`, `reports/m4-gate/word-M4-2026-12-04.md`, `.claude/skills/docsearch-record-change/`.
+- Decisions: D-049, D-050.
+
 ## 2026-12-04 · M4-T06 Real samples and golden queries (Word)
 - What: `tests/accuracy/test_golden_word.py` runs the owner's real golden queries that point at Word files through the real search service (recall and page accuracy 100%, no must-not hit, no silent skip) and writes an aggregate-only report to `reports/real/`. It skips with a plain reason when `DOCSEARCH_REAL_DATA` is unset, `golden.toml` is missing, or it holds no Word query. Shared harness code moved to `tests/accuracy/golden_support.py`.
 - Real data (aggregates only): 24 Word files (22 `.docx`, 2 `.doc`), all indexed, 0 failed, 0 silent skips; 4 Word queries, recall 100%, page accuracy 100%, precision 60% (the folder holds many near-copies, so extra hits are expected).

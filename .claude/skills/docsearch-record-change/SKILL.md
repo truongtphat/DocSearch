@@ -18,3 +18,6 @@ Use whenever something is decided that is not already written down: a library or
 4. **Reference** – put `→ D-NNN` in the related task's **Result** line.
 5. **Changelog** – mention the decision in the current task's changelog entry.
 6. **Tell the user** – one line: what was decided and which docs changed. If status is `Proposed`, ask them to confirm.
+
+## Harness tool (use instead of one-off edit scripts)
+`py -3 .claude/skills/docsearch-record-change/scripts/doc_tool.py decision --file ENTRY.md` appends a decision (the heading `## D-NNN · Title` must carry the next free number) and `... changelog --file ENTRY.md` adds a changelog entry above the newest one (heading `## YYYY-MM-DD · Title`). Write `ENTRY.md` with the Write tool (UTF-8), never through a shell here-document. The tool reads and writes UTF-8, keeps the file's line endings, replaces the file atomically and refuses to write a result shorter than the original. Exit 1 means nothing was written. Reason: a hand-written edit script once emptied `docs/decisions.md` (console encoding error mid-write).
