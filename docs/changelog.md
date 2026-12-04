@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T13 Memory test under OCR
+- What: a slow test indexes a 12-page A3 scan (scanned at 400 DPI, `office_scan` profile) with 2 real Tesseract workers and samples the memory of the main process and both workers every 50 ms. Measured: peak 1,101 MB (budget 1,500 MB), 86.5 s for the OCR pass, 8.3 pages per minute; all pages stored, no worker left alive. Note: pages are rendered for OCR at the default 300 DPI; if M3-T05 picks 400 DPI, re-run this test.
+- Files: `tests/performance/{test_ocr_memory,rss,test_index_perf}.py`.
+- Decisions: none.
+
 ## 2026-12-04 · M3-T12 Test set C and completeness
 - What: a generated edge-case set (15 files: encrypted, corrupt, 0-byte, 1,000-page, rotated, mixed text and scanned, NFC and NFD Vietnamese names, path over 260 characters, duplicates, fake `.pdf`, byte-locked, blank scan) and a robustness test: after indexing and OCR every file is either indexed or recorded with a reason, zero silent skips, and a second run changes nothing. `python -m docsearch_testkit c --out DIR` generates it. Found and fixed: a byte-range-locked file was recorded as `permission_denied` instead of `locked` (D-045).
 - Files: `src/docsearch_testkit/{edge_cases,__main__}.py`, `src/docsearch/scanning/changes.py`, `tests/robustness/`, `tests/completeness_support.py`, `tests/update/`, `docs/dev-guide.md`.

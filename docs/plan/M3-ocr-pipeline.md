@@ -90,12 +90,12 @@
   - **Done when:** zero silent skips.
   - **Result:** 2026-12-04 – Set C (15 edge cases): zero silent skips, re-run no-op; locked-file mapping fixed (D-045)
 
-- [ ] **M3-T13 · Memory test under OCR**
+- [x] **M3-T13 · Memory test under OCR**
   - **Files:** `tests/performance/test_ocr_memory.py`
   - **Depends on:** M3-T07
   - **Do:** 2 workers on large A3 400-DPI pages; sample total RSS of all processes.
   - **Done when:** peak < 1.5 GB; numbers in changelog.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2 OCR workers on 12 A3 pages: peak 1,101 MB (< 1.5 GB), 8.3 pages/min
 
 - [ ] **M3-T14 · Gate: OCR pipeline**
   - **Depends on:** M3-T01 … M3-T13

@@ -9,15 +9,13 @@ the helpers the slow test depends on. Nothing here reads a real document.
 from __future__ import annotations
 
 import math
-import threading
 import time
 import unicodedata
 from collections.abc import Sequence
 from pathlib import Path, PurePosixPath
-from types import TracebackType
 
-import psutil
 import pytest
+from tests.performance.rss import PeakRss
 
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import RunKind
@@ -37,44 +35,9 @@ PEAK_RSS_LIMIT_BYTES = int(1.5 * 1024**3)
 RERUN_LIMIT_SECONDS = 30.0
 SEARCH_P95_LIMIT_SECONDS = 0.2
 SEARCH_ROUNDS = 4
-RSS_SAMPLE_SECONDS = 0.02
 P95 = 95
 WINDOWS_PATH_LIMIT = 260
 SAMPLE_INDICES = (0, 1, 7, 999, 4321, BULK_COUNT - 1)
-
-
-class PeakRss:
-    """Context manager that samples the process resident set size in a background thread."""
-
-    def __init__(self, interval: float = RSS_SAMPLE_SECONDS) -> None:
-        self._process = psutil.Process()
-        self._interval = interval
-        self._stop = threading.Event()
-        self._thread = threading.Thread(target=self._sample, daemon=True)
-        self.peak = 0
-
-    def __enter__(self) -> PeakRss:
-        self.peak = self._current()
-        self._thread.start()
-        return self
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc: BaseException | None,
-        tb: TracebackType | None,
-    ) -> None:
-        self._stop.set()
-        self._thread.join()
-        self.peak = max(self.peak, self._current())
-
-    def _current(self) -> int:
-        rss: int = self._process.memory_info().rss
-        return rss
-
-    def _sample(self) -> None:
-        while not self._stop.wait(self._interval):
-            self.peak = max(self.peak, self._current())
 
 
 def percentile(samples: Sequence[float], pct: int) -> float:
