@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T06 OCR job queue
+- What: a persistent per-page OCR job queue in the index database: enqueue (idempotent, small files first), atomic claim with a lease, heartbeat, complete, fail with retry up to 3 attempts, recovery of expired leases after a crash, cancel by file. A stale worker cannot overwrite a re-claimed job.
+- Files: `src/docsearch/index/migrations/0002_ocr_jobs.sql`, `src/docsearch/index/ocr_jobs.py`, `src/docsearch/jobs/queue.py`, `src/docsearch/domain/models.py`, `docs/architecture.md`, `tests/unit/`.
+- Decisions: D-039.
+
 ## 2026-12-04 · M3-T04 Confidence buckets
 - What: mean OCR confidence becomes a bucket (`good` from 85, `fair` from 65, else `blurry`; thresholds in `Settings.confidence`, checked on load); `search` prints `[OCR 91%]` through the shared `ocr_label()` (half-up rounding). Thresholds are provisional until set B is measured (M3-T05).
 - Files: `src/docsearch/ocr/confidence.py`, `src/docsearch/config/{settings,loader,__init__}.py`, `src/docsearch/cli/commands/search_cmd.py`, `docs/architecture.md`, `tests/unit/`.

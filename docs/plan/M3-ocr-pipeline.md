@@ -41,12 +41,12 @@
   - **Done when:** defaults chosen and logged as a decision (skill `docsearch-record-change`); survey `sec_per_page` updated.
   - **Result:** _–_
 
-- [ ] **M3-T06 · OCR job queue**
+- [x] **M3-T06 · OCR job queue**
   - **Files:** `src/docsearch/index/migrations/0002_ocr_jobs.sql`, `src/docsearch/jobs/queue.py`, `tests/unit/jobs/test_queue.py`
   - **Depends on:** M2-T02
   - **Do:** per-page jobs with states, attempts, lease expiry (crash recovery), priority (small files first so more files become complete sooner); max attempts → failure with reason.
   - **Done when:** tests for claim, complete, fail, lease expiry, resume after simulated crash.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Persistent OCR job queue: claim/lease/fail/retry/crash recovery, fencing (D-039)
 
 - [ ] **M3-T07 · Worker pool and control**
   - **Files:** `src/docsearch/jobs/{workers,control}.py`, `tests/integration/test_workers.py`

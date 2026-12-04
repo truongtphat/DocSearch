@@ -252,3 +252,30 @@ class CorpusCounts:
 
     files: int
     pages: int
+
+
+@dataclass(frozen=True, slots=True)
+class OcrJob:
+    """One page claimed from the OCR job queue.
+
+    Attributes:
+        file_id: Database id of the file the page belongs to.
+        page: 1-based page number.
+        attempts: Claim count including this claim; doubles as the lease fence.
+        priority: Queue priority the job was enqueued with (lower is earlier).
+    """
+
+    file_id: int
+    page: int
+    attempts: int
+    priority: int
+
+
+@dataclass(frozen=True, slots=True)
+class JobCounts:
+    """Number of OCR jobs in each queue state."""
+
+    pending: int
+    running: int
+    done: int
+    failed: int

@@ -111,11 +111,13 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `pages_exact` | FTS5 on `text_original` (lower-cased NFC, diacritics kept) for `--exact` |
 | `pages_tri` | FTS5 `trigram` on `text_search` for `--fuzzy` (built in M3) |
 | `removed_files` | `hash, pages blob (compressed), removed_at` – reuse text for moves; purged after 30 days |
-| `ocr_jobs` | `file_id, page, state, attempts, lease_until, worker, error` |
+| `ocr_jobs` | `file_id (FK files, cascade), page, state (pending/running/done/failed), attempts, priority, lease_until, worker, error`; PK `(file_id, page)`; index `(state, priority, file_id, page)` (migration 0002, M3-T06) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
 
 Implemented in `index/migrations/0001_initial.sql` (M2-T01): tables above except `pages_tri` and `ocr_jobs` (added by later migrations in M3). `pages_fts` / `pages_exact` are kept in sync by triggers on `pages`. Timestamps are ISO-8601 UTC text. `files.kind` and `files.state` have no CHECK (new enum members need no migration). `failures.path` is unique and `failures.file_id` is nullable. Migration files hold no BEGIN/COMMIT: the migrator runs each file and its `user_version` update in one transaction.
+
+`ocr_jobs` (migration 0002) is the persistent per-page OCR queue. `priority` is the file's page count, so small files are claimed first; ties go by `file_id`, then `page`. `claim` runs in one `BEGIN IMMEDIATE` transaction, first returning expired leases (`lease_until` before now) to pending, or to failed once `attempts` reached the limit. `attempts` is the fencing token: complete, fail and heartbeat only apply while the stored `attempts` equals the claimed value, so a worker with a lost lease gets `LeaseLostError`. Failed jobs are retried until `max_attempts`. SQL is in `index/ocr_jobs.py`; the policy (lease length, clock) is in `jobs/queue.py`.
 
 Rules:
 - One file = one transaction (delete old pages + insert new + update `files`). Search never sees half a file.
