@@ -20,12 +20,12 @@
   - **Done when:** `windows` marker tests on sample .doc; hung document is killed after timeout.
   - **Result:** 2026-12-04 – 2026-12-04 - WordConverter (PowerShell child, timeout, kills only its own Word) + DocWordComExtractor; real Word exact on generated .doc, 2 real .doc samples read; no orphan WINWORD → D-049
 
-- [ ] **M4-T03 · .doc via LibreOffice fallback**
+- [x] **M4-T03 · .doc via LibreOffice fallback**
   - **Files:** `src/docsearch/extractors/doc_libreoffice.py`
   - **Depends on:** M4-T01
   - **Do:** `soffice --headless --convert-to docx`, one file at a time, isolated profile dir, timeout; chosen only if Word is unavailable or fails.
   - **Done when:** same tests as M4-T02 pass with LibreOffice.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - LibreOffice converter + FallbackDocExtractor (Word then LibreOffice, no duplicate units); real LibreOffice not verified (not installed), tested with a fake soffice → D-049
 
 - [ ] **M4-T04 · VNI / TCVN3 conversion** _(only if survey shows need – see M1-T10)_
   - **Files:** `src/docsearch/text/languages/vi/legacy_fonts.py` (extend; exposed through the `vi` pack's `legacy_converters`), `tests/unit/text/test_legacy_convert.py`

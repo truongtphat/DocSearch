@@ -8,7 +8,7 @@ and listing its extractor in `builtin_extractors()`; no other core code changes.
 from __future__ import annotations
 
 from docsearch.extractors.base import Extractor, ExtractorRegistry, ExtractorRegistryError
-from docsearch.extractors.doc_word_com import DocWordComExtractor
+from docsearch.extractors.doc_fallback import FallbackDocExtractor
 from docsearch.extractors.docx import DocxExtractor
 from docsearch.extractors.pdf import PdfExtractor
 
@@ -22,8 +22,9 @@ __all__ = [
 
 
 def builtin_extractors() -> tuple[Extractor, ...]:
-    """The extractors shipped with DocSearch: PDF, Word (.docx) and legacy Word (.doc via Word)."""
-    return (PdfExtractor(), DocxExtractor(), DocWordComExtractor())
+    """The extractors shipped with DocSearch: PDF, Word (.docx) and legacy .doc (Word, then
+    LibreOffice; see ``FallbackDocExtractor``)."""
+    return (PdfExtractor(), DocxExtractor(), FallbackDocExtractor())
 
 
 def builtin_registry() -> ExtractorRegistry:

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T03 .doc via LibreOffice fallback
+- What: `LibreOfficeConverter` (`soffice --headless --convert-to docx`, isolated profile, timeout, only its own processes killed) and `FallbackDocExtractor`: Word first, then LibreOffice; a step is retried only if it failed before yielding any unit (no duplicate units), an encrypted file is never retried. Shared code moved down to `platform/office_convert.py` and `extractors/doc_convert.py`. The source is copied to a temp folder before conversion so LibreOffice never writes a lock file next to the original.
+- Files: `src/docsearch/platform/{office_convert,libreoffice}.py`, `src/docsearch/extractors/{doc_convert,doc_libreoffice,doc_fallback}.py`, edits to `word_com.py`, `doc_word_com.py`, `extractors/__init__.py`, three test files.
+- Not verified: LibreOffice is not installed on the dev PC, so the real LibreOffice path was tested only with a fake `soffice` and a fake converter (the real-soffice test is skipped). The Word path ran for real (2 real `.doc` samples read through the chain, 2 units).
+- Decisions: D-049.
+
 ## 2026-12-04 · M4-T02 .doc via Word COM
 - What: `WordConverter` (`platform/word_com.py`) converts a `.doc` to a temporary `.docx` through Word driven from a PowerShell child process (read-only, macros off, no dialogs, 60 s timeout, no new dependency); `DocWordComExtractor` reuses `DocxExtractor`. Only Word processes started by the call are killed on failure or timeout; the user's own Word is never touched. Real Word converts generated `.doc` files with exact text (plain, table, sections); the 2 real `.doc` samples convert (2 units, none empty); no `WINWORD` process is left after the tests.
 - Files: `src/docsearch/platform/word_com.py`, `src/docsearch/extractors/doc_word_com.py`, registration line, `tests/platform/`, `tests/extractors/test_doc_word_com.py`.
