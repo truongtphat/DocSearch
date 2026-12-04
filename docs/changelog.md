@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T15 Gate: core search (M2 done)
+- What: M2 gate passed - 100% recall and page accuracy on text PDFs, normalizer tests pass, performance well inside budget. `docsearch index`, `search` and `open` now work on text PDFs.
+- Files: `reports/m2/accuracy-M2-2026-12-04.{md,json}`, plan and README status.
+- Decisions: none.
+
 ## 2026-12-04 · M2-T14 Performance smoke test
 - What: a slow test builds a synthetic 5,000-PDF nested tree, indexes it, re-runs on the unchanged tree and times searches. Measured: first index 80.6 s, peak memory 75 MB (budget 1.5 GB), database 5.2 MB, unchanged re-run 0.49 s (budget 30 s), search p95 3.3 ms (budget 0.2 s). The slow test is excluded from `check.ps1` (about 5 minutes, mostly generating PDFs).
 - Files: `src/docsearch_testkit/bulk_tree.py`, `tests/performance/test_index_perf.py`.

@@ -1,0 +1,1027 @@
+{
+  "completeness": {
+    "failed": 0,
+    "indexed": 30,
+    "silent_skips": [],
+    "total": 30
+  },
+  "search": {
+    "by_tag": {
+      "accents": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.875,
+        "recall": 1.0
+      },
+      "case": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.7004273504273505,
+        "recall": 1.0
+      },
+      "code": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "company_name": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.6909387997623292,
+        "recall": 1.0
+      },
+      "d_letter": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9166666666666666,
+        "recall": 1.0
+      },
+      "date": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "english": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "header_footer": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.7192067736185384,
+        "recall": 1.0
+      },
+      "line_break": {
+        "count": 4,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.8101177103588891,
+        "recall": 1.0
+      },
+      "money": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "negative": {
+        "count": 5,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "no_accents": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.7308201058201057,
+        "recall": 1.0
+      },
+      "number": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "person_name": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.7638888888888888,
+        "recall": 1.0
+      },
+      "phrase": {
+        "count": 30,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.8445828245828245,
+        "recall": 1.0
+      },
+      "table": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9285714285714285,
+        "recall": 1.0
+      },
+      "word": {
+        "count": 6,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "errors": [],
+    "overall": {
+      "count": 93,
+      "failed_ids": [],
+      "must_not_violations": 0,
+      "page_accuracy": 1.0,
+      "precision": 0.8838020529458861,
+      "recall": 1.0
+    },
+    "query_texts": {
+      "gen-accents-001": "cùng kỳ: 10.4%",
+      "gen-accents-002": "Hữu Hiếu -",
+      "gen-accents-003": "hóa đơn: 0004032",
+      "gen-accents-004": "trước ngày 22-05-2022",
+      "gen-accents-005": "2.462.000 VNĐ is",
+      "gen-accents-006": "72 Đường Thử",
+      "gen-case-001": "HÀNH: 64.568.000 VNĐ",
+      "gen-case-002": "B CÓ TRÁCH",
+      "gen-case-003": "THANH BẢO -",
+      "gen-case-004": "NGÔ THANH HỒNG",
+      "gen-case-005": "3 DỊCH VỤ",
+      "gen-case-006": "THU THUẦN: 20,186,000",
+      "gen-code-001": "HĐ2023/515",
+      "gen-code-002": "HĐ2023/053",
+      "gen-code-003": "HĐ2022/564",
+      "gen-code-004": "HĐ2022/040",
+      "gen-code-005": "HĐ2021/390",
+      "gen-code-006": "HĐ2024/724",
+      "gen-company-name-001": "Placeholder Logistics JSC",
+      "gen-company-name-002": "Sample Harbor Ltd.",
+      "gen-company-name-003": "Công ty TNHH MTV Ánh Dương Demo",
+      "gen-company-name-004": "Công ty Cổ phần Mẫu Thử",
+      "gen-company-name-005": "Công ty TNHH Hồ Gươm Demo",
+      "gen-company-name-006": "Công ty Cổ phần Hoa Đăng Thử Nghiệm",
+      "gen-d-letter-001": "Dặng Thị An",
+      "gen-d-letter-002": "134 Dường Mẫu",
+      "gen-d-letter-003": "35.129.000 d mỗi",
+      "gen-d-letter-004": "dơn số 0003251",
+      "gen-d-letter-005": "dơn số 0000500",
+      "gen-d-letter-006": "2.462.000 VND is",
+      "gen-date-001": "26/06/2024",
+      "gen-date-002": "02/10/2024",
+      "gen-date-003": "21/02/2024",
+      "gen-date-004": "02/08/2022",
+      "gen-date-005": "22/12/2021",
+      "gen-date-006": "07/11/2024",
+      "gen-english-001": "The first instalment of",
+      "gen-english-002": "Each party keeps one",
+      "gen-english-003": "Please contact our accounts",
+      "gen-english-004": "Fictional Pine Holdings Ltd",
+      "gen-english-005": "Dear Sir or Madam",
+      "gen-english-006": "We write to confirm",
+      "gen-header-footer-001": "Trang 7/12",
+      "gen-header-footer-002": "Trang 10/12",
+      "gen-header-footer-003": "Công ty TNHH Sao Mai Giả Lập",
+      "gen-header-footer-004": "Trang 3/4",
+      "gen-header-footer-005": "Công ty Cổ phần Ngân Hà Giả Định",
+      "gen-header-footer-006": "Công ty Cổ phần Ánh Dương Demo",
+      "gen-line-break-001": "kế toán",
+      "gen-line-break-002": "thanh toán",
+      "gen-line-break-003": "the attached",
+      "gen-line-break-004": "trạng nhà",
+      "gen-money-001": "6465000",
+      "gen-money-002": "71,544,000",
+      "gen-money-003": "24014000",
+      "gen-money-004": "41995000",
+      "gen-money-005": "16179000",
+      "gen-money-006": "61,663,000",
+      "gen-negative-001": "hpgvscdz pqvtddm",
+      "gen-negative-002": "dcntnrqb qhfvckng",
+      "gen-negative-003": "rrvdht zmgszmsq",
+      "gen-negative-004": "lgdhgllb hmnbgszq",
+      "gen-negative-005": "gxctzrr rfvrckdk",
+      "gen-no-accents-001": "phan van hong",
+      "gen-no-accents-002": "ban co ky",
+      "gen-no-accents-003": "lai la 30.833.000",
+      "gen-no-accents-004": "so: so 134",
+      "gen-no-accents-005": "28 thang 12",
+      "gen-no-accents-006": "nhat ban giao",
+      "gen-number-001": "0009839",
+      "gen-number-002": "0008175",
+      "gen-number-003": "0007321",
+      "gen-number-004": "0003998",
+      "gen-number-005": "0004724",
+      "gen-number-006": "0006244",
+      "gen-person-name-001": "Phan Ngọc Hồng Nhung",
+      "gen-person-name-002": "Đặng Ngọc Khánh",
+      "gen-person-name-003": "Dương Thị Hương",
+      "gen-person-name-004": "Lê Ngọc Thảo",
+      "gen-person-name-005": "Ngô Hữu Đức",
+      "gen-person-name-006": "Dương Thị Mai",
+      "gen-table-001": "20.459.000 VNĐ",
+      "gen-table-002": "Người bán hàng",
+      "gen-table-003": "7.019.000 đ",
+      "gen-table-004": "Dịch vụ tư vấn mẫu 4",
+      "gen-table-005": "Dịch vụ tư vấn mẫu 2",
+      "gen-table-006": "79.896.000 đ",
+      "gen-word-001": "Harbor",
+      "gen-word-002": "Logistics",
+      "gen-word-003": "Partners",
+      "gen-word-004": "Placeholder",
+      "gen-word-005": "Nguyễn",
+      "gen-word-006": "Fictional"
+    },
+    "scores": [
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.25,
+        "query_id": "gen-accents-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-accents-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.25,
+        "query_id": "gen-no-accents-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.6349206349206349,
+        "query_id": "gen-no-accents-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.5,
+        "query_id": "gen-no-accents-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-no-accents-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.5,
+        "query_id": "gen-d-letter-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-d-letter-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.019230769230769232,
+        "query_id": "gen-case-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.25,
+        "query_id": "gen-case-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9333333333333333,
+        "query_id": "gen-case-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-case-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-word-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-company-name-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.29411764705882354,
+        "query_id": "gen-company-name-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.2,
+        "query_id": "gen-company-name-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.8181818181818182,
+        "query_id": "gen-company-name-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.8333333333333334,
+        "query_id": "gen-company-name-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.3333333333333333,
+        "query_id": "gen-person-name-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-person-name-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.25,
+        "query_id": "gen-person-name-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-english-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-money-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-date-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-number-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-code-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.43478260869565216,
+        "query_id": "gen-line-break-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.9893617021276596,
+        "query_id": "gen-line-break-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-line-break-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.8163265306122449,
+        "query_id": "gen-line-break-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.5714285714285714,
+        "query_id": "gen-table-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-table-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.3181818181818182,
+        "query_id": "gen-header-footer-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-header-footer-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.35,
+        "query_id": "gen-header-footer-005",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 0.6470588235294118,
+        "query_id": "gen-header-footer-006",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "gen-negative-005",
+        "recall": 1.0
+      }
+    ],
+    "seconds": 0.49695830000564456
+  },
+  "text": null,
+  "title": "M2 gate - generated golden list on text PDFs (SearchService)",
+  "verdicts": [
+    {
+      "name": "Recall",
+      "passed": true,
+      "target": ">= 100%",
+      "value": 1.0
+    },
+    {
+      "name": "Page accuracy",
+      "passed": true,
+      "target": ">= 100%",
+      "value": 1.0
+    },
+    {
+      "name": "Must-not violations",
+      "passed": true,
+      "target": "= 0",
+      "value": 0.0
+    },
+    {
+      "name": "Silent skips",
+      "passed": true,
+      "target": "<= 0",
+      "value": 0.0
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 **Goal:** index text PDFs per page into SQLite FTS5 with Vietnamese-aware, accent-insensitive search, incremental updates, and `index` / `search` / `open` commands.
 **Gate:** 100% text accuracy and 100% recall on text PDFs in the golden list; normalizer unit tests pass.
-**Status:** Not started
+**Status:** Done (2026-12-04)
 
 ## Tasks
 
@@ -104,8 +104,27 @@
   - **Done when:** peak < 1.5 GB, unchanged re-run < 30 s, search p95 < 0.2 s; numbers recorded in changelog.
   - **Result:** 2026-12-04 – 5,000 synthetic files: index 80.6 s, peak 75 MB, re-run 0.49 s, search p95 3.3 ms
 
-- [ ] **M2-T15 · Gate: core search**
+- [x] **M2-T15 · Gate: core search**
   - **Depends on:** M2-T01 … M2-T14
   - **Do:** skill `docsearch-milestone-gate`; accuracy report saved to `reports/`.
   - **Done when:** gate criteria met; docs updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Gate passed: 100% recall and page accuracy on text PDFs; report reports/m2/accuracy-M2-2026-12-04.md
+
+## Gate result (2026-12-04)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| All tasks M2-T01 … M2-T14 done | 14 of 14 ticked | yes |
+| `scripts/check.ps1` | CHECK OK (1484 tests passed) | yes |
+| Slow suites (`-m slow`) | 3 passed | yes |
+| Recall on text PDFs, generated golden list (93 queries, 30 PDFs) | 100% | yes |
+| Page accuracy | 100% | yes |
+| Must-not hits / silent skips | 0 / 0 | yes |
+| Normalizer unit tests (`tests/unit/text`) | 416 passed | yes |
+| Peak memory while indexing 5,000 files (< 1.5 GB) | 75 MB | yes |
+| Unchanged re-run (< 30 s) | 0.49 s | yes |
+| Search p95 (< 0.2 s) | 3.3 ms | yes |
+
+Reports: `reports/m2/accuracy-M2-2026-12-04.md` and `.json`. Not measured: the owner's real golden list (the `real_data` test skips until `DOCSEARCH_REAL_DATA` is set) – the real half of M2-T13 is still open on the owner (D-021).
+
+**Retrospective.** (1) The accuracy report for a gate was produced by an ad-hoc script; a harness command that writes `reports/<M>/accuracy-<M>-<date>` from the generated list would remove that step (candidate for a later skill script). (2) The manifest check rejects a progress file listed in its own `## Files`; the implementer brief template should say so up front. (3) Skills checked against the code: no stale commands found.

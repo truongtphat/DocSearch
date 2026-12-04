@@ -3,7 +3,7 @@
 **Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
 Built for Vietnamese and English office documents, including scanned papers.
 
-> **Status: in development – not usable yet.** The foundation, the accuracy test harness (M0) and the `docsearch survey` command that counts and measures a document folder (M1) are done; the search features come next. See [Roadmap](#roadmap).
+> **Status: in development – not usable yet.** The foundation, the accuracy test harness (M0) the `docsearch survey` command that counts and measures a document folder (M1) and searching text PDFs from the command line (`docsearch index`, `search`, `open`, M2) are done; scanned PDFs, Word files and the desktop app come next. See [Roadmap](#roadmap).
 
 ## Why
 
@@ -37,7 +37,7 @@ An installer will be provided at milestone M6; no Python needed for users.
 | --- | --- | --- |
 | M0 | Project foundation and accuracy test harness | Done |
 | M1 | Configuration and folder survey | Done (2026-12-03) |
-| M2 | Search for text PDFs | Not started |
+| M2 | Search for text PDFs | Done (2026-12-04) |
 | M3 | OCR for scanned PDFs | Not started |
 | M4 | Word files | Not started |
 | M5 | Desktop app | Not started |
