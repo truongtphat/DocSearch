@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T02 .doc via Word COM
+- What: `WordConverter` (`platform/word_com.py`) converts a `.doc` to a temporary `.docx` through Word driven from a PowerShell child process (read-only, macros off, no dialogs, 60 s timeout, no new dependency); `DocWordComExtractor` reuses `DocxExtractor`. Only Word processes started by the call are killed on failure or timeout; the user's own Word is never touched. Real Word converts generated `.doc` files with exact text (plain, table, sections); the 2 real `.doc` samples convert (2 units, none empty); no `WINWORD` process is left after the tests.
+- Files: `src/docsearch/platform/word_com.py`, `src/docsearch/extractors/doc_word_com.py`, registration line, `tests/platform/`, `tests/extractors/test_doc_word_com.py`.
+- Notes: the generated header/footer and text-box recipes are not valid for Word (header parts are not referenced from `sectPr`, the text-box package fails to open), so those recipes are not compared through Word; real files are unaffected. A localized Word may report a password-protected file as corrupt instead of encrypted.
+- Decisions: D-049.
+
 ## 2026-12-04 · M4-T01 .docx extractor
 - What: `DocxExtractor` reads `word/document.xml` with streaming `iterparse` (no python-docx): paragraphs, tables, text boxes, headers/footers, footnotes; unit = section, long sections split at 4,000 characters; generator `docx_gen` with exact truth. Exact text on all 6 generated files (10 units); peak memory 19 MB on a 60,000-paragraph file; all 22 real samples extract with no error (33 units, none empty, aggregates only).
 - Files: `src/docsearch/extractors/docx.py`, `docx_text.py`, `src/docsearch_testkit/docx_gen.py`, `tests/extractors/test_docx.py`, registration line in `extractors/__init__.py`, three tests updated because DOCX is now supported.

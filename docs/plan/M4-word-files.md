@@ -13,12 +13,12 @@
   - **Done when:** 100% exact text on generated .docx; registered without core changes.
   - **Result:** 2026-12-04 – 2026-12-04 - DocxExtractor (streaming, unit = section, split at 4,000 chars), docx_gen with truth; exact on generated files, 19 MB peak, 22 real files read without error → D-049
 
-- [ ] **M4-T02 · .doc via Word COM**
+- [x] **M4-T02 · .doc via Word COM**
   - **Files:** `src/docsearch/extractors/doc_word_com.py`, `src/docsearch/platform/word_com.py`
   - **Depends on:** M4-T01
   - **Do:** in a child process with timeout: open read-only, no macros, no dialogs (`DisplayAlerts=0`, `AutomationSecurity=3`), save as .docx to temp, reuse docx extractor; always quit Word and kill orphans; detect if Word is installed.
   - **Done when:** `windows` marker tests on sample .doc; hung document is killed after timeout.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - WordConverter (PowerShell child, timeout, kills only its own Word) + DocWordComExtractor; real Word exact on generated .doc, 2 real .doc samples read; no orphan WINWORD → D-049
 
 - [ ] **M4-T03 · .doc via LibreOffice fallback**
   - **Files:** `src/docsearch/extractors/doc_libreoffice.py`
