@@ -8,7 +8,7 @@
 - **Current task:** M3-T14
 - **Stage:** milestone-done
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
-- **Last pushed:** M2 (tag M2-done, 2026-12-04)
+- **Last pushed:** M3 (tag M3-done, 2026-12-04)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** 673725b
 - **Last good commit:** –
@@ -18,12 +18,12 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
 - **Open review items:** none
 - **Waiting on owner:** more real golden queries and corrected pages (D-048); default OCR mode D-002; stray idle processes PIDs 24916, 2148, 22472, 13824, 6604, 22544; install hook; licence D-009
-- **Next action:** push M3 after owner confirms; then M4 (Word files)
+- **Next action:** start M4 (Word files) via docsearch-phase; owner items in Waiting on owner
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-04 – M3 pushed, tag M3-done.
 - 2026-12-04 – M3 gate closed on A, C and small set B (D-048); push pending owner confirm.
 - 2026-12-04 – M3 gate (set A): all criteria met on synthetic data; set B missing - gate not closed.
 - 2026-12-04 – M3-T05 done for set A (check green, 0 fix rounds, D-046); set B pending.
 - 2026-12-04 – M3-T13 done (check green, 0 fix rounds).
-- 2026-12-04 – M3-T12 done (check green, 0 fix rounds, D-045).
