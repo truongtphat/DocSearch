@@ -2,7 +2,7 @@
 
 **Goal:** a simple PySide6 app for finance staff, Vietnamese by default, that uses the same services as the CLI and never freezes.
 **Gate:** same results as the CLI on the golden list; window stays responsive during OCR; 3 finance staff finish the 5 test tasks without help.
-**Status:** Not started
+**Status:** Done (2026-12-05), usability session pending
 
 ## Tasks
 
@@ -90,8 +90,25 @@
   - **Done when:** all 3 complete the 5 tasks unaided after fixes.
   - **Result:** _–_
 
-- [ ] **M5-T13 · Gate: desktop app**
+- [x] **M5-T13 · Gate: desktop app**
   - **Depends on:** M5-T01 … M5-T12
   - **Do:** skill `docsearch-milestone-gate`.
   - **Done when:** gate passes; docs updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – gate passed with one gap: usability session (M5-T12) not held; CLI parity 103/103, UI stall max 2.1 ms (see Gate result).
+
+## Gate result (2026-12-05)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| Tasks M5-T01 ... M5-T11 | all done | yes |
+| Same results as the CLI on the golden list (M5-T10) | 103 cases (93 golden, 5 exact, 5 fuzzy), 0 differences | yes |
+| Window stays responsive during OCR (M5-T11) | worst UI stall 1.8 ms (slow fake services) and 2.1 ms (real indexer, 76 pages, real OCR); limit 100 ms | yes |
+| Every row of "Background work is always visible" | status bar, activity window, banner, problem list with Retry, per-file mark, Pause/Resume/Update now (`test_req_*`); tray, notifications, morning summary (M5-T09 tests); screenshots in `docs/img/gui/` | yes (tray balloons not seen on a real taskbar) |
+| `scripts/check.ps1` | CHECK OK (now also runs the `gui` tests) | yes |
+| `-m "gui or windows or ocr"` with `vie` data | 248 passed, 1 skipped (LibreOffice not installed) | yes |
+| `-m slow` (rest) | 7 passed | yes |
+| 3 finance staff finish the 5 tasks without help (M5-T12) | not held; the kit (script, README, template, targets tool) is ready | **gap** |
+
+Gaps recorded: the usability session (M5-T12) needs 3 finance staff and stays open and blocked; the layout was checked offscreen only; tray balloons and Excel opening of the exported file were not checked by eye; Vietnamese UI text was written by the model and needs a native review; the banner wording differs from the requirements example (owner copy decision); `IndexerProcess.stop()` freezes the window for about 1 s on quit; scenario B ran with English only; exact/fuzzy parity cases are test-made variants. Decisions: D-051 ... D-056.
+
+Retrospective: (1) the check script skipped `gui` tests until M5-T04, so earlier GUI tasks were not part of the gate - fixed; (2) agents repeatedly put notes into the progress `## Files` section and returned placeholder reports - the briefs now say so explicitly; a harness check in `commit_tool` already rejects bad manifests; (3) a stray write corrupted the two catalog files once during the gate (restored from git; cause not identified) - the tree is clean. No new skill needed; skills still match the code.

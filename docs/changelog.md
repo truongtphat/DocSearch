@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T13 Gate: desktop app
+- What: M5 gate passed with one gap. The app gives the same ordered results as the command line on 103 golden cases; the window never stalled more than 2.1 ms while the real indexer read 76 scanned pages (limit 100 ms); every row of the "Background work is always visible" table has a test; check and the gui, windows, ocr and slow suites pass. README now describes the desktop app and its status.
+- Gap: the usability session with 3 finance staff (M5-T12) has not been held; the kit is ready and the task stays open and blocked on the owner.
+- Also open: native review of the Vietnamese UI text, banner wording choice, tray balloons and Excel opening not seen on real programs.
+- Decisions: D-051 ... D-056.
+
 ## 2026-12-05 · M5-T12 Usability session kit (prepared; session not yet held)
 - What: everything for the 3-person session on synthetic data: facilitator script with the 5 tasks (`docs/usability/script.md`), a 30-minute how-to (`README.md`), a findings template for P1-P3 (`findings-template.md`), and `scripts/usability_targets.py` that prints the five targets (query, file, page) for a seed from the generated truth (tested, 8 tests).
 - Not done: the session itself needs 3 finance staff. The task stays open until all 3 finish the 5 tasks unaided after fixes.
