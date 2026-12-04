@@ -34,12 +34,12 @@
   - **Done when:** `Hôïp ñoàng` → `Hợp đồng`; conversion tests for every mapped char; applies to PDF and Word.
   - **Result:** 2026-12-04 – 2026-12-04 - VNI 132 / TCVN3 134 table entries, convert per Word run and per PDF page, no change to genuine Unicode; classic strings verified; the 2 real legacy-font PDFs are already Unicode, so conversion not yet met a real garbled file → D-050
 
-- [ ] **M4-T05 · Plugin integration check**
+- [x] **M4-T05 · Plugin integration check**
   - **Files:** `tests/integration/test_word_plugin_registration.py` (no core changes expected)
   - **Depends on:** M4-T01 … M4-T03
   - **Do:** confirm the indexing service needed no change to pick up Word files (only registration). If it did, refactor so it does not, and log a decision.
   - **Done when:** `git diff` for this milestone touches no file in `services/` or `index/` except registration.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - no core change needed: no core import of Word modules, empty core diff since M3-done, generated docx and a Word-saved .doc indexed and searchable by section, no-converter .doc recorded as UNSUPPORTED
 
 - [ ] **M4-T06 · Real samples and golden queries** _(needs set B)_
   - **Files:** `tests/accuracy/test_golden_word.py` (real queries at `$DOCSEARCH_REAL_DATA/golden.toml`, never committed)

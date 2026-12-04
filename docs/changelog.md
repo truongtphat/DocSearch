@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T05 Plugin integration check
+- What: five integration tests prove Word files came in as plugins only: no core package imports a Word module; `git diff M3-done..HEAD` touches nothing in `services/`, `index/`, `search/`; 6 generated `.docx` (10 units) are indexed and every unit is found by a phrase at its section number; a `.doc` saved by real Word is indexed and found; with no converter installed a `.doc` ends `failed` with reason `UNSUPPORTED` (never skipped silently).
+- Files: `tests/integration/test_word_plugin_registration.py`.
+- Note: the test imports a private helper from `tests/extractors/test_doc_word_com.py`; promote it to `docsearch_testkit` if a third test needs it.
+- Decisions: none.
+
 ## 2026-12-04 · M4-T04 VNI / TCVN3 conversion
 - What: `convert_legacy` / `convert_if_legacy` in the `vi` language pack (VNI 132 and TCVN3 134 table entries, longest-match decoding, NFC output), applied per run in Word and per page in PDF when the font name is legacy and the text holds no genuine Vietnamese letters. `Hôïp ñoàng` gives `Hợp đồng`; every table entry is tested against independently written fixtures; ordinary Unicode Vietnamese is never changed.
 - Files: `src/docsearch/text/languages/vi/{legacy_tables,legacy_fonts,__init__}.py`, `src/docsearch/extractors/{docx_legacy,docx_text,docx,pdf}.py`, tests under `tests/unit/text/` and `tests/extractors/`.
