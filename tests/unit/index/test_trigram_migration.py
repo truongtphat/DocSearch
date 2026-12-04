@@ -15,7 +15,7 @@ from docsearch.index.migrate import (
 )
 from tests.unit.search._index_seed import add_file, local_ns, make_page
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 
 
 def _trigram_rowids(conn: IndexConnection, gram: str) -> list[int]:
@@ -41,7 +41,7 @@ def test_bundled_sqlite_supports_the_trigram_tokenizer(tmp_path: Path) -> None:
         conn.close()
 
 
-def test_schema_version_is_five_and_the_trigram_triggers_exist(tmp_path: Path) -> None:
+def test_schema_version_is_six_and_the_trigram_triggers_exist(tmp_path: Path) -> None:
     conn = open_migrated_index(tmp_path / "index.db")
     try:
         assert current_version(conn) == SCHEMA_VERSION

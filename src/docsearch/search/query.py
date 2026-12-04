@@ -19,13 +19,15 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import date
-from enum import StrEnum
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
+from docsearch.domain.search_spec import FilterSpec as FilterSpec  # noqa: PLC0414 - re-export
+from docsearch.domain.search_spec import SearchMode as SearchMode  # noqa: PLC0414 - re-export
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.normalize import Normalizer, to_nfc
 
+# SearchMode and FilterSpec live in ``domain`` (M5-T06) and are re-exported here under their names.
 FILTER_KEYS: tuple[str, ...] = ("folder", "type", "year", "date")
 _KIND_WORDS: tuple[str, ...] = tuple(
     sorted(kind.value for kind in FileKind if kind is not FileKind.UNKNOWN)
@@ -40,14 +42,6 @@ class QueryError(DocSearchError):
     """The search text or a filter value is not valid."""
 
 
-class SearchMode(StrEnum):
-    """How a query is matched. NORMAL ignores accents, EXACT keeps them, FUZZY adds typo matches."""
-
-    NORMAL = "normal"
-    EXACT = "exact"
-    FUZZY = "fuzzy"
-
-
 @dataclass(frozen=True)
 class Term:
     """One search unit, already normalised for its mode.
@@ -59,22 +53,6 @@ class Term:
     text: str
     phrase: bool = False
     tokens: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class FilterSpec:
-    """Filters as plain values (no SQL).
-
-    ``folder`` is a Windows path, backslash separated, without a trailing separator; it matches
-    that folder and everything below it. ``kinds`` empty means every type. ``modified_from`` and
-    ``modified_to`` are inclusive calendar days of the file's modified time (pages carry no
-    document date). Converting days to timestamps is up to the search engine (M2-T10).
-    """
-
-    folder: str | None = None
-    kinds: tuple[str, ...] = ()
-    modified_from: date | None = None
-    modified_to: date | None = None
 
 
 @dataclass(frozen=True)

@@ -8,7 +8,8 @@ The status bar carries the indexer status line (from ``ShellViewModel``) and the
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import date
 from pathlib import Path
 
@@ -34,10 +35,12 @@ from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
+from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
 from docsearch.gui.views.preview_split import split_results_and_preview
 from docsearch.gui.views.result_actions_view import ResultActionsView
+from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.shell_window import REFRESH_MS, format_status_line
 from docsearch.gui.widgets.language_menu import LanguageMenu
 from docsearch.gui.widgets.preview import PreviewWidget
@@ -75,6 +78,7 @@ class MainWindow(QMainWindow):
         *,
         preview: PreviewViewModel | None = None,
         actions: ActionsViewModel | None = None,
+        saved: SavedSearchesViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -83,6 +87,7 @@ class MainWindow(QMainWindow):
         self._catalog = catalog
         self._preview_vm = preview
         self._result_actions: ResultActionsView | None = None
+        self._saved_view: SavedSearchesView | None = None
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
@@ -97,6 +102,8 @@ class MainWindow(QMainWindow):
             self._result_actions = ResultActionsView(
                 self, self._list, self._list_model, actions, catalog
             )
+        if saved is not None:
+            self._saved_view = SavedSearchesView(self, saved, search, catalog)
         self._unsubscribers = [search.subscribe(self._redraw), shell.subscribe(self._show_status)]
         catalog.subscribe(self._apply_texts)
         self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.refresh)
@@ -281,13 +288,19 @@ class MainWindow(QMainWindow):
         self._redraw_searched(self._search.corpus)
 
     def _redraw_filters(self) -> None:
+        """Show the view model's query, filters and mode. Showing them starts no search."""
         kinds = self._search.types
         self._folder_label.setText(self._folder_text())
-        self._pdf.setChecked(FileKind.PDF in kinds)
-        self._word.setChecked(bool(kinds & {FileKind.DOCX, FileKind.DOC}))
-        index = MODES.index(self._search.mode)
-        if index != self._mode.currentIndex():
-            self._mode.setCurrentIndex(index)
+        # A rerun of a saved search (M5-T06) changes these from the view model; the signals
+        # they would emit (each one starts a search) are blocked, so a rerun searches once.
+        with _signals_blocked(self._pdf, self._word, self._mode, self._edit, self._from, self._to):
+            self._pdf.setChecked(FileKind.PDF in kinds)
+            self._word.setChecked(bool(kinds & {FileKind.DOCX, FileKind.DOC}))
+            self._mode.setCurrentIndex(MODES.index(self._search.mode))
+            if self._edit.text() != self._search.query:
+                self._edit.setText(self._search.query)
+            _show_day(self._from, self._search.date_from)
+            _show_day(self._to, self._search.date_to)
 
     def _folder_text(self) -> str:
         folder = self._search.folder
@@ -339,8 +352,26 @@ class MainWindow(QMainWindow):
             self._preview.dispose()
         if self._result_actions is not None:
             self._result_actions.dispose()
+        if self._saved_view is not None:
+            self._saved_view.dispose()
         self._list_model.close()
         super().closeEvent(event)
+
+
+@contextmanager
+def _signals_blocked(*widgets: QObject) -> Iterator[None]:
+    """Block the signals of ``widgets`` inside the block; each one gets its old state back."""
+    previous = [widget.blockSignals(True) for widget in widgets]
+    try:
+        yield
+    finally:
+        for widget, was_blocked in zip(widgets, previous, strict=True):
+            widget.blockSignals(was_blocked)
+
+
+def _show_day(box: QDateEdit, value: date | None) -> None:
+    """Show ``value`` in a date box; the minimum date stands for "any" (no limit)."""
+    box.setDate(DATE_MIN if value is None else QDate(value.year, value.month, value.day))
 
 
 def _start_timer(parent: QObject, interval: int, action: Callable[[], object]) -> QTimer:

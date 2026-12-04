@@ -322,3 +322,9 @@ Template:
 - **Context:** The preview must highlight words on scanned pages. Storing word boxes for every OCR page would bloat the index (about 48,000 pages).
 - **Decision:** boxes are not stored. When a scanned page is previewed, the configured engine reads that one page through a new `WordBoxEngine.ocr_words` protocol (`OcrEngine` itself is unchanged); results are cached in an LRU of the last 20 pages, keyed by file, mtime, size, page and OCR settings. Highlights are fractions of the page so they scale with zoom. Text pages use the PDF word rectangles; PyMuPDF rectangles are mapped through the page rotation matrix. Word files show a text preview with highlighted spans.
 - **Consequences:** previewing a scanned page costs one OCR call (a second or two); nothing is added to the index. Not covered by tests: F3 shortcuts, Ctrl+wheel zoom, PyMuPDF OCR on rotated scans.
+
+## D-054 · FilterSpec and SearchMode live in domain (M5-T06)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** A saved search must hold its filters, `SavedSearch` is a domain object, and `domain` cannot import `search` (and `index`, a leaf, cannot either).
+- **Decision:** `FilterSpec` and `SearchMode` moved to `domain/search_spec.py`; `search/query.py` re-exports them so existing imports keep working. Saved and recent searches are stored in table `saved_searches` (migration 0006: query definition only, never results); filters are stored as canonical JSON by `index/codec.py`. Recent searches keep the newest 20; only saved searches can be renamed; query text is never logged.
+- **Consequences:** schema version is now 6.

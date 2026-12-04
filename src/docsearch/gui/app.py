@@ -45,7 +45,12 @@ def main() -> int:
     app = _application()
     gui = build_gui_container(settings)
     window = MainWindow(
-        gui.search, gui.shell, gui.catalog, preview=gui.preview, actions=gui.actions
+        gui.search,
+        gui.shell,
+        gui.catalog,
+        preview=gui.preview,
+        actions=gui.actions,
+        saved=gui.saved,
     )
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()

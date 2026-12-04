@@ -28,7 +28,9 @@ src/docsearch/
                  temp-file rules), hashing.py (streaming BLAKE2b), timing.py, retry.py,
                  observable.py (observer list for view models; generic, used by every view model)
   domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),
-                 enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode)
+                 enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode),
+                 search_spec.py (SearchMode, FilterSpec; M5-T06, re-exported by search/query.py),
+                 saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
   text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
                  finance.py (amounts, dates, codes → canonical tokens, using language rules),
@@ -127,6 +129,9 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
+| `saved_searches` | `id, name, kind (saved/recent), query, mode, filters_json, created_at, last_used_at`; index `(kind, last_used_at DESC)`. The query definition only, never results. `kind = recent` rows hold the newest 20 searches that ran (name = query, identical query+mode+filters update `last_used_at`); `kind = saved` rows are named by the user. `filters_json` is a `FilterSpec` as canonical JSON (`index/codec.py`). Migration 0006 (M5-T06); SQL in `index/saved_searches.py`, service in `services/saved_searches.py` |
+
+Migration 0006 (`saved_searches`, M5-T06) is additive: an index at version 5 upgrades in place and keeps its files and pages.
 
 Implemented in `index/migrations/0001_initial.sql` (M2-T01): tables above except `pages_tri` and `ocr_jobs` (added by later migrations in M3). `pages_fts` / `pages_exact` are kept in sync by triggers on `pages`. Timestamps are ISO-8601 UTC text. `files.kind` and `files.state` have no CHECK (new enum members need no migration). `failures.path` is unique and `failures.file_id` is nullable. Migration files hold no BEGIN/COMMIT: the migrator runs each file and its `user_version` update in one transaction.
 

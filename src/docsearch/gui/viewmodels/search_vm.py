@@ -9,6 +9,7 @@ The index is never created here: when no index file exists, nothing is searched.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
@@ -28,6 +29,7 @@ from docsearch.services.search import FILE_TYPES, SearchResult, build_filters
 ERROR_QUERY = "error.query"
 ERROR_SEARCH = "error.search"
 BANNER_KEY = "banner.still_reading"
+_LOG = logging.getLogger(__name__)
 
 
 class SearchBackend(Protocol):
@@ -47,6 +49,14 @@ class SearchBackend(Protocol):
 
     def corpus_counts(self) -> CorpusCounts:
         """How many files and pages the index holds."""
+        ...
+
+
+class RecentRecorder(Protocol):
+    """Remembers a search that ran as a recent one (the saved-search service, M5-T06)."""
+
+    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
+        """Store the search. Called off the UI thread."""
         ...
 
 
@@ -104,12 +114,14 @@ class SearchViewModel:
         index_exists: Callable[[], bool],
         catalog: Catalog,
         runner: Runner,
+        recent: RecentRecorder | None = None,
     ) -> None:
         self._service = service
         self._status = status
         self._index_exists = index_exists
         self._catalog = catalog
         self._runner = runner
+        self._recent = recent
         self._query = ""
         self._mode = SearchMode.NORMAL
         self._types: frozenset[FileKind] = frozenset()
@@ -167,6 +179,11 @@ class SearchViewModel:
     def active_request(self) -> SearchRequest | None:
         """The search the shown results came from (text, mode, filters); ``None`` if none."""
         return self._active
+
+    @property
+    def current_request(self) -> SearchRequest:
+        """The search the controls describe now (text, mode, filters), shown or not."""
+        return self._current_request()
 
     @property
     def busy(self) -> bool:
@@ -307,6 +324,18 @@ class SearchViewModel:
         self._active = request
         list_generation = self._results.reset(result.total)
         self._results.supply(list_generation, 1, result.hits)
+        self._remember(request)
+        self._changed.notify(None)
+
+    def _remember(self, request: SearchRequest) -> None:
+        """Record a finished search as recent, off the UI thread (M5-T06)."""
+        if self._recent is None:
+            return
+        recorder = self._recent
+        self._runner(lambda: _record(recorder, request), self._recorded)
+
+    def _recorded(self, _result: None) -> None:
+        """The recent search is stored: observers (the saved-search panel) may read it now."""
         self._changed.notify(None)
 
     def _request_page(self, generation: int, page: int) -> None:
@@ -370,3 +399,11 @@ class SearchViewModel:
         if summary.error is not None:
             self._error = summary.error
         self._changed.notify(None)
+
+
+def _record(recorder: RecentRecorder, request: SearchRequest) -> None:
+    """Store the search; a failure is logged by its class name only (never the query)."""
+    try:
+        recorder.record_recent(request.text, request.mode, request.filters)
+    except DocSearchError as exc:
+        _LOG.warning("recent search not saved: %s", type(exc).__name__)

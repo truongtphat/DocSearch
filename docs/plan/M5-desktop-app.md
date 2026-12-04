@@ -41,12 +41,12 @@
   - **Done when:** each action tested (platform calls faked); exported file opens in Excel.
   - **Result:** 2026-12-05 – 2026-12-05 – result actions and Excel export (formula-safe, atomic).
 
-- [ ] **M5-T06 · Recent and saved searches**
+- [x] **M5-T06 · Recent and saved searches**
   - **Files:** `src/docsearch/index/migrations/000N_saved_searches.sql`, `src/docsearch/services/saved_searches.py`
   - **Depends on:** M5-T03
   - **Do:** store query + filters; list, rerun, rename, delete.
   - **Done when:** service and view-model tests.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – recent and saved searches, migration 0006 (D-054).
 
 - [ ] **M5-T07 · Background visibility**
   - **Files:** `src/docsearch/gui/widgets/{status_bar,activity_window,problem_list}.py`

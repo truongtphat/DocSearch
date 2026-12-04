@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T06 Recent and saved searches
+- What: a side panel lists recent searches (newest 20, no duplicates) and saved searches; save the current search with a name, rerun it (fills the box, mode, filters and dates), rename, delete. Only the search definition is stored, never results or log lines with query text.
+- Files: `index/migrations/0006_saved_searches.sql`, `index/saved_searches.py`, `services/saved_searches.py`, `domain/{search_spec,saved_search}.py`, `gui/{viewmodels/saved_searches_vm.py,widgets/saved_searches_panel.py,views/saved_searches_view.py}`, `docs/architecture.md`.
+- Measurements: full check passed; 126 GUI tests.
+- Decisions: D-054.
+
 ## 2026-12-05 · M5-T05 Result actions
 - What: right-click menu and toolbar on results: open at page, show in folder, copy path, copy text, print, make a searchable copy, and export the results to Excel (streamed, written to a temporary file and renamed, refuses to overwrite, cells starting with `=`, `+`, `-` or `@` are neutralised). Platform calls sit behind interfaces and are faked in tests; a failed action shows a plain message instead of an error.
 - Files: `src/docsearch/gui/{actions.py,views/result_actions_view.py}`, `services/export.py`, `platform/opener.py`, `services/{opening,copies}.py`.

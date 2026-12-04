@@ -14,7 +14,8 @@ from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
-from docsearch.gui.viewmodels.search_vm import SearchViewModel
+from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
+from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
@@ -23,6 +24,7 @@ from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import DaemonState, clear_stop, daemon_state, request_stop
 from docsearch.services.export import ExportService
 from docsearch.services.indexing import open_default_index
+from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService, default_index_exists
 
@@ -38,6 +40,7 @@ class GuiContainer:
     catalog: Catalog
     preview: PreviewViewModel
     actions: ActionsViewModel
+    saved: SavedSearchesViewModel
 
 
 def build_gui_container(settings: Settings) -> GuiContainer:
@@ -51,9 +54,13 @@ def build_gui_container(settings: Settings) -> GuiContainer:
     )
     shell = ShellViewModel(status=container.status, indexer=indexer)
     catalog = load_catalog()
-    search = build_search_view_model(container.search, container.status, catalog)
+    saved_service = SavedSearchService()
+    search = build_search_view_model(
+        container.search, container.status, catalog, recent=saved_service
+    )
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     actions = build_actions_view_model(container, search)
+    saved = build_saved_searches_view_model(saved_service, search)
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -62,6 +69,19 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         catalog=catalog,
         preview=preview,
         actions=actions,
+        saved=saved,
+    )
+
+
+def build_saved_searches_view_model(
+    service: SavedSearchBackend, search: SearchViewModel
+) -> SavedSearchesViewModel:
+    """The saved and recent searches panel's view model (M5-T06); no index means empty lists."""
+    return SavedSearchesViewModel(
+        service=service,
+        search=search,
+        index_exists=default_index_exists,
+        runner=PoolRunner(),
     )
 
 
@@ -79,15 +99,23 @@ def build_actions_view_model(container: Container, search: SearchViewModel) -> A
 
 
 def build_search_view_model(
-    service: SearchService, status: StatusService, catalog: Catalog
+    service: SearchService,
+    status: StatusService,
+    catalog: Catalog,
+    *,
+    recent: RecentRecorder | None = None,
 ) -> SearchViewModel:
-    """The search window's view model: searches run on the thread pool, never the UI thread."""
+    """The search window's view model: searches run on the thread pool, never the UI thread.
+
+    ``recent`` stores each finished search as a recent one (M5-T06).
+    """
     return SearchViewModel(
         service=service,
         status=status,
         index_exists=default_index_exists,
         catalog=catalog,
         runner=PoolRunner(),
+        recent=recent,
     )
 
 

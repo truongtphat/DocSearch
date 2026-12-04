@@ -14,6 +14,7 @@ from typing import Self
 from docsearch.index.bookkeeping import FailureRepository, RunRepository
 from docsearch.index.db import IndexDatabaseError
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
+from docsearch.index.saved_searches import SavedSearchRepository
 
 
 class TransactionError(IndexDatabaseError):
@@ -30,6 +31,7 @@ class UnitOfWork:
         self.removed_files = RemovedFileRepository(conn)
         self.failures = FailureRepository(conn)
         self.runs = RunRepository(conn)
+        self.saved = SavedSearchRepository(conn)
 
     def __enter__(self) -> Self:
         if self._conn.in_transaction:
