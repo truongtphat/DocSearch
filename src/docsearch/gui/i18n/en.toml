@@ -49,6 +49,8 @@ still_reading = "Index incomplete: {count} files are not fully read yet, so some
 [error]
 query = "The search text or a filter is not valid."
 search = "The search could not be run. See the log."
+preview = "This page cannot be previewed. See the log."
+preview_missing = "The file is no longer at this location."
 
 [filter]
 date_any = "Any date"
@@ -76,6 +78,14 @@ normal = "Normal"
 busy = "Searching..."
 none = "No matches."
 summary = "Found {total} results in {seconds} s"
+
+[preview]
+busy = "Loading the page..."
+empty = "Select a result to see the page here."
+next = "Next match"
+position = "Page {unit} of {units}, match {match} of {matches}"
+position_no_match = "Page {unit} of {units}, no match on this page"
+prev = "Previous match"
 
 [row]
 unit = "{label} {number}"

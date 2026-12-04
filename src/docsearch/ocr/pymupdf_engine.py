@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pymupdf
 
+from docsearch.domain.preview import WordBox
 from docsearch.ocr.base import (
     OcrError,
     OcrResult,
@@ -43,6 +44,20 @@ class PymupdfOcrEngine:
         finally:
             document.close()
 
+    def ocr_words(self, pdf: Path, page_no: int, settings: OcrSettings) -> tuple[WordBox, ...]:
+        """Words of page ``page_no`` with their rectangles in points (M5-T04).
+
+        Same OCR pass as :meth:`ocr_page`, read with ``get_text("words")``. The PDF is only read.
+        """
+        tessdata = _tessdata_folder(settings)
+        check_language_data(tessdata, settings.languages)
+        document = open_read_only(pdf)
+        try:
+            page = select_page(document, page_no, pdf)
+            return _word_boxes(page, page_no, settings, _tessdata_arg(settings))
+        finally:
+            document.close()
+
 
 def _tessdata_folder(settings: OcrSettings) -> Path:
     """The folder that holds the language files: the setting, else PyMuPDF's TESSDATA_PREFIX."""
@@ -52,6 +67,37 @@ def _tessdata_folder(settings: OcrSettings) -> Path:
         return Path(pymupdf.get_tessdata())
     except RuntimeError as exc:
         raise OcrUnavailableError("Tesseract language data folder not found") from exc
+
+
+def _tessdata_arg(settings: OcrSettings) -> str | None:
+    return None if settings.tessdata_dir is None else str(settings.tessdata_dir)
+
+
+def _word_boxes(
+    page: pymupdf.Page, page_no: int, settings: OcrSettings, tessdata: str | None
+) -> tuple[WordBox, ...]:
+    """Word rectangles in the displayed page space, as ``extractors`` gives them (M5-T04)."""
+    try:
+        textpage = page.get_textpage_ocr(
+            language=settings.languages, dpi=settings.dpi, full=True, tessdata=tessdata
+        )
+        rows = page.get_text("words", textpage=textpage)
+    except Exception as exc:  # PyMuPDF raises its own error class; re-raised as a DocSearch error
+        raise OcrError(f"OCR failed on page {page_no}") from exc
+    matrix = page.rotation_matrix
+    boxes: list[WordBox] = []
+    for row in rows:
+        rect = pymupdf.Rect(row[0], row[1], row[2], row[3]) * matrix
+        boxes.append(
+            WordBox(
+                text=str(row[4]),
+                x0=float(rect.x0),
+                y0=float(rect.y0),
+                x1=float(rect.x1),
+                y1=float(rect.y1),
+            )
+        )
+    return tuple(boxes)
 
 
 def _ocr_result(page: pymupdf.Page, page_no: int, settings: OcrSettings) -> OcrResult:

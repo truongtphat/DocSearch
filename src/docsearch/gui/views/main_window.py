@@ -12,7 +12,7 @@ from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
-from PySide6.QtCore import QDate, QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QDate, QEvent, QModelIndex, QObject, Qt, QTimer
 from PySide6.QtGui import QCloseEvent, QKeyEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -32,10 +32,13 @@ from PySide6.QtWidgets import (
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
+from docsearch.gui.views.preview_split import split_results_and_preview
 from docsearch.gui.views.shell_window import REFRESH_MS, format_status_line
 from docsearch.gui.widgets.language_menu import LanguageMenu
+from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
 from docsearch.search.query import SearchMode
 
@@ -67,12 +70,15 @@ class MainWindow(QMainWindow):
         shell: ShellViewModel,
         catalog: Catalog,
         parent: QWidget | None = None,
+        *,
+        preview: PreviewViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
         self._search = search
         self._shell = shell
         self._catalog = catalog
+        self._preview_vm = preview
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
@@ -82,6 +88,7 @@ class MainWindow(QMainWindow):
         self._list_model = ResultListModel(search.results, self)
         self._list.setModel(self._list_model)
         self._list.setItemDelegate(HitDelegate(self._list_model, catalog, self))
+        self._list.selectionModel().currentChanged.connect(self._on_current_changed)
         self._unsubscribers = [search.subscribe(self._redraw), shell.subscribe(self._show_status)]
         catalog.subscribe(self._apply_texts)
         self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.refresh)
@@ -121,6 +128,9 @@ class MainWindow(QMainWindow):
         self._list = QListView(self)
         self._list.setUniformItemSizes(True)
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
+        self._preview: PreviewWidget | None = None
+        if self._preview_vm is not None:
+            self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
         self._status_label = QLabel(self)
         self._searched_label = QLabel(self)
         self.statusBar().addWidget(self._status_label, 1)
@@ -150,8 +160,14 @@ class MainWindow(QMainWindow):
         layout.addLayout(filters)
         layout.addWidget(self._banner)
         layout.addWidget(self._message)
-        layout.addWidget(self._list, 1)
+        layout.addWidget(self._results_area(), 1)
         return central
+
+    def _results_area(self) -> QWidget:
+        """The result list, with the preview beside it when the app has one (M5-T04)."""
+        if self._preview is None:
+            return self._list
+        return split_results_and_preview(self._list, self._preview)
 
     def _date_box(self) -> QDateEdit:
         box = QDateEdit(self)
@@ -219,6 +235,15 @@ class MainWindow(QMainWindow):
     def _on_dates_changed(self) -> None:
         self._search.set_dates(self._day_of(self._from), self._day_of(self._to))
         self._run_now()
+
+    def _on_current_changed(self, current: QModelIndex, previous: QModelIndex) -> None:
+        """A result got the focus or was clicked: preview its unit (M5-T04)."""
+        del previous  # only the new row matters
+        if self._preview_vm is None:
+            return
+        hit = self._list_model.hit_at(current.row())
+        if hit is not None:
+            self._preview_vm.show(hit, self._search.query)
 
     def _on_mode_changed(self, index: int) -> None:
         self._search.set_mode(MODES[index])
@@ -302,6 +327,8 @@ class MainWindow(QMainWindow):
         """Stop listening to the view models; the window can then be dropped."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
+        if self._preview is not None:
+            self._preview.dispose()
         self._list_model.close()
         super().closeEvent(event)
 

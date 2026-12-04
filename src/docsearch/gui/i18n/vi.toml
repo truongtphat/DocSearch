@@ -49,6 +49,8 @@ still_reading = "Chỉ mục chưa đầy đủ: {count} tệp chưa đọc xong
 [error]
 query = "Nội dung tìm kiếm hoặc bộ lọc không hợp lệ."
 search = "Không thể tìm kiếm. Xem nhật ký."
+preview = "Không thể xem trước trang này. Xem nhật ký."
+preview_missing = "Tệp không còn ở vị trí này."
 
 [filter]
 date_any = "Mọi ngày"
@@ -76,6 +78,14 @@ normal = "Thông thường"
 busy = "Đang tìm..."
 none = "Không có kết quả."
 summary = "Tìm thấy {total} kết quả trong {seconds} s"
+
+[preview]
+busy = "Đang tải trang..."
+empty = "Chọn một kết quả để xem trang tại đây."
+next = "Kết quả kế tiếp"
+position = "Trang {unit} trên {units}, kết quả {match} trên {matches}"
+position_no_match = "Trang {unit} trên {units}, không có kết quả trên trang này"
+prev = "Kết quả trước"
 
 [row]
 unit = "{label} {number}"

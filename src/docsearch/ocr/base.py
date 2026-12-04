@@ -12,9 +12,10 @@ import shutil
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from docsearch.common.errors import DocSearchError
+from docsearch.domain.preview import WordBox
 from docsearch.text.languages.base import LanguagePack
 
 DEFAULT_LANGUAGES = "vie+eng"
@@ -87,6 +88,22 @@ class OcrEngine(Protocol):
 
     def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult:
         """OCR page ``page_no`` (1-based) of ``pdf``. Never writes to ``pdf``."""
+        ...
+
+
+@runtime_checkable
+class WordBoxEngine(Protocol):
+    """An OCR engine that can also say where each word is on the page (M5-T04).
+
+    The preview asks for word boxes of one scanned page on demand; nothing is stored. An engine
+    without this method cannot highlight words on a scanned page.
+    """
+
+    def ocr_words(self, pdf: Path, page_no: int, settings: OcrSettings) -> tuple[WordBox, ...]:
+        """Words of page ``page_no`` (1-based) of ``pdf`` with their rectangles in points.
+
+        The points are in the page's own space (``page.rect``). Never writes to ``pdf``.
+        """
         ...
 
 

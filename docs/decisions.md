@@ -316,3 +316,9 @@ Template:
 - **Context:** The window must mark files that are "Not fully read yet", and the CLI and GUI must build filters identically.
 - **Decision:** the search SQL also reads `files.state`; `SearchHit.needs_ocr` is true for `ocr_pending` files (no extra query per row; CLI JSON unchanged). The CLI filter mapping moved to `services/search.py` (`build_filters`, `FILE_TYPES`); both interfaces call it. The result list knows its total up front and loads pages of 100 when a row is painted (no `fetchMore` growth), so the scrollbar is exact.
 - **Consequences:** the old `ShellWindow` is no longer shown; remove it in a later task.
+
+## D-053 · Scanned-page highlights: OCR on demand, no stored boxes (M5-T04)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** The preview must highlight words on scanned pages. Storing word boxes for every OCR page would bloat the index (about 48,000 pages).
+- **Decision:** boxes are not stored. When a scanned page is previewed, the configured engine reads that one page through a new `WordBoxEngine.ocr_words` protocol (`OcrEngine` itself is unchanged); results are cached in an LRU of the last 20 pages, keyed by file, mtime, size, page and OCR settings. Highlights are fractions of the page so they scale with zoom. Text pages use the PDF word rectangles; PyMuPDF rectangles are mapped through the page rotation matrix. Word files show a text preview with highlighted spans.
+- **Consequences:** previewing a scanned page costs one OCR call (a second or two); nothing is added to the index. Not covered by tests: F3 shortcuts, Ctrl+wheel zoom, PyMuPDF OCR on rotated scans.

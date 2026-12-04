@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T04 Preview with highlighted page image
+- What: a preview pane beside the results shows the page as an image with matches highlighted (text PDFs from word rectangles, scanned pages through OCR on demand, rotated pages handled) or highlighted text for Word files, with next/previous match in the file.
+- Also: `scripts/check.ps1` now runs the offscreen `gui` tests (they were excluded before, so GUI regressions would not have failed the check).
+- Files: `src/docsearch/services/preview.py`, `extractors/preview_*.py`, `ocr/base.py` and engines, `gui/{widgets/preview.py,viewmodels/preview_vm.py,views/preview_split.py}`, `scripts/check.ps1`, `docs/architecture.md`.
+- Measurements: full check passed; 113 GUI tests.
+- Decisions: D-053.
+
 ## 2026-12-04 · M5-T03 Search window
 - What: main window with one search box (250 ms debounce), lazily paged result list (10,000 rows scroll in about 0.02 s), filters (type, folder, dates, normal/exact/fuzzy), a banner while scans are still being read, and a "Not fully read yet" mark per file. Searches run on a thread pool, never on the UI thread.
 - Files: `src/docsearch/gui/{views/main_window.py,viewmodels/search_vm.py,viewmodels/result_model.py,widgets/result_list.py,workers.py}`, `services/search.py`, `index/search_queries.py`, `domain/models.py`, `cli/commands/search_cmd.py`.

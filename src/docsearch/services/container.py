@@ -10,9 +10,10 @@ from dataclasses import dataclass
 
 from docsearch.common.paths import app_data_dir, db_path
 from docsearch.config.settings import Settings
-from docsearch.extractors import builtin_registry
+from docsearch.extractors import builtin_previewers, builtin_registry
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
+from docsearch.ocr.base import OcrSettings, language_string
 from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
 from docsearch.scanning.walker import Walker
@@ -22,10 +23,12 @@ from docsearch.services.indexing import IndexingService, open_default_index, utc
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
+from docsearch.services.preview import PreviewService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
 from docsearch.services.survey import SurveyService
 from docsearch.text import languages
+from docsearch.text.normalize import Normalizer
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +42,7 @@ class Container:
     opening: OpenService
     copies: CopyService
     status: StatusService
+    preview: PreviewService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -73,6 +77,7 @@ def build_container(settings: Settings) -> Container:
     indexing = IndexingService(settings, ocr=ocr, copies=copies)
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
+    preview = build_preview_service(settings)
     return Container(
         settings=settings,
         survey=survey,
@@ -81,4 +86,20 @@ def build_container(settings: Settings) -> Container:
         opening=opening,
         copies=copies,
         status=StatusService(),
+        preview=preview,
+    )
+
+
+def build_preview_service(settings: Settings) -> PreviewService:
+    """The page preview wired to the index and the enabled languages (M5-T04).
+
+    Scanned pages are OCR'd on demand with the same Tesseract engine and DPI as pass 2.
+    """
+    packs = languages.builtin_registry().enabled(settings.languages)
+    return PreviewService(
+        extractors=builtin_registry(),
+        previewers=builtin_previewers(),
+        normalizer=Normalizer(packs),
+        engine=TesseractEngine(),
+        ocr_settings=OcrSettings(languages=language_string(packs), dpi=settings.ocr_dpi),
     )

@@ -11,12 +11,16 @@ from docsearch.extractors.base import Extractor, ExtractorRegistry, ExtractorReg
 from docsearch.extractors.doc_fallback import FallbackDocExtractor
 from docsearch.extractors.docx import DocxExtractor
 from docsearch.extractors.pdf import PdfExtractor
+from docsearch.extractors.preview_base import PagePreviewer
+from docsearch.extractors.preview_pdf import PdfPagePreviewer
 
 __all__ = [
     "Extractor",
     "ExtractorRegistry",
     "ExtractorRegistryError",
+    "PagePreviewer",
     "builtin_extractors",
+    "builtin_previewers",
     "builtin_registry",
 ]
 
@@ -30,3 +34,8 @@ def builtin_extractors() -> tuple[Extractor, ...]:
 def builtin_registry() -> ExtractorRegistry:
     """A new registry holding the shipped extractors."""
     return ExtractorRegistry(builtin_extractors())
+
+
+def builtin_previewers() -> tuple[PagePreviewer, ...]:
+    """The page previewers shipped with DocSearch (M5-T04): PDF pages."""
+    return (PdfPagePreviewer(),)

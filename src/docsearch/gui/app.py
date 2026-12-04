@@ -44,7 +44,7 @@ def main() -> int:
         return EXIT_CONFIG
     app = _application()
     gui = build_gui_container(settings)
-    window = MainWindow(gui.search, gui.shell, gui.catalog)
+    window = MainWindow(gui.search, gui.shell, gui.catalog, preview=gui.preview)
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()
     gui.shell.start_indexer()

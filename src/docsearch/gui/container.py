@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from docsearch.config.settings import Settings
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
+from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.workers import PoolRunner
@@ -32,6 +33,7 @@ class GuiContainer:
     shell: ShellViewModel
     search: SearchViewModel
     catalog: Catalog
+    preview: PreviewViewModel
 
 
 def build_gui_container(settings: Settings) -> GuiContainer:
@@ -46,8 +48,14 @@ def build_gui_container(settings: Settings) -> GuiContainer:
     shell = ShellViewModel(status=container.status, indexer=indexer)
     catalog = load_catalog()
     search = build_search_view_model(container.search, container.status, catalog)
+    preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     return GuiContainer(
-        container=container, indexer=indexer, shell=shell, search=search, catalog=catalog
+        container=container,
+        indexer=indexer,
+        shell=shell,
+        search=search,
+        catalog=catalog,
+        preview=preview,
     )
 
 

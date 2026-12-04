@@ -27,12 +27,12 @@
   - **Done when:** view-model tests; 10k results scroll smoothly.
   - **Result:** 2026-12-04 – 2026-12-04 – search window, lazy result list, filters, banner, needs_ocr mark (D-052).
 
-- [ ] **M5-T04 · Preview with highlighted page image**
+- [x] **M5-T04 · Preview with highlighted page image**
   - **Files:** `src/docsearch/gui/widgets/preview.py`, `src/docsearch/services/preview.py`
   - **Depends on:** M5-T03
   - **Do:** render page image (PyMuPDF via service) with match rectangles; text pages via `search_for`; OCR pages via word boxes (decide: store boxes vs OCR on demand – log decision); Word files show text preview with highlight; next/previous match in file.
   - **Done when:** highlights align on text and scanned fixtures.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – preview pane with highlights, OCR boxes on demand (D-053); check.ps1 now runs gui tests.
 
 - [ ] **M5-T05 · Result actions**
   - **Files:** `src/docsearch/gui/actions.py`, `src/docsearch/platform/opener.py`, `src/docsearch/services/export.py`

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pymupdf
 
+from docsearch.domain.preview import WordBox
 from docsearch.ocr.base import (
     OcrError,
     OcrResult,
@@ -38,6 +39,7 @@ TSV_COLUMNS = 12
 TSV_HEADER_FIRST_CELL = "level"
 WORD_LEVEL = "5"
 MISSING_CONFIDENCE = -1.0
+POINTS_PER_INCH = 72
 PAGE_IMAGE_NAME = "page.png"
 PDF_OUTPUT_BASE = "out"
 # The output settings are given with -c, not as the "tsv" / "pdf" config names: those names are
@@ -62,6 +64,21 @@ class TesseractEngine:
     """OCR by running the Tesseract program on a PNG of the page."""
 
     name: str = "tesseract"
+
+    def ocr_words(self, pdf: Path, page_no: int, settings: OcrSettings) -> tuple[WordBox, ...]:
+        """Word rectangles of page ``page_no`` in points, from one Tesseract TSV run (M5-T04).
+
+        Same error contract as :meth:`ocr_page`. The PDF is only read.
+        """
+        exe = find_tesseract_exe(settings.tesseract_exe)
+        tessdata = tessdata_folder(settings)
+        check_language_data(tessdata, settings.languages)
+        document = open_read_only(pdf)
+        try:
+            page = select_page(document, page_no, pdf)
+            return _boxes_with_tesseract(exe, page, page_no, tessdata, settings)
+        finally:
+            document.close()
 
     def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult:
         """OCR page ``page_no`` (1-based) of ``pdf``. The PDF is only read.
@@ -103,7 +120,8 @@ def parse_tsv(tsv: str) -> tuple[str, float | None]:
     return _join_text(words), _mean_confidence(words)
 
 
-def _word_rows(tsv: str) -> Iterator[_Word]:
+def _word_cells(tsv: str) -> Iterator[list[str]]:
+    """The cells of each word row (level 5, with text) of the TSV output. Checks the row shape."""
     reader = csv.reader(io.StringIO(tsv), delimiter="\t", quoting=csv.QUOTE_NONE)
     for row in reader:
         if not row or row[0] == TSV_HEADER_FIRST_CELL:
@@ -112,11 +130,41 @@ def _word_rows(tsv: str) -> Iterator[_Word]:
             raise OcrError("unexpected row in Tesseract output")
         if row[0] != WORD_LEVEL or not row[11].strip():
             continue
+        yield row
+
+
+def _word_rows(tsv: str) -> Iterator[_Word]:
+    for row in _word_cells(tsv):
         try:
             conf = float(row[10])
         except ValueError as exc:
             raise OcrError("unexpected confidence in Tesseract output") from exc
         yield _Word(block=row[2], paragraph=row[3], line=row[4], text=row[11], conf=conf)
+
+
+def word_boxes(tsv: str, dpi: int) -> tuple[WordBox, ...]:
+    """Word rectangles of Tesseract's TSV output in points (M5-T04).
+
+    Tesseract gives pixels of the image it read, rendered at ``dpi``; a point is 1/72 inch, so
+    each pixel is ``72 / dpi`` points. The page's own space starts at the top left, as Tesseract's.
+    """
+    scale = POINTS_PER_INCH / dpi
+    boxes: list[WordBox] = []
+    for row in _word_cells(tsv):
+        try:
+            left, top, width, height = (float(value) for value in row[6:10])
+        except ValueError as exc:
+            raise OcrError("unexpected word box in Tesseract output") from exc
+        boxes.append(
+            WordBox(
+                text=row[11],
+                x0=left * scale,
+                y0=top * scale,
+                x1=(left + width) * scale,
+                y1=(top + height) * scale,
+            )
+        )
+    return tuple(boxes)
 
 
 def _join_text(words: Sequence[_Word]) -> str:
@@ -178,6 +226,18 @@ def _ocr_with_tesseract(
         if settings.want_pdf_page:
             pdf_bytes = _searchable_pdf(job, Path(workdir))
     return OcrResult(text=text, mean_confidence=confidence, pdf_page_bytes=pdf_bytes)
+
+
+def _boxes_with_tesseract(
+    exe: Path, page: pymupdf.Page, page_no: int, tessdata: Path, settings: OcrSettings
+) -> tuple[WordBox, ...]:
+    psm = DEFAULT_PSM if settings.psm is None else settings.psm
+    with tempfile.TemporaryDirectory() as workdir:
+        image = Path(workdir) / PAGE_IMAGE_NAME
+        _render_png(page, page_no, settings.dpi, image)
+        job = _TesseractJob(exe, image, settings.languages, tessdata, psm, page_no)
+        tsv_bytes = _run(job.args(output="stdout", setting=TSV_SETTING), page_no)
+    return word_boxes(_decode(tsv_bytes, page_no), settings.dpi)
 
 
 def _searchable_pdf(job: _TesseractJob, workdir: Path) -> bytes:

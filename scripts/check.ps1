@@ -8,6 +8,7 @@ $steps = @(
   @("mypy",        $py, @("-m","mypy")),
   @("imports",     $linter, @()),
   @("pytest",      $py, @("-m","pytest","-q","-m","not slow and not ocr and not gui and not windows and not real_data")),
+  @("pytest gui",  $py, @("-m","pytest","-q","-m","gui and not slow and not ocr")),
   @("plan lint",   $py, @(".claude/skills/docsearch-phase/scripts/plan_tool.py","lint")),
   @("skill lint",  $py, @(".claude/skills/docsearch-skill-authoring/scripts/skill_lint.py"))
 )

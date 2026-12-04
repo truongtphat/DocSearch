@@ -17,7 +17,7 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 ## Everyday commands
 | Command | What |
 | --- | --- |
-| `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` | Ruff lint and format check, mypy strict, import contracts, tests (fast set). Prints `CHECK OK` on success; must pass before ticking a task |
+| `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` | Ruff lint and format check, mypy strict, import contracts, tests (fast set, plus the offscreen `gui` set). Prints `CHECK OK` on success; must pass before ticking a task |
 | `bash scripts/check.sh` | Same checks from Git Bash |
 | `.venv\Scripts\python -m pytest -m "not slow"` | Fast tests |
 | `.venv\Scripts\python -m pytest -m slow` | Performance / large tests |

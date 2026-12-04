@@ -78,12 +78,19 @@ class Extractor(Protocol):
 
 ExtractorRegistry(extractors).resolve(path, sniffed) -> Extractor   # injectable, no global state
 # plugins are listed in builtin_extractors() in extractors/__init__.py; unknown kind -> UnsupportedFileError (service maps to FailureReason.UNSUPPORTED)
+# extractors/preview_base.py (M5-T04): PagePreviewer(Protocol) with kind, page_count(path) -> int,
+#   render(path, unit_number, width_px) -> PageRender(png, width_pt, height_pt, words: tuple[WordBox, ...]);
+#   PDF only (preview_pdf.py, listed in builtin_previewers()). Word previews come from the extractor as text.
+# services/preview.py: PreviewService.preview(file, unit, words) -> PagePreview; matches_in_file(file, words) -> unit numbers
+#   (stored search forms, index/preview_queries.py); scanned pages OCR'd on demand, boxes in common/lru.py (20 pages)
 
 # ocr/base.py
 class OcrEngine(Protocol):
     name: str
     def ocr_page(self, pdf: Path, page_no: int, settings: OcrSettings) -> OcrResult: ...
 # OcrResult(text, mean_confidence, pdf_page_bytes: bytes | None)
+# WordBoxEngine (M5-T04, runtime-checkable): ocr_words(pdf, page_no, settings) -> tuple[WordBox, ...]
+#   word rectangles in points of the displayed page; computed on demand for one scanned page, never stored
 
 class PreprocessStep(Protocol):
     name: str
