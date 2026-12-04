@@ -257,3 +257,21 @@ confirm_title = "Delete index"
 confirm_text = "Delete the search index? Your documents are never changed or deleted. You can build the index again later."
 done = "The index was deleted."
 failed = "The index could not be deleted. See the log."
+
+[summary]
+banner = "Last night: {new} new files, {changed} updated, {deleted} removed, {failed} could not be read"
+dismiss = "Got it"
+
+[notify]
+finished = "Update finished: {new} new, {changed} changed, {deleted} deleted"
+problems = "{count} files could not be read. Open the problem list to see why."
+problem_one = "1 file could not be read. Open the problem list to see why."
+daemon_error = "The last update hit an error. Open DocSearch to see the status."
+
+[tray]
+open = "Open DocSearch"
+quit = "Quit"
+quit_stop = "Quit and stop indexing"
+
+[hotkey]
+taken = "The shortcut {shortcut} is used by another program, so it is off."

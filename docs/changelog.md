@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T09 Tray, hotkey, notifications
+- What: tray icon with four states (idle, working, paused, problem) and tooltips, global hotkey Ctrl+Alt+F, close-to-tray, Quit and "Quit and stop indexing", notifications only for finished runs and new problems (off switch, once per run), and a once-only morning summary banner ("Last night: 25 new files, ...").
+- Files: `platform/{hotkey,notify}.py`, `gui/{tray.py,icons.py,viewmodels/{tray_vm,summary_vm}.py,views/summary_banner.py}`, `services/{summary,alerts}.py`.
+- Measurements: full check passed; real RegisterHotKey round trip passed (3 `windows` tests); 175 GUI tests; a simulated day of 1000 progress updates produced 0 notifications.
+- Decisions: D-056. Gap: real tray balloons not seen (no tray in the test environment).
+
 ## 2026-12-05 · M5-T08 First-run wizard and settings
 - What: on first run the app asks only for folders (a two-page wizard, "Start reading"). A settings window has a simple page (folders, language, notifications) and an Advanced page (OCR mode, DPI 150-400, workers, excluded folders, Rebuild index with a time estimate and confirmation, Delete index). Settings are written through the config layer and the indexer is restarted when they change. Rebuild and delete only remove files inside the app data folder and never anything under a source folder. New config key `notifications` (default on).
 - Files: `services/maintenance.py`, `config/{settings,loader}.py`, `gui/{views/{wizard,settings}.py,viewmodels/{wizard_vm,settings_vm,source_folders}.py,app.py,container.py,indexer_process.py}`.

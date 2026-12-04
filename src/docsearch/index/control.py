@@ -13,6 +13,10 @@ DAEMON_KEY = "daemon"
 ACTIVITY_KEY = "daemon_activity"
 HEARTBEAT_KEY = "daemon_heartbeat"
 WAKE_KEY = "daemon_wake"
+# Keys of the desktop notifications and the morning summary (M5-T09).
+SUMMARY_SEEN_KEY = "summary_seen_at"
+NOTIFIED_RUN_KEY = "last_notified_run"
+PROBLEMS_SEEN_KEY = "problems_seen_id"
 
 
 def read_control(conn: sqlite3.Connection, key: str) -> str | None:

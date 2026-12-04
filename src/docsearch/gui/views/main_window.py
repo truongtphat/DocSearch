@@ -1,5 +1,7 @@
 """Main window of the desktop app (M5-T03): the search box, filters, results and status bar.
 
+The morning summary banner (M5-T09) sits above the results and is shown once per dismissal.
+
 The window only draws the view models' state and forwards user actions. Typing starts a search
 after ``DEBOUNCE_MS`` without a keystroke (one search per pause, not per key); Enter searches at
 once and Down moves into the result list. Every visible text comes from the UI text catalog.
@@ -41,10 +43,12 @@ from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
+from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.preview_split import split_results_and_preview
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.shell_window import REFRESH_MS
+from docsearch.gui.views.summary_banner import SummaryBanner
 from docsearch.gui.widgets.activity_window import ActivityWindow
 from docsearch.gui.widgets.language_menu import LanguageMenu
 from docsearch.gui.widgets.preview import PreviewWidget
@@ -86,6 +90,8 @@ class MainWindow(QMainWindow):
         saved: SavedSearchesViewModel | None = None,
         activity: ActivityViewModel | None = None,
         problems: ProblemsViewModel | None = None,
+        summary: SummaryViewModel | None = None,
+        on_problems_opened: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -95,6 +101,8 @@ class MainWindow(QMainWindow):
         self._preview_vm = preview
         self._activity_vm = activity
         self._problems_vm = problems
+        self._on_problems_opened = on_problems_opened
+        self._summary_banner: SummaryBanner | None = None
         self._activity_window: ActivityWindow | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
@@ -102,6 +110,8 @@ class MainWindow(QMainWindow):
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
         self._debounce.timeout.connect(self._run_now)
+        if summary is not None:
+            self._summary_banner = SummaryBanner(summary, catalog, self)
         self._build_widgets()
         self._language = LanguageMenu(self.menuBar().addMenu(""), catalog)
         self._list_model = ResultListModel(search.results, self)
@@ -121,6 +131,8 @@ class MainWindow(QMainWindow):
         self._apply_texts()
         self._redraw()
         self._search.refresh_summary()
+        if summary is not None:
+            summary.load()
 
     # --- building --------------------------------------------------------------------------
     def _build_widgets(self) -> None:
@@ -185,6 +197,8 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(central)
         layout.addWidget(self._edit)
         layout.addLayout(filters)
+        if self._summary_banner is not None:
+            layout.addWidget(self._summary_banner)
         layout.addWidget(self._banner)
         layout.addWidget(self._message)
         layout.addWidget(self._results_area(), 1)
@@ -362,6 +376,8 @@ class MainWindow(QMainWindow):
             )
         self._activity_window.show()
         self._activity_window.raise_()
+        if self._on_problems_opened is not None:
+            self._on_problems_opened()
 
     # --- teardown --------------------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt name
@@ -376,6 +392,8 @@ class MainWindow(QMainWindow):
             self._result_actions.dispose()
         if self._saved_view is not None:
             self._saved_view.dispose()
+        if self._summary_banner is not None:
+            self._summary_banner.dispose()
         self._list_model.close()
         super().closeEvent(event)
 

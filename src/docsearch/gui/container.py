@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
+from docsearch.common.errors import ConfigError
 from docsearch.common.paths import config_path
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import Settings
@@ -23,9 +24,13 @@ from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
+from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
+from docsearch.gui.viewmodels.tray_vm import TrayViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
+from docsearch.platform.notify import Notifier
 from docsearch.platform.opener import default_opener
+from docsearch.services.alerts import AlertService
 from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import (
     DaemonState,
@@ -40,6 +45,7 @@ from docsearch.services.maintenance import MaintenanceService
 from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
 from docsearch.services.status import default_index_exists
+from docsearch.services.summary import MorningSummaryService
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +62,8 @@ class GuiContainer:
     saved: SavedSearchesViewModel
     activity: ActivityViewModel
     problems: ProblemsViewModel
+    summary: SummaryViewModel
+    alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
     load: Callable[[], Settings]
@@ -114,6 +122,7 @@ def build_gui_container(
     saved = build_saved_searches_view_model(saved_service, search)
     activity = ActivityViewModel(status=container.status, runner=PoolRunner())
     problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
+    summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -125,6 +134,8 @@ def build_gui_container(
         saved=saved,
         activity=activity,
         problems=problems,
+        summary=summary,
+        alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),
         load=config_loader(config_file),
@@ -141,6 +152,29 @@ def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
         catalog=gui.catalog,
         runner=PoolRunner(),
     )
+
+
+def build_tray_view_model(gui: GuiContainer, notifier: Notifier) -> TrayViewModel:
+    """The tray's view model: the shell state, the alert state and the notifications setting.
+
+    The setting is read from the config file when a notification is about to be shown, so a
+    change in the settings window applies at once. A config that cannot be read means "off".
+    """
+    return TrayViewModel(
+        shell=gui.shell,
+        alerts=gui.alerts,
+        notifier=notifier,
+        notifications=lambda: _notifications_wanted(gui.load),
+        catalog=gui.catalog,
+        runner=PoolRunner(),
+    )
+
+
+def _notifications_wanted(load: Callable[[], Settings]) -> bool:
+    try:
+        return load().notifications
+    except ConfigError:
+        return False
 
 
 def build_saved_searches_view_model(

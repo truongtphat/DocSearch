@@ -2,8 +2,9 @@
 
 ``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows the
 first-run wizard when it is needed (M5-T08), shows the main window (the search window since
-M5-T03) and starts the indexer process. The indexer is stopped when the app quits. The Settings
-menu opens the settings window (M5-T08).
+M5-T03) and starts the indexer process. The Settings menu opens the settings window (M5-T08).
+The tray icon, the Ctrl+Alt+F hotkey and close-to-tray are set up here (M5-T09). Quit keeps the
+indexer running; only "Quit and stop indexing" in the tray menu stops it.
 """
 
 from __future__ import annotations
@@ -22,11 +23,14 @@ from docsearch.gui.container import (
     build_gui_container,
     build_indexer,
     build_settings_view_model,
+    build_tray_view_model,
 )
+from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.settings import SettingsDialog, add_settings_menu
 from docsearch.gui.views.wizard import FirstRunWizard
+from docsearch.platform.hotkey import default_registrar
 from docsearch.services.status import default_index_exists
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
@@ -88,9 +92,21 @@ def main() -> int:
         saved=gui.saved,
         activity=gui.activity,
         problems=gui.problems,
+        summary=gui.summary,
+        # tray_vm is bound below; the lambda defers the lookup until the window is used.
+        on_problems_opened=lambda: tray_vm.mark_problems_seen(),  # noqa: PLW0108 - late binding
     )
     add_settings_menu(window, gui.catalog, lambda: _open_settings(window, gui))
-    app.aboutToQuit.connect(gui.shell.stop_indexer)
+    tray = DesktopTray(window, gui.shell, gui.catalog)
+    tray_vm = build_tray_view_model(gui, tray)
+    if tray.available:
+        tray.follow(tray_vm)
+    registrar = default_registrar()
+    tray.install_hotkey(registrar, app)
+    app.aboutToQuit.connect(registrar.unregister)
     window.show()
     gui.shell.start_indexer()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        registrar.unregister()

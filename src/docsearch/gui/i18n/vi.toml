@@ -257,3 +257,21 @@ confirm_title = "Xóa chỉ mục"
 confirm_text = "Xóa chỉ mục tìm kiếm? Tài liệu của bạn không bao giờ bị thay đổi hay xóa. Bạn có thể tạo lại chỉ mục sau."
 done = "Đã xóa chỉ mục."
 failed = "Không xóa được chỉ mục. Xem nhật ký để biết thêm."
+
+[summary]
+banner = "Đêm qua: {new} tệp mới, {changed} tệp đã cập nhật, {deleted} tệp đã xóa, {failed} tệp không đọc được"
+dismiss = "Đã hiểu"
+
+[notify]
+finished = "Cập nhật xong: {new} tệp mới, {changed} tệp thay đổi, {deleted} tệp đã xóa"
+problems = "{count} tệp không đọc được. Mở danh sách sự cố để xem lý do."
+problem_one = "1 tệp không đọc được. Mở danh sách sự cố để xem lý do."
+daemon_error = "Lần cập nhật gần nhất gặp lỗi. Mở DocSearch để xem trạng thái."
+
+[tray]
+open = "Mở DocSearch"
+quit = "Thoát"
+quit_stop = "Thoát và dừng lập chỉ mục"
+
+[hotkey]
+taken = "Phím tắt {shortcut} đang được chương trình khác dùng nên không bật."

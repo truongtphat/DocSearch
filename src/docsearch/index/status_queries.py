@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from docsearch.domain.enums import FailureReason, FileState
+from docsearch.domain.enums import FailureReason, FileState, RunKind
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import CurrentActivity, Problem
 from docsearch.index.bookkeeping import RunRepository
@@ -78,3 +78,39 @@ def problem_count(conn: IndexConnection) -> int:
     """Return the number of failed paths."""
     row = conn.execute("SELECT COUNT(*) FROM failures").fetchone()
     return 0 if row is None else int(str(row[0]))
+
+
+def max_failure_id(conn: IndexConnection) -> int:
+    """Return the newest failure row id, or 0 when there is no failure (M5-T09)."""
+    row = conn.execute("SELECT COALESCE(MAX(id), 0) FROM failures").fetchone()
+    return 0 if row is None else int(str(row[0]))
+
+
+def failures_after(conn: IndexConnection, failure_id: int) -> int:
+    """Return how many failure rows have an id above ``failure_id`` (M5-T09)."""
+    row = conn.execute("SELECT COUNT(*) FROM failures WHERE id > ?", (failure_id,)).fetchone()
+    return 0 if row is None else int(str(row[0]))
+
+
+def finished_runs_of_kind(
+    conn: IndexConnection, kind: RunKind, since: str | None, limit: int
+) -> tuple[RunSummary, ...]:
+    """Return up to ``limit`` finished runs of ``kind``, newest first (M5-T09).
+
+    ``since`` is a timestamp in the stored text form; only runs that started after it are
+    returned. ``None`` means no time limit.
+    """
+    if since is None:
+        rows = conn.execute(
+            "SELECT id FROM runs WHERE kind = ? AND finished IS NOT NULL ORDER BY id DESC LIMIT ?",
+            (str(kind), limit),
+        ).fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT id FROM runs WHERE kind = ? AND finished IS NOT NULL AND started > ? "
+            "ORDER BY id DESC LIMIT ?",
+            (str(kind), since, limit),
+        ).fetchall()
+    repo = RunRepository(conn)
+    runs = (repo.get(int(str(row[0]))) for row in rows)
+    return tuple(run for run in runs if run is not None)

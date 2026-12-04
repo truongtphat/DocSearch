@@ -334,3 +334,9 @@ Template:
 - **Context:** The plan requires screenshots of the status bar, activity window and problem list in the docs. The repo hygiene test rejects `.png` files.
 - **Decision:** allow `docs/img/gui/*.png` through the allowlist (`office-binary:docs/img/gui/*.png`). The only way to produce them is `scripts/make_gui_screenshots.py`, which renders the widgets offscreen from fake services with fictional file names. Screenshots of real documents or real data stay forbidden (D-008); the large-file rule still applies (under 1 MB each).
 - **Consequences:** regenerate the images with the script when the look changes.
+
+## D-056 · Closing the app keeps the indexer running (M5-T09)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** The tray icon lets the app live in the background; the indexer is a separate process that keeps the index fresh.
+- **Decision:** closing the window hides it to the tray; "Quit" ends the window but leaves the indexer running; "Quit and stop indexing" stops it first. Without a tray, closing the window also leaves the indexer running. Notifications are sent only when a run finishes (once per run, keyed by its start time) and the first time a problem appears (re-armed after the problem list is opened); never for routine progress; they can be turned off. The tray is a hot key (Ctrl+Alt+F, `RegisterHotKey`) plus icon; if the key is taken the app says so once and goes on.
+- **Consequences:** a user who wants to free the CPU must choose "Quit and stop indexing" or Pause. Real tray balloons were not exercised on a real taskbar; check at the gate.

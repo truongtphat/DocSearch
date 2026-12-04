@@ -62,12 +62,12 @@
   - **Done when:** config written through `config` layer; view-model tests.
   - **Result:** 2026-12-05 – 2026-12-05 – first-run wizard, settings with Advanced, rebuild/delete index with containment checks.
 
-- [ ] **M5-T09 · Tray, hotkey, notifications**
+- [x] **M5-T09 · Tray, hotkey, notifications**
   - **Files:** `src/docsearch/gui/tray.py`, `src/docsearch/platform/{hotkey,notify}.py`
   - **Depends on:** M5-T07
   - **Do:** tray icon colours/tooltips (idle, working, paused, problem); Ctrl+Alt+F global hotkey (`RegisterHotKey` via ctypes); notifications only for finished runs and problems, can be turned off.
   - **Done when:** `windows` marker tests; quiet by default verified.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – tray, hotkey, notifications, morning summary (D-056).
 
 - [ ] **M5-T10 · CLI parity test**
   - **Files:** `tests/gui/test_parity.py`
