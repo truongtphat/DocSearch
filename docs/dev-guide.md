@@ -154,6 +154,17 @@ It prints one line per run, for example `baseline: 5/5 verdicts passed` and `los
 
 **Searchers.** A searcher is any callable `(query, options) -> list[Location]`; a text provider is `(file, unit) -> str | None`. The demo uses `BaselineSearcher` (scans the truth texts, so it is a perfect extractor plus a simple search) and `truth_text_fn`. Its matching also normalises the forms the golden list asks for (number and date formats, spaces and dashes in codes, line-break hyphens), so it scores 100%; a plain substring search does not. From M2 on, the real `SearchService` replaces the baseline: wrap its search method in a `SearchFn`, pass it to `run_search` in place of `BaselineSearcher`, and read the text from the real extracted store. The rest of the harness stays unchanged.
 
+## OCR setup (M3)
+
+OCR needs Tesseract and its language data. Developer setup on Windows:
+
+1. `winget install --id UB-Mannheim.TesseractOCR` (installs to `C:\Program Files\Tesseract-OCR`; only `eng` and `osd` come with it).
+2. Download `vie.traineddata`, `eng.traineddata` and `osd.traineddata` from the `tessdata_fast` and `tessdata_best` repositories of `tesseract-ocr` on GitHub into two folders outside the repo, for example `%LOCALAPPDATA%\DocSearchDev	essdata_fast` and `...	essdata_best` (no admin rights needed).
+3. Set `TESSDATA_PREFIX` to the folder to use (user environment variable; open a new terminal afterwards). `tessdata_fast` is the working default until M3-T05 chooses by measurement.
+4. Check: `tesseract --tessdata-dir <folder> --list-langs` lists `eng`, `osd`, `vie`.
+
+Tests that need real OCR carry the `ocr` marker and skip when Tesseract or the language data is missing.
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.
