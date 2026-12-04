@@ -201,3 +201,9 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** exit codes are `ExitCode` (0 ok, 1 failure, 2 usage, 3 config, 4 all roots offline). `index` exits 0 when some files fail and shows the failed count (failures are data, listed by the future `status` command). `open N --folder` selects the file in Explorer. The results cache is `last_results.json` in the data folder (version 1, paths and pages only, never snippets, atomic write, replaced by every search). "Searched" counts are files not in state failed and all page rows. "More: --page N" appears only when a next page exists. `open` uses SumatraPDF `-page N` for PDFs when found, else the default viewer. `docsearch-cli-command` skill text corrected.
 - **Consequences:** `Container` exposes `opening`; tests inject a fake opener so no viewer ever starts in tests.
+
+## D-033 · Locked files in change detection (M2-T12)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** the scenario tests found that a refused open (`FileLockedError`, not an `OSError`) escaped `ChangeDetector._hash` and aborted the whole indexing run.
+- **Decision:** the detector catches it and yields `WalkError(path, LOCKED)`, so only that file is recorded as failed and retried next run. A read refused by a Windows byte-range lock during hashing still surfaces as `PERMISSION_DENIED` (the sniff step maps it to `LOCKED`, M1-T09); both reasons are retried on the next run and neither stops a run. Mapping it to `LOCKED` in the hash step as well is left until a real report shows it matters.
+- **Consequences:** regression test `test_refused_open_is_recorded_as_locked_and_the_run_goes_on`.

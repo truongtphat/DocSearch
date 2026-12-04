@@ -83,12 +83,12 @@
   - **Done when:** CLI tests; manual run on generated folder shown in changelog.
   - **Result:** 2026-12-04 – index/search/open commands + results cache + opener; e2e CLI test; D-032; 0 fix rounds.
 
-- [ ] **M2-T12 · Update scenario tests**
+- [x] **M2-T12 · Update scenario tests**
   - **Files:** `tests/update/test_scenarios.py`
   - **Depends on:** M2-T08
   - **Do:** new, updated, touched, deleted, renamed, moved across folders, moved out and back within 30 days, root offline (simulate by renaming root), locked file, `~$` temp file, file changed during read.
   - **Done when:** every scenario asserts DB state and search results; OCR is never re-run for moved files (spy on extractor).
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 16 scenario tests on real services; fixed locked file aborting the run (D-033)
 
 - [ ] **M2-T13 · Golden list on text PDFs**
   - **Files:** `tests/accuracy/test_golden_text.py` (owner's real queries live outside the repo at `$DOCSEARCH_REAL_DATA/golden.toml` – never committed, D-008)

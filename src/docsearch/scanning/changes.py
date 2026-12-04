@@ -22,10 +22,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
-from docsearch.common.errors import RootOfflineError
+from docsearch.common.errors import FileLockedError, RootOfflineError
 from docsearch.common.fs import to_os_path
 from docsearch.common.hashing import hash_file
-from docsearch.domain.enums import FileState
+from docsearch.domain.enums import FailureReason, FileState
 from docsearch.domain.models import FileRecord, RemovedFileRecord
 from docsearch.scanning.walker import WalkEntry, Walker, WalkError, classify_os_error
 
@@ -248,6 +248,9 @@ class ChangeDetector:
         """Return the content hash, or a ``WalkError`` when the file cannot be read."""
         try:
             return self._hasher(path)
+        except FileLockedError:
+            # open_readonly turns a refused open into FileLockedError (not an OSError).
+            return WalkError(path, FailureReason.LOCKED, "file is locked or access is denied")
         except OSError as exc:
             return WalkError(path, classify_os_error(exc), exc.strerror or type(exc).__name__)
 

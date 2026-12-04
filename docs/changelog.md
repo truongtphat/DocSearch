@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T12 Update scenario tests
+- What: 16 scenario tests on the real indexing and search services: new, updated, touched, deleted, renamed, moved, moved out and back (30/31 days), root offline, locked, `~$` temp file, changed during read; extraction never re-runs for moves. Bug fixed: a locked file no longer aborts the whole run.
+- Files: `tests/update/test_scenarios.py`, `src/docsearch/scanning/changes.py`.
+- Decisions: D-033.
+
 ## 2026-12-04 · M2-T11 `index`, `search`, `open` commands
 - What: `docsearch index [FOLDERS]` prints the run summary; `docsearch search QUERY [--folder --type --exact --page N]` prints numbered hits with page, OCR tag, highlighted snippet and paging hints (`--json` for structured output); `docsearch open N [--folder]` opens the hit at its page (SumatraPDF or default viewer) or says "moved or deleted - run docsearch index". Manual run on 6 synthetic PDFs: 6 new files indexed, `search "bang chu cai"` found 16 results in 0.00 s.
 - Files: `src/docsearch/cli/commands/{index_cmd,search_cmd,open_cmd}.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/platform/opener.py`, `src/docsearch/services/opening.py`, `docs/dev-guide.md`, `tests/`.
