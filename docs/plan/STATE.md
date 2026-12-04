@@ -10,20 +10,20 @@
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M4 (tag M4-done, 2026-12-04)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** eb5e300
+- **Base commit for current task:** b757c68
 - **Last good commit:** d290e89
-- **Last committed task:** M5-T04
+- **Last committed task:** M5-T05
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M5-T04.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (M5-T04, incl. gui step)
+- **Progress file:** docs/plan/progress/M5-T05.md
+- **Last check (`scripts/check.ps1`):** CHECK OK (M5-T05)
 - **Open review items:** none
 - **Waiting on owner:** more real golden queries and corrected pages (D-048); default OCR mode D-002; stray idle processes PIDs 24916, 2148, 22472, 13824, 6604, 22544; install hook; licence D-009
-- **Next action:** M5-T05 (result actions)
+- **Next action:** M5-T06 (saved searches)
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-05 – M5-T05 reviewed (0 fix rounds), closing.
 - 2026-12-05 – M5-T04 reviewed (0 fix rounds), closing.
 - 2026-12-04 – M5-T03 reviewed (0 fix rounds), closing.
 - 2026-12-04 – M5-T02 reviewed (0 fix rounds), closing.
 - 2026-12-04 – M5-T01 reviewed (0 fix rounds), closing.
-- 2026-12-04 – M5 briefs written (T01-T13).

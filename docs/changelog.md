@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T05 Result actions
+- What: right-click menu and toolbar on results: open at page, show in folder, copy path, copy text, print, make a searchable copy, and export the results to Excel (streamed, written to a temporary file and renamed, refuses to overwrite, cells starting with `=`, `+`, `-` or `@` are neutralised). Platform calls sit behind interfaces and are faked in tests; a failed action shows a plain message instead of an error.
+- Files: `src/docsearch/gui/{actions.py,views/result_actions_view.py}`, `services/export.py`, `platform/opener.py`, `services/{opening,copies}.py`.
+- Measurements: full check passed; 149 GUI and export tests.
+- Gap: opening the exported file in Excel is checked at the milestone gate (openpyxl can re-read it).
+
 ## 2026-12-05 · M5-T04 Preview with highlighted page image
 - What: a preview pane beside the results shows the page as an image with matches highlighted (text PDFs from word rectangles, scanned pages through OCR on demand, rotated pages handled) or highlighted text for Word files, with next/previous match in the file.
 - Also: `scripts/check.ps1` now runs the offscreen `gui` tests (they were excluded before, so GUI regressions would not have failed the check).

@@ -34,12 +34,12 @@
   - **Done when:** highlights align on text and scanned fixtures.
   - **Result:** 2026-12-05 – 2026-12-05 – preview pane with highlights, OCR boxes on demand (D-053); check.ps1 now runs gui tests.
 
-- [ ] **M5-T05 · Result actions**
+- [x] **M5-T05 · Result actions**
   - **Files:** `src/docsearch/gui/actions.py`, `src/docsearch/platform/opener.py`, `src/docsearch/services/export.py`
   - **Depends on:** M5-T03
   - **Do:** open at page, show in folder (`explorer /select,`), copy path, copy text, print, make searchable copy, export results to Excel (openpyxl write-only).
   - **Done when:** each action tested (platform calls faked); exported file opens in Excel.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – result actions and Excel export (formula-safe, atomic).
 
 - [ ] **M5-T06 · Recent and saved searches**
   - **Files:** `src/docsearch/index/migrations/000N_saved_searches.sql`, `src/docsearch/services/saved_searches.py`

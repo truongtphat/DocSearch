@@ -46,6 +46,15 @@ class CopyService:
         """Where the searchable copy of the content with ``content_hash`` is (or would be)."""
         return self._store.copy_path(content_hash)
 
+    def file_id_for(self, path: Path) -> int | None:
+        """The index id of the file stored under ``path``, or ``None`` when it is not indexed."""
+        conn = self._connect()
+        try:
+            record = FileRepository(conn).get_by_path(path)
+        finally:
+            conn.close()
+        return None if record is None or record.id is None else record.id
+
     def ensure_copy(self, file_id: int) -> Path:
         """Make sure the searchable copy of indexed file ``file_id`` exists; return its path.
 

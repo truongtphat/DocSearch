@@ -51,6 +51,31 @@ query = "The search text or a filter is not valid."
 search = "The search could not be run. See the log."
 preview = "This page cannot be previewed. See the log."
 preview_missing = "The file is no longer at this location."
+moved = "The file was moved or deleted. Run the indexer again so the index is up to date."
+action = "This action could not be done. See the log."
+copy = "The searchable copy could not be made. See the log."
+print = "The file could not be printed. See the log."
+export = "The results could not be exported. See the log."
+export_exists = "The file already exists. Choose another name."
+export_empty = "Run a search before exporting."
+
+
+[action]
+open_page = "Open at page"
+show_folder = "Show in folder"
+copy_path = "Copy path"
+copy_text = "Copy text"
+print = "Print"
+searchable_copy = "Make searchable copy"
+export = "Export to Excel..."
+copied_path = "Path copied"
+copied_text = "Text copied"
+copy_made = "Searchable copy made and shown in its folder"
+exported = "Exported {count} results"
+
+[export]
+dialog_title = "Export the results to Excel"
+filter = "Excel workbook (*.xlsx)"
 
 [filter]
 date_any = "Any date"

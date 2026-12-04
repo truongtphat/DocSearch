@@ -65,10 +65,22 @@ class OpenService:
         :class:`FileMovedError` when the file is gone.
         """
         hit = find_hit(load_results(self._cache_path()), number)
-        if not hit.path.is_file():
-            raise FileMovedError(MOVED_MESSAGE, path=hit.path)
+        return self.open_file(hit.path, hit.page, in_folder=in_folder)
+
+    def open_file(self, path: Path, page: int, *, in_folder: bool = False) -> OpenedFile:
+        """Open ``path`` at ``page`` (or select it in Explorer) without the results cache.
+
+        The desktop app uses this for the hit it shows. Raises :class:`FileMovedError` when the
+        file is gone.
+        """
+        self.require_file(path)
         if in_folder:
-            self._opener.show_in_folder(hit.path)
-            return OpenedFile(path=hit.path, page=hit.page, viewer=VIEWER_EXPLORER)
-        viewer = self._opener.open_at_page(hit.path, hit.page)
-        return OpenedFile(path=hit.path, page=hit.page, viewer=viewer)
+            self._opener.show_in_folder(path)
+            return OpenedFile(path=path, page=page, viewer=VIEWER_EXPLORER)
+        viewer = self._opener.open_at_page(path, page)
+        return OpenedFile(path=path, page=page, viewer=viewer)
+
+    def require_file(self, path: Path) -> None:
+        """Raise :class:`FileMovedError` unless ``path`` is still a file."""
+        if not path.is_file():
+            raise FileMovedError(MOVED_MESSAGE, path=path)

@@ -31,11 +31,13 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts
+from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
 from docsearch.gui.views.preview_split import split_results_and_preview
+from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.shell_window import REFRESH_MS, format_status_line
 from docsearch.gui.widgets.language_menu import LanguageMenu
 from docsearch.gui.widgets.preview import PreviewWidget
@@ -72,6 +74,7 @@ class MainWindow(QMainWindow):
         parent: QWidget | None = None,
         *,
         preview: PreviewViewModel | None = None,
+        actions: ActionsViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -79,6 +82,7 @@ class MainWindow(QMainWindow):
         self._shell = shell
         self._catalog = catalog
         self._preview_vm = preview
+        self._result_actions: ResultActionsView | None = None
         self._debounce = QTimer(self)
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(DEBOUNCE_MS)
@@ -89,6 +93,10 @@ class MainWindow(QMainWindow):
         self._list.setModel(self._list_model)
         self._list.setItemDelegate(HitDelegate(self._list_model, catalog, self))
         self._list.selectionModel().currentChanged.connect(self._on_current_changed)
+        if actions is not None:
+            self._result_actions = ResultActionsView(
+                self, self._list, self._list_model, actions, catalog
+            )
         self._unsubscribers = [search.subscribe(self._redraw), shell.subscribe(self._show_status)]
         catalog.subscribe(self._apply_texts)
         self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.refresh)
@@ -329,6 +337,8 @@ class MainWindow(QMainWindow):
             unsubscribe()
         if self._preview is not None:
             self._preview.dispose()
+        if self._result_actions is not None:
+            self._result_actions.dispose()
         self._list_model.close()
         super().closeEvent(event)
 

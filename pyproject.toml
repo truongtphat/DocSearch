@@ -44,7 +44,7 @@ mypy_path = "src"
 packages = ["docsearch", "docsearch_testkit"]
 warn_unreachable = true
 [[tool.mypy.overrides]]
-module = ["fitz", "fitz.*", "pymupdf", "pymupdf.*"]
+module = ["fitz", "fitz.*", "pymupdf", "pymupdf.*", "openpyxl", "openpyxl.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

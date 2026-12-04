@@ -51,6 +51,31 @@ query = "Nội dung tìm kiếm hoặc bộ lọc không hợp lệ."
 search = "Không thể tìm kiếm. Xem nhật ký."
 preview = "Không thể xem trước trang này. Xem nhật ký."
 preview_missing = "Tệp không còn ở vị trí này."
+moved = "Tệp đã được chuyển đi hoặc xóa. Hãy chạy lại trình lập chỉ mục để cập nhật chỉ mục."
+action = "Không thực hiện được thao tác này. Xem nhật ký."
+copy = "Không tạo được bản có thể tìm kiếm. Xem nhật ký."
+print = "Không in được tệp. Xem nhật ký."
+export = "Không xuất được kết quả. Xem nhật ký."
+export_exists = "Tệp đã tồn tại. Hãy chọn tên khác."
+export_empty = "Hãy tìm kiếm trước khi xuất."
+
+
+[action]
+open_page = "Mở tại trang"
+show_folder = "Hiện trong thư mục"
+copy_path = "Chép đường dẫn"
+copy_text = "Chép nội dung"
+print = "In"
+searchable_copy = "Tạo bản có thể tìm kiếm"
+export = "Xuất ra Excel..."
+copied_path = "Đã chép đường dẫn"
+copied_text = "Đã chép nội dung"
+copy_made = "Đã tạo bản có thể tìm kiếm và hiện trong thư mục"
+exported = "Đã xuất {count} kết quả"
+
+[export]
+dialog_title = "Xuất kết quả ra Excel"
+filter = "Sổ Excel (*.xlsx)"
 
 [filter]
 date_any = "Mọi ngày"

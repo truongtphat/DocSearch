@@ -15,6 +15,8 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
+from docsearch.common.errors import DocSearchError
+
 SUMATRA_NAME = "SumatraPDF"
 SUMATRA_EXE = "SumatraPDF.exe"
 SUMATRA_FOLDER_VARIABLES: tuple[str, ...] = ("ProgramFiles", "ProgramFiles(x86)")
@@ -25,6 +27,11 @@ VIEWER_EXPLORER = "explorer"
 Runner = Callable[[Sequence[str]], None]
 StartFile = Callable[[str], None]
 ViewerLocator = Callable[[], Path | None]
+EXPLORER = "explorer"
+
+
+class PrintUnavailableError(DocSearchError):
+    """This opener was built without a way to print (only the desktop app builds one)."""
 
 
 class FileOpener(Protocol):
@@ -37,6 +44,27 @@ class FileOpener(Protocol):
     def show_in_folder(self, path: Path) -> None:
         """Select ``path`` in an Explorer window."""
         ...
+
+
+class FileShell(Protocol):
+    """What the desktop actions need from the platform: print a file, or select it in Explorer."""
+
+    def print_file(self, path: Path) -> None:
+        """Send ``path`` to the printer with the program that opens it."""
+        ...
+
+    def reveal(self, path: Path) -> None:
+        """Select ``path`` in an Explorer window."""
+        ...
+
+
+def explorer_select_argv(path: Path) -> list[str]:
+    """The argument list that makes Explorer select ``path``, quoted for paths with spaces.
+
+    Explorer wants the path itself in double quotes after ``/select,``. The argument list is
+    passed to ``subprocess`` as it is, so the quotes are escaped on the command line for us.
+    """
+    return [EXPLORER, f'/select,"{path}"']
 
 
 def find_sumatra(
@@ -71,10 +99,12 @@ class WindowsOpener:
         run: Runner,
         start_file: StartFile,
         find_viewer: ViewerLocator,
+        start_print: StartFile | None = None,
     ) -> None:
         self._run = run
         self._start_file = start_file
         self._find_viewer = find_viewer
+        self._start_print = start_print
 
     def open_at_page(self, path: Path, page: int) -> str:
         """SumatraPDF at ``page`` for PDFs when it is installed, else the default viewer."""
@@ -87,7 +117,21 @@ class WindowsOpener:
 
     def show_in_folder(self, path: Path) -> None:
         """Open Explorer with ``path`` selected."""
-        self._run(["explorer", f"/select,{path}"])
+        self._run([EXPLORER, f"/select,{path}"])
+
+    def reveal(self, path: Path) -> None:
+        """Open Explorer with ``path`` selected, the path quoted (``explorer_select_argv``)."""
+        self._run(explorer_select_argv(path))
+
+    def print_file(self, path: Path) -> None:
+        """Print ``path`` with the shell's print verb (``os.startfile(path, "print")``)."""
+        if self._start_print is None:
+            raise PrintUnavailableError("printing is not available here", path=path)
+        self._start_print(str(path))
+
+
+def _shell_print(path: str) -> None:
+    os.startfile(path, "print")
 
 
 def default_opener() -> WindowsOpener:
@@ -96,4 +140,5 @@ def default_opener() -> WindowsOpener:
         run=_spawn,
         start_file=os.startfile,
         find_viewer=find_sumatra,
+        start_print=_shell_print,
     )

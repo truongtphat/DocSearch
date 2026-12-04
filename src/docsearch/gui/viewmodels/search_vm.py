@@ -164,6 +164,11 @@ class SearchViewModel:
         return self._results
 
     @property
+    def active_request(self) -> SearchRequest | None:
+        """The search the shown results came from (text, mode, filters); ``None`` if none."""
+        return self._active
+
+    @property
     def busy(self) -> bool:
         """True while a search runs."""
         return self._busy

@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from docsearch.config.settings import Settings
+from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
@@ -17,8 +18,10 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
+from docsearch.platform.opener import default_opener
 from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import DaemonState, clear_stop, daemon_state, request_stop
+from docsearch.services.export import ExportService
 from docsearch.services.indexing import open_default_index
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService, default_index_exists
@@ -34,6 +37,7 @@ class GuiContainer:
     search: SearchViewModel
     catalog: Catalog
     preview: PreviewViewModel
+    actions: ActionsViewModel
 
 
 def build_gui_container(settings: Settings) -> GuiContainer:
@@ -49,6 +53,7 @@ def build_gui_container(settings: Settings) -> GuiContainer:
     catalog = load_catalog()
     search = build_search_view_model(container.search, container.status, catalog)
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
+    actions = build_actions_view_model(container, search)
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -56,6 +61,20 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         search=search,
         catalog=catalog,
         preview=preview,
+        actions=actions,
+    )
+
+
+def build_actions_view_model(container: Container, search: SearchViewModel) -> ActionsViewModel:
+    """The result actions: opening, printing and copies through the platform and services."""
+    return ActionsViewModel(
+        opening=container.opening,
+        shell=default_opener(),
+        copies=container.copies,
+        export=ExportService(container.search),
+        clipboard=QtClipboard(),
+        runner=PoolRunner(),
+        search=search,
     )
 
 
