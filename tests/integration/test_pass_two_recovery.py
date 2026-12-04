@@ -17,10 +17,14 @@ from docsearch.accuracy.metrics import cer
 from docsearch.domain.enums import FailureReason, FileState, TextSource
 from docsearch.domain.models import JobCounts
 from docsearch.jobs.workers import OcrWorkerPool
-from docsearch.ocr.base import OcrSettings, OcrUnavailableError, find_tesseract_exe
-from docsearch.ocr.tesseract_engine import TesseractEngine, tessdata_folder
+from docsearch.ocr.tesseract_engine import TesseractEngine
 from tests.integration.indexing_support import T0, SimulatedCrashError, failure_of
-from tests.integration.ocr_support import FakeClock, FakeEngine, write_layout_pdf
+from tests.integration.ocr_support import (
+    FakeClock,
+    FakeEngine,
+    skip_without_tesseract,
+    write_layout_pdf,
+)
 from tests.integration.pass_two_support import (
     DOC,
     NO_JOBS,
@@ -148,7 +152,7 @@ def test_deleted_file_drops_its_queued_jobs(
 def test_real_tesseract_reads_a_scanned_set_a_page(
     tmp_path: Path, db: Path, clock: FakeClock
 ) -> None:
-    _skip_without_tesseract()
+    skip_without_tesseract()
     sample = scan_set(tmp_path / "generated", 1)[0]
     root = tmp_path / "real"
     root.mkdir()
@@ -164,11 +168,3 @@ def test_real_tesseract_reads_a_scanned_set_a_page(
     assert page.source is TextSource.OCR
     assert cer(sample.truth.units[0].text, page.text_original) < 0.1
     assert record_of(db, root / "scan.pdf").state is FileState.COMPLETE
-
-
-def _skip_without_tesseract() -> None:
-    try:
-        find_tesseract_exe(None)
-        tessdata_folder(OcrSettings())
-    except OcrUnavailableError:
-        pytest.skip("Tesseract or TESSDATA_PREFIX is not available on this machine")

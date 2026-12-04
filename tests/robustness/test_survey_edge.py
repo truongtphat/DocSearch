@@ -33,6 +33,7 @@ from docsearch.scanning.walker import Walker
 from docsearch.services.survey import SurveyReport, SurveyService
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.truth import read_truth
+from tests._win_locks import byte_range_lock, lock_enforced
 
 WINDOWS_ONLY = pytest.mark.skipif(sys.platform != "win32", reason="Windows-only file rules")
 EVERYONE_SID = "*S-1-1-0"  # locale-independent name of the Everyone group
@@ -136,34 +137,6 @@ CORRUPT_VARIANTS: dict[str, Callable[[bytes], bytes]] = {
 # ----- helpers: platform rules (locks and denied folders) ---------------------------------
 
 
-@contextmanager
-def _locked(path: Path) -> Iterator[None]:
-    """Hold a Windows byte-range lock over the whole file until the block ends."""
-    import msvcrt  # noqa: PLC0415 - Windows only, so not importable at module level on other OS
-
-    size = path.stat().st_size
-    handle = open(path, "rb")  # noqa: SIM115, PTH123 - the test owns this handle
-    try:
-        msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, size)
-        try:
-            yield
-        finally:
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, size)
-    finally:
-        handle.close()
-
-
-def _lock_enforced(path: Path) -> bool:
-    """True when a second handle cannot read the locked file."""
-    try:
-        with open(path, "rb") as probe:  # noqa: PTH123 - read-only probe
-            probe.read(1)
-    except PermissionError:
-        return True
-    return False
-
-
 def _icacls(folder: Path, *args: str) -> None:
     subprocess.run(["icacls", str(folder), *args], capture_output=True, check=True)
 
@@ -249,8 +222,8 @@ def test_locked_file_counted(tmp_path: Path, valid_pdfs: list[Path]) -> None:
     folder = tmp_path / "case"
     target = _put(folder, "in_use.pdf", valid_pdfs[0].read_bytes())
 
-    with _locked(target):
-        if not _lock_enforced(target):
+    with byte_range_lock(target):
+        if not lock_enforced(target):
             pytest.skip("the OS let the read through the byte-range lock")
         report = _survey(folder)
 
@@ -340,7 +313,7 @@ def _build_mixed(folder: Path, valid_pdfs: list[Path], stack: ExitStack) -> None
     _put(folder, "d_empty.doc", b"")
     if sys.platform == "win32":
         locked = _put(folder, "e_locked.pdf", valid_pdfs[3].read_bytes())
-        stack.enter_context(_locked(locked))
+        stack.enter_context(byte_range_lock(locked))
         private = folder / "e_private"
         _put(private, "hidden.pdf", valid_pdfs[0].read_bytes())
         stack.enter_context(_denied(private))

@@ -268,3 +268,9 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** `docsearch status` reports files by state, OCR pages (pending/running/done/failed), pages per minute and ETA, the last run and failures by reason (never paths or text); `--json` gives the same data; with no index it says so and exits 0. The OCR rate is the number of jobs completed in the last 5 minutes divided by 5 (needs `ocr_jobs.done_at`, migration 0005); ETA = remaining pages / rate, 0 when nothing remains, unknown when nothing finished in the window. `docsearch pause` / `resume` set the control row and are idempotent. **A pause survives an `index` run:** the pool never overwrites `paused`, and pass 2 does not start while paused - jobs stay pending, files stay `ocr_pending`, and `index` prints "OCR is paused - run docsearch resume".
 - **Consequences:** schema version is 5. `Container` gains `status`. CLI tests live in `tests/unit/cli/`.
+
+## D-045 · A refusal while hashing is a lock (M3-T12; supersedes the open point of D-033)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** the set-C robustness test found that a file held with a Windows byte-range lock was recorded as `permission_denied` during indexing but as `locked` by `survey`. The lock is only enforced on read, which raises a plain `PermissionError` (errno 13, no `winerror`), indistinguishable from an access-denied error. A refused open is already turned into `FileLockedError` ("file is locked or access is denied") by `open_readonly`.
+- **Decision:** in the change detector's hash step, a `PermissionError` becomes `WalkError(LOCKED)`, the same mapping `sniff` uses. `PERMISSION_DENIED` stays for denials found by the folder walk itself (listing/stat). Both are retried on the next run.
+- **Consequences:** `tests/update/test_changes.py` and the scenario regression now expect `locked`; set C asserts it end to end.

@@ -421,9 +421,11 @@ def test_byte_locked_file_is_recorded_as_failure_and_retried(scene: Scene) -> No
     assert scene.found("cobalt") == {path}
 
 
-def test_refused_open_is_recorded_as_locked_and_the_run_goes_on(scene: Scene) -> None:
-    """Regression (M2-T12): a refused open raised FileLockedError, which escaped the detector
-    and aborted the whole run. It must be one file's failure; the other files still index."""
+@pytest.mark.parametrize("refusal", ["refused open", "read refused by a byte-range lock"])
+def test_refused_open_is_recorded_as_locked_and_the_run_goes_on(scene: Scene, refusal: str) -> None:
+    """Regression (M2-T12, M3-T12): a refused open raised FileLockedError, which escaped the
+    detector and aborted the whole run; a read refused by a byte-range lock was recorded as
+    permission_denied. Both are one file's failure with reason `locked`; the others still index."""
     locked = scene.root / "a.pdf"
     free = scene.root / "b.pdf"
     write_pdf(locked, [note("onyx")])
@@ -431,7 +433,9 @@ def test_refused_open_is_recorded_as_locked_and_the_run_goes_on(scene: Scene) ->
 
     def refuse_locked(path: Path) -> str:
         if path == locked:
-            raise FileLockedError("file is locked or access is denied", path=path)
+            if refusal == "refused open":
+                raise FileLockedError("file is locked or access is denied", path=path)
+            raise PermissionError(13, "Permission denied")
         return hash_file(path)
 
     service = IndexingService(

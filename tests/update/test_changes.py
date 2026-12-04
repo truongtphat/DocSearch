@@ -398,7 +398,7 @@ def test_locked_changed_file_is_reported_and_not_deleted_or_changed(
     assert event.reason is FailureReason.LOCKED
 
 
-def test_unreadable_new_file_is_reported_as_permission_error(
+def test_new_file_refused_while_hashing_is_reported_as_locked(
     conn: sqlite3.Connection, root: Path
 ) -> None:
     path = root / "private.pdf"
@@ -407,9 +407,10 @@ def test_unreadable_new_file_is_reported_as_permission_error(
     def _denied(_path: Path) -> str:
         raise PermissionError(13, "access denied")
 
+    # D-045: the open already succeeded in hash_file, so a refusal while reading is a lock.
     event = _only(_detect(conn, root, _root_id(conn, root), hasher=_denied))
     assert isinstance(event, WalkError)
-    assert event.reason is FailureReason.PERMISSION_DENIED
+    assert event.reason is FailureReason.LOCKED
 
 
 def test_word_temp_file_is_not_detected(conn: sqlite3.Connection, root: Path) -> None:

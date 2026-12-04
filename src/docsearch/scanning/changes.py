@@ -251,6 +251,9 @@ class ChangeDetector:
         except FileLockedError:
             # open_readonly turns a refused open into FileLockedError (not an OSError).
             return WalkError(path, FailureReason.LOCKED, "file is locked or access is denied")
+        except PermissionError:
+            # The open worked, so a refusal while reading is a byte-range lock (as in sniff).
+            return WalkError(path, FailureReason.LOCKED, "file is locked or access is denied")
         except OSError as exc:
             return WalkError(path, classify_os_error(exc), exc.strerror or type(exc).__name__)
 

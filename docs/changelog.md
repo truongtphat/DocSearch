@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T12 Test set C and completeness
+- What: a generated edge-case set (15 files: encrypted, corrupt, 0-byte, 1,000-page, rotated, mixed text and scanned, NFC and NFD Vietnamese names, path over 260 characters, duplicates, fake `.pdf`, byte-locked, blank scan) and a robustness test: after indexing and OCR every file is either indexed or recorded with a reason, zero silent skips, and a second run changes nothing. `python -m docsearch_testkit c --out DIR` generates it. Found and fixed: a byte-range-locked file was recorded as `permission_denied` instead of `locked` (D-045).
+- Files: `src/docsearch_testkit/{edge_cases,__main__}.py`, `src/docsearch/scanning/changes.py`, `tests/robustness/`, `tests/completeness_support.py`, `tests/update/`, `docs/dev-guide.md`.
+- Decisions: D-045.
+
 ## 2026-12-04 · M3-T11 `status`, `pause`, `resume` commands
 - What: `docsearch status` shows files by state, OCR pages done/total, pages per minute, ETA, the last run and failures by reason (`--json` too); `docsearch pause` and `docsearch resume` stop and restart background OCR. A pause now survives an `index` run (it says "OCR is paused - run docsearch resume").
 - Files: `src/docsearch/services/status.py`, `src/docsearch/domain/status.py`, `src/docsearch/index/{status_queries,ocr_jobs,migrations/0005_ocr_done_at.sql}`, `src/docsearch/cli/commands/{status_cmd,control_cmd}.py`, `src/docsearch/jobs/workers.py`, `src/docsearch/services/ocr_pass.py`, `docs/dev-guide.md`, `tests/`.

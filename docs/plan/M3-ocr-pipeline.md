@@ -83,12 +83,12 @@
   - **Done when:** CLI tests.
   - **Result:** 2026-12-04 – status/pause/resume commands; ETA from done_at (migration 0005); pause survives index (D-044); 1 fix round
 
-- [ ] **M3-T12 · Test set C and completeness**
+- [x] **M3-T12 · Test set C and completeness**
   - **Files:** `src/docsearch_testkit/edge_cases.py`, `tests/robustness/test_set_c.py`
   - **Depends on:** M3-T08
   - **Do:** skill `docsearch-test-data`. Encrypted, corrupt, 0-byte, 1,000+ pages, rotated, mixed pages, Vietnamese names, long paths, duplicates, fake `.pdf`. Assert completeness metric = 100% (indexed or failure with reason) and no crash.
   - **Done when:** zero silent skips.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Set C (15 edge cases): zero silent skips, re-run no-op; locked-file mapping fixed (D-045)
 
 - [ ] **M3-T13 · Memory test under OCR**
   - **Files:** `tests/performance/test_ocr_memory.py`

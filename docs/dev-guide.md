@@ -167,6 +167,12 @@ It prints one line per run, for example `baseline: 5/5 verdicts passed` and `los
 
 **Reports** go to the `--out` folder: `accuracy-<run>.md` (verdicts first, then search, text and completeness sections, failed queries listed by id and query) and `accuracy-<run>.json` (same numbers, sorted keys). Reports hold numbers, file paths and query strings, never page text. Reports from real data go to `reports/real/` (git-ignored). `reports/m0/` holds the gate reports, which are committed only at the milestone gate.
 
+**Generate set C (edge cases, M3-T12)**: one folder per edge case (encrypted, truncated, zero-byte, 1,000 tiny pages, rotated pages, text and scan in one file, Vietnamese NFC and NFD names, a path over 260 characters, duplicates, fake `.pdf` files, a locked file on Windows, a blank scan). Each file is synthetic and has an expected outcome: indexed, or failed with a reason code. The robustness test `tests/robustness/test_set_c.py` indexes the set and checks every file (completeness 100%, zero silent skips). Scans in set C are pictures rendered from text, so real OCR can read them.
+```powershell
+.venv\Scripts\python -m docsearch_testkit c --out tests\.generated\set_c
+```
+`--big-pages` sets the page count of the tiny-pages file (default 1000; the fast test uses 60), `--seed` the random seed. A new edge case is one builder in `src/docsearch_testkit/edge_cases.py` added to `BUILDERS`; the robustness test picks it up automatically.
+
 **Targets** are the defaults of `docsearch.accuracy.runner.Targets` (requirements/DocSearch.md, "Targets"). Do not change them to make a run pass; fix the cause instead.
 
 **Searchers.** A searcher is any callable `(query, options) -> list[Location]`; a text provider is `(file, unit) -> str | None`. The demo uses `BaselineSearcher` (scans the truth texts, so it is a perfect extractor plus a simple search) and `truth_text_fn`. Its matching also normalises the forms the golden list asks for (number and date formats, spaces and dashes in codes, line-break hyphens), so it scores 100%; a plain substring search does not. From M2 on, the real `SearchService` replaces the baseline: wrap its search method in a `SearchFn`, pass it to `run_search` in place of `BaselineSearcher`, and read the text from the real extracted store. The rest of the harness stays unchanged.

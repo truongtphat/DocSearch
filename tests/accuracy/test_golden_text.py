@@ -17,21 +17,20 @@ from pathlib import Path
 import pytest
 
 from docsearch.accuracy.golden import GoldenQuery, Location, QueryOptions, load_golden
-from docsearch.accuracy.metrics import Completeness, completeness
+from docsearch.accuracy.metrics import Completeness
 from docsearch.accuracy.report import write_json, write_markdown
 from docsearch.accuracy.runner import SearchFn, SearchRun, Targets, evaluate, run_search
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import RunKind
 from docsearch.domain.models import SearchHit
-from docsearch.index.bookkeeping import FailureRepository
 from docsearch.index.migrate import open_migrated_index
-from docsearch.index.repositories import FileRepository
 from docsearch.search.engine import MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, QueryError, SearchMode
 from docsearch.services.indexing import IndexingService
 from docsearch.services.search import SearchService
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.pdf_gen import generate_set_a
+from tests.completeness_support import file_completeness
 
 SET_DOCUMENTS = 30
 REAL_ENV = "DOCSEARCH_REAL_DATA"
@@ -59,19 +58,6 @@ def index_folder(root: Path, db: Path) -> None:
     """Index ``root`` into ``db`` with the real indexing service (pass 1)."""
     service = IndexingService(Settings(roots=(root,)), connect=lambda: open_migrated_index(db))
     service.run(RunKind.MANUAL)
-
-
-def file_completeness(root: Path, db: Path, files: Sequence[str]) -> Completeness:
-    """Classify each listed file as indexed, failed or silently skipped, from the index."""
-    conn = open_migrated_index(db)
-    try:
-        files_repo = FileRepository(conn)
-        failures = FailureRepository(conn)
-        indexed = {rel for rel in files if files_repo.get_by_path(root / rel) is not None}
-        failed = {rel for rel in files if failures.get(root / rel) is not None}
-    finally:
-        conn.close()
-    return completeness(files, indexed=indexed, failed=failed)
 
 
 def make_searcher(service: SearchService, root: Path) -> SearchFn:

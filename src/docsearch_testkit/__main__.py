@@ -6,6 +6,7 @@ Usage::
     python -m docsearch_testkit scans --set-a DIR --out DIR [--profiles ...] [--seed 99]
     python -m docsearch_testkit golden --set-a DIR --out FILE.toml [--seed 7]
     python -m docsearch_testkit demo --work DIR --out DIR [--count 60]
+    python -m docsearch_testkit c --out DIR [--big-pages 1000] [--seed 4321]
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from docsearch.accuracy.golden import dump_golden
+from docsearch_testkit.edge_cases import BIG_PAGES, SET_C_SEED, generate_set_c
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
 from docsearch_testkit.pdf_gen import generate_set_a
@@ -46,6 +48,10 @@ def build_parser() -> argparse.ArgumentParser:
     demo.add_argument("--work", type=Path, required=True, help="work folder: set A and golden")
     demo.add_argument("--out", type=Path, required=True, help="report folder")
     demo.add_argument("--count", type=int, default=60, help="documents in set A if generated")
+    edge = commands.add_parser("c", help="generate set C: edge-case files (M3-T12)")
+    edge.add_argument("--out", type=Path, required=True, help="output folder")
+    edge.add_argument("--big-pages", type=int, default=BIG_PAGES, help="pages of the big file")
+    edge.add_argument("--seed", type=int, default=SET_C_SEED, help="random seed")
     return parser
 
 
@@ -81,6 +87,17 @@ def _run_demo(args: argparse.Namespace) -> int:
     return 0 if all(as_expected(name, v) for name, v in results.items()) else 1
 
 
+def _run_set_c(args: argparse.Namespace) -> int:
+    try:
+        cases = generate_set_c(args.out, seed=args.seed, big_pages=args.big_pages)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    failed = sum(1 for case in cases if case.expected == "failed")
+    print(f"generated {len(cases)} edge-case files ({failed} expected to fail)")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = build_parser()
@@ -93,6 +110,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_golden(args)
     if args.command == "demo":
         return _run_demo(args)
+    if args.command == "c":
+        return _run_set_c(args)
     parser.print_help()
     return 2
 

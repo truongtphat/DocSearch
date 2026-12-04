@@ -17,6 +17,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pymupdf
+import pytest
 from PIL import Image
 
 from docsearch.domain.models import OcrJob
@@ -25,7 +26,14 @@ from docsearch.index.migrate import open_migrated_index
 from docsearch.jobs.queue import OcrJobQueue
 from docsearch.jobs.worker_proc import OcrPageResult
 from docsearch.jobs.workers import PoolProgress
-from docsearch.ocr.base import OcrError, OcrResult, OcrSettings
+from docsearch.ocr.base import (
+    OcrError,
+    OcrResult,
+    OcrSettings,
+    OcrUnavailableError,
+    find_tesseract_exe,
+)
+from docsearch.ocr.tesseract_engine import tessdata_folder
 from tests.integration.indexing_support import PAGE_SIZE, SimulatedCrashError
 
 FONT = "notos"
@@ -198,3 +206,12 @@ def _grey_png() -> bytes:
     buffer = io.BytesIO()
     Image.new("L", (SCAN_PIXELS, SCAN_PIXELS), color=SCAN_GREY).save(buffer, format="PNG")
     return buffer.getvalue()
+
+
+def skip_without_tesseract() -> None:
+    """Skip a real-OCR test when the Tesseract program or its language data is missing."""
+    try:
+        find_tesseract_exe(None)
+        tessdata_folder(OcrSettings())
+    except OcrUnavailableError:
+        pytest.skip("Tesseract or TESSDATA_PREFIX is not available on this machine")
