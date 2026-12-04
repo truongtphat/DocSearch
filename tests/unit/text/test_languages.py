@@ -39,7 +39,7 @@ def test_vi_pack_has_vietnamese_fold_and_tesseract_code() -> None:
     vi = builtin_registry().get("vi")
     assert vi.tesseract_code == "vie"
     assert dict(vi.fold_map) == {"đ": "d", "Đ": "d"}
-    assert len(vi.legacy_converters) == 0
+    assert [converter.encoding for converter in vi.legacy_converters] == ["vni", "tcvn3"]
     assert vi.word_segmentation is False
 
 

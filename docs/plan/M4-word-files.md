@@ -27,12 +27,12 @@
   - **Done when:** same tests as M4-T02 pass with LibreOffice.
   - **Result:** 2026-12-04 – 2026-12-04 - LibreOffice converter + FallbackDocExtractor (Word then LibreOffice, no duplicate units); real LibreOffice not verified (not installed), tested with a fake soffice → D-049
 
-- [ ] **M4-T04 · VNI / TCVN3 conversion** _(only if survey shows need – see M1-T10)_
+- [x] **M4-T04 · VNI / TCVN3 conversion** _(only if survey shows need – see M1-T10)_
   - **Files:** `src/docsearch/text/languages/vi/legacy_fonts.py` (extend; exposed through the `vi` pack's `legacy_converters`), `tests/unit/text/test_legacy_convert.py`
   - **Depends on:** M1-T06
   - **Do:** mapping tables VNI → Unicode and TCVN3 → Unicode; apply per run where font name matches, else per page when detection score is high; keep original in logs-free form (no text in logs).
   - **Done when:** `Hôïp ñoàng` → `Hợp đồng`; conversion tests for every mapped char; applies to PDF and Word.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 - VNI 132 / TCVN3 134 table entries, convert per Word run and per PDF page, no change to genuine Unicode; classic strings verified; the 2 real legacy-font PDFs are already Unicode, so conversion not yet met a real garbled file → D-050
 
 - [ ] **M4-T05 · Plugin integration check**
   - **Files:** `tests/integration/test_word_plugin_registration.py` (no core changes expected)

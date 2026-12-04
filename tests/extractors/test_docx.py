@@ -294,3 +294,31 @@ def test_streams_large_document(tmp_path: Path) -> None:
     assert lines == 60_000
     assert pages > 1
     assert peak < 60 * MEGABYTE
+
+
+def _legacy_run(font: str, text: str) -> str:
+    return (
+        f'<w:r><w:rPr><w:rFonts w:ascii="{font}" w:hAnsi="{font}"/></w:rPr>'
+        f'<w:t xml:space="preserve">{text}</w:t></w:r>'
+    )
+
+
+def test_tcvn3_font_run_is_decoded_and_flagged(tmp_path: Path) -> None:
+    body = f"<w:p>{_legacy_run('.VnTime', 'Hîp ®ång')}</w:p>"
+    page = _pages(_docx_with(tmp_path / "tcvn3.docx", _body_document(body)))[0]
+    assert page.text == "Hợp đồng"
+    assert page.legacy_font is True
+
+
+def test_vni_font_run_is_decoded_and_only_that_run(tmp_path: Path) -> None:
+    runs = _legacy_run("Arial", "Số: ") + _legacy_run("VNI-Times", "Hôïp ñoàng")
+    page = _pages(_docx_with(tmp_path / "vni.docx", _body_document(f"<w:p>{runs}</w:p>")))[0]
+    assert page.text == "Số: Hợp đồng"
+    assert page.legacy_font is True
+
+
+def test_legacy_font_run_with_unicode_text_is_not_decoded(tmp_path: Path) -> None:
+    body = f"<w:p>{_legacy_run('.VnTime', 'Hợp đồng thuê nhà')}</w:p>"
+    page = _pages(_docx_with(tmp_path / "unicode.docx", _body_document(body)))[0]
+    assert page.text == "Hợp đồng thuê nhà"
+    assert page.legacy_font is False

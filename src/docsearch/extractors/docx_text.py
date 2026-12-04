@@ -14,8 +14,10 @@ from __future__ import annotations
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Iterator
+from dataclasses import dataclass
 
 from docsearch.common.errors import CorruptFileError
+from docsearch.extractors.docx_legacy import convert_run, has_legacy_run
 
 MAX_UNIT_CHARS = 4000
 MAX_PART_BYTES = 1 << 30  # a part larger than 1 GiB is treated as a zip bomb
@@ -31,6 +33,7 @@ _TABLE = _W + "tbl"
 _ROW = _W + "tr"
 _CELL = _W + "tc"
 _TEXT = _W + "t"
+_RUN = _W + "r"
 _TAB = _W + "tab"
 _BREAK = _W + "br"
 _CARRIAGE_RETURN = _W + "cr"
@@ -74,8 +77,17 @@ def _collect_runs(elem: ET.Element, parts: list[str], boxes: list[ET.Element]) -
             parts.append("-")
         elif tag == _TEXT_BOX:
             boxes.append(child)
+        elif tag == _RUN:
+            _collect_run(child, parts, boxes)
         elif tag not in _SKIPPED_IN_RUNS:
             _collect_runs(child, parts, boxes)
+
+
+def _collect_run(run: ET.Element, parts: list[str], boxes: list[ET.Element]) -> None:
+    """Append one run's text, decoded when the run's font is a legacy Vietnamese font."""
+    run_parts: list[str] = []
+    _collect_runs(run, run_parts, boxes)
+    parts.append(convert_run(run, "".join(run_parts)))
 
 
 def paragraph_lines(para: ET.Element) -> list[str]:
@@ -145,10 +157,19 @@ def closes_section(elem: ET.Element) -> bool:
     return elem.tag == _PARAGRAPH and elem.find(_PARAGRAPH_PR + "/" + _SECTION_PR) is not None
 
 
-def iter_sections(zf: zipfile.ZipFile) -> Iterator[list[str]]:
-    """Yield the lines of each non-empty body section, in document order, one at a time."""
+@dataclass
+class Section:
+    """The lines of one body section; ``legacy`` is True when some run was decoded."""
+
+    lines: list[str]
+    legacy: bool = False
+
+
+def iter_sections(zf: zipfile.ZipFile) -> Iterator[Section]:
+    """Yield each non-empty body section, in document order, one at a time."""
     with zf.open(_checked_info(zf, DOCUMENT_MEMBER)) as stream:
         current: list[str] = []
+        legacy = False
         body: ET.Element | None = None
         depth = 0
         for event, elem in ET.iterparse(stream, events=("start", "end")):
@@ -158,15 +179,17 @@ def iter_sections(zf: zipfile.ZipFile) -> Iterator[list[str]]:
                     body = elem
                 continue
             if depth == _BODY_CHILD_DEPTH and body is not None:
+                legacy = has_legacy_run(elem) or legacy
                 current.extend(block_lines(elem))
-                if closes_section(elem) and current:
-                    yield current
-                    current = []
+                if closes_section(elem):
+                    if current:
+                        yield Section(current, legacy)
+                    current, legacy = [], False
                 elem.clear()
                 body.remove(elem)
             elif depth == _BODY_DEPTH and elem.tag == _BODY and current:
-                yield current
-                current = []
+                yield Section(current, legacy)
+                current, legacy = [], False
             depth -= 1
 
 

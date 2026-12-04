@@ -14,9 +14,10 @@ import pytest
 from PIL import Image
 
 from docsearch.common.errors import CorruptFileError, EncryptedFileError, UnsupportedFileError
-from docsearch.domain.enums import FileKind, TextSource
+from docsearch.domain.enums import FileKind, PageKind, TextSource
 from docsearch.domain.models import ExtractedPage
 from docsearch.extractors import builtin_registry
+from docsearch.extractors import pdf as pdf_module
 from docsearch.extractors.pdf import PdfExtractor
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.truth import iter_truth, normalize_for_compare
@@ -148,6 +149,31 @@ def test_legacy_font_text_is_flagged_and_normal_text_is_not(tmp_path: Path) -> N
     normal = _pages(_pdf_with(tmp_path, "normal.pdf", [["Hợp đồng thuê nhà số 12 năm 2024"]]))[0]
     assert legacy.legacy_font is True
     assert normal.legacy_font is False
+
+
+def test_legacy_font_page_is_decoded_by_its_font_names(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Page-level check with a fake page: a PDF whose BaseFont is VNI-* is not generated here."""
+    _fake_page(monkeypatch, ("ABCDEF+VNI-Times",), "Hôïp ñoàng")
+    page = PdfExtractor()._extract_page(_fake_doc(), 0, Path("legacy-font.pdf"))
+    assert page.text == "Hợp đồng"
+    assert page.legacy_font is True
+
+
+def test_unicode_page_with_normal_font_is_not_decoded(monkeypatch: pytest.MonkeyPatch) -> None:
+    _fake_page(monkeypatch, ("Arial",), "Hợp đồng thuê nhà")
+    page = PdfExtractor()._extract_page(_fake_doc(), 0, Path("normal-font.pdf"))
+    assert page.text == "Hợp đồng thuê nhà"
+    assert page.legacy_font is False
+
+
+def _fake_page(monkeypatch: pytest.MonkeyPatch, font_names: tuple[str, ...], text: str) -> None:
+    classification = types.SimpleNamespace(kind=PageKind.TEXT, font_names=font_names)
+    monkeypatch.setattr(pdf_module, "classify_page", lambda page, settings: classification)
+    monkeypatch.setattr(pdf_module, "page_text", lambda page: text)
+
+
+def _fake_doc() -> types.SimpleNamespace:
+    return types.SimpleNamespace(load_page=lambda index: object())
 
 
 def test_encrypted_pdf_raises_encrypted_error(tmp_path: Path) -> None:

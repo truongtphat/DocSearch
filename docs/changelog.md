@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M4-T04 VNI / TCVN3 conversion
+- What: `convert_legacy` / `convert_if_legacy` in the `vi` language pack (VNI 132 and TCVN3 134 table entries, longest-match decoding, NFC output), applied per run in Word and per page in PDF when the font name is legacy and the text holds no genuine Vietnamese letters. `Hôïp ñoàng` gives `Hợp đồng`; every table entry is tested against independently written fixtures; ordinary Unicode Vietnamese is never changed.
+- Files: `src/docsearch/text/languages/vi/{legacy_tables,legacy_fonts,__init__}.py`, `src/docsearch/extractors/{docx_legacy,docx_text,docx,pdf}.py`, tests under `tests/unit/text/` and `tests/extractors/`.
+- Real data: the 2 legacy-font PDFs of the owner's folder already hold Unicode letters and are correctly left unchanged (aggregates only); the conversion has not yet met a real garbled file. The PDF test is page-level with a fake page (no real PDF with a VNI base font was generated).
+- Decisions: D-050.
+
 ## 2026-12-04 · M4-T03 .doc via LibreOffice fallback
 - What: `LibreOfficeConverter` (`soffice --headless --convert-to docx`, isolated profile, timeout, only its own processes killed) and `FallbackDocExtractor`: Word first, then LibreOffice; a step is retried only if it failed before yielding any unit (no duplicate units), an encrypted file is never retried. Shared code moved down to `platform/office_convert.py` and `extractors/doc_convert.py`. The source is copied to a temp folder before conversion so LibreOffice never writes a lock file next to the original.
 - Files: `src/docsearch/platform/{office_convert,libreoffice}.py`, `src/docsearch/extractors/{doc_convert,doc_libreoffice,doc_fallback}.py`, edits to `word_com.py`, `doc_word_com.py`, `extractors/__init__.py`, three test files.

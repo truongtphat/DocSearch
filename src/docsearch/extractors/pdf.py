@@ -6,6 +6,8 @@ text layer with ``get_text("dict")`` in reading order; each line is one line of 
 line-break hyphens are joined (``text.linebreaks``). The classifier's own text is not used
 for output (D-020).
 
+A page in a legacy font (VNI, TCVN3) is decoded to Unicode (M4-T04).
+
 The file is opened by ``pdf_classify.open_pdf``; the document is closed when the generator
 finishes or is closed. Pages are processed one at a time.
 """
@@ -22,7 +24,7 @@ from docsearch.config.settings import ClassifySettings
 from docsearch.domain.enums import FileKind, PageKind, TextSource
 from docsearch.domain.models import ExtractedPage
 from docsearch.extractors.pdf_classify import classify_page, open_pdf
-from docsearch.text.languages.vi.legacy_fonts import is_legacy_suspect
+from docsearch.text.languages.vi.legacy_fonts import convert_if_legacy
 from docsearch.text.linebreaks import join_hyphenated_lines
 
 # PyMuPDF block type of text blocks in ``get_text("dict")``; image blocks have type 1.
@@ -64,7 +66,9 @@ class PdfExtractor:
             text = None if classification.kind is PageKind.SCANNED else page_text(page)
         except RuntimeError as exc:  # PyMuPDF raises RuntimeError for damaged pages
             raise CorruptFileError(f"PDF page {number} cannot be read", path=path) from exc
-        legacy = is_legacy_suspect(text or "", classification.font_names)
+        legacy = False
+        if text is not None:
+            text, legacy = convert_if_legacy(text, classification.font_names)
         return ExtractedPage(
             number=number,
             text=text,
