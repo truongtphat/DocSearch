@@ -69,12 +69,12 @@
   - **Done when:** `windows` marker tests; quiet by default verified.
   - **Result:** 2026-12-05 – 2026-12-05 – tray, hotkey, notifications, morning summary (D-056).
 
-- [ ] **M5-T10 · CLI parity test**
+- [x] **M5-T10 · CLI parity test**
   - **Files:** `tests/gui/test_parity.py`
   - **Depends on:** M5-T03
   - **Do:** run golden list through the search view model and through the CLI; compare ranked results.
   - **Done when:** identical results.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – CLI and app give identical ordered results on 103 golden cases.
 
 - [ ] **M5-T11 · Responsiveness test**
   - **Files:** `tests/gui/test_responsive.py`

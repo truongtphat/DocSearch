@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T10 CLI parity test
+- What: `tests/gui/test_parity.py` runs the synthetic golden list through the command line (`search --json`) and through the app's search view model on the same index and compares the ordered hits and totals: 103 cases (93 golden, 5 exact, 5 fuzzy), 0 differences.
+- Files: `tests/gui/test_parity.py`.
+- Gaps: the CLI has no page-size option (it is walked page by page); the generated golden list only has normal searches, so exact and fuzzy cases are variants made in the test; the "Not fully read yet" flag is not in the CLI output, so it is not compared; tie ordering is not proven deterministic (both sides share the same service).
+
 ## 2026-12-05 · M5-T09 Tray, hotkey, notifications
 - What: tray icon with four states (idle, working, paused, problem) and tooltips, global hotkey Ctrl+Alt+F, close-to-tray, Quit and "Quit and stop indexing", notifications only for finished runs and new problems (off switch, once per run), and a once-only morning summary banner ("Last night: 25 new files, ...").
 - Files: `platform/{hotkey,notify}.py`, `gui/{tray.py,icons.py,viewmodels/{tray_vm,summary_vm}.py,views/summary_banner.py}`, `services/{summary,alerts}.py`.
