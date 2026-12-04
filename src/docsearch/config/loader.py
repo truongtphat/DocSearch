@@ -16,7 +16,12 @@ from typing import Any, TypeGuard
 
 from docsearch.common.errors import ConfigError
 from docsearch.common.paths import config_path
-from docsearch.config.settings import KNOWN_LANGUAGES, ClassifySettings, Settings
+from docsearch.config.settings import (
+    KNOWN_LANGUAGES,
+    ClassifySettings,
+    ConfidenceSettings,
+    Settings,
+)
 from docsearch.domain.enums import OcrMode
 
 _LOG = logging.getLogger("docsearch.config")
@@ -35,9 +40,11 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "ui_language",
         "data_dir",
         "classify",
+        "confidence",
     }
 )
 _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
+_CONFIDENCE_KEYS: frozenset[str] = frozenset({"good_min", "fair_min"})
 _TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
 _UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
 _WORKERS_RANGE: tuple[int, int] = (1, 32)
@@ -167,16 +174,24 @@ class _Table:
                 _LOG.warning("unknown config key: %s%s", self.prefix, key)
 
 
+def _section(raw: Mapping[str, Any], name: str, known: frozenset[str], path: Path) -> _Table:
+    """The ``[name]`` table as a ``_Table``; a missing table is empty, a non-table is an error."""
+    section_raw = raw.get(name, {})
+    if not isinstance(section_raw, Mapping):
+        raise ConfigError(f"{name}: expected a table", path=path)
+    table = _Table(section_raw, f"{name}.", path)
+    table.warn_unknown(known)
+    return table
+
+
 def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
     top = _Table(raw, "", path)
     top.warn_unknown(_TOP_KEYS)
-    classify_raw = raw.get("classify", {})
-    if not isinstance(classify_raw, Mapping):
-        raise ConfigError("classify: expected a table", path=path)
-    classify_table = _Table(classify_raw, "classify.", path)
-    classify_table.warn_unknown(_CLASSIFY_KEYS)
+    classify_table = _section(raw, "classify", _CLASSIFY_KEYS, path)
+    confidence_table = _section(raw, "confidence", _CONFIDENCE_KEYS, path)
     defaults = Settings()
     default_classify = defaults.classify
+    default_confidence = defaults.confidence
     return Settings(
         roots=top.get_paths("roots", defaults.roots),
         include_globs=top.get_strs("include_globs", defaults.include_globs),
@@ -196,6 +211,10 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
             mixed_image_coverage=classify_table.get_float(
                 "mixed_image_coverage", default_classify.mixed_image_coverage
             ),
+        ),
+        confidence=ConfidenceSettings(
+            good_min=confidence_table.get_float("good_min", default_confidence.good_min),
+            fair_min=confidence_table.get_float("fair_min", default_confidence.fair_min),
         ),
     )
 
@@ -250,6 +269,16 @@ def _validate(settings: Settings, path: Path | None) -> None:
     coverage = classify.mixed_image_coverage
     if not _is_number(coverage) or not 0 < coverage <= 1:
         raise _fail("classify.mixed_image_coverage", "must be greater than 0 and at most 1", path)
+    _check_confidence(settings.confidence, path)
+
+
+def _check_confidence(confidence: ConfidenceSettings, path: Path | None) -> None:
+    """Thresholds on the 0-100 scale with ``0 <= fair_min < good_min <= 100``."""
+    for name, value in (("good_min", confidence.good_min), ("fair_min", confidence.fair_min)):
+        if not _is_number(value) or not 0 <= value <= 100:
+            raise _fail(f"confidence.{name}", "must be a number from 0 to 100", path)
+    if not confidence.fair_min < confidence.good_min:
+        raise _fail("confidence.good_min", "must be greater than confidence.fair_min", path)
 
 
 # --- writing -----------------------------------------------------------------------------
@@ -285,5 +314,9 @@ def _render(settings: Settings) -> str:
         "[classify]",
         f"min_text_chars = {classify.min_text_chars}",
         f"mixed_image_coverage = {float(classify.mixed_image_coverage)!r}",
+        "",
+        "[confidence]",
+        f"good_min = {float(settings.confidence.good_min)!r}",
+        f"fair_min = {float(settings.confidence.fair_min)!r}",
     ]
     return "\n".join(lines) + "\n"

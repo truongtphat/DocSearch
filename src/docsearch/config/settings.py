@@ -27,6 +27,19 @@ class ClassifySettings:
 
 
 @dataclass(frozen=True, slots=True)
+class ConfidenceSettings:
+    """Mean OCR word confidence (0-100) thresholds for the good / fair / blurry buckets.
+
+    A page at or above ``good_min`` is good; at or above ``fair_min`` is fair; below is blurry.
+    Valid when ``0 <= fair_min < good_min <= 100``. The values are provisional until the
+    OCR accuracy set B (M3-T05) confirms them.
+    """
+
+    good_min: float = 85.0
+    fair_min: float = 65.0
+
+
+@dataclass(frozen=True, slots=True)
 class Settings:
     """Every user-configurable value."""
 
@@ -42,3 +55,4 @@ class Settings:
     ui_language: str = "vi"
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
+    confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)

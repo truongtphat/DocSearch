@@ -27,12 +27,12 @@
   - **Done when:** each step has a unit test on a synthetic image (e.g. deskew recovers a 3° tilt).
   - **Result:** 2026-12-04 – deskew/normalize/denoise/autorotate on PIL images, registry + pipeline; deskew recovers 3° (D-038)
 
-- [ ] **M3-T04 · Confidence buckets**
+- [x] **M3-T04 · Confidence buckets**
   - **Files:** `src/docsearch/ocr/confidence.py`
   - **Depends on:** M3-T01
   - **Do:** mean word confidence → bucket (`good`, `fair`, `blurry`) with thresholds in config; used by CLI label `[OCR 91%]` and GUI plain-language warning.
   - **Done when:** thresholds documented; tests on boundary values.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – good>=85, fair>=65, else blurry; config-validated; [OCR 91%] label via ocr_label()
 
 - [ ] **M3-T05 · OCR experiments and settings decision** _(needs set B + corrected pages)_
   - **Files:** `scripts/ocr_benchmark.py`, `docs/ocr-experiments.md`

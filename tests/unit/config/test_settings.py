@@ -7,7 +7,12 @@ import dataclasses
 import pytest
 
 from docsearch.config.loader import default_settings, validate_settings
-from docsearch.config.settings import KNOWN_LANGUAGES, ClassifySettings, Settings
+from docsearch.config.settings import (
+    KNOWN_LANGUAGES,
+    ClassifySettings,
+    ConfidenceSettings,
+    Settings,
+)
 from docsearch.domain.enums import OcrMode
 
 
@@ -22,6 +27,7 @@ def test_defaults_are_valid() -> None:
     assert settings.ocr_dpi == 300
     assert settings.data_dir is None
     assert settings.classify == ClassifySettings(min_text_chars=25, mixed_image_coverage=0.30)
+    assert settings.confidence == ConfidenceSettings(good_min=85.0, fair_min=65.0)
     validate_settings(settings)
 
 

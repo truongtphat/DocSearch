@@ -27,6 +27,7 @@ from docsearch.cli.output import (
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import TextSource
 from docsearch.domain.models import CorpusCounts, SearchHit
+from docsearch.ocr.confidence import ocr_label
 from docsearch.search.query import FilterSpec, QueryError, SearchMode
 from docsearch.services.opening import OpenService
 from docsearch.services.search import SearchResult, SearchService
@@ -173,7 +174,7 @@ def _ocr_tag(hit: SearchHit) -> str:
         return ""
     if hit.ocr_confidence is None:
         return escape("[OCR]")
-    return escape(f"[OCR {round(hit.ocr_confidence * 100)}%]")
+    return escape(ocr_label(hit.ocr_confidence))
 
 
 def _footer(result: SearchResult) -> str:

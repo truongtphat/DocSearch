@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T04 Confidence buckets
+- What: mean OCR confidence becomes a bucket (`good` from 85, `fair` from 65, else `blurry`; thresholds in `Settings.confidence`, checked on load); `search` prints `[OCR 91%]` through the shared `ocr_label()` (half-up rounding). Thresholds are provisional until set B is measured (M3-T05).
+- Files: `src/docsearch/ocr/confidence.py`, `src/docsearch/config/{settings,loader,__init__}.py`, `src/docsearch/cli/commands/search_cmd.py`, `docs/architecture.md`, `tests/unit/`.
+- Decisions: none.
+
 ## 2026-12-04 · M3-T03 Preprocessing steps
 - What: pluggable image preprocessing for OCR - `deskew` (recovers a 3° tilt), `normalize`, `denoise` and `autorotate` (Tesseract orientation detection) - with a registry and a pipeline built from a list of step names. A 400-DPI A3 page is deskewed in about 0.6 s.
 - Files: `src/docsearch/ocr/{preprocess,base,tesseract_engine,__init__}.py`, `tests/ocr/test_preprocess.py`, `pyproject.toml` (numpy and Pillow are now runtime dependencies).

@@ -140,6 +140,13 @@ Rules:
 - **Offline guarantee**: network-ban import test + socket-blocking pytest fixture for the whole suite.
 - **Originals**: `common/fs.open_readonly()` is the only way to open user files.
 
+### OCR confidence buckets (`ocr/confidence.py`)
+
+- Engines report the mean word confidence on **0-100**; the index stores it on **0-1** (`PageRecord.ocr_confidence`). `bucket()` takes 0-100, `ocr_label()` takes the stored 0-1 value, `to_unit()` converts.
+- Thresholds live in config `[confidence]`: `good_min = 85.0`, `fair_min = 65.0`, valid when `0 <= fair_min < good_min <= 100`. Rule: `>= good_min` → `good`; `>= fair_min` → `fair`; below → `blurry`; no confidence (text-layer page) → no bucket.
+- The thresholds are provisional until the OCR accuracy set B (M3-T05) confirms them.
+- The GUI will show: good = nothing; fair = "Hard to read – check the original"; blurry = "Very blurry scan – results may be missing". The strings belong to the GUI milestone; this layer gives only the bucket.
+
 ## 7. Extension points
 
 | To add | Touch only |

@@ -10,8 +10,13 @@ import pytest
 
 from docsearch.common.errors import ConfigError
 from docsearch.common.paths import CONFIG_FILE_NAME, ENV_DATA_DIR
-from docsearch.config.loader import load_settings, validate_settings, write_settings
-from docsearch.config.settings import ClassifySettings, Settings
+from docsearch.config.loader import (
+    default_settings,
+    load_settings,
+    validate_settings,
+    write_settings,
+)
+from docsearch.config.settings import ClassifySettings, ConfidenceSettings, Settings
 from docsearch.domain.enums import OcrMode
 
 CUSTOM = Settings(
@@ -27,6 +32,7 @@ CUSTOM = Settings(
     ui_language="en",
     data_dir=Path("D:/DocSearch Data"),
     classify=ClassifySettings(min_text_chars=40, mixed_image_coverage=0.5),
+    confidence=ConfidenceSettings(good_min=90.5, fair_min=70.0),
 )
 
 
@@ -97,6 +103,13 @@ def test_unknown_key_warns_and_is_ignored(tmp_path: Path, caplog: pytest.LogCapt
         ("[classify]\nmixed_image_coverage = 1.5\n", "classify.mixed_image_coverage"),
         ('roots = "D:/x"\n', "roots"),
         ("classify = 3\n", "classify"),
+        ("[confidence]\ngood_min = 101\n", "confidence.good_min"),
+        ("[confidence]\ngood_min = -5\n", "confidence.good_min"),
+        ('[confidence]\ngood_min = "high"\n', "confidence.good_min"),
+        ("[confidence]\nfair_min = -1\n", "confidence.fair_min"),
+        ("[confidence]\nfair_min = 85\n", "confidence.good_min"),  # equal to good_min
+        ("[confidence]\ngood_min = 60\n", "confidence.good_min"),  # below fair_min 65
+        ("confidence = 3\n", "confidence"),
     ],
 )
 def test_invalid_values_name_the_key(tmp_path: Path, toml_text: str, key: str) -> None:
@@ -105,6 +118,47 @@ def test_invalid_values_name_the_key(tmp_path: Path, toml_text: str, key: str) -
 
     with pytest.raises(ConfigError) as info:
         load_settings(path)
+
+    assert info.value.message.startswith(f"{key}:")
+
+
+@pytest.mark.parametrize(
+    "thresholds",
+    [
+        ConfidenceSettings(good_min=85.0, fair_min=65.0),
+        ConfidenceSettings(good_min=100.0, fair_min=0.0),  # the widest valid range
+        ConfidenceSettings(good_min=50.0, fair_min=49.5),
+    ],
+)
+def test_valid_confidence_thresholds_round_trip(
+    tmp_path: Path, thresholds: ConfidenceSettings
+) -> None:
+    target = tmp_path / CONFIG_FILE_NAME
+    settings = Settings(confidence=thresholds)
+
+    write_settings(settings, target)
+
+    assert load_settings(target).confidence == thresholds
+
+
+def test_default_confidence_thresholds_are_85_and_65() -> None:
+    assert default_settings().confidence == ConfidenceSettings(good_min=85.0, fair_min=65.0)
+
+
+@pytest.mark.parametrize(
+    ("thresholds", "key"),
+    [
+        (ConfidenceSettings(good_min=50.0, fair_min=50.0), "confidence.good_min"),
+        (ConfidenceSettings(good_min=100.1, fair_min=65.0), "confidence.good_min"),
+        (ConfidenceSettings(good_min=85.0, fair_min=-0.1), "confidence.fair_min"),
+        (ConfidenceSettings(good_min=float("nan"), fair_min=65.0), "confidence.good_min"),
+    ],
+)
+def test_validate_rejects_bad_confidence_thresholds(
+    thresholds: ConfidenceSettings, key: str
+) -> None:
+    with pytest.raises(ConfigError) as info:
+        validate_settings(Settings(confidence=thresholds))
 
     assert info.value.message.startswith(f"{key}:")
 
