@@ -82,7 +82,7 @@ class OcrEngine(Protocol):
 
 class PreprocessStep(Protocol):
     name: str
-    def apply(self, pixmap: Pixmap) -> Pixmap: ...
+    def apply(self, image: Image.Image) -> Image.Image: ...   # PIL image (D-038)
 ```
 
 ```python

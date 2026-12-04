@@ -8,6 +8,7 @@ from the enabled language packs by :func:`language_string`; no other code writes
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -20,6 +21,8 @@ DEFAULT_LANGUAGES = "vie+eng"
 DEFAULT_DPI = 300
 LANGUAGE_SEPARATOR = "+"
 TRAINED_DATA_SUFFIX = ".traineddata"
+TESSERACT_EXECUTABLE_NAME = "tesseract"
+DEFAULT_TESSERACT_EXECUTABLE = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 
 
 class OcrError(DocSearchError):
@@ -109,6 +112,24 @@ def check_language_data(tessdata: Path, languages: str) -> None:
             raise OcrError("OCR language string has an empty code")
         if not (tessdata / f"{code}{TRAINED_DATA_SUFFIX}").is_file():
             raise OcrUnavailableError(f"OCR language data for {code!r} is missing")
+
+
+def find_tesseract_exe(explicit: Path | None) -> Path:
+    """The Tesseract program: the configured path, else PATH, else the default install folder.
+
+    A configured path that is not a file is an error; it is not replaced by another install.
+    Shared by the direct engine and the OCR preprocessing (auto-rotate); no caller repeats it.
+    """
+    if explicit is not None:
+        if explicit.is_file():
+            return explicit
+        raise OcrUnavailableError("the configured Tesseract program was not found")
+    found = shutil.which(TESSERACT_EXECUTABLE_NAME)
+    if found is not None:
+        return Path(found)
+    if DEFAULT_TESSERACT_EXECUTABLE.is_file():
+        return DEFAULT_TESSERACT_EXECUTABLE
+    raise OcrUnavailableError("Tesseract is not installed")
 
 
 def check_engine(engine: OcrEngine) -> None:

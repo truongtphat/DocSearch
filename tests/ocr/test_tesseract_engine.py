@@ -16,14 +16,18 @@ from typing import Any
 import pytest
 
 from docsearch.ocr import tesseract_engine
-from docsearch.ocr.base import OcrError, OcrSettings, OcrUnavailableError
+from docsearch.ocr.base import (
+    OcrError,
+    OcrSettings,
+    OcrUnavailableError,
+    find_tesseract_exe,
+)
 from docsearch.ocr.tesseract_engine import (
     OCR_TIMEOUT_SECONDS,
     PDF_SETTING,
     TESSDATA_ENV,
     TSV_SETTING,
     TesseractEngine,
-    find_tesseract_exe,
     parse_tsv,
     tessdata_folder,
 )

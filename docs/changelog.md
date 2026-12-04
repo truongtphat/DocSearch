@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T03 Preprocessing steps
+- What: pluggable image preprocessing for OCR - `deskew` (recovers a 3° tilt), `normalize`, `denoise` and `autorotate` (Tesseract orientation detection) - with a registry and a pipeline built from a list of step names. A 400-DPI A3 page is deskewed in about 0.6 s.
+- Files: `src/docsearch/ocr/{preprocess,base,tesseract_engine,__init__}.py`, `tests/ocr/test_preprocess.py`, `pyproject.toml` (numpy and Pillow are now runtime dependencies).
+- Decisions: D-038.
+
 ## 2026-12-04 · M3-T02 Direct Tesseract engine
 - What: `TesseractEngine` runs `tesseract.exe` on the rendered page and returns the text with the real mean word confidence (0-100) from TSV output; supports page-segmentation mode, timeout and a searchable page. A shared contract test suite runs against both engines. Direct Tesseract reaches CER 1.3% on clean scans (limit 2%), confidence 93.9.
 - Files: `src/docsearch/ocr/{tesseract_engine,pdf_pages,base,pymupdf_engine,__init__}.py`, `tests/ocr/`.

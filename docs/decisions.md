@@ -231,3 +231,9 @@ Template:
 - **Context:** the `tsv` and `pdf` config names need a `configs/` folder next to the language data. The developer `tessdata_fast`/`best` folders (and a user-chosen `--tessdata-dir`) have none, so Tesseract printed `read_params_file: Can't open tsv` and silently returned plain text.
 - **Decision:** `TesseractEngine` passes `-c tessedit_create_tsv=1` (TSV on stdout) and `-c tessedit_create_pdf=1` (searchable page, second pass, written to a temp `out.pdf`). `--psm` is always passed (default 3). With no `tessdata_dir` setting `TESSDATA_PREFIX` is required, otherwise `OcrUnavailableError`.
 - **Consequences:** works with a bare tessdata folder; the installer only needs the `*.traineddata` files. Measured on 8 clean scans: CER 1.31% (psm 3 and 6 identical), mean word confidence 93.9.
+
+## D-038 · Preprocessing works on PIL images; numpy and Pillow are runtime dependencies (M3-T03)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** architecture §3 sketched `PreprocessStep.apply(Pixmap)`. A PyMuPDF `Pixmap` would tie preprocessing to PyMuPDF and make steps hard to test.
+- **Decision:** `PreprocessStep.apply(image: PIL.Image) -> PIL.Image`. Steps: `deskew` (projection-profile search in ±5°, skipped under 0.2°), `normalize` (percentile contrast stretch), `denoise` (3×3 median), `autorotate` (Tesseract OSD; "Rotate: N" is the clockwise correction; a near-blank page gives no answer and the page is left alone). numpy and Pillow move from dev to runtime dependencies; no OpenCV or scikit-image (installer size on an 8 GB PC).
+- **Consequences:** engines render to a PIL image, run the pipeline, then OCR. `ocr/preprocess.py` is a little over 300 lines; split it if it grows. A 400-DPI A3 page is deskewed in about 0.6 s.

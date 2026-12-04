@@ -12,7 +12,6 @@ from __future__ import annotations
 import csv
 import io
 import os
-import shutil
 import subprocess
 import tempfile
 from collections.abc import Iterator, Sequence
@@ -27,14 +26,13 @@ from docsearch.ocr.base import (
     OcrSettings,
     OcrUnavailableError,
     check_language_data,
+    find_tesseract_exe,
 )
 from docsearch.ocr.pdf_pages import open_read_only, select_page
 
 DEFAULT_PSM = 3
 OCR_TIMEOUT_SECONDS = 120
 TESSDATA_ENV = "TESSDATA_PREFIX"
-EXECUTABLE_NAME = "tesseract"
-DEFAULT_EXECUTABLE = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
 STDERR_LIMIT = 200
 TSV_COLUMNS = 12
 TSV_HEADER_FIRST_CELL = "level"
@@ -81,23 +79,6 @@ class TesseractEngine:
             return _ocr_with_tesseract(exe, page, page_no, tessdata, settings)
         finally:
             document.close()
-
-
-def find_tesseract_exe(explicit: Path | None) -> Path:
-    """The Tesseract program: the configured path, else PATH, else the default install folder.
-
-    A configured path that is not a file is an error; it is not replaced by another install.
-    """
-    if explicit is not None:
-        if explicit.is_file():
-            return explicit
-        raise OcrUnavailableError("the configured Tesseract program was not found")
-    found = shutil.which(EXECUTABLE_NAME)
-    if found is not None:
-        return Path(found)
-    if DEFAULT_EXECUTABLE.is_file():
-        return DEFAULT_EXECUTABLE
-    raise OcrUnavailableError("Tesseract is not installed")
 
 
 def tessdata_folder(settings: OcrSettings) -> Path:

@@ -20,12 +20,12 @@
   - **Done when:** engine passes the shared engine contract test suite, with CER < 2% on `clean_300` of set A (D-036).
   - **Result:** 2026-12-04 – TesseractEngine with real confidence; CER 1.3% on clean_300; shared engine contract suite (D-037)
 
-- [ ] **M3-T03 · Preprocessing steps**
+- [x] **M3-T03 · Preprocessing steps**
   - **Files:** `src/docsearch/ocr/preprocess.py`, `tests/ocr/test_preprocess.py`
   - **Depends on:** M3-T01
   - **Do:** pluggable `PreprocessStep`s: deskew, contrast/normalise, denoise, auto-rotate (OSD). Pipeline configured by name list in config.
   - **Done when:** each step has a unit test on a synthetic image (e.g. deskew recovers a 3° tilt).
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – deskew/normalize/denoise/autorotate on PIL images, registry + pipeline; deskew recovers 3° (D-038)
 
 - [ ] **M3-T04 · Confidence buckets**
   - **Files:** `src/docsearch/ocr/confidence.py`
