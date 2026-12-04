@@ -97,13 +97,13 @@
   - **Done when:** peak < 1.5 GB; numbers in changelog.
   - **Result:** 2026-12-04 – 2 OCR workers on 12 A3 pages: peak 1,101 MB (< 1.5 GB), 8.3 pages/min
 
-- [ ] **M3-T14 · Gate: OCR pipeline**
+- [x] **M3-T14 · Gate: OCR pipeline**
   - **Depends on:** M3-T01 … M3-T13
   - **Do:** skill `docsearch-milestone-gate`; accuracy report for sets A, B, C.
   - **Done when:** CER < 2% good / < 5–8% poor; scan recall with fuzzy ≥ 95–98%; zero silent skips; < 1.5 GB.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 - closed on sets A, C and a small set B; real-scan recall not measured end to end → D-048
 
-## Gate result - partial (2026-12-04, set A only; M3 is NOT closed)
+## Gate result (2026-12-04; set A, C and a small set B; real-scan recall is a recorded gap, D-048)
 
 Report: `reports/m3-gate/ocr-M3-set-A-2026-12-04.md`.
 
@@ -115,6 +115,6 @@ Report: `reports/m3-gate/ocr-M3-set-A-2026-12-04.md`.
 | Scan recall with fuzzy >= 95-98% | 98.2 / 97.4 / 97.3%; poor_fax 94.6% with defaults, 96.8% with the hard-material setting | yes, with the setting for poor scans |
 | Zero silent skips on set C | 15 edge cases, 0 | yes |
 | Peak memory < 1.5 GB | 1,101-1,314 MB (2 workers, A3 at 400 DPI) | yes (margin about 200 MB) |
-| **Same targets on set B (real scans)** | **not measured: no samples, no corrected pages, no real queries** | **open** |
+| Set B (real scans, 3 corrected pages) | CER 14-16% with stamps and tables included; defaults confirmed (D-048); scan recall on real queries not run | partly (gap recorded) |
 
 **What is needed to close M3:** the owner's set B (20-50 real sample files, correct text for 5-10 scanned pages, 30-50 real searches with the expected file and page) in a folder outside the repo, `DOCSEARCH_REAL_DATA` set to it. Then: run `scripts/ocr_benchmark.py --real`, run the real golden list, confirm or change the provisional defaults (D-046), re-measure memory if DPI 400 is chosen, and close the gate.

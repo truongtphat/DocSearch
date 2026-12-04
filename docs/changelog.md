@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T14 Gate: OCR pipeline
+- What: set B added (aggregates only): 67 documents, 51% scanned pages; OCR benchmark on 3 corrected real pages confirms the defaults. Real-scan recall is not measured end to end (gap recorded).
+- Files: `docs/decisions.md`, `docs/plan/M3-ocr-pipeline.md`, `docs/plan/STATE.md`, `.gitignore` (`/samples/` ignored).
+- Decisions: D-048.
+
 ## 2026-12-04 · M3-T05 OCR experiments and settings decision (set A half)
 - What: `scripts/ocr_benchmark.py` measures CER, accent-insensitive CER, seconds per page and peak memory over the grid (DPI 200/300/400, fast/best language data, preprocessing off/on, PyMuPDF or direct Tesseract); full grid run on synthetic scans of four quality levels - results in `docs/ocr-experiments.md`. Direct Tesseract wins on every profile; `fast` data at 300 DPI without preprocessing is the provisional default (CER 1.4%, 1.6-3.7 s/page). The survey's OCR time estimate now uses 3.0 s/page instead of 6.0. The real-scan path (`--real`) is built and tested on a stand-in folder; it still needs the owner's samples.
 - Files: `scripts/ocr_benchmark.py`, `src/docsearch_testkit/ocr_bench/`, `docs/ocr-experiments.md`, `src/docsearch/config/settings.py`, `src/docsearch/services/survey.py`, `.gitignore`, `tests/unit/test_ocr_benchmark_cli.py`.

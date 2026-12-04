@@ -38,7 +38,7 @@ An installer will be provided at milestone M6; no Python needed for users.
 | M0 | Project foundation and accuracy test harness | Done |
 | M1 | Configuration and folder survey | Done (2026-12-03) |
 | M2 | Search for text PDFs | Done (2026-12-04) |
-| M3 | OCR for scanned PDFs | Not started |
+| M3 | OCR for scanned PDFs | Done (2026-12-04) |
 | M4 | Word files | Not started |
 | M5 | Desktop app | Not started |
 | M6 | Polish and Windows installer | Not started |

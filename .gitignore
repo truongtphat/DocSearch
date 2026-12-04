@@ -248,3 +248,6 @@ docs/plan/progress/
 build/out/
 .venv/
 *.py[cod]
+
+# Real owner data - never commit (public repo)
+/samples/

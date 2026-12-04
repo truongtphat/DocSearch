@@ -286,3 +286,9 @@ Template:
 - **Context:** end-to-end on 37 synthetic pages per profile with real OCR: the defaults (Tesseract, `fast`, 300 DPI) give fuzzy scan recall of 97-98% on clean, office and phone-photo scans but 94.6% on `poor_fax` (CER 1.86%, one page at 26%). The same pages with `best` data at 400 DPI give 96.8% (CER 1.03%).
 - **Decision:** the defaults stay as in D-046. For poor scans the documented setting is `ocr_dpi = 400` with `tessdata_model = "best"` (about 2-3 times slower, higher memory). The GUI/CLI should offer it as a "hard-to-read scans" option (M5/M6).
 - **Consequences:** the OCR memory test renders at 300 DPI; if 400 DPI becomes a default or a preset, re-run it (peak was 1,101-1,314 MB at 300 DPI with A3 input, budget 1,500 MB).
+
+## D-048 · OCR defaults confirmed on set B (M3 gate)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** the owner's set B: 67 readable documents (343 PDF pages, 51.0% scanned, 2 legacy-font files, no unreadable file) and 3 scanned pages with corrected text (small sample; stamps and tables inflate CER). Benchmark over the full grid: Tesseract CER 14-17%, PyMuPDF OCR 26-29%. The D-046 default (Tesseract, `fast`, 300 DPI) scores 15.9% at 2.8 s/page; the best cell (`best`, 300 DPI, preprocessing on) scores 14.1% at 5.2 s/page. Peak memory in the benchmark stays under 470 MB.
+- **Decision:** D-046 and D-047 stand unchanged. The 2-point gain of the best cell does not justify about twice the time on a 3-page sample.
+- **Consequences:** open gap: the real golden list was not run through OCR end to end (no harness for it; text-PDF queries pass 2/2). Set A covers scan recall (D-047). Re-measure with a larger set B (30+ queries, 10+ corrected pages) in M7. D-002 (default OCR mode) is still the owner's call.

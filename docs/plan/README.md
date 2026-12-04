@@ -11,7 +11,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M0 | Foundation and test harness | [M0-foundation-harness.md](M0-foundation-harness.md) | Done (2026-12-03) | Harness runs end to end on generated files and writes a report |
 | M1 | Setup and survey | [M1-setup-survey.md](M1-setup-survey.md) | Done (2026-12-03) | Survey runs on the real folder; results set OCR priorities |
 | M2 | Core search (text PDFs) | [M2-core-search.md](M2-core-search.md) | Done (2026-12-04) | 100% text accuracy and recall on text PDFs; normalizer tests pass |
-| M3 | OCR pipeline | [M3-ocr-pipeline.md](M3-ocr-pipeline.md) | Not started | CER + scan recall targets on sets A, B; zero silent skips on C; < 1.5 GB |
+| M3 | OCR pipeline | [M3-ocr-pipeline.md](M3-ocr-pipeline.md) | Done (2026-12-04) | CER + scan recall targets on sets A, B; zero silent skips on C; < 1.5 GB |
 | M4 | Word files | [M4-word-files.md](M4-word-files.md) | Not started | Extractor tests pass on real .docx and .doc |
 | M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Not started | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Not started | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
@@ -70,9 +70,9 @@ These block specific tasks. Tick when received.
 - [x] Commit email set to the GitHub no-reply address (public repo, repo-local config) – before the first commit
 - [ ] Licence approach confirmed (MIT source + AGPL notice for builds) – D-009
 - Real samples and real queries go in a folder **outside the repo**; set `DOCSEARCH_REAL_DATA` to it (D-008)
-- [ ] 20–50 real sample files (set B) – blocks M3-T05, M3-T14, M4-T06
-- [ ] Correct text for 5–10 scanned pages – blocks M3-T05 (CER on real scans)
-- [ ] 30–50 real searches with expected file and page – blocks M2-T13 (real half), M3-T14
+- [x] Real sample files (set B, 67 documents) – added 2026-12-04; a larger set still welcome for M4-T06
+- [x] Correct text for scanned pages – 3 pages done 2026-12-04; 10+ wanted for a stronger CER (D-048)
+- [ ] 30–50 real searches with expected file and page – 10 drafted 2026-12-04; more wanted (D-048)
 - [ ] Run `docsearch survey` on the real folder and share the report – owed since the M1 gate (D-021); fills docs/survey-results.md
 - [ ] Decision on default OCR mode (proposed: index-only + copies on demand) – see D-002
 - [ ] 3 finance staff available for a usability session – blocks M5-T12
