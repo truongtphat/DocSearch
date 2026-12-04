@@ -110,6 +110,51 @@ class OcrJobRepository:
         )
         return max(cursor.rowcount, 0)
 
+    def discard_file(self, file_id: int) -> int:
+        """Delete every job of ``file_id``, any state; return how many were deleted.
+
+        Used when the file's pages are replaced: its done jobs describe the old version.
+        """
+        cursor = self._conn.execute("DELETE FROM ocr_jobs WHERE file_id = ?", (file_id,))
+        return max(cursor.rowcount, 0)
+
+    def is_queued(self, file_id: int, page: int) -> bool:
+        """Return True when a job for ``(file_id, page)`` exists in any state."""
+        row = self._conn.execute(
+            "SELECT 1 FROM ocr_jobs WHERE file_id = ? AND page = ?", (file_id, page)
+        ).fetchone()
+        return row is not None
+
+    def failed_count(self, file_id: int) -> int:
+        """Return how many jobs of ``file_id`` ended ``failed``."""
+        row = self._conn.execute(
+            "SELECT COUNT(*) FROM ocr_jobs WHERE file_id = ? AND state = 'failed'", (file_id,)
+        ).fetchone()
+        return int(row[0])
+
+    def done_without_text(self) -> list[OcrJob]:
+        """Return ``done`` jobs that have no stored OCR page (their result was lost)."""
+        rows = self._conn.execute(
+            "SELECT j.file_id, j.page, j.attempts, j.priority FROM ocr_jobs j "
+            "WHERE j.state = 'done' AND NOT EXISTS ("
+            "SELECT 1 FROM pages p WHERE p.file_id = j.file_id AND p.number = j.page "
+            "AND p.source = 'ocr')"
+        ).fetchall()
+        return [
+            OcrJob(
+                file_id=int(row[0]), page=int(row[1]), attempts=int(row[2]), priority=int(row[3])
+            )
+            for row in rows
+        ]
+
+    def set_state(self, job: OcrJob, state: str, error: str | None) -> None:
+        """Force ``job`` into ``state`` (``pending`` or ``failed``) with an optional error code."""
+        self._conn.execute(
+            "UPDATE ocr_jobs SET state = ?, error = ?, lease_until = NULL, worker = NULL "
+            "WHERE file_id = ? AND page = ?",
+            (state, error, job.file_id, job.page),
+        )
+
     def file_path(self, file_id: int) -> Path | None:
         """Return the stored path of ``file_id``, or ``None`` when the file is gone."""
         row = self._conn.execute("SELECT path FROM files WHERE id = ?", (file_id,)).fetchone()
@@ -126,6 +171,13 @@ class OcrJobRepository:
             done=int(totals.get("done", 0)),
             failed=int(totals.get("failed", 0)),
         )
+
+    def has_jobs(self, file_id: int) -> bool:
+        """Return True when ``file_id`` has at least one job in any state."""
+        row = self._conn.execute(
+            "SELECT 1 FROM ocr_jobs WHERE file_id = ? LIMIT 1", (file_id,)
+        ).fetchone()
+        return row is not None
 
     def remaining(self, file_id: int) -> int:
         """Return how many jobs of ``file_id`` are still pending or running."""

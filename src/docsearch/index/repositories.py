@@ -119,6 +119,24 @@ class FileRepository:
         if cursor.rowcount != 1:
             raise IndexDatabaseError("file to update is not in the index", path=record.path)
 
+    def iter_by_state(
+        self, state: FileState, batch_size: int = DEFAULT_BATCH_SIZE
+    ) -> Iterator[FileRecord]:
+        """Stream the files in ``state`` in id order, ``batch_size`` rows per query."""
+        if batch_size < 1:
+            raise ValueError("batch_size must be >= 1")
+        last_id = 0
+        while True:
+            rows = self._conn.execute(
+                f"SELECT {_FILE_COLUMNS} FROM files WHERE state = ? AND id > ? ORDER BY id LIMIT ?",
+                (str(state), last_id, batch_size),
+            ).fetchall()
+            if not rows:
+                return
+            for row in rows:
+                yield _file_from_row(tuple(row))
+            last_id = int(str(rows[-1][0]))
+
     def delete(self, file_id: int) -> None:
         """Delete a file row; its pages and failure rows are removed by cascade."""
         self._conn.execute("DELETE FROM files WHERE id = ?", (file_id,))
@@ -189,6 +207,28 @@ class PageRepository:
         )
         for row in cursor:
             yield _page_from_row(tuple(row))
+
+    def upsert_page(self, file_id: int, page: PageRecord) -> None:
+        """Insert the page, or overwrite the stored page with the same number (one row per page).
+
+        The FTS triggers follow both paths. Other pages of the file are not touched.
+        """
+        self._conn.execute(
+            "INSERT INTO pages (file_id, number, text_original, text_search, extra_tokens, "
+            "source, ocr_conf) VALUES (?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (file_id, number) DO UPDATE SET text_original = excluded.text_original, "
+            "text_search = excluded.text_search, extra_tokens = excluded.extra_tokens, "
+            "source = excluded.source, ocr_conf = excluded.ocr_conf",
+            (
+                file_id,
+                page.number,
+                page.text_original,
+                page.text_search,
+                page.extra_tokens,
+                str(page.source),
+                page.ocr_confidence,
+            ),
+        )
 
     def count_pages(self, file_id: int) -> int:
         """Return the number of stored pages of ``file_id``."""

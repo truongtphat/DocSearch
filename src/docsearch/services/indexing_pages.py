@@ -12,7 +12,7 @@ marked ``ocr_pending``. OCR itself is milestone M3.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +22,7 @@ from docsearch.domain.enums import FileState
 from docsearch.domain.models import ExtractedPage, PageRecord
 from docsearch.extractors.base import Extractor
 from docsearch.text.finance import FinanceTokenizer
+from docsearch.text.languages.base import LanguagePack
 from docsearch.text.normalize import Normalizer
 
 # (size in bytes, modification time in nanoseconds)
@@ -75,6 +76,11 @@ class PageBuilder:
             source=unit.source,
             extra_tokens=self._finance.extra_tokens(text),
         )
+
+
+def make_page_builder(packs: Sequence[LanguagePack]) -> PageBuilder:
+    """A page builder for the enabled language packs (shared by pass 1 and pass 2)."""
+    return PageBuilder(Normalizer(packs), FinanceTokenizer(packs))
 
 
 def stream_pages(

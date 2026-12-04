@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T08 Indexing service - pass 2
+- What: after pass 1, `index` OCRs every scanned page in the background pool and stores the text as searchable pages (with confidence); a file is `complete` when all its pages are done and `failed` (reason `ocr_failed`) when a page fails after 3 attempts while its other pages stay searchable. Changed or deleted files cancel their jobs; lost or duplicated worker results are repaired; an unchanged re-run starts no workers; `on-demand` mode OCRs only when asked. Found and fixed: a scanned file whose folder went offline was later marked complete without OCR.
+- Files: `src/docsearch/services/{ocr_pass,ocr_results,indexing,indexing_events,indexing_pages,indexing_writes,container}.py`, `src/docsearch/index/{ocr_jobs,repositories}.py`, `src/docsearch/jobs/queue.py`, `docs/architecture.md`, `tests/integration/`.
+- Decisions: D-041.
+
 ## 2026-12-04 · M3-T07 Worker pool and control
 - What: a pool of OCR worker processes (default 2, below-normal priority) that claim pages from the queue, with pause/resume/stop through a control table (no new claim after a pause; measured 0.00 s), a per-page timeout (kill and fail after max attempts), recycling after N pages, progress with rate and ETA, and recovery when a worker is killed mid-page. Tests use a fake engine and leave no stray processes.
 - Files: `src/docsearch/jobs/{workers,worker_proc,control,queue}.py`, `src/docsearch/index/{control,ocr_jobs}.py`, `src/docsearch/index/migrations/0003_control.sql`, `src/docsearch/platform/priority.py`, `docs/architecture.md`, `tests/`.

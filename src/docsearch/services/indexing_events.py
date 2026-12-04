@@ -5,6 +5,8 @@
 - New / Changed: sniff the kind, extract the pages, write them in one transaction.
 - Touched: metadata only. Moved: the text is reused and nothing is extracted or OCR-ed.
 - Deleted: the row and its pages go (text kept for 30 days when complete).
+- Before any row of a file is replaced or removed, its OCR jobs are discarded (``discard``),
+  so a result of the old version can never be stored (M3-T08).
 - RootOffline: every row of the root is marked offline. Nothing is deleted.
 - WalkError: recorded as a failure with its reason code.
 
@@ -20,7 +22,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from docsearch.domain.enums import FailureReason
+from docsearch.domain.enums import FailureReason, FileState
 from docsearch.domain.models import FileRecord, RemovedFileRecord
 from docsearch.extractors.base import ExtractorRegistry
 from docsearch.index.db import IndexConnection
@@ -85,11 +87,14 @@ class EventHandler:
         registry: ExtractorRegistry,
         builder: PageBuilder,
         sniffer: Callable[[Path], SniffResult] = sniff,
+        *,
+        discard: Callable[[int], None] | None = None,
     ) -> None:
         self._writer = writer
         self._registry = registry
         self._builder = builder
         self._sniffer = sniffer
+        self._discard = discard
         self._files = FileRepository(conn)
         self._removed = RemovedFileRepository(conn)
         self.counts = RunCounts()
@@ -120,7 +125,13 @@ class EventHandler:
         )
         log.warning("not indexed: %s (%s)", item.path, item.reason.value)
 
+    def _forget(self, record: FileRecord | None) -> None:
+        """Drop the OCR jobs of a row whose pages are about to be replaced or removed."""
+        if record is not None and record.id is not None and self._discard is not None:
+            self._discard(record.id)
+
     def _content(self, root_id: int, observed: Observed, record: FileRecord | None) -> None:
+        self._forget(record)
         target = FileTarget(root_id, observed, record, kind_from_extension(observed.path.name))
         try:
             ready = self._sniff_target(target)
@@ -179,6 +190,7 @@ class EventHandler:
         old: FileRecord | None,
         removed: RemovedFileRecord | None,
     ) -> None:
+        self._forget(old)
         target = FileTarget(root_id, observed, None, kind_from_extension(observed.path.name))
         try:
             ready = self._sniff_target(target)
@@ -190,10 +202,13 @@ class EventHandler:
             self._fail(target, _reason_for(exc), type(exc).__name__)
 
     def _deleted(self, record: FileRecord) -> None:
+        self._forget(record)
         self._writer.write_deleted(record)
         self.counts.deleted += 1
 
     def _offline(self, root_id: int, root: Path) -> None:
         log.warning("source folder offline: %s", root)
         for record in self._files.iter_by_root(root_id):
+            if record.state is FileState.OCR_PENDING:
+                self._forget(record)  # queued jobs wait for the root; pass 2 re-queues them
             self._writer.write_offline(record)

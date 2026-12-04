@@ -180,8 +180,12 @@ class IndexWriter:
             )
 
     def write_offline(self, record: FileRecord) -> None:
-        """Mark a file offline because its root cannot be reached. Nothing is deleted."""
-        if record.state is FileState.OFFLINE:
+        """Mark a complete file offline because its root cannot be reached. Nothing is deleted.
+
+        A file still waiting for OCR keeps ``ocr_pending``: it becomes ``offline`` only when
+        complete, so that when the root returns its scanned pages are still OCR-ed (M3-T08).
+        """
+        if record.state in (FileState.OFFLINE, FileState.OCR_PENDING):
             return
         with UnitOfWork(self._conn) as uow:
             uow.files.update(replace(record, state=FileState.OFFLINE))

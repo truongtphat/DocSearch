@@ -55,12 +55,12 @@
   - **Done when:** pause stops new claims within 2 s; killing a worker mid-page re-queues the job.
   - **Result:** 2026-12-04 – OCR worker pool: pause <2 s, kill recovery, timeout, recycle, progress (D-040); 1 fix round
 
-- [ ] **M3-T08 · Indexing service – pass 2**
+- [x] **M3-T08 · Indexing service – pass 2**
   - **Files:** `src/docsearch/services/indexing.py` (extend)
   - **Depends on:** M3-T07, M2-T08
   - **Do:** write OCR text per page (normalize + finance tokens), update file state to `complete` when all pages done; changed/deleted files cancel their pending jobs; pass 1 always runs before pass 2.
   - **Done when:** integration test: mixed folder ends with all pages searchable and states correct.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – Pass 2: OCR pool -> searchable pages, states, cancel/resume/reconcile, offline fix (D-041); 1 fix round
 
 - [ ] **M3-T09 · Hybrid output modes and searchable copies**
   - **Files:** `src/docsearch/ocr/searchable_copy.py`, `src/docsearch/services/copies.py`

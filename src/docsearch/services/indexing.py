@@ -6,9 +6,9 @@ is written in its own transaction, so a crash leaves at most the files already c
 After the roots, removed-file text older than 30 days is purged and the ``runs`` row gets
 its counters.
 
-Scanned pages are not OCR-ed here: their files are set to ``ocr_pending``; M3 builds the
-queue. Every collaborator is injected in the constructor; ``build_container`` wires the
-defaults.
+Scanned pages are not OCR-ed here: their files are set to ``ocr_pending``. When an ``OcrPass``
+is given (M3-T08, ``services/ocr_pass.py``), ``run`` calls it after pass 1 has finished. Every
+collaborator is injected in the constructor; ``build_container`` wires the defaults.
 """
 
 from __future__ import annotations
@@ -27,16 +27,16 @@ from docsearch.extractors.base import ExtractorRegistry
 from docsearch.index.db import IndexConnection, IndexDatabaseError
 from docsearch.index.migrate import open_migrated_index
 from docsearch.index.repositories import FileRepository, RemovedFileRepository
+from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.scanning.changes import REMOVED_WINDOW, ChangeDetector
 from docsearch.scanning.sniff import SniffResult, sniff
 from docsearch.scanning.walker import Walker
 from docsearch.services.indexing_events import EventHandler
-from docsearch.services.indexing_pages import PageBuilder
+from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.indexing_writes import IndexWriter
+from docsearch.services.ocr_pass import OcrPass
 from docsearch.text import languages
-from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages.base import LanguagePack
-from docsearch.text.normalize import Normalizer
 
 
 def utc_now() -> datetime:
@@ -68,6 +68,7 @@ class IndexingService:
         sniffer: Callable[[Path], SniffResult] = sniff,
         hasher: Callable[[Path], str] = hash_file,
         clock: Callable[[], datetime] = utc_now,
+        ocr: OcrPass | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
@@ -75,10 +76,11 @@ class IndexingService:
         self._registry = builtin_registry() if registry is None else registry
         enabled = languages.builtin_registry().enabled(settings.languages)
         chosen = enabled if packs is None else tuple(packs)
-        self._builder = PageBuilder(Normalizer(chosen), FinanceTokenizer(chosen))
+        self._builder = make_page_builder(chosen)
         self._sniffer = sniffer
         self._hasher = hasher
         self._clock = clock
+        self._ocr = ocr
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
@@ -87,15 +89,25 @@ class IndexingService:
         chosen = self._settings.roots if roots is None else tuple(roots)
         conn = self._connect()
         try:
-            return self._run(conn, kind, chosen)
+            summary = self._run(conn, kind, chosen)
         finally:
             conn.close()
+        if self._ocr is not None:
+            self._ocr.run()
+        return summary
 
     def _run(self, conn: IndexConnection, kind: RunKind, roots: Sequence[Path]) -> RunSummary:
         started = self._clock()
         writer = IndexWriter(conn, self._clock)
         run_id = writer.start_run(kind, started)
-        handler = EventHandler(conn, writer, self._registry, self._builder, self._sniffer)
+        queue = OcrJobQueue(conn, SystemClock())
+
+        def discard(file_id: int) -> None:
+            queue.discard_file(file_id)
+
+        handler = EventHandler(
+            conn, writer, self._registry, self._builder, self._sniffer, discard=discard
+        )
         detector = ChangeDetector(
             self._walker,
             FileRepository(conn),

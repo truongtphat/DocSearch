@@ -20,6 +20,8 @@ from docsearch.domain.models import JobCounts, OcrJob
 from docsearch.index.db import IndexConnection
 from docsearch.index.ocr_jobs import OcrJobRepository
 
+RESULT_LOST = "result-lost"
+
 
 class LeaseLostError(DocSearchError):
     """The job was re-claimed (its lease expired) or removed; this worker's claim is void."""
@@ -110,6 +112,34 @@ class OcrJobQueue:
         """Drop the pending and running jobs of ``file_id`` (file changed or deleted)."""
         return self._repo.cancel_file(file_id)
 
+    def discard_file(self, file_id: int) -> int:
+        """Delete every job of ``file_id`` (any state): its pages are being replaced."""
+        return self._repo.discard_file(file_id)
+
+    def is_queued(self, file_id: int, page: int) -> bool:
+        """Return True while a job for ``(file_id, page)`` exists (a result may be stored)."""
+        return self._repo.is_queued(file_id, page)
+
+    def failed_count(self, file_id: int) -> int:
+        """Return how many jobs of ``file_id`` ended ``failed``."""
+        return self._repo.failed_count(file_id)
+
+    def reconcile_lost(self) -> int:
+        """Handle ``done`` jobs whose result was never stored (see D-040).
+
+        While attempts remain, the job goes back to pending and is re-run; the count of those
+        is returned. Otherwise it is marked failed with ``result-lost``. Each job is re-queued
+        at most ``max_attempts`` times, so repeated reconciling always ends.
+        """
+        requeued = 0
+        for job in self._repo.done_without_text():
+            if job.attempts < self._max_attempts:
+                self._repo.set_state(job, "pending", RESULT_LOST)
+                requeued += 1
+            else:
+                self._repo.set_state(job, "failed", RESULT_LOST)
+        return requeued
+
     def counts(self) -> JobCounts:
         """Return the number of jobs in each state."""
         return self._repo.counts()
@@ -117,6 +147,10 @@ class OcrJobQueue:
     def file_path(self, file_id: int) -> Path | None:
         """Return the stored path of ``file_id``, or ``None`` when the file no longer exists."""
         return self._repo.file_path(file_id)
+
+    def has_jobs(self, file_id: int) -> bool:
+        """Return True when ``file_id`` has been queued (in any state)."""
+        return self._repo.has_jobs(file_id)
 
     def remaining(self, file_id: int) -> int:
         """Return how many jobs of ``file_id`` are still pending or running."""

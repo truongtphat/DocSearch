@@ -1,0 +1,262 @@
+"""Pass 2 of indexing: OCR the scanned pages that pass 1 left behind (M3-T08, D-039, D-040).
+
+``OcrPass.run`` runs after pass 1. For every file in ``ocr_pending`` it enqueues one job per
+scanned page (priority = page count, so small files go first; pages with a text layer are
+not queued), then runs the worker pool and stores each result as a page. When the pool has
+drained, ``done`` jobs without a stored page are re-queued (bounded by the queue's attempts),
+and each file with no jobs left becomes ``complete`` or ``failed``.
+
+Re-running is safe: enqueueing skips queued pages, so finished pages are not redone. In
+``on-demand`` mode :meth:`OcrPass.run` does nothing; :meth:`OcrPass.ocr_files` does the same
+work for the paths it is given. Pools, queues and the connection are injected.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, replace
+from datetime import datetime
+from pathlib import Path
+from typing import Protocol
+
+from docsearch.common.errors import DocSearchError
+from docsearch.common.fs import to_os_path
+from docsearch.config.settings import Settings
+from docsearch.domain.enums import FailureReason, FileState, OcrMode
+from docsearch.domain.models import FileRecord
+from docsearch.extractors.base import ExtractorRegistry
+from docsearch.index.db import IndexConnection
+from docsearch.index.repositories import FileRepository
+from docsearch.index.unit_of_work import UnitOfWork
+from docsearch.jobs.queue import OcrJobQueue
+from docsearch.jobs.worker_proc import OcrPageResult
+from docsearch.jobs.workers import PoolProgress
+from docsearch.ocr.base import OcrSettings, language_string
+from docsearch.services.failures import failure_reason_for
+from docsearch.services.indexing_pages import PageBuilder
+from docsearch.services.ocr_results import OcrResultWriter
+from docsearch.text.languages.base import LanguagePack
+
+log = logging.getLogger("docsearch.ocr")
+
+POLL_SECONDS = 0.2
+
+
+class OcrPool(Protocol):
+    """What pass 2 needs from a worker pool. ``OcrWorkerPool`` satisfies it."""
+
+    def start(self) -> None:
+        """Start the workers."""
+        ...
+
+    def poll_results(self) -> Iterator[OcrPageResult]:
+        """Yield the results ready now; must be called until the queue drains."""
+        ...
+
+    def progress(self) -> PoolProgress:
+        """Queue counts and the number of live workers."""
+        ...
+
+    def close(self) -> None:
+        """Stop the workers and release resources."""
+        ...
+
+
+class OcrPassError(DocSearchError):
+    """Pass 2 cannot run as configured."""
+
+
+@dataclass(frozen=True, slots=True)
+class OcrPassCounts:
+    """What one pass 2 run did.
+
+    Attributes:
+        enqueued: Jobs added to the queue by this run.
+        pages_stored: Results stored as pages (duplicates count once per copy).
+        files_complete: Files that finished with every page read.
+        files_failed: Files that finished with at least one page that could not be read.
+    """
+
+    enqueued: int = 0
+    pages_stored: int = 0
+    files_complete: int = 0
+    files_failed: int = 0
+
+
+class OcrPass:
+    """Pass 2 of indexing. Each public call opens its own connection and closes it."""
+
+    def __init__(
+        self,
+        settings: Settings,
+        *,
+        connect: Callable[[], IndexConnection],
+        queue_factory: Callable[[IndexConnection], OcrJobQueue],
+        pool_factory: Callable[[OcrSettings], OcrPool],
+        packs: Sequence[LanguagePack],
+        builder: PageBuilder,
+        registry: ExtractorRegistry,
+        clock: Callable[[], datetime],
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        self._settings = settings
+        # The engine gets the configured DPI and the enabled languages (never a literal).
+        self._ocr_settings = OcrSettings(languages=language_string(packs), dpi=settings.ocr_dpi)
+        self._connect = connect
+        self._queue_factory = queue_factory
+        self._pool_factory = pool_factory
+        self._builder = builder
+        self._registry = registry
+        self._clock = clock
+        self._sleep = sleep
+
+    def run(self) -> OcrPassCounts:
+        """OCR every ``ocr_pending`` file. Does nothing in ``on-demand`` mode."""
+        if self._settings.ocr_mode is OcrMode.ON_DEMAND:
+            return OcrPassCounts()
+        conn = self._connect()
+        try:
+            return self._run_pending(conn)
+        finally:
+            conn.close()
+
+    def ocr_files(self, paths: Sequence[Path]) -> OcrPassCounts:
+        """OCR the scanned pages of the indexed files at ``paths``, whatever the mode is."""
+        conn = self._connect()
+        try:
+            return self._run_paths(conn, paths)
+        finally:
+            conn.close()
+
+    def _run_pending(self, conn: IndexConnection) -> OcrPassCounts:
+        queue = self._queue_factory(conn)
+        enqueued = 0
+        for record in FileRepository(conn).iter_by_state(FileState.OCR_PENDING):
+            enqueued += self._enqueue_file(conn, queue, record)
+        return self._drain(conn, queue, enqueued)
+
+    def _run_paths(self, conn: IndexConnection, paths: Sequence[Path]) -> OcrPassCounts:
+        queue = self._queue_factory(conn)
+        files = FileRepository(conn)
+        enqueued = 0
+        for path in paths:
+            record = files.get_by_path(path)
+            if record is None:
+                continue
+            added = self._enqueue_file(conn, queue, record)
+            enqueued += added
+            if queue.remaining(_id_of(record)) > 0 and record.state is not FileState.OCR_PENDING:
+                _set_state(conn, record, FileState.OCR_PENDING)
+        return self._drain(conn, queue, enqueued)
+
+    def _enqueue_file(self, conn: IndexConnection, queue: OcrJobQueue, record: FileRecord) -> int:
+        """Queue the scanned pages of one file; a failure is recorded, the file is kept."""
+        if not reachable(record.path):
+            # Its root is away: no jobs, no failure. The file stays ocr_pending.
+            log.info("OCR deferred: source not reachable")
+            return 0
+        try:
+            return self._queue_scanned(queue, record)
+        except Exception as exc:  # file boundary: the failure is recorded, never dropped
+            _record_failure(
+                conn, record, failure_reason_for(exc), type(exc).__name__, self._clock()
+            )
+            return 0
+
+    def _queue_scanned(self, queue: OcrJobQueue, record: FileRecord) -> int:
+        extractor = self._registry.resolve(record.path, record.kind)
+        numbers = (unit.number for unit in extractor.iter_pages(record.path) if unit.needs_ocr)
+        return queue.enqueue(_id_of(record), numbers, priority=record.page_count or 1)
+
+    def _drain(self, conn: IndexConnection, queue: OcrJobQueue, enqueued: int) -> OcrPassCounts:
+        """Run the pool until no job is pending, then finish the files that are done."""
+        writer = OcrResultWriter(conn, queue, self._builder, self._clock)
+        stored = 0
+        if _has_work(queue):
+            pool = self._pool_factory(self._ocr_settings)
+            pool.start()
+            try:
+                stored = self._collect(pool, queue, writer)
+            finally:
+                pool.close()
+        complete, failed = self._finish(conn, queue, writer)
+        log.info(
+            "OCR pass: %d queued, %d pages stored, %d files complete, %d failed",
+            enqueued,
+            stored,
+            complete,
+            failed,
+        )
+        return OcrPassCounts(enqueued, stored, complete, failed)
+
+    def _collect(self, pool: OcrPool, queue: OcrJobQueue, writer: OcrResultWriter) -> int:
+        """Store results until the queue has no pending or running job; return pages stored."""
+        stored = 0
+        while True:
+            got = _take_results(pool, writer)
+            stored += got
+            counts = queue.counts()
+            if counts.pending + counts.running == 0:
+                if queue.reconcile_lost() == 0:
+                    return stored + _take_results(pool, writer)
+                continue
+            if pool.progress().workers_alive == 0:
+                log.warning("OCR pass stopped early: no worker is alive")
+                return stored + _take_results(pool, writer)
+            if got == 0:
+                self._sleep(POLL_SECONDS)
+
+    def _finish(
+        self, conn: IndexConnection, queue: OcrJobQueue, writer: OcrResultWriter
+    ) -> tuple[int, int]:
+        """Set each pending file with no jobs left to its end state; return (complete, failed)."""
+        complete = failed = 0
+        for record in FileRepository(conn).iter_by_state(FileState.OCR_PENDING):
+            if not queue.has_jobs(_id_of(record)) or queue.remaining(_id_of(record)) > 0:
+                continue
+            if writer.finish_file(record) is FileState.FAILED:
+                failed += 1
+            else:
+                complete += 1
+        return complete, failed
+
+
+def _has_work(queue: OcrJobQueue) -> bool:
+    """True when jobs are pending or running, or a lost result has been re-queued."""
+    requeued = queue.reconcile_lost()
+    counts = queue.counts()
+    return requeued > 0 or counts.pending + counts.running > 0
+
+
+def _take_results(pool: OcrPool, writer: OcrResultWriter) -> int:
+    """Store the results the pool has ready now; return how many were stored."""
+    return sum(1 for result in pool.poll_results() if writer.store(result))
+
+
+def reachable(path: Path) -> bool:
+    """True when the file can be seen right now (its root is mounted and the file exists)."""
+    return Path(to_os_path(path)).exists()
+
+
+def _id_of(record: FileRecord) -> int:
+    if record.id is None:
+        raise OcrPassError("the file has no database id")
+    return record.id
+
+
+def _set_state(conn: IndexConnection, record: FileRecord, state: FileState) -> None:
+    with UnitOfWork(conn) as uow:
+        uow.files.update(replace(record, state=state))
+
+
+def _record_failure(
+    conn: IndexConnection,
+    record: FileRecord,
+    reason: FailureReason,
+    detail: str,
+    when: datetime,
+) -> None:
+    with UnitOfWork(conn) as uow:
+        uow.failures.record(record.path, reason, when, detail=detail, file_id=record.id)
