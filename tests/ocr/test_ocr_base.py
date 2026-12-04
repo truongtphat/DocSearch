@@ -107,8 +107,8 @@ def test_registry_rejects_engine_without_ocr_page() -> None:
         OcrEngineRegistry([broken])
 
 
-def test_builtin_engines_hold_only_pymupdf() -> None:
-    assert OcrEngineRegistry(builtin_engines()).names() == ("pymupdf",)
+def test_builtin_engines_are_pymupdf_and_tesseract() -> None:
+    assert OcrEngineRegistry(builtin_engines()).names() == ("pymupdf", "tesseract")
 
 
 @pytest.mark.parametrize("error", [OcrError, OcrUnavailableError, OcrRegistryError])

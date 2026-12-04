@@ -13,10 +13,14 @@ from pathlib import Path
 
 import pymupdf
 
-from docsearch.ocr.base import OcrError, OcrResult, OcrSettings, OcrUnavailableError
-
-LANGUAGE_SEPARATOR = "+"
-TRAINED_DATA_SUFFIX = ".traineddata"
+from docsearch.ocr.base import (
+    OcrError,
+    OcrResult,
+    OcrSettings,
+    OcrUnavailableError,
+    check_language_data,
+)
+from docsearch.ocr.pdf_pages import open_read_only, select_page
 
 
 class PymupdfOcrEngine:
@@ -31,10 +35,10 @@ class PymupdfOcrEngine:
         ``OcrError`` for any other failure (unreadable PDF, page out of range, OCR error).
         """
         tessdata = _tessdata_folder(settings)
-        _check_language_data(tessdata, settings.languages)
-        document = _open_read_only(pdf)
+        check_language_data(tessdata, settings.languages)
+        document = open_read_only(pdf)
         try:
-            page = _select_page(document, page_no, pdf)
+            page = select_page(document, page_no, pdf)
             return _ocr_result(page, page_no, settings)
         finally:
             document.close()
@@ -48,28 +52,6 @@ def _tessdata_folder(settings: OcrSettings) -> Path:
         return Path(pymupdf.get_tessdata())
     except RuntimeError as exc:
         raise OcrUnavailableError("Tesseract language data folder not found") from exc
-
-
-def _check_language_data(tessdata: Path, languages: str) -> None:
-    """Raise ``OcrUnavailableError`` naming the first language whose data file is missing."""
-    for code in languages.split(LANGUAGE_SEPARATOR):
-        if not code:
-            raise OcrError("OCR language string has an empty code")
-        if not (tessdata / f"{code}{TRAINED_DATA_SUFFIX}").is_file():
-            raise OcrUnavailableError(f"OCR language data for {code!r} is missing")
-
-
-def _open_read_only(pdf: Path) -> pymupdf.Document:
-    try:
-        return pymupdf.open(str(pdf))
-    except Exception as exc:  # PyMuPDF raises its own error class; re-raised as a DocSearch error
-        raise OcrError("cannot open the PDF for OCR", path=pdf) from exc
-
-
-def _select_page(document: pymupdf.Document, page_no: int, pdf: Path) -> pymupdf.Page:
-    if not 1 <= page_no <= document.page_count:
-        raise OcrError(f"page {page_no} is out of range", path=pdf)
-    return document[page_no - 1]
 
 
 def _ocr_result(page: pymupdf.Page, page_no: int, settings: OcrSettings) -> OcrResult:

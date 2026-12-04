@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T02 Direct Tesseract engine
+- What: `TesseractEngine` runs `tesseract.exe` on the rendered page and returns the text with the real mean word confidence (0-100) from TSV output; supports page-segmentation mode, timeout and a searchable page. A shared contract test suite runs against both engines. Direct Tesseract reaches CER 1.3% on clean scans (limit 2%), confidence 93.9.
+- Files: `src/docsearch/ocr/{tesseract_engine,pdf_pages,base,pymupdf_engine,__init__}.py`, `tests/ocr/`.
+- Decisions: D-037.
+
 ## 2026-12-04 · M3-T01 OCR engine protocol and PyMuPDF engine
 - What: `OcrEngine` protocol, settings/result types, typed errors, registry and `language_string()` (built from the enabled language packs) in `docsearch.ocr`; `PymupdfOcrEngine` OCRs one page with `vie+eng` and can return a searchable one-page PDF. Measured on clean scans of set A: CER 2.0-2.7% (direct Tesseract: 1.1%), so the 2% target moves to the default engine (D-036). The generator can now leave out the diacritic block that OCR cannot read (`coverage=False`, D-035). Tesseract 5.4 and the Vietnamese data are installed (dev-guide "OCR setup").
 - Files: `src/docsearch/ocr/{base,pymupdf_engine,__init__}.py`, `src/docsearch_testkit/{corpus,pdf_gen}.py`, `tests/ocr/`, `tests/unit/testkit/test_pdf_gen.py`, `docs/dev-guide.md`.

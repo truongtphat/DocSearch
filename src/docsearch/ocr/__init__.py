@@ -9,8 +9,9 @@ from __future__ import annotations
 
 from docsearch.ocr.base import OcrEngine
 from docsearch.ocr.pymupdf_engine import PymupdfOcrEngine
+from docsearch.ocr.tesseract_engine import TesseractEngine
 
 
 def builtin_engines() -> tuple[OcrEngine, ...]:
-    """The OCR engines shipped with DocSearch: PyMuPDF now; direct Tesseract is added in M3-T02."""
-    return (PymupdfOcrEngine(),)
+    """The OCR engines shipped with DocSearch: direct Tesseract and PyMuPDF's Tesseract binding."""
+    return (PymupdfOcrEngine(), TesseractEngine())

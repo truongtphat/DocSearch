@@ -18,6 +18,8 @@ from docsearch.text.languages.base import LanguagePack
 
 DEFAULT_LANGUAGES = "vie+eng"
 DEFAULT_DPI = 300
+LANGUAGE_SEPARATOR = "+"
+TRAINED_DATA_SUFFIX = ".traineddata"
 
 
 class OcrError(DocSearchError):
@@ -42,12 +44,18 @@ class OcrSettings:
         tessdata_dir: Folder with the ``*.traineddata`` files; ``None`` uses TESSDATA_PREFIX.
         want_pdf_page: Also return a searchable one-page PDF of the page. This costs a second
             OCR pass on the page (PyMuPDF's pdfocr_tobytes runs its own Tesseract pass).
+        psm: Tesseract page-segmentation mode; ``None`` means Tesseract's default (3).
+            Engines that do not run Tesseract ignore it.
+        tesseract_exe: Path of ``tesseract.exe``; ``None`` searches PATH and the default install.
+            Engines that do not run the program ignore it.
     """
 
     languages: str = DEFAULT_LANGUAGES
     dpi: int = DEFAULT_DPI
     tessdata_dir: Path | None = None
     want_pdf_page: bool = False
+    psm: int | None = None
+    tesseract_exe: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -88,6 +96,19 @@ def language_string(packs: Sequence[LanguagePack]) -> str:
     if not codes:
         raise OcrError("no OCR language is enabled")
     return "+".join(codes)
+
+
+def check_language_data(tessdata: Path, languages: str) -> None:
+    """Check that every language of ``languages`` has its data file in ``tessdata``.
+
+    Raises ``OcrUnavailableError`` naming the first missing code and ``OcrError`` for an empty
+    code in the language string. Shared by all engines; no engine repeats this check.
+    """
+    for code in languages.split(LANGUAGE_SEPARATOR):
+        if not code:
+            raise OcrError("OCR language string has an empty code")
+        if not (tessdata / f"{code}{TRAINED_DATA_SUFFIX}").is_file():
+            raise OcrUnavailableError(f"OCR language data for {code!r} is missing")
 
 
 def check_engine(engine: OcrEngine) -> None:

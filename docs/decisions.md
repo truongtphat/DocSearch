@@ -225,3 +225,9 @@ Template:
 - **Context:** on 56 pages of set A (`clean_300`, no coverage block, D-035) direct Tesseract (`--psm 3`, `vie+eng`) scores a mean CER of 1.1% with both `tessdata_fast` and `best`. The PyMuPDF engine scores 2.2% (fast) and 2.0% (best): MuPDF's Tesseract wrapper merges words ("Cổphần"), also when text is rebuilt from word boxes. The rest of the error (uppercase tone marks, `đ`→`d`) is the same for both.
 - **Decision:** M3-T01's "CER < 2%" is not met by the PyMuPDF engine and is not weakened silently: its test uses a regression limit of 3.5% (observed 2.0–2.7%), and the 2% target moves to the engine that becomes the default. Direct Tesseract (M3-T02) must meet 2% in its tests; M3-T05 chooses the default engine by measurement (expected: direct Tesseract, which also gives real word confidence); the M3 gate requires CER < 2% on the default engine.
 - **Consequences:** M3-T02 is not just a fallback and needs real-OCR tests at < 2%; the PyMuPDF engine stays as an alternative and for searchable-copy generation.
+
+## D-037 · Tesseract output is requested with `-c` settings, not config names (M3-T02)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Context:** the `tsv` and `pdf` config names need a `configs/` folder next to the language data. The developer `tessdata_fast`/`best` folders (and a user-chosen `--tessdata-dir`) have none, so Tesseract printed `read_params_file: Can't open tsv` and silently returned plain text.
+- **Decision:** `TesseractEngine` passes `-c tessedit_create_tsv=1` (TSV on stdout) and `-c tessedit_create_pdf=1` (searchable page, second pass, written to a temp `out.pdf`). `--psm` is always passed (default 3). With no `tessdata_dir` setting `TESSDATA_PREFIX` is required, otherwise `OcrUnavailableError`.
+- **Consequences:** works with a bare tessdata folder; the installer only needs the `*.traineddata` files. Measured on 8 clean scans: CER 1.31% (psm 3 and 6 identical), mean word confidence 93.9.
