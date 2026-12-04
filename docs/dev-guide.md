@@ -102,6 +102,35 @@ OCR estimate (hours)  0.0
 No problems found.
 ```
 
+## Index, search and open
+
+- `docsearch index [ROOT ...]` brings the index in line with the folders (new, changed, touched,
+  deleted, moved and failed files). Without arguments it uses the `roots` in the config. Exit 2
+  when no root is given, 3 for a bad config.
+- `docsearch search "words" [--folder DIR] [--type pdf|docx|doc] [--exact] [--page N]` prints
+  numbered hits with a highlighted snippet. Words match without accents unless `--exact`.
+  `--fuzzy` is accepted but not available until M3. `--json` prints the hits as data.
+- `docsearch open N [--folder]` opens hit N of the last search: a PDF opens at its page in
+  SumatraPDF when it is on PATH or in Program Files, otherwise in the default viewer. `--folder`
+  selects the file in Explorer. A moved or deleted file exits with 1 and asks for `docsearch index`.
+- The last search is kept in `last_results.json` in the app data folder: paths and page numbers
+  only, never snippet text.
+
+Sample from a generated set (synthetic names; paths shortened):
+
+```
+> docsearch search "bang chu cai" --page 1
+Found 16 results in 0.00 s  (searched 6 files, 16 pages)
+
+ 1. D:\Demo\2021\Hoa don\Hoa don 01.pdf   page 3
+    ...Công ty TNHH MTV Trúc Xanh Mẫu Bảng chữ cái: à á ả ã ạ ă ằ ắ ẳ ẵ ặ â ầ ấ ẩ ẫ ậ è é...
+
+ 2. D:\Demo\2022\Hop dong\Memo_mixed_004.pdf   page 1
+    ...Công ty Cổ phần Đại Bàng Thử Bảng chữ cái: à á ả ã ạ ă ằ ắ ẳ ẵ ặ â ầ ấ ẩ ẫ ậ è é...
+
+Showing 1–10 of 16.  Open: docsearch open 1   More: --page 2
+```
+
 ## Accuracy harness
 The harness measures search and extraction against ground truth. Its code is `src/docsearch/accuracy` (scoring, runner, reports) and `src/docsearch_testkit` (test-data generators and the baseline searchers). Generated data goes to `tests/.generated/` (git-ignored).
 

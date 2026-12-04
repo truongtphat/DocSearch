@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T11 `index`, `search`, `open` commands
+- What: `docsearch index [FOLDERS]` prints the run summary; `docsearch search QUERY [--folder --type --exact --page N]` prints numbered hits with page, OCR tag, highlighted snippet and paging hints (`--json` for structured output); `docsearch open N [--folder]` opens the hit at its page (SumatraPDF or default viewer) or says "moved or deleted - run docsearch index". Manual run on 6 synthetic PDFs: 6 new files indexed, `search "bang chu cai"` found 16 results in 0.00 s.
+- Files: `src/docsearch/cli/commands/{index_cmd,search_cmd,open_cmd}.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/platform/opener.py`, `src/docsearch/services/opening.py`, `docs/dev-guide.md`, `tests/`.
+- Decisions: D-032.
+
 ## 2026-12-04 · M2-T10 Search engine and service
 - What: `SearchService` parses a query, runs BM25-ranked FTS search with filters and pagination, and returns hits with file, page label, source, confidence and a highlighted snippet built on the original text (accents and NFD handled); search SQL in `index/search_queries.py`.
 - Files: `src/docsearch/search/engine.py`, `src/docsearch/services/search.py`, `src/docsearch/text/snippet.py`, `src/docsearch/index/search_queries.py`, `tests/unit/search/`.

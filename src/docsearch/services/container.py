@@ -9,8 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from docsearch.config.settings import Settings
+from docsearch.platform.opener import default_opener
 from docsearch.scanning.walker import Walker
 from docsearch.services.indexing import IndexingService
+from docsearch.services.opening import OpenService
 from docsearch.services.search import SearchService
 from docsearch.services.survey import SurveyService
 
@@ -23,6 +25,7 @@ class Container:
     survey: SurveyService
     indexing: IndexingService
     search: SearchService
+    opening: OpenService
 
 
 def build_container(settings: Settings) -> Container:
@@ -30,4 +33,11 @@ def build_container(settings: Settings) -> Container:
     survey = SurveyService(settings, Walker.from_settings(settings))
     indexing = IndexingService(settings)
     search = SearchService(settings)
-    return Container(settings=settings, survey=survey, indexing=indexing, search=search)
+    opening = OpenService(opener=default_opener())
+    return Container(
+        settings=settings,
+        survey=survey,
+        indexing=indexing,
+        search=search,
+        opening=opening,
+    )

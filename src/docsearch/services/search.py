@@ -10,16 +10,22 @@ before the index is opened.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind, TextSource
-from docsearch.domain.models import PageMatch, SearchHit
+from docsearch.domain.models import CorpusCounts, PageMatch, SearchHit
 from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, check_paging, run_search
 from docsearch.search.fts import build_plan
-from docsearch.search.query import FilterSpec, Query, QueryParser, SearchMode
+from docsearch.search.query import (
+    FilterSpec,
+    Query,
+    QueryParser,
+    SearchMode,
+    normalize_folder,
+)
 from docsearch.services.indexing import open_default_index
 from docsearch.text import languages
 from docsearch.text.finance import FinanceTokenizer
@@ -82,7 +88,7 @@ class SearchService:
     ) -> SearchResult:
         """Run ``text`` as a search. Raises :class:`QueryError` for a bad query or paging."""
         check_paging(page, page_size)
-        query = self._parser.parse(text, mode=mode, filters=filters)
+        query = self._parser.parse(text, mode=mode, filters=_with_folder_normalized(filters))
         plan = build_plan(query)
         conn = self._connect()
         try:
@@ -98,6 +104,14 @@ class SearchService:
             page_size=found.page_size,
             elapsed=found.elapsed,
         )
+
+    def corpus_counts(self) -> CorpusCounts:
+        """How many files and pages the index holds (the "searched N files" line)."""
+        conn = self._connect()
+        try:
+            return SqlMatchStore(conn).corpus_counts()
+        finally:
+            conn.close()
 
     def _hit(self, match: PageMatch, query: Query, words: frozenset[str]) -> SearchHit:
         snippet = build_snippet(match.text_original, self._search_form(match, query), words)
@@ -119,3 +133,10 @@ class SearchService:
         if query.mode is not SearchMode.EXACT:
             return match.text_search
         return self._normalizer.normalize_for_search(to_nfc(match.text_original), keep_accents=True)
+
+
+def _with_folder_normalized(filters: FilterSpec | None) -> FilterSpec | None:
+    """The filters with the folder in the stored form (``--folder`` text is not trusted)."""
+    if filters is None or filters.folder is None:
+        return filters
+    return replace(filters, folder=normalize_folder(filters.folder))

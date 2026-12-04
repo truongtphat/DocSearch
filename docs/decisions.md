@@ -196,3 +196,8 @@ Template:
 - **Date:** 2026-12-04 · **Status:** Accepted
 - **Decision:** the import contract makes `index` and `search` independent, so all search SQL lives in `index/search_queries.py` (`SqlMatchStore`) behind the `MatchStore` protocol that `search/engine.py` uses; architecture §1 updated (the earlier "search → index" exception is removed). Results count matching pages (one hit per page); BM25 weights `text_search` 1.0 and `extra_tokens` 2.0, score = -bm25; snippets are 160 characters cut at whitespace without ellipses (the CLI adds them); max page size 100; the default connection creates and migrates the index like indexing does. The "searched N files, N pages" line in the requirements example is added by the CLI (M2-T11) from index counts.
 - **Consequences:** M2-T11 formats output; the slow test asserts search under 0.2 s on 100k pages.
+
+## D-032 · CLI exit codes and results cache (M2-T11)
+- **Date:** 2026-12-04 · **Status:** Accepted
+- **Decision:** exit codes are `ExitCode` (0 ok, 1 failure, 2 usage, 3 config, 4 all roots offline). `index` exits 0 when some files fail and shows the failed count (failures are data, listed by the future `status` command). `open N --folder` selects the file in Explorer. The results cache is `last_results.json` in the data folder (version 1, paths and pages only, never snippets, atomic write, replaced by every search). "Searched" counts are files not in state failed and all page rows. "More: --page N" appears only when a next page exists. `open` uses SumatraPDF `-page N` for PDFs when found, else the default viewer. `docsearch-cli-command` skill text corrected.
+- **Consequences:** `Container` exposes `opening`; tests inject a fake opener so no viewer ever starts in tests.

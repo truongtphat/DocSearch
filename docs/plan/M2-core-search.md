@@ -76,12 +76,12 @@
   - **Done when:** search < 0.2 s on 100k generated pages; highlight positions correct with accents.
   - **Result:** 2026-12-04 – SearchService + engine + snippets; BM25, filters, paging; 100k-page search under 0.2 s; D-031; 0 fix rounds.
 
-- [ ] **M2-T11 · `index`, `search`, `open` commands**
+- [x] **M2-T11 · `index`, `search`, `open` commands**
   - **Files:** `src/docsearch/cli/commands/{index_cmd,search_cmd,open_cmd}.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/platform/opener.py`
   - **Depends on:** M2-T08, M2-T10
   - **Do:** skill `docsearch-cli-command`. Output matches the requirements example; `--folder --type --exact --page N`; `open N` uses last results cache and SumatraPDF `-page N` or default viewer; missing file → "moved or deleted, run index".
   - **Done when:** CLI tests; manual run on generated folder shown in changelog.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – index/search/open commands + results cache + opener; e2e CLI test; D-032; 0 fix rounds.
 
 - [ ] **M2-T12 · Update scenario tests**
   - **Files:** `tests/update/test_scenarios.py`

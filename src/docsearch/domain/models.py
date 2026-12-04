@@ -239,3 +239,16 @@ class PageMatch:
     source: TextSource
     ocr_confidence: float | None
     score: float
+
+
+@dataclass(frozen=True, slots=True)
+class CorpusCounts:
+    """How much the index holds, for the "searched N files, N pages" line.
+
+    Attributes:
+        files: Files in the index that are not failures.
+        pages: Pages, sections and sheets stored for those files.
+    """
+
+    files: int
+    pages: int

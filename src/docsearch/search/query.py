@@ -131,7 +131,8 @@ def _kind(value: str) -> str:
     return kind
 
 
-def _folder(value: str) -> str:
+def normalize_folder(value: str) -> str:
+    """A folder filter as stored: NFC, backslash separated, no trailing separator."""
     cleaned = to_nfc(value).strip().replace("/", "\\").rstrip("\\")
     if not cleaned:
         raise QueryError("folder filter needs a folder")
@@ -171,7 +172,7 @@ def _apply_filter(spec: FilterSpec, key: str, value: str) -> FilterSpec:
     if key == "type":
         return replace(spec, kinds=_union(spec.kinds, _kind(value)))
     if key == "folder":
-        return replace(spec, folder=_folder(value))
+        return replace(spec, folder=normalize_folder(value))
     start, end = _year_bounds(value) if key == "year" else _date_bounds(value)
     return replace(spec, modified_from=start, modified_to=end)
 

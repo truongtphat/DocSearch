@@ -10,8 +10,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from docsearch.domain.enums import FileKind, TextSource
-from docsearch.domain.models import MatchScope, PageMatch
+from docsearch.domain.enums import FileKind, FileState, TextSource
+from docsearch.domain.models import CorpusCounts, MatchScope, PageMatch
 from docsearch.index.db import IndexConnection
 
 # FTS table -> bm25 column weights, in the column order of the table (D-030).
@@ -102,3 +102,11 @@ class SqlMatchStore:
             sql, (match, *scope_params, limit, offset)
         ).fetchall()
         return tuple(_match_row(row, -float(str(row[7]))) for row in rows)
+
+    def corpus_counts(self) -> CorpusCounts:
+        """Files that are not failures, and the pages stored for all files."""
+        files = self._conn.execute(
+            "SELECT COUNT(*) FROM files WHERE state <> ?", (FileState.FAILED.value,)
+        ).fetchone()
+        pages = self._conn.execute("SELECT COUNT(*) FROM pages").fetchone()
+        return CorpusCounts(files=int(str(files[0])), pages=int(str(pages[0])))

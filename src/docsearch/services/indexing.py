@@ -80,15 +80,18 @@ class IndexingService:
         self._hasher = hasher
         self._clock = clock
 
-    def run(self, kind: RunKind = RunKind.MANUAL) -> RunSummary:
-        """Index every configured root once and return the counters of the run."""
+    def run(
+        self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
+    ) -> RunSummary:
+        """Index ``roots`` (default: the configured roots) once and return the run's counters."""
+        chosen = self._settings.roots if roots is None else tuple(roots)
         conn = self._connect()
         try:
-            return self._run(conn, kind)
+            return self._run(conn, kind, chosen)
         finally:
             conn.close()
 
-    def _run(self, conn: IndexConnection, kind: RunKind) -> RunSummary:
+    def _run(self, conn: IndexConnection, kind: RunKind, roots: Sequence[Path]) -> RunSummary:
         started = self._clock()
         writer = IndexWriter(conn, self._clock)
         run_id = writer.start_run(kind, started)
@@ -100,7 +103,7 @@ class IndexingService:
             now=self._clock,
             hasher=self._hasher,
         )
-        for root in self._settings.roots:
+        for root in roots:
             self._index_root(root, writer, handler, detector)
         writer.purge_removed(self._clock() - REMOVED_WINDOW)
         counts = handler.counts
