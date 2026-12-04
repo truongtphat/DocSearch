@@ -1,0 +1,43 @@
+# UI text, English. Every key here must also exist in vi.toml (tests/gui/test_i18n.py).
+# Keys are lowercase dotted ASCII; tables are flattened (see gui/i18n/__init__.py).
+
+[app]
+title = "DocSearch"
+
+[bucket]
+complete = "Fully indexed"
+failed = "Could not be indexed"
+offline = "Not reachable right now"
+ocr_pending = "Not fully read yet"
+pending = "Waiting to be read"
+text_done = "Text read"
+
+[failure]
+changed_while_reading = "File changed while reading, will retry"
+converter_missing = "A needed converter is not installed"
+corrupt = "File damaged"
+empty_file = "File is empty"
+encrypted = "Password protected"
+fake_extension = "File extension does not match its content"
+internal_error = "Unexpected error, see the log"
+locked = "File in use, will retry"
+ocr_failed = "Text could not be read from the scan"
+path_too_long = "File path is too long for Windows"
+permission_denied = "No permission to read this file"
+timeout = "Reading took too long and was stopped"
+unsupported = "File type not supported"
+
+[language]
+name = "English"
+
+[menu]
+language = "Language"
+
+[status]
+line = "Files complete: {complete} of {total} | Pages left to read: {pages} | Indexer: {daemon}"
+no_index = "No index yet | Indexer: {daemon}"
+
+[status.daemon]
+idle = "idle"
+running = "running"
+stopped = "stopped"

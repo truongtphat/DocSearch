@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M5-T02 i18n (Vietnamese default, English switch)
+- What: key-based UI catalog (`gui/i18n`, one TOML per language, discovered automatically), Vietnamese default with an English switch in a Language menu, plain-language text for every failure reason and file state, English fallback logged once per key, and a test that rejects hard-coded UI strings. The language choice is not saved between runs yet.
+- Files: `src/docsearch/gui/i18n/`, `gui/views/shell_window.py`, `gui/container.py`, `gui/app.py`, `tests/gui/test_i18n.py`, `tests/gui/test_no_hardcoded_ui_strings.py`, `tests/integration/test_word_plugin_registration.py` (the Word no-core-change guard now covers only `M3-done..M4-done`, so later milestones may change core code).
+- Measurements: 27 keys in each language; full check 2023 tests passed.
+
 ## 2026-12-04 · M5-T01 GUI architecture and indexer process
 - What: PySide6 skeleton window (MVVM, offscreen-tested), `docsearch index --daemon` (`services/daemon.py`) with control-table stop and heartbeat, `IndexerProcess` to start and stop it, shared `Observable`, `docsearch-gui` entry point. SQLite pragma order fixed for concurrent first open.
 - Files: `src/docsearch/services/daemon.py`, `src/docsearch/gui/`, `src/docsearch/common/observable.py`, `src/docsearch/index/db.py`, `docs/architecture.md`, `pyproject.toml`.

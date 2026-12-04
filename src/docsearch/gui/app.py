@@ -43,7 +43,7 @@ def main() -> int:
         return EXIT_CONFIG
     app = _application()
     gui = build_gui_container(settings)
-    window = ShellWindow(gui.shell)
+    window = ShellWindow(gui.shell, gui.catalog)
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()
     gui.shell.start_indexer()

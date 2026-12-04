@@ -7,9 +7,10 @@ from pytestqt.qtbot import QtBot
 
 from docsearch.domain.enums import FileState
 from docsearch.domain.status import OcrProgress, StatusReport
+from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.shell_window import REFRESH_MS, TITLE, ShellWindow
+from docsearch.gui.views.shell_window import REFRESH_MS, ShellWindow
 from docsearch.services.daemon import DaemonState
 
 pytestmark = pytest.mark.gui
@@ -33,6 +34,12 @@ class CountingStatus:
         )
 
 
+def _english() -> Catalog:
+    catalog = load_catalog()
+    catalog.set_language("en")
+    return catalog
+
+
 def _no_launch(args: object) -> None:
     raise AssertionError(f"the window must not start the indexer: {args!r}")
 
@@ -48,18 +55,18 @@ def _shell(status: CountingStatus) -> ShellViewModel:
 
 
 def test_window_has_title_and_shows_the_no_index_line(qtbot: QtBot) -> None:
-    window = ShellWindow(_shell(CountingStatus(indexed=False)))
+    window = ShellWindow(_shell(CountingStatus(indexed=False)), _english())
     qtbot.addWidget(window)
     window.show()
 
-    assert window.windowTitle() == TITLE
+    assert window.windowTitle() == "DocSearch"
     assert window.isVisible()
     assert window.status_text().startswith("No index yet")
 
 
 def test_timer_tick_refreshes_the_status_label(qtbot: QtBot) -> None:
     status = CountingStatus()
-    window = ShellWindow(_shell(status))
+    window = ShellWindow(_shell(status), _english())
     qtbot.addWidget(window)
     window.show()
 

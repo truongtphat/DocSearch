@@ -48,6 +48,7 @@ WORD_MODULES = frozenset(
 )
 CORE_PATHS = ("src/docsearch/services/", "src/docsearch/index/", "src/docsearch/search/")
 BASE_TAG = "M3-done"
+END_TAG = "M4-done"  # the guard covers milestone M4 only; later milestones may change core code
 SET_COUNT = 6
 LEGACY_BYTES = bytes.fromhex("D0CF11E0A1B11AE1") + bytes(504)
 
@@ -140,7 +141,11 @@ def test_no_core_diff_for_word() -> None:
     if tag is None or tag.returncode != 0:
         pytest.skip(f"tag {BASE_TAG} is not available")
 
-    diff = _git("diff", "--name-only", f"{BASE_TAG}..HEAD")
+    end = _git("rev-parse", "-q", "--verify", f"refs/tags/{END_TAG}")
+    if end is None or end.returncode != 0:
+        pytest.skip(f"tag {END_TAG} is not available")
+
+    diff = _git("diff", "--name-only", f"{BASE_TAG}..{END_TAG}")
 
     assert diff is not None and diff.returncode == 0, "git diff failed"
     changed = [line for line in diff.stdout.splitlines() if line.strip()]

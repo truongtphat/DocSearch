@@ -13,12 +13,12 @@
   - **Done when:** skeleton window launches; indexer starts/stops; architecture doc updated.
   - **Result:** 2026-12-04 – 2026-12-04 – GUI skeleton, indexer daemon (index --daemon) and IndexerProcess; MVVM base; busy_timeout fix in index/db.py (D-051).
 
-- [ ] **M5-T02 · i18n (Vietnamese default, English switch)**
+- [x] **M5-T02 · i18n (Vietnamese default, English switch)**
   - **Files:** `src/docsearch/gui/i18n/{__init__.py,vi.toml,en.toml}`, `tests/gui/test_i18n.py`
   - **Depends on:** M5-T01
   - **Do:** key-based catalog, one file per UI language, discovered automatically (adding `xx.toml` adds a language to the switcher); every `FailureReason` and bucket has plain-language text ("Blurry scan: some words may be missed"); test that **all** catalogs have the same keys as `en.toml`; fallback to English for a missing key at runtime (logged once).
   - **Done when:** language switch works at runtime; no hard-coded UI strings (lint check).
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 – i18n catalog (vi default, en), Language menu, lint test for hard-coded strings; Word core-diff guard pinned to M3-done..M4-done.
 
 - [ ] **M5-T03 · Search window**
   - **Files:** `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/widgets/result_list.py`

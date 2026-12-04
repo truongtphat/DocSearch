@@ -1,0 +1,43 @@
+# Giao diện, tiếng Việt (mặc định). Mọi khóa ở đây phải có trong en.toml (tests/gui/test_i18n.py).
+# Khóa viết thường, dạng dấu chấm, ASCII; bảng TOML được làm phẳng (xem gui/i18n/__init__.py).
+
+[app]
+title = "DocSearch"
+
+[bucket]
+complete = "Đã lập chỉ mục xong"
+failed = "Không lập chỉ mục được"
+offline = "Hiện không truy cập được"
+ocr_pending = "Chưa đọc xong toàn bộ"
+pending = "Đang chờ đọc"
+text_done = "Đã đọc xong chữ"
+
+[failure]
+changed_while_reading = "Tệp bị thay đổi khi đang đọc, sẽ thử lại"
+converter_missing = "Thiếu bộ chuyển đổi cần thiết"
+corrupt = "Tệp bị hỏng"
+empty_file = "Tệp rỗng"
+encrypted = "Tệp có mật khẩu"
+fake_extension = "Đuôi tệp không khớp với nội dung"
+internal_error = "Lỗi không mong muốn, xem nhật ký"
+locked = "Tệp đang được mở, sẽ thử lại"
+ocr_failed = "Không đọc được chữ từ bản quét"
+path_too_long = "Đường dẫn tệp quá dài đối với Windows"
+permission_denied = "Không có quyền đọc tệp này"
+timeout = "Đọc quá lâu nên đã dừng"
+unsupported = "Không hỗ trợ loại tệp này"
+
+[language]
+name = "Tiếng Việt"
+
+[menu]
+language = "Ngôn ngữ"
+
+[status]
+line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
+no_index = "Chưa có chỉ mục | Trình lập chỉ mục: {daemon}"
+
+[status.daemon]
+idle = "rảnh"
+running = "đang chạy"
+stopped = "đã dừng"

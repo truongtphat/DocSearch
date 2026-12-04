@@ -10,6 +10,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from docsearch.config.settings import Settings
+from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.index.db import IndexConnection
@@ -26,10 +27,11 @@ class GuiContainer:
     container: Container
     indexer: IndexerProcess
     shell: ShellViewModel
+    catalog: Catalog
 
 
 def build_gui_container(settings: Settings) -> GuiContainer:
-    """Build the services and the view models. Does no I/O apart from reading settings."""
+    """Build the services, the view models and the UI text catalog. Reads no user files."""
     container = build_container(settings)
     indexer = IndexerProcess(
         launcher=launch_daemon,
@@ -38,7 +40,7 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         reset=_clear_stop,
     )
     shell = ShellViewModel(status=container.status, indexer=indexer)
-    return GuiContainer(container=container, indexer=indexer, shell=shell)
+    return GuiContainer(container=container, indexer=indexer, shell=shell, catalog=load_catalog())
 
 
 def _with_existing_index[T](action: Callable[[IndexConnection], T], missing: T) -> T:

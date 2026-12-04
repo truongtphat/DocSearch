@@ -10,20 +10,20 @@
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M4 (tag M4-done, 2026-12-04)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 1dc8ce0
+- **Base commit for current task:** d294f8a
 - **Last good commit:** d290e89
-- **Last committed task:** M5-T01
+- **Last committed task:** M5-T02
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M5-T01.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (1996 passed, M5-T01)
+- **Progress file:** docs/plan/progress/M5-T02.md
+- **Last check (`scripts/check.ps1`):** CHECK OK (2023 passed, M5-T02)
 - **Open review items:** none
 - **Waiting on owner:** more real golden queries and corrected pages (D-048); default OCR mode D-002; stray idle processes PIDs 24916, 2148, 22472, 13824, 6604, 22544; install hook; licence D-009
-- **Next action:** M5-T02 (i18n)
+- **Next action:** M5-T03 (search window)
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-04 – M5-T02 reviewed (0 fix rounds), closing.
 - 2026-12-04 – M5-T01 reviewed (0 fix rounds), closing.
 - 2026-12-04 – M5 briefs written (T01-T13).
 - 2026-12-04 – M4 pushed, tag M4-done.
 - 2026-12-04 – M4 gate passed (24 real Word files, 4 queries 100%); gap: real LibreOffice not run. Pushing.
-- 2026-12-04 – M4-T06 reviewed (0 fix rounds), closing; real Word run 100%.
