@@ -16,6 +16,7 @@ import typer
 from docsearch.cli.context import get_context, load_container
 from docsearch.cli.output import (
     ExitCode,
+    call_or_exit,
     exit_code_for,
     print_error,
     print_json,
@@ -25,7 +26,9 @@ from docsearch.cli.output import (
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import RunKind
 from docsearch.domain.models import RunSummary
+from docsearch.services.container import Container
 from docsearch.services.indexing import IndexingService
+from docsearch.services.status import OCR_PAUSED_NOTICE
 
 _NO_ROOTS = "no roots: pass folders or set roots in the config"
 _COUNT_ROWS: tuple[tuple[str, str], ...] = (
@@ -64,6 +67,14 @@ def index(
         print_json(summary_to_dict(summary))
     else:
         _print_summary(summary)
+    _print_pause_notice(container)
+
+
+def _print_pause_notice(container: Container) -> None:
+    """Say so on stderr when OCR is paused and pages are still waiting for it."""
+    ocr = call_or_exit(container.status.snapshot).ocr
+    if ocr.paused and ocr.remaining > 0:
+        print_status(OCR_PAUSED_NOTICE)
 
 
 def _run_index(service: IndexingService, roots: Sequence[Path]) -> RunSummary:

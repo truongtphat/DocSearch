@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T11 `status`, `pause`, `resume` commands
+- What: `docsearch status` shows files by state, OCR pages done/total, pages per minute, ETA, the last run and failures by reason (`--json` too); `docsearch pause` and `docsearch resume` stop and restart background OCR. A pause now survives an `index` run (it says "OCR is paused - run docsearch resume").
+- Files: `src/docsearch/services/status.py`, `src/docsearch/domain/status.py`, `src/docsearch/index/{status_queries,ocr_jobs,migrations/0005_ocr_done_at.sql}`, `src/docsearch/cli/commands/{status_cmd,control_cmd}.py`, `src/docsearch/jobs/workers.py`, `src/docsearch/services/ocr_pass.py`, `docs/dev-guide.md`, `tests/`.
+- Decisions: D-044.
+
 ## 2026-12-04 · M3-T10 Fuzzy search
 - What: `search --fuzzy` finds words with OCR typos (a wrong, missing or extra letter; wrong tone marks) - trigram index for candidates, edit distance (1 edit for 4-7 letters, 2 for 8+) to decide; exact hits come first and the matched page word is highlighted. On synthetic scans: recall 88/88 for typo words (normal search 0/88); 500-page search under 0.05 s. The trigram table adds 56% to a synthetic database (1.50 MB to 2.33 MB for 500 pages).
 - Files: `src/docsearch/search/{fuzzy,fts,engine,query}.py`, `src/docsearch/index/{search_queries,migrations/0004_trigram.sql}`, `src/docsearch/services/search.py`, `src/docsearch/cli/commands/search_cmd.py`, `docs/`, `tests/`.

@@ -1,0 +1,123 @@
+"""Status service: the report behind ``docsearch status`` and the OCR pause/resume (M3-T11).
+
+``snapshot`` never creates an index: when ``index.db`` does not exist yet it returns an empty
+report with ``indexed=False``. ``pause_ocr`` and ``resume_ocr`` write the OCR control state
+that the worker pool reads before each claim (see ``jobs/control.py``).
+
+The rate is the number of OCR pages completed in the last 5 minutes divided by 5 (pages per
+minute, from ``ocr_jobs.done_at``). The ETA is the pages still pending or running divided by
+that rate. Both are ``None`` when they cannot be computed (no completion in the window).
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Mapping
+from dataclasses import replace
+from datetime import datetime, timedelta
+
+from docsearch.common.paths import db_path
+from docsearch.domain.enums import FileState
+from docsearch.domain.status import OcrProgress, StatusReport
+from docsearch.index.db import IndexConnection
+from docsearch.index.status_queries import failures_by_reason, files_by_state, latest_run
+from docsearch.jobs.control import OcrControl, OcrRunState
+from docsearch.jobs.queue import Clock, OcrJobQueue, SystemClock
+from docsearch.services.indexing import open_default_index
+
+RATE_WINDOW = timedelta(minutes=5)
+# The one place this wording lives: the index command prints it after a run that left OCR paused.
+OCR_PAUSED_NOTICE = "OCR is paused - run docsearch resume"
+
+
+def default_index_exists() -> bool:
+    """True when the index database file is already on disk."""
+    return db_path().is_file()
+
+
+class StatusService:
+    """Reads the index for the status report and changes the OCR run state."""
+
+    def __init__(
+        self,
+        connect: Callable[[], IndexConnection] = open_default_index,
+        exists: Callable[[], bool] = default_index_exists,
+        clock: Clock | None = None,
+    ) -> None:
+        self._connect = connect
+        self._exists = exists
+        self._clock = SystemClock() if clock is None else clock
+
+    def snapshot(self) -> StatusReport:
+        """Return the status of the index; an empty report when no index exists yet."""
+        if not self._exists():
+            return StatusReport(indexed=False)
+        conn = self._connect()
+        try:
+            return _read_report(conn, self._clock.now())
+        finally:
+            conn.close()
+
+    def pause_ocr(self) -> OcrRunState:
+        """Ask the OCR workers to take no new page; return the state now stored."""
+        return self._set_ocr(OcrRunState.PAUSED)
+
+    def resume_ocr(self) -> OcrRunState:
+        """Let the OCR workers claim pages again; return the state now stored."""
+        return self._set_ocr(OcrRunState.RUN)
+
+    def _set_ocr(self, state: OcrRunState) -> OcrRunState:
+        conn = self._connect()
+        try:
+            control = OcrControl(conn)
+            control.set_state(state)
+            return control.get_state()
+        finally:
+            conn.close()
+
+
+def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
+    return StatusReport(
+        indexed=True,
+        files_by_state=_all_states(files_by_state(conn)),
+        ocr=_ocr_progress(conn, now),
+        last_run=latest_run(conn),
+        failures_by_reason=failures_by_reason(conn),
+    )
+
+
+def _all_states(counts: Mapping[FileState, int]) -> Mapping[FileState, int]:
+    return {state: counts.get(state, 0) for state in FileState}
+
+
+def _ocr_progress(conn: IndexConnection, now: datetime) -> OcrProgress:
+    queue = OcrJobQueue(conn, SystemClock())
+    counts = queue.counts()
+    progress = OcrProgress(
+        done=counts.done,
+        total=counts.pending + counts.running + counts.done + counts.failed,
+        running=counts.running,
+        failed=counts.failed,
+        paused=OcrControl(conn).get_state() is OcrRunState.PAUSED,
+    )
+    rate = rate_per_minute(queue.done_since(now - RATE_WINDOW))
+    return replace(
+        progress,
+        pages_per_minute=rate,
+        eta_seconds=eta_seconds(progress.remaining, rate),
+    )
+
+
+def rate_per_minute(completed_in_window: int) -> float | None:
+    """Pages per minute over the rate window; ``None`` when nothing completed in it."""
+    if completed_in_window < 1:
+        return None
+    return completed_in_window / (RATE_WINDOW / timedelta(minutes=1))
+
+
+def eta_seconds(remaining: int, rate: float | None) -> int | None:
+    """Seconds until ``remaining`` pages are done at ``rate``; 0 when nothing remains."""
+    if remaining == 0:
+        return 0
+    if rate is None:
+        return None
+    return round(remaining / rate * 60)

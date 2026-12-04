@@ -36,6 +36,7 @@ from docsearch.extractors.base import ExtractorRegistry
 from docsearch.index.db import IndexConnection
 from docsearch.index.repositories import FileRepository
 from docsearch.index.unit_of_work import UnitOfWork
+from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.jobs.queue import OcrJobQueue
 from docsearch.jobs.worker_proc import OcrPageResult
 from docsearch.jobs.workers import PoolProgress
@@ -204,12 +205,10 @@ class OcrPass:
         writer = OcrResultWriter(conn, queue, self._builder, self._clock, copies)
         stored = 0
         if _has_work(queue):
-            pool = self._pool_factory(replace(self._ocr_settings, want_pdf_page=copy))
-            pool.start()
-            try:
-                stored = self._collect(pool, queue, writer)
-            finally:
-                pool.close()
+            if _is_paused(conn):
+                log.info("OCR paused: %d pages left pending", queue.counts().pending)
+            else:
+                stored = self._run_pool(queue, writer, copy)
         complete, failed = self._finish(conn, queue, writer, copies)
         log.info(
             "OCR pass: %d queued, %d pages stored, %d files complete, %d failed",
@@ -219,6 +218,15 @@ class OcrPass:
             failed,
         )
         return OcrPassCounts(enqueued, stored, complete, failed)
+
+    def _run_pool(self, queue: OcrJobQueue, writer: OcrResultWriter, copy: bool) -> int:
+        """Run the pool until the queue drains, then stop it; return the pages stored."""
+        pool = self._pool_factory(replace(self._ocr_settings, want_pdf_page=copy))
+        pool.start()
+        try:
+            return self._collect(pool, queue, writer)
+        finally:
+            pool.close()
 
     def _collect(self, pool: OcrPool, queue: OcrJobQueue, writer: OcrResultWriter) -> int:
         """Store results until the queue has no pending or running job; return pages stored."""
@@ -256,6 +264,11 @@ class OcrPass:
             if copies is not None:
                 assemble_copy_quietly(copies, record)
         return complete, failed
+
+
+def _is_paused(conn: IndexConnection) -> bool:
+    """True when the OCR control state is ``paused``: no worker is started, jobs stay pending."""
+    return OcrControl(conn).get_state() is OcrRunState.PAUSED
 
 
 def _has_work(queue: OcrJobQueue) -> bool:

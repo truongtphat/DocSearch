@@ -76,12 +76,12 @@
   - **Done when:** OCR-typo queries (ơ/ờ/ở, single-char errors) found on set A scans; size impact recorded.
   - **Result:** 2026-12-04 – Fuzzy search: trigram candidates + edit distance; scan typo recall 88/88; trigram table +56% size (D-043); 1 fix round
 
-- [ ] **M3-T11 · `status`, `pause`, `resume` commands**
+- [x] **M3-T11 · `status`, `pause`, `resume` commands**
   - **Files:** `src/docsearch/services/status.py`, `src/docsearch/cli/commands/{status_cmd,control_cmd}.py`
   - **Depends on:** M3-T07
   - **Do:** status shows files by state, OCR pages done/total, ETA, last run summary, failure count by reason.
   - **Done when:** CLI tests.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – status/pause/resume commands; ETA from done_at (migration 0005); pause survives index (D-044); 1 fix round
 
 - [ ] **M3-T12 · Test set C and completeness**
   - **Files:** `src/docsearch_testkit/edge_cases.py`, `tests/robustness/test_set_c.py`

@@ -89,8 +89,8 @@ class OcrJobQueue:
             raise LeaseLostError("OCR job lease was lost")
 
     def complete(self, job: OcrJob) -> None:
-        """Mark ``job`` done. Raise :class:`LeaseLostError` if the claim is gone."""
-        if not self._repo.complete(job):
+        """Mark ``job`` done, stamped with the queue clock. Raise if the claim is gone."""
+        if not self._repo.complete(job, self._clock.now()):
             raise LeaseLostError("OCR job lease was lost")
 
     def fail(self, job: OcrJob, error: str) -> bool:
@@ -139,6 +139,10 @@ class OcrJobQueue:
             else:
                 self._repo.set_state(job, "failed", RESULT_LOST)
         return requeued
+
+    def done_since(self, since: datetime) -> int:
+        """Return how many jobs were completed at or after ``since``."""
+        return self._repo.done_since(since)
 
     def counts(self) -> JobCounts:
         """Return the number of jobs in each state."""

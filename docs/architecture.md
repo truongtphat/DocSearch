@@ -111,7 +111,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `pages_exact` | FTS5 on `text_original` (lower-cased NFC, diacritics kept) for `--exact` |
 | `pages_tri` | FTS5 `trigram` external-content table on `text_search`, kept in sync by `pages_tri_ai/ad/au` triggers; finds fuzzy candidates for `--fuzzy` (migration 0004, M3-T10) |
 | `removed_files` | `hash, pages blob (compressed), removed_at` – reuse text for moves; purged after 30 days |
-| `ocr_jobs` | `file_id (FK files, cascade), page, state (pending/running/done/failed), attempts, priority, lease_until, worker, error`; PK `(file_id, page)`; index `(state, priority, file_id, page)` (migration 0002, M3-T06) |
+| `ocr_jobs` | `file_id (FK files, cascade), page, state (pending/running/done/failed), attempts, priority, lease_until, worker, error, done_at`; PK `(file_id, page)`; index `(state, priority, file_id, page)` (migration 0002, M3-T06; `done_at` ISO-8601 UTC, set by `complete` from the queue clock, NULL otherwise, migration 0005, M3-T11, read for the status rate and ETA) |
 | `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |

@@ -14,7 +14,15 @@ from typing import Annotated
 
 import typer
 
-from docsearch.cli.commands import config_cmd, index_cmd, open_cmd, search_cmd, survey_cmd
+from docsearch.cli.commands import (
+    config_cmd,
+    control_cmd,
+    index_cmd,
+    open_cmd,
+    search_cmd,
+    status_cmd,
+    survey_cmd,
+)
 from docsearch.cli.context import CliContext, get_context, load_container
 from docsearch.common.logging import setup_logging
 from docsearch.common.paths import logs_dir
@@ -29,6 +37,8 @@ _COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (
     index_cmd.register,
     search_cmd.register,
     open_cmd.register,
+    status_cmd.register,
+    control_cmd.register,
 )
 
 

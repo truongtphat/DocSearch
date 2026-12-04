@@ -146,7 +146,11 @@ class OcrWorkerPool:
         self.close()
 
     def start(self) -> None:
-        """Open the queue, set the run state to ``run`` and start the workers."""
+        """Open the queue, make sure the run state is not ``stopped``, and start the workers.
+
+        A ``paused`` state set before the run is kept: the workers then claim nothing until
+        ``resume``. Any other stored state (or none) becomes ``run``.
+        """
         if self._conn is not None:
             raise OcrPoolError("the OCR worker pool is already started")
         self._conn = open_migrated_index(self._db_path)
@@ -157,7 +161,8 @@ class OcrWorkerPool:
             max_attempts=self._max_attempts,
         )
         self._control = OcrControl(self._conn)
-        self._control.set_state(OcrRunState.RUN)
+        if self._control.get_state() is not OcrRunState.PAUSED:
+            self._control.set_state(OcrRunState.RUN)
         self._done_at_start = self._queue.counts().done
         self._started_at = time.monotonic()
         self._stopping = False

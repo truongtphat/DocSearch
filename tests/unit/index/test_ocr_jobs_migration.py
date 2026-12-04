@@ -43,6 +43,7 @@ def test_fresh_database_has_ocr_jobs_table_with_expected_columns(tmp_path: Path)
             "lease_until",
             "worker",
             "error",
+            "done_at",
         }
         assert columns["file_id"] == ("INTEGER", 1, 1)
         assert columns["page"] == ("INTEGER", 1, 2)
@@ -69,7 +70,7 @@ def test_existing_version_one_database_upgrades_and_keeps_its_files(tmp_path: Pa
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == 4
+        assert current_version(upgraded) == 5
         assert "ocr_jobs" in {
             str(row[0])
             for row in upgraded.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -84,7 +85,7 @@ def test_rerunning_migration_two_is_a_no_op(tmp_path: Path) -> None:
     conn = open_migrated_index(tmp_path / "index.db")
     try:
         before = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'ocr_jobs'").fetchone()
-        assert apply_migrations(conn, discover_migrations()) == 4
+        assert apply_migrations(conn, discover_migrations()) == 5
         after = conn.execute("SELECT sql FROM sqlite_master WHERE name = 'ocr_jobs'").fetchone()
         assert before == after
     finally:

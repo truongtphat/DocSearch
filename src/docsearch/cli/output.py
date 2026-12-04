@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import enum
 import json
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import typer
 
@@ -76,3 +76,12 @@ def exit_code_for(exc: DocSearchError) -> ExitCode:
     if isinstance(exc, RootOfflineError):
         return ExitCode.OFFLINE
     return ExitCode.FAILURE
+
+
+def call_or_exit[T](action: Callable[[], T]) -> T:
+    """Run ``action``. A ``DocSearchError`` is printed as one line and becomes a Typer exit."""
+    try:
+        return action()
+    except DocSearchError as exc:
+        print_error(str(exc))
+        raise typer.Exit(code=exit_code_for(exc)) from exc

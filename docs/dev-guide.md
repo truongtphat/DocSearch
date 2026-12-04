@@ -118,6 +118,21 @@ No problems found.
 - The last search is kept in `last_results.json` in the app data folder: paths and page numbers
   only, never snippet text.
 
+## Status and OCR control
+
+- `docsearch status [--json]` shows the files by state, the OCR pages done and total (running,
+  failed, paused), the OCR rate (pages completed in the last 5 minutes, divided by 5) and the ETA
+  (pages left divided by that rate; `unknown` when nothing finished in the window), the last
+  indexing run and the failed paths counted by reason. No paths are printed.
+  With no index yet it prints `no index yet: ...` on stderr and exits 0; `--json` prints the
+  empty report instead.
+- `docsearch pause` stops the OCR workers from taking new pages (pages already running finish);
+  `docsearch resume` lets them continue. Both print `OCR state: paused` or `OCR state: run`
+  (`--json`: `{"ocr_state": ...}`) and can be repeated safely. They only change the stored state.
+  A pause survives `docsearch index`: while OCR is paused the index run does not start the
+  workers, the pages stay queued, and the run prints `OCR is paused - run docsearch resume`
+  on stderr. The next `docsearch index` after `resume` OCRs them.
+
 Sample from a generated set (synthetic names; paths shortened):
 
 ```

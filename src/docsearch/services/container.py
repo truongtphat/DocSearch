@@ -23,6 +23,7 @@ from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.search import SearchService
+from docsearch.services.status import StatusService
 from docsearch.services.survey import SurveyService
 from docsearch.text import languages
 
@@ -37,6 +38,7 @@ class Container:
     search: SearchService
     opening: OpenService
     copies: CopyService
+    status: StatusService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -78,4 +80,5 @@ def build_container(settings: Settings) -> Container:
         search=search,
         opening=opening,
         copies=copies,
+        status=StatusService(),
     )

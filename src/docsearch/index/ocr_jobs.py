@@ -1,4 +1,4 @@
-"""SQL for the ``ocr_jobs`` table: the persistent per-page OCR queue (migration 0002).
+"""SQL for the ``ocr_jobs`` table: the persistent per-page OCR queue (migrations 0002 and 0005).
 
 Every statement that touches ``ocr_jobs`` lives here. ``jobs/queue.py`` decides the
 policy (lease length, retry limit, clock) and passes the values in.
@@ -76,14 +76,22 @@ class OcrJobRepository:
         )
         return cursor.rowcount == 1
 
-    def complete(self, job: OcrJob) -> bool:
-        """Mark the claimed ``job`` done. False when the claim is no longer ours."""
+    def complete(self, job: OcrJob, done_at: datetime) -> bool:
+        """Mark the claimed ``job`` done at ``done_at``. False when the claim is no longer ours."""
         cursor = self._conn.execute(
-            "UPDATE ocr_jobs SET state = 'done', lease_until = NULL, worker = NULL, error = NULL "
-            "WHERE file_id = ? AND page = ? AND state = 'running' AND attempts = ?",
-            (job.file_id, job.page, job.attempts),
+            "UPDATE ocr_jobs SET state = 'done', lease_until = NULL, worker = NULL, error = NULL, "
+            "done_at = ? WHERE file_id = ? AND page = ? AND state = 'running' AND attempts = ?",
+            (to_db_time(done_at), job.file_id, job.page, job.attempts),
         )
         return cursor.rowcount == 1
+
+    def done_since(self, since: datetime) -> int:
+        """Return how many jobs were completed at or after ``since``."""
+        row = self._conn.execute(
+            "SELECT COUNT(*) FROM ocr_jobs WHERE state = 'done' AND done_at >= ?",
+            (to_db_time(since),),
+        ).fetchone()
+        return int(row[0])
 
     def fail(self, job: OcrJob, error: str, *, final: bool) -> bool:
         """Return the claimed ``job`` to pending, or mark it failed when ``final``.

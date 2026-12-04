@@ -106,6 +106,13 @@ class RunRepository:
         if cursor.rowcount != 1:
             raise IndexDatabaseError(f"run {run_id} is not in the index")
 
+    def latest(self) -> RunSummary | None:
+        """Return the newest run as a summary, or ``None`` when no run was ever started."""
+        row = self._conn.execute("SELECT MAX(id) FROM runs").fetchone()
+        if row is None or row[0] is None:
+            return None
+        return self.get(int(str(row[0])))
+
     def get(self, run_id: int) -> RunSummary | None:
         """Return run ``run_id`` as a summary (``touched`` is always 0), or ``None``."""
         row = self._conn.execute(

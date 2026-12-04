@@ -15,7 +15,7 @@ from docsearch.index.migrate import (
 )
 from tests.unit.search._index_seed import add_file, local_ns, make_page
 
-TRIGRAM_STEPS = 4
+SCHEMA_VERSION = 5
 
 
 def _trigram_rowids(conn: IndexConnection, gram: str) -> list[int]:
@@ -41,10 +41,10 @@ def test_bundled_sqlite_supports_the_trigram_tokenizer(tmp_path: Path) -> None:
         conn.close()
 
 
-def test_schema_version_is_four_and_the_trigram_triggers_exist(tmp_path: Path) -> None:
+def test_schema_version_is_five_and_the_trigram_triggers_exist(tmp_path: Path) -> None:
     conn = open_migrated_index(tmp_path / "index.db")
     try:
-        assert current_version(conn) == TRIGRAM_STEPS
+        assert current_version(conn) == SCHEMA_VERSION
         names = {
             str(row[0])
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'trigger'")
@@ -120,7 +120,7 @@ def test_pages_stored_before_the_migration_are_indexed_by_it(tmp_path: Path) -> 
             mtime_ns=local_ns(2024, 1, 1),
             pages=[make_page(1, "alpha beta gamma")],
         )
-        assert apply_migrations(conn, steps) == TRIGRAM_STEPS
+        assert apply_migrations(conn, steps) == SCHEMA_VERSION
         assert _trigram_rowids(conn, "gam") == [_page_id(conn, file_id)]
     finally:
         conn.close()
