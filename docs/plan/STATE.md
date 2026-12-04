@@ -5,8 +5,8 @@
 
 - **Updated:** 2026-12-04
 - **Milestone:** M4 – Word files
-- **Current task:** M4-T07
-- **Stage:** milestone-done
+- **Current task:** none
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M4 (tag M4-done, 2026-12-04)
 - **Fix round:** 0 / 3
@@ -15,15 +15,15 @@
 - **Last committed task:** M4-T07
 - **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M4-T06.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (M0 gate)
+- **Last check (`scripts/check.ps1`):** CHECK OK (1951 passed, 2026-12-04, resume)
 - **Open review items:** none
 - **Waiting on owner:** more real golden queries and corrected pages (D-048); default OCR mode D-002; stray idle processes PIDs 24916, 2148, 22472, 13824, 6604, 22544; install hook; licence D-009
-- **Next action:** M5 (desktop app): briefing; owner inputs listed in Waiting on owner
+- **Next action:** M5-T01 (dispatch implementer; briefs T01-T13 written)
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-04 – M5 briefs written (T01-T13).
 - 2026-12-04 – M4 pushed, tag M4-done.
 - 2026-12-04 – M4 gate passed (24 real Word files, 4 queries 100%); gap: real LibreOffice not run. Pushing.
 - 2026-12-04 – M4-T06 reviewed (0 fix rounds), closing; real Word run 100%.
 - 2026-12-04 – M4-T05 reviewed (0 fix rounds), closing.
-- 2026-12-04 – M4-T04 reviewed (0 fix rounds), closing.
