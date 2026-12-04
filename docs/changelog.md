@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M2-T10 Search engine and service
+- What: `SearchService` parses a query, runs BM25-ranked FTS search with filters and pagination, and returns hits with file, page label, source, confidence and a highlighted snippet built on the original text (accents and NFD handled); search SQL in `index/search_queries.py`.
+- Files: `src/docsearch/search/engine.py`, `src/docsearch/services/search.py`, `src/docsearch/text/snippet.py`, `src/docsearch/index/search_queries.py`, `tests/unit/search/`.
+- Measurements: search on 100k generated pages passes the 0.2 s limit (slow test).
+- Decisions: D-031.
+
 ## 2026-12-04 · M2-T09 Query parser and FTS builder
 - What: `QueryParser` (words, phrases, filters, finance expansion) and `build_plan` produce a safe FTS5 MATCH string and table choice; about 70 hostile inputs never raise a syntax error.
 - Files: `src/docsearch/search/{query,fts}.py`, `tests/unit/search/`.

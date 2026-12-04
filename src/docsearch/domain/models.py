@@ -196,3 +196,46 @@ class FailureRecord:
     detail: str | None = None
     retry_count: int = 0
     file_id: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class MatchScope:
+    """File filters of one search, as plain values (M2-T10). The database layer turns them into SQL.
+
+    Attributes:
+        folder: Windows folder (backslash separated, no trailing separator). Matches that folder
+            and everything below it. ``None`` means every folder.
+        kinds: File kinds to include. Empty means every kind.
+        modified_from_ns: Lower bound of ``files.mtime_ns`` (inclusive), or ``None``.
+        modified_to_ns: Upper bound of ``files.mtime_ns`` (exclusive), or ``None``.
+    """
+
+    folder: str | None = None
+    kinds: tuple[str, ...] = ()
+    modified_from_ns: int | None = None
+    modified_to_ns: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PageMatch:
+    """A stored page that matched a search, before its snippet is built (M2-T10).
+
+    Attributes:
+        file_path: Path of the file that holds the page.
+        kind: File kind of that file.
+        number: 1-based page, section or sheet number.
+        text_original: NFC text of the page, with accents.
+        text_search: Offset-preserving search form of the page (same length as the original).
+        source: Whether the text came from the text layer or from OCR.
+        ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer pages.
+        score: Relevance; higher is better.
+    """
+
+    file_path: Path
+    kind: FileKind
+    number: int
+    text_original: str
+    text_search: str
+    source: TextSource
+    ocr_confidence: float | None
+    score: float

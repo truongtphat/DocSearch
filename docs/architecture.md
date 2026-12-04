@@ -16,7 +16,8 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 ```
 
 - A module may import only from its own layer's package or from layers **below** it.
-- Infrastructure packages do not import each other, except: `search` → `index` (reads the DB), `jobs` → `index` (queue tables), `extractors` → `ocr` is **not** allowed (the service decides when to OCR).
+- Infrastructure packages do not import each other, except: `jobs` → `index` (queue tables), `extractors` → `ocr` is **not** allowed (the service decides when to OCR).
+- `search` does not import `index`: it defines a `MatchStore` protocol and `services/search.py` injects `index/search_queries.py` (`SqlMatchStore`, all search SQL); shared types `MatchScope`/`PageMatch` live in `domain/models.py` (D-031).
 - Enforced by `import-linter` contracts in `pyproject.toml`; `scripts/check.ps1` runs them.
 
 ## 2. Package map

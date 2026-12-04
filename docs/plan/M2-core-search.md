@@ -69,12 +69,12 @@
   - **Done when:** tests including hostile input (`"`, `*`, `NEAR`, `-`, `:`) never raise SQL errors.
   - **Result:** 2026-12-04 – search/query.py + search/fts.py: safe MATCH builder, filters, finance expansion; hostile-input tests; D-030; 0 fix rounds.
 
-- [ ] **M2-T10 · Search engine and service**
+- [x] **M2-T10 · Search engine and service**
   - **Files:** `src/docsearch/search/engine.py`, `src/docsearch/services/search.py`, `src/docsearch/text/snippet.py`
   - **Depends on:** M2-T02, M2-T09
   - **Do:** BM25 ranking, pagination, filters; snippet built on `text_original` using offsets from `text_search` (1:1 mapping); hit carries file, page/section label, source (text/OCR) and confidence; total counts and elapsed time.
   - **Done when:** search < 0.2 s on 100k generated pages; highlight positions correct with accents.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – SearchService + engine + snippets; BM25, filters, paging; 100k-page search under 0.2 s; D-031; 0 fix rounds.
 
 - [ ] **M2-T11 · `index`, `search`, `open` commands**
   - **Files:** `src/docsearch/cli/commands/{index_cmd,search_cmd,open_cmd}.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/platform/opener.py`
