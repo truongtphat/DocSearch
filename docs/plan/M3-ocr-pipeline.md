@@ -102,3 +102,19 @@
   - **Do:** skill `docsearch-milestone-gate`; accuracy report for sets A, B, C.
   - **Done when:** CER < 2% good / < 5–8% poor; scan recall with fuzzy ≥ 95–98%; zero silent skips; < 1.5 GB.
   - **Result:** _–_
+
+## Gate result - partial (2026-12-04, set A only; M3 is NOT closed)
+
+Report: `reports/m3-gate/ocr-M3-set-A-2026-12-04.md`.
+
+| Criterion | Measured (set A, synthetic) | Pass |
+| --- | --- | --- |
+| Tasks M3-T01 ... M3-T13 | all done; T05 only its set-A half | partly |
+| CER, good scans < 2% | clean_300 1.01%, office_scan 1.02%, phone_photo 1.14% | yes |
+| CER, poor scans < 5-8% | poor_fax 1.86% (defaults), 1.03% (400 DPI, best) | yes |
+| Scan recall with fuzzy >= 95-98% | 98.2 / 97.4 / 97.3%; poor_fax 94.6% with defaults, 96.8% with the hard-material setting | yes, with the setting for poor scans |
+| Zero silent skips on set C | 15 edge cases, 0 | yes |
+| Peak memory < 1.5 GB | 1,101-1,314 MB (2 workers, A3 at 400 DPI) | yes (margin about 200 MB) |
+| **Same targets on set B (real scans)** | **not measured: no samples, no corrected pages, no real queries** | **open** |
+
+**What is needed to close M3:** the owner's set B (20-50 real sample files, correct text for 5-10 scanned pages, 30-50 real searches with the expected file and page) in a folder outside the repo, `DOCSEARCH_REAL_DATA` set to it. Then: run `scripts/ocr_benchmark.py --real`, run the real golden list, confirm or change the provisional defaults (D-046), re-measure memory if DPI 400 is chosen, and close the gate.
