@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M3-T07 Worker pool and control
+- What: a pool of OCR worker processes (default 2, below-normal priority) that claim pages from the queue, with pause/resume/stop through a control table (no new claim after a pause; measured 0.00 s), a per-page timeout (kill and fail after max attempts), recycling after N pages, progress with rate and ETA, and recovery when a worker is killed mid-page. Tests use a fake engine and leave no stray processes.
+- Files: `src/docsearch/jobs/{workers,worker_proc,control,queue}.py`, `src/docsearch/index/{control,ocr_jobs}.py`, `src/docsearch/index/migrations/0003_control.sql`, `src/docsearch/platform/priority.py`, `docs/architecture.md`, `tests/`.
+- Decisions: D-040.
+
 ## 2026-12-04 · M3-T06 OCR job queue
 - What: a persistent per-page OCR job queue in the index database: enqueue (idempotent, small files first), atomic claim with a lease, heartbeat, complete, fail with retry up to 3 attempts, recovery of expired leases after a crash, cancel by file. A stale worker cannot overwrite a re-claimed job.
 - Files: `src/docsearch/index/migrations/0002_ocr_jobs.sql`, `src/docsearch/index/ocr_jobs.py`, `src/docsearch/jobs/queue.py`, `src/docsearch/domain/models.py`, `docs/architecture.md`, `tests/unit/`.

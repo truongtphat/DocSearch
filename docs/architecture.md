@@ -45,8 +45,8 @@ src/docsearch/
   search/        query.py (parse plain text → Query), fts.py (build safe MATCH), engine.py (rank, page,
                  filters), results_cache.py (for `open N`)
   jobs/          queue.py (OCR job table ops, leases), workers.py (process pool, priority, timeouts),
-                 control.py (pause/resume/stop flags)
-  platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), scheduler.py
+                 control.py (OCR run state: run/paused/stopped over index/control.py)
+  platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), priority.py (worker priority, Win32), scheduler.py
                  (Task Scheduler), firewall.py, dpapi.py, notify.py, hotkey.py, power.py
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON)
@@ -112,6 +112,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `pages_tri` | FTS5 `trigram` on `text_search` for `--fuzzy` (built in M3) |
 | `removed_files` | `hash, pages blob (compressed), removed_at` – reuse text for moves; purged after 30 days |
 | `ocr_jobs` | `file_id (FK files, cascade), page, state (pending/running/done/failed), attempts, priority, lease_until, worker, error`; PK `(file_id, page)`; index `(state, priority, file_id, page)` (migration 0002, M3-T06) |
+| `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
 
@@ -128,7 +129,12 @@ Rules:
 
 - **CLI**: one process; `index` runs pass 1 in-process, pass 2 via the worker pool.
 - **Desktop**: GUI process + a separate **indexer process** (`docsearch index --daemon`). They share only `index.db` (WAL allows concurrent read while writing) and a `control` table for pause/resume/stop and progress. GUI polls progress with a `QTimer`. No sockets.
-- **OCR workers**: `multiprocessing` (spawn), default 2, below-normal priority, per-page timeout, recycled after N pages to cap memory.
+- **OCR workers** (`jobs/workers.py`, M3-T07): `OcrWorkerPool` starts `workers` processes (`multiprocessing` spawn, default 2, below-normal priority through `platform/priority.py`). Each worker claims a job from `ocr_jobs`, OCRs one page with an `OcrEngine` resolved by name from a `module:function` engine source, puts an `OcrPageResult` on a shared result queue and then completes the job. Workers never write `pages`; the consumer (M3-T08) does.
+  - **Control**: the `control` row `ocr` is read before every claim. `paused` makes workers poll every 0.2 s without claiming (a page in progress finishes); `stopped` makes them exit. The pool writes the row; a worker sees a change within one page.
+  - **Leases**: a heartbeat thread extends the job lease every third of a lease. A killed worker's job returns to pending when the lease passes. `LeaseLostError` makes the worker drop its result and take the next job.
+  - **Timeouts and recycling**: the parent reads each worker's current job from a shared array. A page over `page_timeout` gets its worker killed and the job failed with code `timeout`. A worker exits after `max_pages` and is replaced; a crashed worker is replaced too, and a slot stops being refilled after 3 crashes in a row.
+  - **Known gap (open for M3-T08)**: a result is queued before its job is completed. A worker killed after completion but before the queue's feeder thread flushes loses that result while the job stays done. The consumer must reconcile `done` jobs that have no `pages` rows.
+  - Errors are stored as exception class names or fixed codes (`timeout`, `file-missing`), never messages.
 - **Nightly**: Task Scheduler runs `docsearch index --scheduled` headless.
 
 ## 6. Cross-cutting

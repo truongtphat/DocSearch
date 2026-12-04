@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Protocol
 
 from docsearch.common.errors import DocSearchError
@@ -112,6 +113,10 @@ class OcrJobQueue:
     def counts(self) -> JobCounts:
         """Return the number of jobs in each state."""
         return self._repo.counts()
+
+    def file_path(self, file_id: int) -> Path | None:
+        """Return the stored path of ``file_id``, or ``None`` when the file no longer exists."""
+        return self._repo.file_path(file_id)
 
     def remaining(self, file_id: int) -> int:
         """Return how many jobs of ``file_id`` are still pending or running."""

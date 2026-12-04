@@ -48,12 +48,12 @@
   - **Done when:** tests for claim, complete, fail, lease expiry, resume after simulated crash.
   - **Result:** 2026-12-04 – Persistent OCR job queue: claim/lease/fail/retry/crash recovery, fencing (D-039)
 
-- [ ] **M3-T07 · Worker pool and control**
+- [x] **M3-T07 · Worker pool and control**
   - **Files:** `src/docsearch/jobs/{workers,control}.py`, `tests/integration/test_workers.py`
   - **Depends on:** M3-T06, M3-T01
   - **Do:** spawn processes (default 2), below-normal priority, per-page timeout (kill + mark failed), recycle worker after N pages, pause/resume/stop via `control` table, progress (pages done, rate, ETA).
   - **Done when:** pause stops new claims within 2 s; killing a worker mid-page re-queues the job.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – OCR worker pool: pause <2 s, kill recovery, timeout, recycle, progress (D-040); 1 fix round
 
 - [ ] **M3-T08 · Indexing service – pass 2**
   - **Files:** `src/docsearch/services/indexing.py` (extend)

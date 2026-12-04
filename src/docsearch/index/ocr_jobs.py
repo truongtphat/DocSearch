@@ -14,6 +14,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterable
 from datetime import datetime
+from pathlib import Path
 
 from docsearch.domain.models import JobCounts, OcrJob
 from docsearch.index.codec import to_db_time
@@ -108,6 +109,11 @@ class OcrJobRepository:
             (file_id,),
         )
         return max(cursor.rowcount, 0)
+
+    def file_path(self, file_id: int) -> Path | None:
+        """Return the stored path of ``file_id``, or ``None`` when the file is gone."""
+        row = self._conn.execute("SELECT path FROM files WHERE id = ?", (file_id,)).fetchone()
+        return None if row is None else Path(str(row[0]))
 
     def counts(self) -> JobCounts:
         """Return the number of jobs in each state."""
