@@ -12,10 +12,12 @@ from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
 
+# busy_timeout comes first: the journal_mode change needs a lock, and the app and the indexer
+# process may open a new database at the same moment (M5-T01).
 PRAGMAS: Sequence[str] = (
+    "PRAGMA busy_timeout = 5000",
     "PRAGMA journal_mode = WAL",
     "PRAGMA synchronous = NORMAL",
-    "PRAGMA busy_timeout = 5000",
     "PRAGMA foreign_keys = ON",
 )
 

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-04 · M5-T01 GUI architecture and indexer process
+- What: PySide6 skeleton window (MVVM, offscreen-tested), `docsearch index --daemon` (`services/daemon.py`) with control-table stop and heartbeat, `IndexerProcess` to start and stop it, shared `Observable`, `docsearch-gui` entry point. SQLite pragma order fixed for concurrent first open.
+- Files: `src/docsearch/services/daemon.py`, `src/docsearch/gui/`, `src/docsearch/common/observable.py`, `src/docsearch/index/db.py`, `docs/architecture.md`, `pyproject.toml`.
+- Measurements: full check 1996 tests passed.
+- Decisions: D-051.
+
 ## 2026-12-04 · M4-T07 Gate: Word files
 - What: M4 gate passed. Real Word files (24: 22 `.docx`, 2 `.doc`) are all indexed with 0 failures and 0 silent skips; the 4 real Word queries reach recall 100% and page accuracy 100%; `.docx` extraction is exact on generated files; the Word plugin needed no core change; a hung Word is killed with no orphan process. The README status and roadmap now describe what works (OCR and Word are done, command line only).
 - Gaps: real LibreOffice was not run (not installed; fake `soffice` only); the real queries come from the extractor's own output; the legacy-font conversion has not met a real garbled file; `.doc` costs about 6 s per file.

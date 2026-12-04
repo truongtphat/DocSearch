@@ -1,0 +1,264 @@
+"""The indexer daemon: pass 1 and pass 2 in a loop, steered by the ``control`` table (M5-T01).
+
+No Qt and no sockets. The desktop app starts this loop in a separate process
+(``docsearch index --daemon``) and stops it by writing the control key ``daemon``. Progress comes
+back through the same table: ``daemon_activity``, ``daemon_heartbeat`` and ``daemon_error``.
+Only exception class names are stored, never messages or document text.
+
+A heartbeat thread refreshes ``daemon_heartbeat`` every second, so a long pass does not look
+dead. Each thread opens its own connection (SQLite connections are not shared across threads).
+"""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from enum import StrEnum
+from pathlib import Path
+from typing import Protocol
+
+from docsearch.common.errors import DocSearchError
+from docsearch.common.paths import app_data_dir
+from docsearch.domain.enums import RunKind
+from docsearch.domain.models import RunSummary
+from docsearch.index.control import read_control, write_control
+from docsearch.index.db import IndexConnection
+from docsearch.services.container import Container, build_ocr_pass
+from docsearch.services.copy_store import CopyStore
+from docsearch.services.indexing import open_default_index, utc_now
+
+log = logging.getLogger(__name__)
+
+DAEMON_KEY = "daemon"
+ACTIVITY_KEY = "daemon_activity"
+HEARTBEAT_KEY = "daemon_heartbeat"
+ERROR_KEY = "daemon_error"
+RUN_VALUE = "run"
+STOP_VALUE = "stop"
+STOPPED_VALUE = "stopped"
+HEARTBEAT_MAX_AGE = timedelta(seconds=15)
+HEARTBEAT_SECONDS = 1.0
+SLICE_SECONDS = 1.0
+
+
+class DaemonState(StrEnum):
+    """What the GUI shows about the indexer process."""
+
+    RUNNING = "running"
+    IDLE = "idle"
+    STOPPED = "stopped"
+
+
+class DaemonActivity(StrEnum):
+    """The step the daemon is in. Stored in ``daemon_activity``."""
+
+    SCANNING = "scanning"
+    READING = "reading"
+    IDLE = "idle"
+
+
+@dataclass(frozen=True, slots=True)
+class DaemonConfig:
+    """Loop settings. ``idle_seconds`` is the sleep between passes when nothing changed."""
+
+    idle_seconds: float = 30.0
+
+
+class ScanStep(Protocol):
+    """Pass 1: bring the index in line with the source folders (``IndexingService``)."""
+
+    def run(
+        self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
+    ) -> RunSummary:
+        """Index ``roots`` once."""
+        ...
+
+
+class OcrStep(Protocol):
+    """Pass 2: OCR the pending pages (``OcrPass``)."""
+
+    def run(self) -> object:
+        """OCR every pending file once."""
+        ...
+
+
+class IndexerDaemon:
+    """Runs pass 1 then pass 2 in a loop until the control key ``daemon`` is ``stop``.
+
+    Every pass that raises ``DocSearchError`` is logged by class name, recorded in
+    ``daemon_error`` and skipped; the loop goes on. Other errors (for example a database that
+    cannot be opened) end the loop, because the daemon cannot record anything without the index.
+    """
+
+    def __init__(
+        self,
+        indexing: ScanStep,
+        ocr_pass: Callable[[], OcrStep],
+        connect: Callable[[], IndexConnection],
+        roots: Sequence[Path],
+        *,
+        sleep: Callable[[float], None] = time.sleep,
+        config: DaemonConfig | None = None,
+    ) -> None:
+        self._indexing = indexing
+        self._ocr_pass = ocr_pass
+        self._connect = connect
+        self._roots = tuple(roots)
+        self._sleep = sleep
+        self._config = DaemonConfig() if config is None else config
+
+    def run(self) -> None:
+        """Loop until a stop is requested, then write ``stopped`` to the control table.
+
+        The key ``daemon`` is not reset here: a ``stop`` written before the start is honoured.
+        The app clears it before it starts the process (see ``gui/indexer_process.py``).
+        """
+        # Open once here so the schema exists before the heartbeat thread opens its own connection.
+        self._connect().close()
+        heartbeat = _Heartbeat(self._connect, HEARTBEAT_SECONDS)
+        heartbeat.start()
+        try:
+            self._loop()
+        finally:
+            heartbeat.stop()
+        self._write(DAEMON_KEY, STOPPED_VALUE)
+
+    def run_once(self) -> None:
+        """One pass 1 then one pass 2. ``daemon_error`` keeps the cycle's last failure."""
+        self._write(ERROR_KEY, "")
+        self._step(
+            DaemonActivity.SCANNING,
+            lambda: self._indexing.run(RunKind.MANUAL, roots=self._roots),
+        )
+        self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
+
+    def _loop(self) -> None:
+        while not self._stop_requested():
+            self.run_once()
+            self._idle()
+
+    def _step(self, activity: DaemonActivity, action: Callable[[], object]) -> None:
+        self._write(ACTIVITY_KEY, activity)
+        try:
+            action()
+        except DocSearchError as exc:
+            name = type(exc).__name__
+            log.warning("indexer pass failed: %s", name)
+            self._write(ERROR_KEY, name)
+
+    def _idle(self) -> None:
+        """Sleep ``idle_seconds`` in one-second slices, leaving early when a stop is requested."""
+        self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
+        remaining = self._config.idle_seconds
+        while remaining > 0 and not self._stop_requested():
+            step = min(SLICE_SECONDS, remaining)
+            self._sleep(step)
+            remaining -= step
+
+    def _stop_requested(self) -> bool:
+        return self._read(DAEMON_KEY) == STOP_VALUE
+
+    def _read(self, key: str) -> str | None:
+        conn = self._connect()
+        try:
+            return read_control(conn, key)
+        finally:
+            conn.close()
+
+    def _write(self, key: str, value: str) -> None:
+        conn = self._connect()
+        try:
+            write_control(conn, key, value)
+        finally:
+            conn.close()
+
+
+class _Heartbeat:
+    """Writes ``daemon_heartbeat`` (UTC ISO time) every ``interval`` seconds from a thread."""
+
+    def __init__(self, connect: Callable[[], IndexConnection], interval: float) -> None:
+        self._connect = connect
+        self._interval = interval
+        self._halt = threading.Event()
+        self._thread = threading.Thread(target=self._beat_loop, name="docsearch-heartbeat")
+
+    def start(self) -> None:
+        """Start beating; the first beat happens at once."""
+        self._thread.daemon = True
+        self._thread.start()
+
+    def stop(self) -> None:
+        """Stop beating and wait for the thread to end."""
+        self._halt.set()
+        self._thread.join(timeout=self._interval * 10)
+
+    def _beat_loop(self) -> None:
+        while True:
+            try:
+                self._beat()
+            except DocSearchError as exc:
+                log.warning("heartbeat write failed: %s", type(exc).__name__)
+            if self._halt.wait(self._interval):
+                return
+
+    def _beat(self) -> None:
+        conn = self._connect()
+        try:
+            write_control(conn, HEARTBEAT_KEY, utc_now().isoformat())
+        finally:
+            conn.close()
+
+
+def request_stop(conn: IndexConnection) -> None:
+    """Ask the running daemon to stop; it notices within one slice and writes ``stopped``."""
+    write_control(conn, DAEMON_KEY, STOP_VALUE)
+
+
+def clear_stop(conn: IndexConnection) -> None:
+    """Forget an earlier stop request before a new daemon is started."""
+    write_control(conn, DAEMON_KEY, RUN_VALUE)
+
+
+def daemon_state(conn: IndexConnection, now: datetime | None = None) -> DaemonState:
+    """RUNNING or IDLE while the heartbeat is fresh, otherwise STOPPED (treated as dead)."""
+    moment = utc_now() if now is None else now
+    value = read_control(conn, DAEMON_KEY)
+    if value == STOPPED_VALUE or not _heartbeat_fresh(conn, moment):
+        return DaemonState.STOPPED
+    if value == STOP_VALUE:
+        return DaemonState.RUNNING
+    if read_control(conn, ACTIVITY_KEY) == DaemonActivity.IDLE:
+        return DaemonState.IDLE
+    return DaemonState.RUNNING
+
+
+def _heartbeat_fresh(conn: IndexConnection, now: datetime) -> bool:
+    raw = read_control(conn, HEARTBEAT_KEY)
+    if raw is None:
+        return False
+    try:
+        beat = datetime.fromisoformat(raw)
+    except ValueError:
+        return False
+    if beat.tzinfo is None:
+        return False
+    return now - beat <= HEARTBEAT_MAX_AGE
+
+
+def build_indexer_daemon(
+    container: Container, roots: Sequence[Path], config: DaemonConfig | None = None
+) -> IndexerDaemon:
+    """The daemon wired to the real index, the container's indexing service and the OCR pass."""
+    settings = container.settings
+    store = CopyStore(app_data_dir)
+    return IndexerDaemon(
+        indexing=container.indexing,
+        ocr_pass=lambda: build_ocr_pass(settings, store),
+        connect=open_default_index,
+        roots=roots,
+        config=config,
+    )

@@ -25,7 +25,8 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 ```
 src/docsearch/
   common/        errors.py, logging.py, paths.py (app data dirs), fs.py (long paths, safe read-only open,
-                 temp-file rules), hashing.py (streaming BLAKE2b), timing.py, retry.py
+                 temp-file rules), hashing.py (streaming BLAKE2b), timing.py, retry.py,
+                 observable.py (observer list for view models; generic, used by every view model)
   domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),
                  enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
@@ -51,9 +52,13 @@ src/docsearch/
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON)
   services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,
-                 copies.py (searchable copies), accuracy.py, maintenance.py (rebuild, purge, delete index)
+                 copies.py (searchable copies), daemon.py (indexer loop, control keys, daemon state, M5-T01),
+                 accuracy.py, maintenance.py (rebuild, purge, delete index)
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
-  gui/           app.py, views/, viewmodels/, widgets/, i18n/ (vi, en), resources/
+  gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
+                 indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
+                 shell_vm.py), views/ (Qt only: shell_window.py), later widgets/, i18n/ (vi, en), resources/
+  __main__.py    `python -m docsearch` = the CLI (the desktop app starts the indexer with it)
 src/docsearch_testkit/   (dev only, never packaged) generators for test sets A and C, fake-scan effects
 tests/
   unit/ extractors/ ocr/ integration/ update/ robustness/ accuracy/ performance/ gui/ fixtures/
@@ -130,7 +135,12 @@ Rules:
 ## 5. Process model
 
 - **CLI**: one process; `index` runs pass 1 in-process, pass 2 via the worker pool.
-- **Desktop**: GUI process + a separate **indexer process** (`docsearch index --daemon`). They share only `index.db` (WAL allows concurrent read while writing) and a `control` table for pause/resume/stop and progress. GUI polls progress with a `QTimer`. No sockets.
+- **Desktop** (M5-T01): GUI process + a separate **indexer process** (`docsearch index --daemon`, started with `subprocess.Popen([sys.executable, "-m", "docsearch", "index", "--daemon"])`, no console window, stdio to DEVNULL; not `fork`). They share only `index.db` (WAL allows concurrent read while writing) and the `control` table. No sockets.
+  - **Layers**: `gui/app.py` creates the `QApplication` inside `main()` and builds `gui/container.py` (`GuiContainer`: the CLI `Container` + `IndexerProcess` + `ShellViewModel`). `viewmodels/` never import PySide6: they hold services, call `refresh()`, and tell observers through `common/observable.py`. `views/` only draw the view-model state. A `QTimer` in the main window calls `refresh()` once per second.
+  - **Daemon loop** (`services/daemon.py`, `IndexerDaemon`, no Qt): the loop runs pass 1 (`IndexingService.run`) then pass 2 (`OcrPass.run`), then sleeps `idle_seconds` (30 s) in 1-second slices. Before each step it writes `daemon_activity` (`scanning` / `reading` / `idle`). A pass that raises `DocSearchError` is logged by class name, stored in `daemon_error` (class name only; cleared at the start of each cycle) and skipped.
+  - **Control keys** (`control` table, read and written through `index/control.py`): `daemon` = `run` (set by the app before it starts the process) | `stop` (requested by the app) | `stopped` (written by the daemon on exit). `daemon_heartbeat` = UTC ISO time, written every second by a heartbeat thread in the daemon (a separate connection), so a long pass does not look dead. `daemon_state()` returns `running` or `idle` while the heartbeat is at most 15 s old, `stopped` otherwise or when `daemon` = `stopped`; `stop` pending still reads as `running` until the loop exits.
+  - **Start and stop**: `IndexerProcess.start()` does nothing unless the state is `stopped` and it has no live process of its own; it clears a stale `stop` and launches. `stop()` writes `daemon = stop`, waits up to 10 s for its process to exit (polling), and then calls `terminate()`. Closing the window stops the indexer.
+  - **Progress**: the GUI reads `StatusService.snapshot()` and the daemon keys on each tick. No progress is sent over a socket or a pipe.
 - **OCR workers** (`jobs/workers.py`, M3-T07): `OcrWorkerPool` starts `workers` processes (`multiprocessing` spawn, default 2, below-normal priority through `platform/priority.py`). Each worker claims a job from `ocr_jobs`, OCRs one page with an `OcrEngine` resolved by name from a `module:function` engine source, puts an `OcrPageResult` on a shared result queue and then completes the job. Workers never write `pages`; the consumer (M3-T08) does.
   - **Control**: the `control` row `ocr` is read before every claim. `paused` makes workers poll every 0.2 s without claiming (a page in progress finishes); `stopped` makes them exit. The pool writes the row; a worker sees a change within one page.
   - **Leases**: a heartbeat thread extends the job lease every third of a lease. A killed worker's job returns to pending when the lease passes. `LeaseLostError` makes the worker drop its result and take the next job.

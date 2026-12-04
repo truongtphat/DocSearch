@@ -27,6 +27,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import RunKind
 from docsearch.domain.models import RunSummary
 from docsearch.services.container import Container
+from docsearch.services.daemon import build_indexer_daemon
 from docsearch.services.indexing import IndexingService
 from docsearch.services.status import OCR_PAUSED_NOTICE
 
@@ -52,6 +53,13 @@ def index(
         list[Path] | None,
         typer.Argument(help="Folders to index. Default: the roots set in the config."),
     ] = None,
+    daemon: Annotated[
+        bool,
+        typer.Option(
+            "--daemon",
+            help="Run the indexer loop until the control key 'daemon' is set to stop.",
+        ),
+    ] = False,
 ) -> None:
     """Index new, changed, moved and deleted files in the source folders."""
     cli = get_context(ctx)
@@ -60,6 +68,9 @@ def index(
     if not chosen:
         print_error(_NO_ROOTS)
         raise typer.Exit(code=ExitCode.USAGE)
+    if daemon:
+        _run_daemon(container, chosen)
+        return
     if not cli.as_json:
         print_status("indexing ...")
     summary = _run_index(container.indexing, chosen)
@@ -68,6 +79,16 @@ def index(
     else:
         _print_summary(summary)
     _print_pause_notice(container)
+
+
+def _run_daemon(container: Container, roots: Sequence[Path]) -> None:
+    """Loop over both passes until the GUI (or anyone) writes ``stop`` to the control table."""
+    daemon = build_indexer_daemon(container, roots)
+    try:
+        daemon.run()
+    except DocSearchError as exc:
+        print_error(str(exc))
+        raise typer.Exit(code=exit_code_for(exc)) from exc
 
 
 def _print_pause_notice(container: Container) -> None:

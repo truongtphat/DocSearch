@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M5-T01 · GUI architecture and indexer process**
+- [x] **M5-T01 · GUI architecture and indexer process**
   - **Files:** `src/docsearch/gui/{app,container}.py`, `src/docsearch/gui/viewmodels/`, `docs/architecture.md` §5
   - **Depends on:** M3-T11
   - **Do:** MVVM: views (Qt widgets) ↔ view models (plain Python, testable without Qt event loop) ↔ services. Start/stop `docsearch index --daemon` as a separate process; progress via DB `control` table polled by `QTimer`. Searches in `QThreadPool`. No QtWebEngine.
   - **Done when:** skeleton window launches; indexer starts/stops; architecture doc updated.
-  - **Result:** _–_
+  - **Result:** 2026-12-04 – 2026-12-04 – GUI skeleton, indexer daemon (index --daemon) and IndexerProcess; MVVM base; busy_timeout fix in index/db.py (D-051).
 
 - [ ] **M5-T02 · i18n (Vietnamese default, English switch)**
   - **Files:** `src/docsearch/gui/i18n/{__init__.py,vi.toml,en.toml}`, `tests/gui/test_i18n.py`
