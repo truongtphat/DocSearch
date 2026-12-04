@@ -415,5 +415,11 @@ def test_allowlist_suppresses_only_the_listed_rule(tmp_path: Path) -> None:
     assert not is_allowlisted(other_path, allow)
 
 
-def test_repo_allowlist_file_has_no_entries() -> None:
-    assert load_allowlist(ALLOWLIST_PATH) == []
+# Every allowlist entry needs a decision in docs/decisions.md; list each one here with its id.
+APPROVED_ALLOWLIST = [
+    ("office-binary", "docs/img/gui/*.png"),  # D-055: synthetic GUI screenshots
+]
+
+
+def test_repo_allowlist_has_only_approved_entries() -> None:
+    assert load_allowlist(ALLOWLIST_PATH) == APPROVED_ALLOWLIST

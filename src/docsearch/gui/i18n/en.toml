@@ -37,6 +37,13 @@ language = "Language"
 line = "Files complete: {complete} of {total} | Pages left to read: {pages} | Indexer: {daemon}"
 no_index = "No index yet | Indexer: {daemon}"
 searched = "{files} files searched, {pages} pages"
+first_index = "No index yet. Press Update now to build it."
+idle = "Up to date. Nothing is waiting to be read."
+scanning = "Checking the folders for new and changed files..."
+reading = "Reading scanned documents: {done} of {total} pages, {eta} left"
+reading_no_eta = "Reading scanned documents: {done} of {total} pages"
+paused = "Paused: {done} of {total} pages read"
+indexer_stopped = "The indexer is stopped. Press Start to continue."
 
 [status.daemon]
 idle = "idle"
@@ -142,3 +149,49 @@ delete_title = "Delete search"
 delete_question = "Delete this search? This cannot be undone."
 empty_recent = "No recent searches yet."
 empty_saved = "No saved searches yet. Type a search and choose Save search."
+
+[control]
+pause = "Pause"
+resume = "Resume"
+start = "Start"
+update_now = "Update now"
+details = "Details"
+
+[time]
+less_than_minute = "less than a minute"
+minutes = "about {count} minutes"
+hours = "about {count} hours"
+days = "about {count} days"
+
+[activity]
+title = "Background work"
+tab_now = "Now and history"
+tab_problems = "Problems"
+now = "Now: {name}, page {page} of {pages}"
+now_page = "Now: {name}, page {page}"
+scanning = "Checking the folders for new and changed files"
+nothing = "Nothing is being read right now"
+queue = "Pages waiting to be read: {count}"
+col_kind = "Kind"
+col_started = "Started"
+col_new = "New"
+col_changed = "Changed"
+col_deleted = "Deleted"
+col_failed = "Failed"
+
+[run_kind]
+manual = "Manual update"
+startup = "Update at start"
+watch = "Automatic update"
+nightly = "Nightly update"
+
+[problems]
+col_reason = "Reason"
+col_path = "File"
+col_action = "Action"
+retry = "Retry"
+retry_all = "Retry all"
+prev = "Previous"
+next = "Next"
+page = "Page {page} of {pages}"
+none = "No file could not be read."

@@ -74,7 +74,7 @@ class ShellWindow(QMainWindow):
         self.show_state(self._shell.state)
 
     def _refresh(self) -> None:
-        self._shell.refresh()
+        self._shell.poll()
 
     def show_state(self, state: ShellState) -> None:
         """Redraw the status line for ``state``."""

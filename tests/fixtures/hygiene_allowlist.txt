@@ -9,3 +9,6 @@
 #
 # Examples of what may be listed later (none yet): an app icon under
 # src/docsearch/gui/resources/ for office-binary or large-file.
+
+# D-055: synthetic GUI screenshots made by scripts/make_gui_screenshots.py
+office-binary:docs/img/gui/*.png

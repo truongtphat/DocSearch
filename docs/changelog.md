@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M5-T07 Background visibility
+- What: status bar (what is happening, progress, time left, Pause/Resume, Update now, Details), activity window (file and page now, queue, run history) with a Problems tab (plain reason, Retry per file, Retry all, paged), and the banner above results driven by the same status reading. Status is now read off the UI thread. Retry re-queues without touching the original file.
+- Screenshots of the three widgets are in `docs/img/gui/`, generated from synthetic data by `scripts/make_gui_screenshots.py` (D-055).
+- Files: `gui/{viewmodels/{activity_vm,problems_vm,background}.py,widgets/{status_bar,activity_window,problem_list}.py}`, `services/{status,daemon}.py`, `index/{status_queries,requeue,control}.py`, `domain/{status,enums}.py`.
+- Measurements: full check passed; 126 GUI tests (`test_req_*` map to the requirements table).
+- Decisions: D-055. Open: Vietnamese texts are machine-written and need a native review; the banner wording differs from the requirements example ("Still reading N scanned files. Some results may not appear yet.") and is an owner copy decision.
+
 ## 2026-12-05 · M5-T06 Recent and saved searches
 - What: a side panel lists recent searches (newest 20, no duplicates) and saved searches; save the current search with a name, rerun it (fills the box, mode, filters and dates), rename, delete. Only the search definition is stored, never results or log lines with query text.
 - Files: `index/migrations/0006_saved_searches.sql`, `index/saved_searches.py`, `services/saved_searches.py`, `domain/{search_spec,saved_search}.py`, `gui/{viewmodels/saved_searches_vm.py,widgets/saved_searches_panel.py,views/saved_searches_view.py}`, `docs/architecture.md`.

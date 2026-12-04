@@ -328,3 +328,9 @@ Template:
 - **Context:** A saved search must hold its filters, `SavedSearch` is a domain object, and `domain` cannot import `search` (and `index`, a leaf, cannot either).
 - **Decision:** `FilterSpec` and `SearchMode` moved to `domain/search_spec.py`; `search/query.py` re-exports them so existing imports keep working. Saved and recent searches are stored in table `saved_searches` (migration 0006: query definition only, never results); filters are stored as canonical JSON by `index/codec.py`. Recent searches keep the newest 20; only saved searches can be renamed; query text is never logged.
 - **Consequences:** schema version is now 6.
+
+## D-055 · Synthetic GUI screenshots allowed in docs/img/gui (M5-T07)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** The plan requires screenshots of the status bar, activity window and problem list in the docs. The repo hygiene test rejects `.png` files.
+- **Decision:** allow `docs/img/gui/*.png` through the allowlist (`office-binary:docs/img/gui/*.png`). The only way to produce them is `scripts/make_gui_screenshots.py`, which renders the widgets offscreen from fake services with fictional file names. Screenshots of real documents or real data stay forbidden (D-008); the large-file rule still applies (under 1 MB each).
+- **Consequences:** regenerate the images with the script when the look changes.

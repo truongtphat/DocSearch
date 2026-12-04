@@ -8,6 +8,12 @@ from __future__ import annotations
 
 import sqlite3
 
+# Keys the indexer daemon and the desktop app share (M5-T01, M5-T07).
+DAEMON_KEY = "daemon"
+ACTIVITY_KEY = "daemon_activity"
+HEARTBEAT_KEY = "daemon_heartbeat"
+WAKE_KEY = "daemon_wake"
+
 
 def read_control(conn: sqlite3.Connection, key: str) -> str | None:
     """Return the stored value of ``key``, or ``None`` when no row exists."""

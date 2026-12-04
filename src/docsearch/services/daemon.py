@@ -23,9 +23,16 @@ from typing import Protocol
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import app_data_dir
-from docsearch.domain.enums import RunKind
+from docsearch.domain.enums import DaemonActivity, RunKind
 from docsearch.domain.models import RunSummary
-from docsearch.index.control import read_control, write_control
+from docsearch.index.control import (
+    ACTIVITY_KEY,
+    DAEMON_KEY,
+    HEARTBEAT_KEY,
+    WAKE_KEY,
+    read_control,
+    write_control,
+)
 from docsearch.index.db import IndexConnection
 from docsearch.services.container import Container, build_ocr_pass
 from docsearch.services.copy_store import CopyStore
@@ -33,11 +40,9 @@ from docsearch.services.indexing import open_default_index, utc_now
 
 log = logging.getLogger(__name__)
 
-DAEMON_KEY = "daemon"
-ACTIVITY_KEY = "daemon_activity"
-HEARTBEAT_KEY = "daemon_heartbeat"
 ERROR_KEY = "daemon_error"
 RUN_VALUE = "run"
+WAKE_VALUE = "1"
 STOP_VALUE = "stop"
 STOPPED_VALUE = "stopped"
 HEARTBEAT_MAX_AGE = timedelta(seconds=15)
@@ -51,14 +56,6 @@ class DaemonState(StrEnum):
     RUNNING = "running"
     IDLE = "idle"
     STOPPED = "stopped"
-
-
-class DaemonActivity(StrEnum):
-    """The step the daemon is in. Stored in ``daemon_activity``."""
-
-    SCANNING = "scanning"
-    READING = "reading"
-    IDLE = "idle"
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,16 +148,24 @@ class IndexerDaemon:
             self._write(ERROR_KEY, name)
 
     def _idle(self) -> None:
-        """Sleep ``idle_seconds`` in one-second slices, leaving early when a stop is requested."""
+        """Sleep ``idle_seconds`` in one-second slices, leaving early on a stop or a wake request.
+
+        A wake request ("Update now") is consumed here: the next pass starts at once.
+        """
         self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
         remaining = self._config.idle_seconds
-        while remaining > 0 and not self._stop_requested():
+        while remaining > 0 and not self._stop_requested() and not self._wake_requested():
             step = min(SLICE_SECONDS, remaining)
             self._sleep(step)
             remaining -= step
+        if self._wake_requested():
+            self._write(WAKE_KEY, "")
 
     def _stop_requested(self) -> bool:
         return self._read(DAEMON_KEY) == STOP_VALUE
+
+    def _wake_requested(self) -> bool:
+        return self._read(WAKE_KEY) == WAKE_VALUE
 
     def _read(self, key: str) -> str | None:
         conn = self._connect()
@@ -216,6 +221,11 @@ class _Heartbeat:
 def request_stop(conn: IndexConnection) -> None:
     """Ask the running daemon to stop; it notices within one slice and writes ``stopped``."""
     write_control(conn, DAEMON_KEY, STOP_VALUE)
+
+
+def request_wake(conn: IndexConnection) -> None:
+    """Ask an idle daemon to start its next pass now ("Update now", M5-T07)."""
+    write_control(conn, WAKE_KEY, WAKE_VALUE)
 
 
 def clear_stop(conn: IndexConnection) -> None:

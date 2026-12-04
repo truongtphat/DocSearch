@@ -7,9 +7,11 @@ Only counts are read here, never paths or document text. The OCR queue counts co
 from __future__ import annotations
 
 from collections.abc import Mapping
+from pathlib import Path
 
 from docsearch.domain.enums import FailureReason, FileState
 from docsearch.domain.models import RunSummary
+from docsearch.domain.status import CurrentActivity, Problem
 from docsearch.index.bookkeeping import RunRepository
 from docsearch.index.db import IndexConnection
 
@@ -29,3 +31,50 @@ def failures_by_reason(conn: IndexConnection) -> Mapping[FailureReason, int]:
     """Return the number of failed paths for each reason that occurs in the index."""
     rows = conn.execute("SELECT reason, COUNT(*) FROM failures GROUP BY reason").fetchall()
     return {FailureReason(str(reason)): int(str(count)) for reason, count in rows}
+
+
+def current_activity(conn: IndexConnection) -> CurrentActivity | None:
+    """Return the file and page a worker is reading now, or ``None`` when none is running."""
+    row = conn.execute(
+        "SELECT f.path, o.page, f.page_count FROM ocr_jobs o "
+        "JOIN files f ON f.id = o.file_id WHERE o.state = 'running' "
+        "ORDER BY o.file_id, o.page LIMIT 1"
+    ).fetchone()
+    if row is None:
+        return None
+    count = row[2]
+    return CurrentActivity(
+        path=Path(str(row[0])),
+        page=int(str(row[1])),
+        page_count=None if count is None else int(str(count)),
+    )
+
+
+def recent_runs(conn: IndexConnection, limit: int) -> tuple[RunSummary, ...]:
+    """Return up to ``limit`` newest indexing runs, newest first."""
+    return RunRepository(conn).recent(limit)
+
+
+def problems(conn: IndexConnection, limit: int, offset: int) -> tuple[Problem, ...]:
+    """Return one page of failed paths in the order they were first recorded.
+
+    Only the requested page is read; the list of all failures is never built here.
+    """
+    rows = conn.execute(
+        "SELECT file_id, path, reason FROM failures ORDER BY id LIMIT ? OFFSET ?",
+        (limit, offset),
+    ).fetchall()
+    return tuple(
+        Problem(
+            file_id=None if row[0] is None else int(str(row[0])),
+            path=Path(str(row[1])),
+            reason=FailureReason(str(row[2])),
+        )
+        for row in rows
+    )
+
+
+def problem_count(conn: IndexConnection) -> int:
+    """Return the number of failed paths."""
+    row = conn.execute("SELECT COUNT(*) FROM failures").fetchone()
+    return 0 if row is None else int(str(row[0]))

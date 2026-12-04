@@ -37,6 +37,13 @@ language = "Ngôn ngữ"
 line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
 no_index = "Chưa có chỉ mục | Trình lập chỉ mục: {daemon}"
 searched = "Đã tìm trong {files} tệp, {pages} trang"
+first_index = "Chưa có chỉ mục. Nhấn Cập nhật ngay để tạo chỉ mục."
+idle = "Đã cập nhật. Không có tài liệu nào đang chờ đọc."
+scanning = "Đang kiểm tra thư mục để tìm tệp mới và tệp đã đổi..."
+reading = "Đang đọc tài liệu scan: {done} / {total} trang, còn {eta}"
+reading_no_eta = "Đang đọc tài liệu scan: {done} / {total} trang"
+paused = "Đã tạm dừng: đã đọc {done} / {total} trang"
+indexer_stopped = "Trình lập chỉ mục đã dừng. Nhấn Bắt đầu để tiếp tục."
 
 [status.daemon]
 idle = "rảnh"
@@ -142,3 +149,49 @@ delete_title = "Xóa tìm kiếm"
 delete_question = "Xóa tìm kiếm này? Không thể hoàn tác."
 empty_recent = "Chưa có tìm kiếm gần đây."
 empty_saved = "Chưa có tìm kiếm nào được lưu. Nhập nội dung tìm kiếm rồi chọn Lưu tìm kiếm."
+
+[control]
+pause = "Tạm dừng"
+resume = "Tiếp tục"
+start = "Bắt đầu"
+update_now = "Cập nhật ngay"
+details = "Chi tiết"
+
+[time]
+less_than_minute = "dưới một phút"
+minutes = "khoảng {count} phút"
+hours = "khoảng {count} giờ"
+days = "khoảng {count} ngày"
+
+[activity]
+title = "Công việc nền"
+tab_now = "Hiện tại và lịch sử"
+tab_problems = "Sự cố"
+now = "Đang đọc: {name}, trang {page} / {pages}"
+now_page = "Đang đọc: {name}, trang {page}"
+scanning = "Đang kiểm tra thư mục để tìm tệp mới và tệp đã đổi"
+nothing = "Hiện không đọc tệp nào"
+queue = "Số trang đang chờ đọc: {count}"
+col_kind = "Loại"
+col_started = "Bắt đầu"
+col_new = "Mới"
+col_changed = "Đã đổi"
+col_deleted = "Đã xóa"
+col_failed = "Lỗi"
+
+[run_kind]
+manual = "Cập nhật thủ công"
+startup = "Cập nhật khi mở ứng dụng"
+watch = "Cập nhật tự động"
+nightly = "Cập nhật ban đêm"
+
+[problems]
+col_reason = "Lý do"
+col_path = "Tệp"
+col_action = "Thao tác"
+retry = "Thử lại"
+retry_all = "Thử lại tất cả"
+prev = "Trước"
+next = "Sau"
+page = "Trang {page} / {pages}"
+none = "Không có tệp nào bị lỗi khi đọc."

@@ -16,15 +16,27 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 from docsearch.common.paths import db_path
-from docsearch.domain.enums import FileState
-from docsearch.domain.status import OcrProgress, StatusReport
+from docsearch.domain.enums import DaemonActivity, FileState
+from docsearch.domain.models import RunSummary
+from docsearch.domain.status import OcrProgress, Problem, StatusReport
+from docsearch.index.control import ACTIVITY_KEY, read_control
 from docsearch.index.db import IndexConnection
-from docsearch.index.status_queries import failures_by_reason, files_by_state, latest_run
+from docsearch.index.requeue import requeue_all, requeue_file
+from docsearch.index.status_queries import (
+    current_activity,
+    failures_by_reason,
+    files_by_state,
+    latest_run,
+    problem_count,
+    problems,
+    recent_runs,
+)
 from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.jobs.queue import Clock, OcrJobQueue, SystemClock
 from docsearch.services.indexing import open_default_index
 
 RATE_WINDOW = timedelta(minutes=5)
+RECENT_RUNS = 20
 # The one place this wording lives: the index command prints it after a run that left OCR paused.
 OCR_PAUSED_NOTICE = "OCR is paused - run docsearch resume"
 
@@ -57,6 +69,42 @@ class StatusService:
         finally:
             conn.close()
 
+    def recent_runs(self, limit: int = RECENT_RUNS) -> tuple[RunSummary, ...]:
+        """The newest ``limit`` indexing runs, newest first; empty when no index exists."""
+        return self._read(lambda conn: recent_runs(conn, limit), ())
+
+    def problems(self, limit: int, offset: int) -> tuple[Problem, ...]:
+        """One page of failed paths (``limit`` rows from ``offset``); never the whole list."""
+        return self._read(lambda conn: problems(conn, limit, offset), ())
+
+    def problem_count(self) -> int:
+        """How many failed paths the index holds; 0 when no index exists."""
+        return self._read(problem_count, 0)
+
+    def retry(self, file_id: int) -> None:
+        """Re-queue the failed file ``file_id`` for the next pass (see ``index/requeue.py``).
+
+        The original file is never opened. Does nothing when no index exists.
+        """
+        self._write(lambda conn: requeue_file(conn, file_id))
+
+    def retry_all(self) -> int:
+        """Re-queue every failed file that has an index row; return how many were queued."""
+        return self._read(requeue_all, 0)
+
+    def _read[T](self, action: Callable[[IndexConnection], T], empty: T) -> T:
+        """Run ``action`` on a fresh connection; ``empty`` when no index file exists yet."""
+        if not self._exists():
+            return empty
+        conn = self._connect()
+        try:
+            return action(conn)
+        finally:
+            conn.close()
+
+    def _write(self, action: Callable[[IndexConnection], None]) -> None:
+        self._read(action, None)
+
     def pause_ocr(self) -> OcrRunState:
         """Ask the OCR workers to take no new page; return the state now stored."""
         return self._set_ocr(OcrRunState.PAUSED)
@@ -82,7 +130,20 @@ def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
         ocr=_ocr_progress(conn, now),
         last_run=latest_run(conn),
         failures_by_reason=failures_by_reason(conn),
+        current=current_activity(conn),
+        step=_daemon_step(conn),
     )
+
+
+def _daemon_step(conn: IndexConnection) -> DaemonActivity | None:
+    """What the daemon last wrote to ``daemon_activity``; ``None`` when nothing or unknown."""
+    raw = read_control(conn, ACTIVITY_KEY)
+    if raw is None:
+        return None
+    try:
+        return DaemonActivity(raw)
+    except ValueError:
+        return None
 
 
 def _all_states(counts: Mapping[FileState, int]) -> Mapping[FileState, int]:

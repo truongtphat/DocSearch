@@ -19,7 +19,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.domain.enums import RunKind
 from docsearch.domain.models import RunSummary
-from docsearch.index.control import read_control, write_control
+from docsearch.index.control import WAKE_KEY, read_control, write_control
 from docsearch.index.db import IndexConnection
 from docsearch.index.migrate import open_migrated_index
 from docsearch.services.daemon import (
@@ -33,6 +33,7 @@ from docsearch.services.daemon import (
     IndexerDaemon,
     daemon_state,
     request_stop,
+    request_wake,
 )
 
 
@@ -248,3 +249,24 @@ def test_index_daemon_option_without_roots_is_a_usage_error(
 
     assert result.exit_code == ExitCode.USAGE
     assert "no roots" in result.stderr
+
+
+def test_wake_request_ends_an_idle_sleep_early_and_is_cleared(
+    db_path: Path, conn: IndexConnection
+) -> None:
+    log: list[str] = []
+    indexing = FakeIndexing(log)
+
+    def wake_after_first_pass_then_stop() -> None:
+        if len(indexing.calls) == 1:
+            request_wake(conn)
+        else:
+            request_stop(conn)
+
+    sleep = FakeSleep(on_call=wake_after_first_pass_then_stop)
+
+    _daemon(db_path, indexing, FakeOcr(log), sleep, idle_seconds=10.0).run()
+
+    assert len(indexing.calls) == 2  # the wake started a second pass at once
+    assert len(sleep.seconds) == 2  # one slice of the first sleep, one of the second
+    assert read_control(conn, WAKE_KEY) == ""

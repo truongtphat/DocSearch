@@ -48,12 +48,12 @@
   - **Done when:** service and view-model tests.
   - **Result:** 2026-12-05 – 2026-12-05 – recent and saved searches, migration 0006 (D-054).
 
-- [ ] **M5-T07 · Background visibility**
+- [x] **M5-T07 · Background visibility**
   - **Files:** `src/docsearch/gui/widgets/{status_bar,activity_window,problem_list}.py`
   - **Depends on:** M5-T01
   - **Do:** status bar (activity, progress, ETA, Pause), activity window (current file/page, queue, run history), problem list with plain reason + Retry, banner above results.
   - **Done when:** every row of the requirements "Background work is always visible" table is implemented and screenshot in docs.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – status bar, activity window, problem list with Retry, banner; status polling off the UI thread; screenshots in docs/img/gui (D-055).
 
 - [ ] **M5-T08 · First-run wizard and settings**
   - **Files:** `src/docsearch/gui/views/{wizard,settings}.py`

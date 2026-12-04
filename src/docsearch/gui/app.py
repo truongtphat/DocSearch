@@ -51,6 +51,8 @@ def main() -> int:
         preview=gui.preview,
         actions=gui.actions,
         saved=gui.saved,
+        activity=gui.activity,
+        problems=gui.problems,
     )
     app.aboutToQuit.connect(gui.shell.stop_indexer)
     window.show()

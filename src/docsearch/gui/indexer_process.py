@@ -51,7 +51,8 @@ class IndexerProcess:
     """Owns at most one indexer process started by this app instance.
 
     ``launcher`` starts the process, ``state`` reads the daemon state from the index,
-    ``stop`` writes the stop request, ``reset`` clears an old stop request before a start.
+    ``stop`` writes the stop request, ``reset`` clears an old stop request before a start,
+    ``wake`` asks an idle daemon to start a pass now (M5-T07).
     ``clock`` and ``sleep`` exist so tests need no real waiting.
     """
 
@@ -61,6 +62,7 @@ class IndexerProcess:
         state: Callable[[], DaemonState],
         stop: Callable[[], None],
         reset: Callable[[], None] = _nothing,
+        wake: Callable[[], None] = _nothing,
         *,
         clock: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
@@ -69,6 +71,7 @@ class IndexerProcess:
         self._state = state
         self._stop = stop
         self._reset = reset
+        self._wake = wake
         self._clock = clock
         self._sleep = sleep
         self._handle: ProcessHandle | None = None
@@ -86,6 +89,13 @@ class IndexerProcess:
             return True
         self._handle = None
         return False
+
+    def update_now(self) -> None:
+        """Start a pass now: starts the indexer when it is stopped, else wakes an idle one."""
+        if self._state() is DaemonState.STOPPED:
+            self.start()
+        else:
+            self._wake()
 
     def start(self) -> None:
         """Start the indexer unless one already runs (ours, or one the index reports as alive)."""

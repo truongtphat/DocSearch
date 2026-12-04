@@ -3,7 +3,8 @@
 The window only draws the view models' state and forwards user actions. Typing starts a search
 after ``DEBOUNCE_MS`` without a keystroke (one search per pause, not per key); Enter searches at
 once and Down moves into the result list. Every visible text comes from the UI text catalog.
-The status bar carries the indexer status line (from ``ShellViewModel``) and the file count.
+The status bar carries the background line (``StatusBar``, M5-T07) and the file count. The
+activity window opens from its Details button.
 """
 
 from __future__ import annotations
@@ -34,17 +35,21 @@ from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
+from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
-from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
+from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.preview_split import split_results_and_preview
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
-from docsearch.gui.views.shell_window import REFRESH_MS, format_status_line
+from docsearch.gui.views.shell_window import REFRESH_MS
+from docsearch.gui.widgets.activity_window import ActivityWindow
 from docsearch.gui.widgets.language_menu import LanguageMenu
 from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
+from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.search.query import SearchMode
 
 # The search starts this long after the last keystroke (the view owns the debounce).
@@ -79,6 +84,8 @@ class MainWindow(QMainWindow):
         preview: PreviewViewModel | None = None,
         actions: ActionsViewModel | None = None,
         saved: SavedSearchesViewModel | None = None,
+        activity: ActivityViewModel | None = None,
+        problems: ProblemsViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -86,6 +93,9 @@ class MainWindow(QMainWindow):
         self._shell = shell
         self._catalog = catalog
         self._preview_vm = preview
+        self._activity_vm = activity
+        self._problems_vm = problems
+        self._activity_window: ActivityWindow | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
         self._debounce = QTimer(self)
@@ -104,12 +114,11 @@ class MainWindow(QMainWindow):
             )
         if saved is not None:
             self._saved_view = SavedSearchesView(self, saved, search, catalog)
-        self._unsubscribers = [search.subscribe(self._redraw), shell.subscribe(self._show_status)]
+        self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
         catalog.subscribe(self._apply_texts)
-        self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.refresh)
+        self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.poll)
         self._summary_timer = _start_timer(self, SUMMARY_MS, self._search.refresh_summary)
         self._apply_texts()
-        self._show_status(shell.state)
         self._redraw()
         self._search.refresh_summary()
 
@@ -146,9 +155,12 @@ class MainWindow(QMainWindow):
         self._preview: PreviewWidget | None = None
         if self._preview_vm is not None:
             self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
-        self._status_label = QLabel(self)
+        details = self._open_activity if self._activity_vm and self._problems_vm else None
+        self._activity_bar = StatusBar(self._shell, self._catalog, details, self)
+        # The background line; tests and the older code read it under this name.
+        self._status_label = self._activity_bar.label
         self._searched_label = QLabel(self)
-        self.statusBar().addWidget(self._status_label, 1)
+        self.statusBar().addWidget(self._activity_bar, 1)
         self.statusBar().addPermanentWidget(self._searched_label)
         self.setCentralWidget(self._layout_central())
 
@@ -340,14 +352,24 @@ class MainWindow(QMainWindow):
             self._t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
         )
 
-    def _show_status(self, state: ShellState) -> None:
-        self._status_label.setText(format_status_line(state, self._catalog))
+    def _open_activity(self) -> None:
+        """Show the activity window (made on the first click); it is not modal."""
+        if self._activity_window is None:
+            if self._activity_vm is None or self._problems_vm is None:
+                return
+            self._activity_window = ActivityWindow(
+                self._shell, self._activity_vm, self._problems_vm, self._catalog, self
+            )
+        self._activity_window.show()
+        self._activity_window.raise_()
 
     # --- teardown --------------------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt name
         """Stop listening to the view models; the window can then be dropped."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
+        if self._activity_window is not None:
+            self._activity_window.close()
         if self._preview is not None:
             self._preview.dispose()
         if self._result_actions is not None:

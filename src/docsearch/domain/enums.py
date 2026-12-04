@@ -63,6 +63,14 @@ class OcrMode(StrEnum):
     ON_DEMAND = "on-demand"
 
 
+class DaemonActivity(StrEnum):
+    """The step the indexer daemon is in. Stored in the control key ``daemon_activity``."""
+
+    SCANNING = "scanning"
+    READING = "reading"
+    IDLE = "idle"
+
+
 class RunKind(StrEnum):
     """Why an indexing run started. Stored in ``runs.kind``."""
 

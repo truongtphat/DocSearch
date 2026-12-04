@@ -13,20 +13,28 @@ from docsearch.config.settings import Settings
 from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
+from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
+from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
-from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel
-from docsearch.gui.viewmodels.shell_vm import ShellViewModel
+from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
+from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
 from docsearch.platform.opener import default_opener
 from docsearch.services.container import Container, build_container
-from docsearch.services.daemon import DaemonState, clear_stop, daemon_state, request_stop
+from docsearch.services.daemon import (
+    DaemonState,
+    clear_stop,
+    daemon_state,
+    request_stop,
+    request_wake,
+)
 from docsearch.services.export import ExportService
 from docsearch.services.indexing import open_default_index
 from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
-from docsearch.services.status import StatusService, default_index_exists
+from docsearch.services.status import default_index_exists
 
 
 @dataclass(frozen=True, slots=True)
@@ -41,6 +49,8 @@ class GuiContainer:
     preview: PreviewViewModel
     actions: ActionsViewModel
     saved: SavedSearchesViewModel
+    activity: ActivityViewModel
+    problems: ProblemsViewModel
 
 
 def build_gui_container(settings: Settings) -> GuiContainer:
@@ -51,16 +61,20 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         state=_current_daemon_state,
         stop=_request_stop,
         reset=_clear_stop,
+        wake=_request_wake,
     )
-    shell = ShellViewModel(status=container.status, indexer=indexer)
+    shell = ShellViewModel(status=container.status, indexer=indexer, runner=PoolRunner())
     catalog = load_catalog()
     saved_service = SavedSearchService()
+    # The banner reads the shell's one report per second, not the index again (M5-T07).
     search = build_search_view_model(
-        container.search, container.status, catalog, recent=saved_service
+        container.search, CachedStatus(shell), catalog, recent=saved_service
     )
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     actions = build_actions_view_model(container, search)
     saved = build_saved_searches_view_model(saved_service, search)
+    activity = ActivityViewModel(status=container.status, runner=PoolRunner())
+    problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -70,6 +84,8 @@ def build_gui_container(settings: Settings) -> GuiContainer:
         preview=preview,
         actions=actions,
         saved=saved,
+        activity=activity,
+        problems=problems,
     )
 
 
@@ -100,7 +116,7 @@ def build_actions_view_model(container: Container, search: SearchViewModel) -> A
 
 def build_search_view_model(
     service: SearchService,
-    status: StatusService,
+    status: StatusSource,
     catalog: Catalog,
     *,
     recent: RecentRecorder | None = None,
@@ -140,3 +156,7 @@ def _request_stop() -> None:
 
 def _clear_stop() -> None:
     _with_existing_index(clear_stop, None)
+
+
+def _request_wake() -> None:
+    _with_existing_index(request_wake, None)

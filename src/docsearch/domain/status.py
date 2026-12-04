@@ -8,9 +8,45 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from pathlib import Path
 
-from docsearch.domain.enums import FailureReason, FileState
+from docsearch.domain.enums import DaemonActivity, FailureReason, FileState
 from docsearch.domain.models import RunSummary
+
+
+@dataclass(frozen=True, slots=True)
+class CurrentActivity:
+    """The OCR page a worker holds now (M5-T07). Only the path and the page numbers, no text.
+
+    Attributes:
+        path: Absolute path of the file being read.
+        page: Page number being read (1-based).
+        page_count: Pages of the file, or ``None`` when not known yet.
+    """
+
+    path: Path
+    page: int
+    page_count: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class Problem:
+    """A path that could not be read, as the problem list shows it (M5-T07).
+
+    Attributes:
+        file_id: Id of the file row, or ``None`` when the path has no row (nothing to retry).
+        path: Absolute path of the failed file.
+        reason: Stable failure code, translated by the GUI.
+    """
+
+    file_id: int | None
+    path: Path
+    reason: FailureReason
+
+    @property
+    def retryable(self) -> bool:
+        """True when Retry can re-queue the file (it has a row in the index)."""
+        return self.file_id is not None
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +89,9 @@ class StatusReport:
         ocr: OCR queue progress.
         last_run: Summary of the newest indexing run, or ``None`` when none ran.
         failures_by_reason: Number of failed paths per reason (reasons with no failure are absent).
+        current: The OCR page being read now, or ``None`` when no worker holds a page.
+        step: What the indexer daemon is doing (scanning, reading, idle), or ``None`` when no
+            daemon has written it.
     """
 
     indexed: bool
@@ -60,3 +99,5 @@ class StatusReport:
     ocr: OcrProgress = OcrProgress()
     last_run: RunSummary | None = None
     failures_by_reason: Mapping[FailureReason, int] = field(default_factory=dict)
+    current: CurrentActivity | None = None
+    step: DaemonActivity | None = None

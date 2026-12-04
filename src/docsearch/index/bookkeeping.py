@@ -113,6 +113,12 @@ class RunRepository:
             return None
         return self.get(int(str(row[0])))
 
+    def recent(self, limit: int) -> tuple[RunSummary, ...]:
+        """Return up to ``limit`` newest runs, newest first."""
+        rows = self._conn.execute("SELECT id FROM runs ORDER BY id DESC LIMIT ?", (limit,))
+        runs = (self.get(int(str(row[0]))) for row in rows.fetchall())
+        return tuple(run for run in runs if run is not None)
+
     def get(self, run_id: int) -> RunSummary | None:
         """Return run ``run_id`` as a summary (``touched`` is always 0), or ``None``."""
         row = self._conn.execute(
