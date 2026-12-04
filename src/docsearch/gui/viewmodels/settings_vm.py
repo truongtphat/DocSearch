@@ -113,6 +113,7 @@ class SettingsViewModel:
         self._workers = base.workers
         self._language = base.ui_language
         self._notifications = base.notifications
+        self._startup_check = base.startup_check
 
     # --- the editable values ---------------------------------------------------------------
     @property
@@ -150,6 +151,11 @@ class SettingsViewModel:
         """Whether desktop notifications are wanted."""
         return self._notifications
 
+    @property
+    def startup_check(self) -> bool:
+        """Whether the indexer checks for new and changed files when it starts (M6-T01)."""
+        return self._startup_check
+
     def set_ocr_mode(self, mode: OcrMode) -> None:
         """Choose the scanned-page mode."""
         self._ocr_mode = OcrMode(mode)
@@ -169,6 +175,10 @@ class SettingsViewModel:
     def set_notifications(self, enabled: bool) -> None:
         """Turn desktop notifications on or off (read by the notifier, M5-T09)."""
         self._notifications = enabled
+
+    def set_startup_check(self, enabled: bool) -> None:
+        """Turn the start-up check on or off; it applies the next time the indexer starts."""
+        self._startup_check = enabled
 
     def add_root(self, path: Path) -> str | None:
         """Add a folder to search; returns the catalog key of a refusal, or ``None``."""
@@ -234,6 +244,7 @@ class SettingsViewModel:
             workers=self._workers,
             ui_language=self._language,
             notifications=self._notifications,
+            startup_check=self._startup_check,
         )
 
     def _restart_indexer(self) -> None:

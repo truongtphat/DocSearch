@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T01 Start-up check
+- What: the indexer's first pass after it starts is recorded as run kind `startup`, so a file added while the app was closed is indexed on the next start. New setting `startup_check` (default on) with a checkbox in Settings (vi + en); off means the indexer waits for its first idle time before scanning. The setting applies at the next indexer start.
+- Files: `services/daemon.py`, `config/{settings,loader}.py`, settings view model and dialog, i18n, tests.
+
 ## 2026-12-05 · M5-T13 Gate: desktop app
 - What: M5 gate passed with one gap. The app gives the same ordered results as the command line on 103 golden cases; the window never stalled more than 2.1 ms while the real indexer read 76 scanned pages (limit 100 ms); every row of the "Background work is always visible" table has a test; check and the gui, windows, ocr and slow suites pass. README now describes the desktop app and its status.
 - Gap: the usability session with 3 finance staff (M5-T12) has not been held; the kit is ready and the task stays open and blocked on the owner.

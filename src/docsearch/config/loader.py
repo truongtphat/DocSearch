@@ -39,6 +39,7 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "languages",
         "ui_language",
         "notifications",
+        "startup_check",
         "data_dir",
         "classify",
         "confidence",
@@ -213,6 +214,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         languages=top.get_strs("languages", defaults.languages),
         ui_language=top.get_str("ui_language", defaults.ui_language),
         notifications=top.get_bool("notifications", defaults.notifications),
+        startup_check=top.get_bool("startup_check", defaults.startup_check),
         data_dir=top.get_optional_path("data_dir"),
         classify=ClassifySettings(
             min_text_chars=classify_table.get_int(
@@ -317,6 +319,7 @@ def _render(settings: Settings) -> str:
         f"languages = {_str_array(settings.languages)}",
         f"ui_language = {_quote(settings.ui_language)}",
         f"notifications = {'true' if settings.notifications else 'false'}",
+        f"startup_check = {'true' if settings.startup_check else 'false'}",
     ]
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")

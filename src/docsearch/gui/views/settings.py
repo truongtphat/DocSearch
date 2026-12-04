@@ -104,6 +104,8 @@ class SettingsDialog(QDialog):
         self._language.currentIndexChanged.connect(self._on_language_changed)
         self._notifications = QCheckBox(page)
         self._notifications.toggled.connect(self._vm.set_notifications)
+        self._startup_check = QCheckBox(page)
+        self._startup_check.toggled.connect(self._vm.set_startup_check)
         layout = QVBoxLayout(page)
         for widget in (
             self._folders_title,
@@ -113,6 +115,7 @@ class SettingsDialog(QDialog):
             self._language_title,
             self._language,
             self._notifications,
+            self._startup_check,
         ):
             layout.addWidget(widget)
         self._tabs.addTab(page, "")
@@ -175,6 +178,7 @@ class SettingsDialog(QDialog):
         self._folder_remove.setText(self._catalog.t("settings.remove"))
         self._language_title.setText(self._catalog.t("settings.language"))
         self._notifications.setText(self._catalog.t("settings.notifications"))
+        self._startup_check.setText(self._catalog.t("settings.startup_check"))
         self._warning.setText(self._catalog.t("settings.advanced_warning"))
         self._ocr_title.setText(self._catalog.t("settings.ocr_mode"))
         for index, mode in enumerate(OcrMode):
@@ -190,6 +194,7 @@ class SettingsDialog(QDialog):
 
     def _reload_values(self) -> None:
         self._notifications.setChecked(self._vm.notifications)
+        self._startup_check.setChecked(self._vm.startup_check)
         self._dpi.setValue(self._vm.dpi)
         self._workers.setValue(self._vm.workers)
         self._select_data(self._ocr_mode, self._vm.ocr_mode)

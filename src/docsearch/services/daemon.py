@@ -100,6 +100,7 @@ class IndexerDaemon:
         *,
         sleep: Callable[[float], None] = time.sleep,
         config: DaemonConfig | None = None,
+        first_kind: RunKind | None = RunKind.STARTUP,
     ) -> None:
         self._indexing = indexing
         self._ocr_pass = ocr_pass
@@ -107,6 +108,7 @@ class IndexerDaemon:
         self._roots = tuple(roots)
         self._sleep = sleep
         self._config = DaemonConfig() if config is None else config
+        self._first_kind = first_kind
 
     def run(self) -> None:
         """Loop until a stop is requested, then write ``stopped`` to the control table.
@@ -124,16 +126,27 @@ class IndexerDaemon:
             heartbeat.stop()
         self._write(DAEMON_KEY, STOPPED_VALUE)
 
-    def run_once(self) -> None:
+    def run_once(self, kind: RunKind = RunKind.MANUAL) -> None:
         """One pass 1 then one pass 2. ``daemon_error`` keeps the cycle's last failure."""
         self._write(ERROR_KEY, "")
         self._step(
             DaemonActivity.SCANNING,
-            lambda: self._indexing.run(RunKind.MANUAL, roots=self._roots),
+            lambda: self._indexing.run(kind, roots=self._roots),
         )
         self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
 
     def _loop(self) -> None:
+        """The first pass uses ``first_kind`` (start-up check); later passes are MANUAL.
+
+        With ``first_kind`` None the loop idles first and runs pass 2 once, with no scan.
+        """
+        if self._first_kind is None:
+            self._idle()
+            if not self._stop_requested():
+                self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
+        elif not self._stop_requested():
+            self.run_once(self._first_kind)
+            self._idle()
         while not self._stop_requested():
             self.run_once()
             self._idle()
@@ -271,4 +284,5 @@ def build_indexer_daemon(
         connect=open_default_index,
         roots=roots,
         config=config,
+        first_kind=RunKind.STARTUP if settings.startup_check else None,
     )

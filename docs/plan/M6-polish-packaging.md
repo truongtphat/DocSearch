@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M6-T01 · Start-up check**
+- [x] **M6-T01 · Start-up check**
   - **Files:** `src/docsearch/services/indexing.py` (run kind `startup`), `src/docsearch/gui/app.py`
   - **Depends on:** M5-T01
   - **Do:** on app start, run a change check in the indexer process; setting to turn off.
   - **Done when:** test: file added while app closed is indexed on next start.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – start-up check: first indexer pass is run kind startup; setting startup_check (default on) with Settings checkbox; test: file added while closed is indexed on next start.
 
 - [ ] **M6-T02 · Folder watcher**
   - **Files:** `src/docsearch/scanning/watcher.py`

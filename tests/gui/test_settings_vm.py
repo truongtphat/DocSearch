@@ -194,6 +194,30 @@ def test_notifications_round_trip_through_the_config_layer(tmp_path: Path) -> No
     assert load_settings(target).notifications is False
 
 
+def test_startup_check_is_on_by_default_and_saved_when_changed() -> None:
+    vm, log, save, _ = _vm(Settings())
+    assert vm.startup_check is True
+    vm.set_startup_check(False)
+    outcome = vm.apply()
+    assert outcome.changed == ("startup_check",)
+    assert outcome.restarted is False
+    assert save.saved[0].startup_check is False
+    assert log.calls == ["save"]
+
+
+def test_startup_check_shows_the_saved_value() -> None:
+    vm, _log, _save, _ = _vm(Settings(startup_check=False))
+    assert vm.startup_check is False
+
+
+def test_startup_check_round_trips_through_the_config_layer(tmp_path: Path) -> None:
+    target = tmp_path / "config.toml"
+    write_settings(Settings(startup_check=False), target)
+    assert load_settings(target).startup_check is False
+    write_settings(Settings(), target)
+    assert load_settings(target).startup_check is True
+
+
 def test_language_change_switches_the_catalog() -> None:
     catalog = english_catalog()
     vm, _log, save, _ = _vm(Settings(ui_language="en"), catalog=catalog)

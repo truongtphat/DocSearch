@@ -270,3 +270,51 @@ def test_wake_request_ends_an_idle_sleep_early_and_is_cleared(
     assert len(indexing.calls) == 2  # the wake started a second pass at once
     assert len(sleep.seconds) == 2  # one slice of the first sleep, one of the second
     assert read_control(conn, WAKE_KEY) == ""
+
+
+def test_first_pass_is_start_up_and_later_passes_are_manual(
+    db_path: Path, conn: IndexConnection
+) -> None:
+    indexing = FakeIndexing([])
+    sleep_count: list[int] = []
+
+    def stop_after_two_sleeps() -> None:
+        sleep_count.append(1)
+        if len(sleep_count) == 2:
+            request_stop(conn)
+
+    sleep = FakeSleep(on_call=stop_after_two_sleeps)
+
+    _daemon(db_path, indexing, FakeOcr([]), sleep, idle_seconds=1.0).run()
+
+    assert [kind for kind, _roots in indexing.calls] == [RunKind.STARTUP, RunKind.MANUAL]
+
+
+def test_no_start_up_pass_means_no_scan_before_the_first_idle(
+    db_path: Path, conn: IndexConnection
+) -> None:
+    log: list[str] = []
+    indexing = FakeIndexing(log)
+    ocr = FakeOcr(log)
+    scans_at_each_sleep: list[int] = []
+
+    def stop_after_two_sleeps() -> None:
+        scans_at_each_sleep.append(len(indexing.calls))
+        if len(scans_at_each_sleep) == 2:
+            request_stop(conn)
+
+    daemon = IndexerDaemon(
+        indexing=indexing,
+        ocr_pass=lambda: ocr,
+        connect=_connect(db_path),
+        roots=(Path("roots/one"),),
+        sleep=FakeSleep(on_call=stop_after_two_sleeps),
+        config=DaemonConfig(idle_seconds=1.0),
+        first_kind=None,
+    )
+
+    daemon.run()
+
+    assert scans_at_each_sleep == [0, 1]  # no scan while idling the first time
+    assert log == ["ocr", "scan", "ocr"]  # pass 2 runs once before the first scan
+    assert indexing.calls == [(RunKind.MANUAL, (Path("roots/one"),))]

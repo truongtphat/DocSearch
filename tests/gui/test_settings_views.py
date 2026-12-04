@@ -147,6 +147,16 @@ def test_settings_ok_writes_the_changed_value(qtbot: QtBot) -> None:
     assert dialog.result() == QDialog.DialogCode.Accepted
 
 
+def test_startup_check_checkbox_shows_the_setting_and_saves_its_change(qtbot: QtBot) -> None:
+    dialog, save, _log, catalog = _settings_dialog(qtbot, base=Settings(startup_check=True))
+    checkbox = _find(dialog, QCheckBox, catalog.t("settings.startup_check"))
+    assert checkbox.isChecked() is True
+    checkbox.click()
+    _ok(dialog)
+    assert len(save.saved) == 1
+    assert save.saved[0].startup_check is False
+
+
 def test_settings_cancel_writes_nothing(qtbot: QtBot) -> None:
     dialog, save, log, catalog = _settings_dialog(qtbot)
     _find(dialog, QCheckBox, catalog.t("settings.notifications")).click()
