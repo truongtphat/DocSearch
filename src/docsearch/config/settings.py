@@ -14,6 +14,7 @@ from docsearch.domain.enums import OcrMode
 
 # Replaced by the language-pack registry in M2-T03 (architecture section 8).
 KNOWN_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
+_ASCII_DIGITS: frozenset[str] = frozenset("0123456789")
 
 
 @dataclass(frozen=True, slots=True)
@@ -39,6 +40,16 @@ class ConfidenceSettings:
     fair_min: float = 65.0
 
 
+def is_clock_time(text: str) -> bool:
+    """True when ``text`` is a 24-hour time written ``HH:MM`` (for example ``02:00``)."""
+    if len(text) != 5 or text[2] != ":":
+        return False
+    hours, minutes = text[:2], text[3:]
+    if not (_ASCII_DIGITS.issuperset(hours) and _ASCII_DIGITS.issuperset(minutes)):
+        return False
+    return int(hours) <= 23 and int(minutes) <= 59
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """Every user-configurable value."""
@@ -58,6 +69,10 @@ class Settings:
     startup_check: bool = True
     # Watch the source folders while the indexer runs and check changed ones (M6-T02).
     watch_folders: bool = True
+    # Run a headless change check every night at ``nightly_time`` (HH:MM) via a per-user
+    # scheduled task (M6-T03). The task is registered when the settings are saved.
+    nightly_enabled: bool = False
+    nightly_time: str = "02:00"
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)

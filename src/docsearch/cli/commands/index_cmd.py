@@ -29,9 +29,11 @@ from docsearch.domain.models import RunSummary
 from docsearch.services.container import Container
 from docsearch.services.daemon import build_indexer_daemon
 from docsearch.services.indexing import IndexingService
+from docsearch.services.nightly import run_nightly_pass
 from docsearch.services.status import OCR_PAUSED_NOTICE
 
 _NO_ROOTS = "no roots: pass folders or set roots in the config"
+_DAEMON_AND_SCHEDULED = "use either --daemon or --scheduled, not both"
 _COUNT_ROWS: tuple[tuple[str, str], ...] = (
     ("New", "new"),
     ("Changed", "changed"),
@@ -60,6 +62,13 @@ def index(
             help="Run the indexer loop until the control key 'daemon' is set to stop.",
         ),
     ] = False,
+    scheduled: Annotated[
+        bool,
+        typer.Option(
+            "--scheduled",
+            help="Nightly check from the scheduled task: one quiet pass, no prompts.",
+        ),
+    ] = False,
 ) -> None:
     """Index new, changed, moved and deleted files in the source folders."""
     cli = get_context(ctx)
@@ -68,6 +77,12 @@ def index(
     if not chosen:
         print_error(_NO_ROOTS)
         raise typer.Exit(code=ExitCode.USAGE)
+    if daemon and scheduled:
+        print_error(_DAEMON_AND_SCHEDULED)
+        raise typer.Exit(code=ExitCode.USAGE)
+    if scheduled:
+        _run_scheduled(container, chosen)
+        return
     if daemon:
         _run_daemon(container, chosen)
         return
@@ -79,6 +94,15 @@ def index(
     else:
         _print_summary(summary)
     _print_pause_notice(container)
+
+
+def _run_scheduled(container: Container, roots: Sequence[Path]) -> None:
+    """The nightly task's pass: silent on success, even when some files failed (M6-T03)."""
+    try:
+        run_nightly_pass(container, roots)
+    except DocSearchError as exc:
+        print_error(str(exc))
+        raise typer.Exit(code=exit_code_for(exc)) from exc
 
 
 def _run_daemon(container: Container, roots: Sequence[Path]) -> None:

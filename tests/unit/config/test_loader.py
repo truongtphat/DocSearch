@@ -52,6 +52,21 @@ def test_round_trip_default_and_custom(tmp_path: Path) -> None:
     assert isinstance(loaded.data_dir, Path)
 
 
+def test_nightly_check_settings_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    write_settings(Settings(nightly_enabled=True, nightly_time="23:15"), path)
+
+    loaded = load_settings(path)
+
+    assert loaded.nightly_enabled is True
+    assert loaded.nightly_time == "23:15"
+
+
+def test_nightly_check_is_off_at_two_by_default() -> None:
+    assert Settings().nightly_enabled is False
+    assert Settings().nightly_time == "02:00"
+
+
 def test_missing_file_returns_defaults(tmp_path: Path) -> None:
     assert load_settings(tmp_path / "absent.toml") == Settings()
 
@@ -110,6 +125,10 @@ def test_unknown_key_warns_and_is_ignored(tmp_path: Path, caplog: pytest.LogCapt
         ("[confidence]\nfair_min = 85\n", "confidence.good_min"),  # equal to good_min
         ("[confidence]\ngood_min = 60\n", "confidence.good_min"),  # below fair_min 65
         ("confidence = 3\n", "confidence"),
+        ('nightly_time = "25:00"\n', "nightly_time"),
+        ('nightly_time = "2:00"\n', "nightly_time"),
+        ("nightly_time = 200\n", "nightly_time"),
+        ('nightly_enabled = "yes"\n', "nightly_enabled"),
     ],
 )
 def test_invalid_values_name_the_key(tmp_path: Path, toml_text: str, key: str) -> None:

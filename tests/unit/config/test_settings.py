@@ -12,6 +12,7 @@ from docsearch.config.settings import (
     ClassifySettings,
     ConfidenceSettings,
     Settings,
+    is_clock_time,
 )
 from docsearch.domain.enums import OcrMode
 
@@ -44,3 +45,13 @@ def test_settings_are_frozen() -> None:
 
 def test_settings_are_hashable() -> None:
     assert hash(Settings()) == hash(Settings())
+
+
+@pytest.mark.parametrize("text", ["00:00", "02:00", "23:59", "12:30"])
+def test_clock_times_are_accepted(text: str) -> None:
+    assert is_clock_time(text) is True
+
+
+@pytest.mark.parametrize("text", ["24:00", "23:60", "2:00", "0200", "02-00", "", "ab:cd", "02:00 "])
+def test_malformed_clock_times_are_rejected(text: str) -> None:
+    assert is_clock_time(text) is False

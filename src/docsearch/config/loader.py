@@ -21,6 +21,7 @@ from docsearch.config.settings import (
     ClassifySettings,
     ConfidenceSettings,
     Settings,
+    is_clock_time,
 )
 from docsearch.domain.enums import OcrMode
 
@@ -41,6 +42,8 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "notifications",
         "startup_check",
         "watch_folders",
+        "nightly_enabled",
+        "nightly_time",
         "data_dir",
         "classify",
         "confidence",
@@ -217,6 +220,8 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         notifications=top.get_bool("notifications", defaults.notifications),
         startup_check=top.get_bool("startup_check", defaults.startup_check),
         watch_folders=top.get_bool("watch_folders", defaults.watch_folders),
+        nightly_enabled=top.get_bool("nightly_enabled", defaults.nightly_enabled),
+        nightly_time=top.get_str("nightly_time", defaults.nightly_time),
         data_dir=top.get_optional_path("data_dir"),
         classify=ClassifySettings(
             min_text_chars=classify_table.get_int(
@@ -270,6 +275,11 @@ def _check_ocr_mode(value: str, path: Path | None) -> None:
         raise _fail("ocr_mode", f"must be one of {choices}", path) from exc
 
 
+def _check_clock_time(key: str, value: object, path: Path | None) -> None:
+    if not isinstance(value, str) or not is_clock_time(value):
+        raise _fail(key, "must be a time written HH:MM, for example 02:00", path)
+
+
 def _validate(settings: Settings, path: Path | None) -> None:
     _check_int_range("workers", settings.workers, _WORKERS_RANGE, path)
     _check_int_range("ocr_dpi", settings.ocr_dpi, _DPI_RANGE, path)
@@ -277,6 +287,7 @@ def _validate(settings: Settings, path: Path | None) -> None:
     _check_languages(settings.languages, path)
     _check_choice("ui_language", settings.ui_language, _UI_LANGUAGES, path)
     _check_ocr_mode(settings.ocr_mode, path)
+    _check_clock_time("nightly_time", settings.nightly_time, path)
     classify = settings.classify
     if not _is_int(classify.min_text_chars) or classify.min_text_chars < 1:
         raise _fail("classify.min_text_chars", "must be an integer of at least 1", path)
@@ -323,6 +334,8 @@ def _render(settings: Settings) -> str:
         f"notifications = {'true' if settings.notifications else 'false'}",
         f"startup_check = {'true' if settings.startup_check else 'false'}",
         f"watch_folders = {'true' if settings.watch_folders else 'false'}",
+        f"nightly_enabled = {'true' if settings.nightly_enabled else 'false'}",
+        f"nightly_time = {_quote(settings.nightly_time)}",
     ]
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")

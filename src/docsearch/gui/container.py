@@ -30,6 +30,7 @@ from docsearch.gui.workers import PoolRunner
 from docsearch.index.db import IndexConnection
 from docsearch.platform.notify import Notifier
 from docsearch.platform.opener import default_opener
+from docsearch.platform.scheduler import TaskScheduler
 from docsearch.services.alerts import AlertService
 from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import (
@@ -151,6 +152,7 @@ def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
         maintenance=gui.maintenance,
         catalog=gui.catalog,
         runner=PoolRunner(),
+        schedule=TaskScheduler(),
     )
 
 

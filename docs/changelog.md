@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T03 Nightly scheduled run and morning summary
+- What: Settings has "Check for new files every night" with a time (default 02:00, off by default). Saving registers or removes a per-user Windows scheduled task (`schtasks`, no administrator rights) that runs `docsearch index --scheduled`: one headless check, recorded as run kind `nightly`, quiet exit if the indexer is already running. The existing one-time "Last night: ..." banner (M5-T09) shows what it did.
+- Files: `platform/scheduler.py`, `services/nightly.py`, `cli/commands/index_cmd.py`, config, settings view model/dialog, i18n, tests.
+- Notes: a desktop app started during the scheduled pass can briefly overlap with it (point-in-time check, no lock). The planned new summary widget was not built; the M5-T09 banner already does that job.
+
 ## 2026-12-05 · M6-T02 Folder watcher
 - What: while the indexer runs it watches every source folder (`watchdog`, one recursive observer per folder). Any change starts a targeted `watch` check on that folder after 3 quiet seconds; events are only a hint, the check re-reads the real state. A folder that goes offline is skipped and retried every 60 s. New setting `watch_folders` (default on) with a Settings checkbox (vi + en); it applies at the next indexer start. New dependency: `watchdog`.
 - Files: `scanning/watcher.py`, `services/daemon.py`, config, settings view model/dialog, i18n, tests.

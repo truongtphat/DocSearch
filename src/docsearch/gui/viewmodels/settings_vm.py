@@ -15,13 +15,15 @@ from pathlib import Path
 from typing import Protocol
 
 from docsearch.common.errors import ConfigError
-from docsearch.config.settings import Settings
+from docsearch.config.settings import Settings, is_clock_time
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerControl
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.gui.viewmodels.source_folders import SourceFolders, first_overlap
+from docsearch.platform.scheduler import ScheduleError
 from docsearch.services.maintenance import RebuildEstimate
+from docsearch.services.nightly import NightlySchedule, sync_schedule
 
 DPI_RANGE: tuple[int, int] = (150, 400)
 WORKERS_MIN = 1
@@ -35,6 +37,10 @@ RESTART_FIELDS: frozenset[str] = frozenset(
 ERROR_DPI = "settings.error.dpi"
 ERROR_WORKERS = "settings.error.workers"
 ERROR_SAVE = "settings.error.save"
+ERROR_NIGHTLY_TIME = "settings.error.nightly_time"
+ERROR_SCHEDULE = "settings.error.schedule"
+# Settings that decide whether and when the nightly task runs (M6-T03).
+NIGHTLY_FIELDS: frozenset[str] = frozenset({"nightly_enabled", "nightly_time"})
 ESTIMATE_UNKNOWN_KEY = "rebuild.unknown"
 ESTIMATE_HOURS_KEY = "rebuild.estimate_hours"
 ESTIMATE_MINUTES_KEY = "rebuild.estimate_minutes"
@@ -99,6 +105,7 @@ class SettingsViewModel:
         maintenance: MaintenanceControl,
         catalog: Catalog,
         runner: Runner = run_now,
+        schedule: NightlySchedule | None = None,
     ) -> None:
         self._base = base
         self._save = save
@@ -106,6 +113,7 @@ class SettingsViewModel:
         self._maintenance = maintenance
         self._catalog = catalog
         self._runner = runner
+        self._schedule = schedule
         self._folders = SourceFolders(base.roots)
         self._excluded: list[str] = list(base.excluded_folders)
         self._ocr_mode = OcrMode(base.ocr_mode)
@@ -115,6 +123,8 @@ class SettingsViewModel:
         self._notifications = base.notifications
         self._startup_check = base.startup_check
         self._watch_folders = base.watch_folders
+        self._nightly_enabled = base.nightly_enabled
+        self._nightly_time = base.nightly_time
 
     # --- the editable values ---------------------------------------------------------------
     @property
@@ -161,6 +171,24 @@ class SettingsViewModel:
     def watch_folders(self) -> bool:
         """Whether the indexer watches the folders for changes (M6-T02)."""
         return self._watch_folders
+
+    @property
+    def nightly_enabled(self) -> bool:
+        """Whether the nightly check runs (M6-T03); registered when the settings are applied."""
+        return self._nightly_enabled
+
+    @property
+    def nightly_time(self) -> str:
+        """The time of the nightly check as typed, ``HH:MM``."""
+        return self._nightly_time
+
+    def set_nightly_enabled(self, enabled: bool) -> None:
+        """Turn the nightly check on or off (applied by ``apply``)."""
+        self._nightly_enabled = enabled
+
+    def set_nightly_time(self, text: str) -> None:
+        """Set the nightly time as typed; ``validate`` checks the format."""
+        self._nightly_time = text.strip()
 
     def set_ocr_mode(self, mode: OcrMode) -> None:
         """Choose the scanned-page mode."""
@@ -221,10 +249,16 @@ class SettingsViewModel:
         overlap = first_overlap(self._folders.folders)
         if overlap is not None:
             problems.append(overlap)
+        if not is_clock_time(self._nightly_time):
+            problems.append(ERROR_NIGHTLY_TIME)
         return tuple(problems)
 
     def apply(self) -> ApplyOutcome:
-        """Validate, write the changed settings, apply the language and restart if needed."""
+        """Validate, update the nightly task, write the changed settings, apply the language and
+        restart the indexer if needed.
+
+        The task is changed first: when that fails, nothing is saved and the window stays open.
+        """
         problems = self.validate()
         if problems:
             return ApplyOutcome(error=problems[0])
@@ -232,6 +266,10 @@ class SettingsViewModel:
         changed = changed_fields(self._base, new)
         if not changed:
             return ApplyOutcome()
+        try:
+            self._sync_schedule(new, changed)
+        except ScheduleError:
+            return ApplyOutcome(error=ERROR_SCHEDULE)
         try:
             self._save(new)
         except ConfigError:
@@ -256,7 +294,15 @@ class SettingsViewModel:
             notifications=self._notifications,
             startup_check=self._startup_check,
             watch_folders=self._watch_folders,
+            nightly_enabled=self._nightly_enabled,
+            nightly_time=self._nightly_time,
         )
+
+    def _sync_schedule(self, new: Settings, changed: tuple[str, ...]) -> None:
+        """Register or remove the nightly task when its settings changed (no schedule: nothing)."""
+        if self._schedule is None or NIGHTLY_FIELDS.isdisjoint(changed):
+            return
+        sync_schedule(self._schedule, new.nightly_enabled, new.nightly_time)
 
     def _restart_indexer(self) -> None:
         self._indexer.stop()

@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
     QFileDialog,
     QInputDialog,
     QLabel,
+    QLineEdit,
     QListWidget,
     QMainWindow,
     QMenu,
@@ -51,6 +52,7 @@ OCR_LABEL_KEYS: dict[OcrMode, str] = {
 }
 DPI_MIN = 150
 DPI_MAX = 400
+NIGHTLY_TIME_LENGTH = 5  # "HH:MM"
 
 
 class SettingsDialog(QDialog):
@@ -108,6 +110,12 @@ class SettingsDialog(QDialog):
         self._startup_check.toggled.connect(self._vm.set_startup_check)
         self._watch_folders = QCheckBox(page)
         self._watch_folders.toggled.connect(self._vm.set_watch_folders)
+        self._nightly = QCheckBox(page)
+        self._nightly.toggled.connect(self._vm.set_nightly_enabled)
+        self._nightly_time_title = QLabel(page)
+        self._nightly_time = QLineEdit(page)
+        self._nightly_time.setMaxLength(NIGHTLY_TIME_LENGTH)
+        self._nightly_time.textChanged.connect(self._vm.set_nightly_time)
         layout = QVBoxLayout(page)
         for widget in (
             self._folders_title,
@@ -119,6 +127,9 @@ class SettingsDialog(QDialog):
             self._notifications,
             self._startup_check,
             self._watch_folders,
+            self._nightly,
+            self._nightly_time_title,
+            self._nightly_time,
         ):
             layout.addWidget(widget)
         self._tabs.addTab(page, "")
@@ -183,6 +194,8 @@ class SettingsDialog(QDialog):
         self._notifications.setText(self._catalog.t("settings.notifications"))
         self._startup_check.setText(self._catalog.t("settings.startup_check"))
         self._watch_folders.setText(self._catalog.t("settings.watch_folders"))
+        self._nightly.setText(self._catalog.t("settings.nightly"))
+        self._nightly_time_title.setText(self._catalog.t("settings.nightly_time"))
         self._warning.setText(self._catalog.t("settings.advanced_warning"))
         self._ocr_title.setText(self._catalog.t("settings.ocr_mode"))
         for index, mode in enumerate(OcrMode):
@@ -200,6 +213,8 @@ class SettingsDialog(QDialog):
         self._notifications.setChecked(self._vm.notifications)
         self._startup_check.setChecked(self._vm.startup_check)
         self._watch_folders.setChecked(self._vm.watch_folders)
+        self._nightly.setChecked(self._vm.nightly_enabled)
+        self._nightly_time.setText(self._vm.nightly_time)
         self._dpi.setValue(self._vm.dpi)
         self._workers.setValue(self._vm.workers)
         self._select_data(self._ocr_mode, self._vm.ocr_mode)

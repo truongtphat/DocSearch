@@ -20,12 +20,12 @@
   - **Done when:** create/modify/delete/rename picked up within seconds in tests.
   - **Result:** 2026-12-05 – 2026-12-05 – folder watcher (watchdog, 3 s debounce, offline roots retried); daemon runs a targeted watch pass; setting watch_folders with Settings checkbox; real-folder test sees create/modify/delete/rename within 5 s.
 
-- [ ] **M6-T03 · Nightly scheduled run and morning summary**
+- [x] **M6-T03 · Nightly scheduled run and morning summary**
   - **Files:** `src/docsearch/platform/scheduler.py`, `src/docsearch/cli/commands/index_cmd.py` (`--scheduled`), `src/docsearch/gui/widgets/morning_summary.py`
   - **Depends on:** M6-T01
   - **Do:** register/unregister a per-user Task Scheduler task (`schtasks`); headless run writes a `runs` row; GUI shows a one-time morning summary.
   - **Done when:** `windows` marker test registers and removes the task.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – nightly task via schtasks (register/unregister/query), index --scheduled writes a nightly run, Settings checkbox + time; morning summary reuses the M5-T09 banner; windows test registers and removes a task.
 
 - [ ] **M6-T04 · Auto-pause when busy or on battery**
   - **Files:** `src/docsearch/platform/power.py`, `src/docsearch/jobs/control.py`
