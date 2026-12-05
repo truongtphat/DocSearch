@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T17 Fix order-dependent (flaky) tests
+- What: found why the main test run failed now and then: Qt tests outside the GUI step left work on Qt's thread pool that later wrote into other tests' data folders. All `tests/gui` tests now run in the GUI step, and a guard fails any test that leaves threads, processes or Qt work running. Main suite green 5 runs in a row.
+- Files: `tests/conftest.py`, `tests/gui/conftest.py`, `docs/dev-guide.md`.
+- Decisions: D-069.
+
 ## 2026-12-06 · M8-T11 Search results grouped by file (service + CLI)
 - What: `docsearch search` now lists each matching file once, with its matching pages ("pages 3, 7, 12"), ranked by its best page (exact matches before OCR-typo matches). `--no-group` gives the old one-entry-per-page list; `--json` has one entry per file; `docsearch open N` opens file N at its best page.
 - Files: `domain/models.py`, `search/{engine,file_groups}.py`, `index/search_queries.py`, `services/search.py`, `cli/commands/{search_cmd,search_print}.py`, new tests in `tests/unit/{index,search,services}/` and `tests/integration/test_cli_search_grouped.py`; existing per-page tests now pass `--no-group`.

@@ -14,6 +14,19 @@ from docsearch.common.paths import ENV_DATA_DIR
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
+GUI_TESTS_DIR = Path(__file__).resolve().parent
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Every test under ``tests/gui`` needs Qt, so it carries the ``gui`` marker (M8-T17).
+
+    Qt tests without the marker ran in the main suite, where their work on the Qt thread pool
+    could write to the data folder of a later test. Marking happens before ``-m`` is applied.
+    """
+    for item in items:
+        if GUI_TESTS_DIR in Path(str(item.path)).resolve().parents:
+            item.add_marker(pytest.mark.gui)
 
 
 @pytest.fixture(autouse=True)

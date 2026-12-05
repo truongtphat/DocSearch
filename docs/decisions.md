@@ -417,3 +417,10 @@ Template:
 - **Context:** the first screenshot review (M8-T08 harness) showed dark areas on a PC in Windows dark mode: page backgrounds, the preview area, scroll-area insides and list frames take the system palette wherever the stylesheet sets no colour. Check boxes were barely visible and the Settings dialog opened at 328 px wide, cutting off its fields.
 - **Decision:** `apply_theme` sets the `Fusion` style and a `QPalette` built from the tokens (window = page, base = card, text, button, highlight = selection, …), so every widget has a light colour even where QSS is silent; QSS adds check-box and radio indicators. Dialogs get a token-based minimum size. Fixes are task M8-T16; the screenshot harness is the check.
 - **Consequences:** the app looks the same in Windows light and dark mode (a dark theme is a later, token-only change). Fusion replaces the native Windows style for controls; the look is defined by the theme.
+
+## D-069 · Qt tests run only in the GUI step; a guard fails tests that leave background work
+- **Date:** 2026-12-06 · **Status:** Accepted
+- **Context:** the main pytest step failed now and then (`index.db` back after a delete, empty status output). Root cause (M8-T17): Qt tests under `tests/gui/` without the `gui` marker ran in the main suite; work they queued on Qt's global thread pool ran later and called `open_default_index()` in whichever test's data folder was active (about 2000 such opens per run).
+- **Decision:** `tests/gui/conftest.py` marks every test in `tests/gui/` as `gui`. An autouse fixture in `tests/conftest.py` waits up to 2 s after each test for threads, child processes and the Qt global pool it started, then fails the test naming what is left. The allow-list of long-lived threads is empty.
+- **Consequences:** a leaking test fails at once and names the culprit instead of breaking a later, unrelated test. Running a `tests/gui` file directly still works; `-m "not gui"` no longer picks up Qt tests.
+

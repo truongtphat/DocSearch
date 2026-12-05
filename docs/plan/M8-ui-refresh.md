@@ -90,12 +90,12 @@
   - **Done when:** tests for palette roles and dialog minimum width; `gui_shots.py` screenshots (vi and en) show no dark area and no clipped field (orchestrator review).
   - **Result:** 2026-12-06 – 2026-12-06 – `apply_theme` sets Fusion then `build_palette(tokens)` (Window/Base/Text/Button/Highlight/… from tokens, disabled text muted); QSS for check-box/radio indicators and page backgrounds; preview `PageView` background = page; Settings min 560×520, wizard min 640×480 (tokens), no horizontal scroll in settings. Screenshots (vi, en) reviewed: no dark area, boxes visible, no clipping. Test fixtures restore style only when its name changed (re-setting the same style crashed Qt).
 
-- [ ] **M8-T17 · Fix order-dependent (flaky) tests**
+- [x] **M8-T17 · Fix order-dependent (flaky) tests**
   - **Files:** `tests/conftest.py`, leaking test modules (fixtures/teardown only), the source file owning a thread that is not joined (if any)
   - **Depends on:** M8-T11
   - **Do:** reproduce the intermittent failures of `test_maintenance::test_delete_removes_index_and_copies` and `test_status_cmd::test_status_without_index_is_friendly_and_exits_zero`; add an autouse guard that fails a test leaving threads/child processes running; fix every leak at its root (no retries, skips or weakened assertions).
   - **Done when:** main pytest suite green 5 runs in a row; gui suite and `check.ps1` pass; guard in place.
-  - **Result:**
+  - **Result:** 2026-12-06 – 2026-12-06 – root cause: Qt tests under `tests/gui` without the `gui` marker ran in the main suite; their queued `QThreadPool` work later called `open_default_index()` in other tests' data folders (~2000 opens per run). `tests/gui/conftest.py` marks all of `tests/gui` as `gui`; autouse guard `_no_stray_background_work` in `tests/conftest.py` (threads, child processes, Qt pool; 2 s grace; empty allow-list). No product change needed. Main suite green 5/5 runs, time unchanged (D-069).
 
 - [ ] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`

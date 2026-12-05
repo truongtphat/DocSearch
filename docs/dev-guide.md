@@ -198,6 +198,8 @@ OCR needs Tesseract and its language data. Developer setup on Windows:
 
 Tests that need real OCR carry the `ocr` marker and skip when Tesseract or the language data is missing.
 
+Every test under `tests/gui/` gets the `gui` marker automatically (`tests/gui/conftest.py`), so Qt tests run only in the `pytest gui` step of `scripts/check.ps1`. An autouse guard in `tests/conftest.py` fails a test that leaves threads, child processes or queued Qt thread-pool work running after a 2 s grace period: stop or join what a test starts (D-069).
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.
