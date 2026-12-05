@@ -35,6 +35,7 @@ class StatusBar(QWidget):
         self._catalog = catalog
         self._line: StatusLine | None = None
         self.label = QLabel(self)
+        self.label.setProperty("role", "muted")
         self._progress = QProgressBar(self)
         self._progress.setRange(0, PROGRESS_SCALE)
         self._progress.setTextVisible(False)
@@ -47,6 +48,7 @@ class StatusBar(QWidget):
         self._details: QPushButton | None = None
         if on_details is not None:
             self._details = QPushButton(self)
+            self._details.setFlat(True)
             self._details.clicked.connect(on_details)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

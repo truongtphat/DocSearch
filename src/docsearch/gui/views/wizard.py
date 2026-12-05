@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
+from docsearch.gui.widgets.card import Card
 
 NO_FOLDERS_KEY = "wizard.no_folders"
 
@@ -42,12 +43,11 @@ class _FoldersPage(QWizardPage):
         self._message.setWordWrap(True)
         self._add.clicked.connect(self._on_add)
         self._remove.clicked.connect(self._on_remove)
+        card = Card("", self)
+        for widget in (self._welcome, self._list, self._add, self._remove, self._message):
+            card.body().addWidget(widget)
         layout = QVBoxLayout(self)
-        layout.addWidget(self._welcome)
-        layout.addWidget(self._list)
-        layout.addWidget(self._add)
-        layout.addWidget(self._remove)
-        layout.addWidget(self._message)
+        layout.addWidget(card)
         self._unsubscribe = catalog.subscribe(self._apply_texts)
         self._apply_texts()
         self._refresh()
@@ -100,9 +100,11 @@ class _StartPage(QWizardPage):
         self._text.setWordWrap(True)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
+        card = Card("", self)
+        card.body().addWidget(self._text)
+        card.body().addWidget(self._message)
         layout = QVBoxLayout(self)
-        layout.addWidget(self._text)
-        layout.addWidget(self._message)
+        layout.addWidget(card)
         self._unsubscribe = catalog.subscribe(self._apply_texts)
         self._apply_texts()
 
@@ -134,6 +136,10 @@ class FirstRunWizard(QWizard):
         self.addPage(self._start_page)
         self.setButtonText(QWizard.WizardButton.FinishButton, catalog.t("wizard.start"))
         self.setWindowTitle(catalog.t("wizard.title"))
+        for which in (QWizard.WizardButton.NextButton, QWizard.WizardButton.FinishButton):
+            button = self.button(which)
+            if button is not None:
+                button.setProperty("primary", True)
         self._unsubscribe = catalog.subscribe(self._apply_texts)
 
     def _apply_texts(self) -> None:

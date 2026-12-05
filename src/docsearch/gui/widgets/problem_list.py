@@ -18,6 +18,7 @@ from PySide6.QtCore import (
     Qt,
 )
 from PySide6.QtWidgets import (
+    QFrame,
     QHBoxLayout,
     QHeaderView,
     QLabel,
@@ -30,6 +31,7 @@ from PySide6.QtWidgets import (
 from docsearch.domain.status import Problem
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
+from docsearch.gui.widgets.card import Card
 
 COLUMNS = 3  # reason, path, action
 ACTION_COLUMN = 2
@@ -109,6 +111,8 @@ class ProblemListWidget(QWidget):
         self._model = ProblemTableModel(catalog, self)
         self._table = QTableView(self)
         self._table.setModel(self._model)
+        self._table.setFrameShape(QFrame.Shape.NoFrame)
+        self._table.setAlternatingRowColors(False)
         self._table.setEditTriggers(QTableView.EditTrigger.NoEditTriggers)
         self._table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self._empty = QLabel(self)
@@ -118,18 +122,21 @@ class ProblemListWidget(QWidget):
         self._next = QPushButton(self)
         self._next.clicked.connect(problems.next_page)
         self._retry_all = QPushButton(self)
+        self._retry_all.setProperty("primary", True)
         self._retry_all.clicked.connect(problems.retry_all)
         self._unsubscribe = problems.subscribe(self._redraw)
         catalog.subscribe(self._apply_texts)
-        layout = QVBoxLayout(self)
-        layout.addWidget(self._empty)
-        layout.addWidget(self._table, 1)
+        card = Card("", self)
+        card.body().addWidget(self._empty)
+        card.body().addWidget(self._table, 1)
         bar = QHBoxLayout()
         for widget in (self._previous, self._page_label, self._next):
             bar.addWidget(widget)
         bar.addStretch(1)
         bar.addWidget(self._retry_all)
-        layout.addLayout(bar)
+        card.body().addLayout(bar)
+        layout = QVBoxLayout(self)
+        layout.addWidget(card)
         self._apply_texts()
         self._redraw()
 

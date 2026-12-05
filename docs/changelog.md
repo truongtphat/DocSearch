@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T07 Dialogs in the new style
+- What: Settings, the first-run wizard, the Activity tab, the problems list, the status bar and the "index incomplete" banner use the new look: grouped cards (Settings: Folders, Schedule, Scanned files, Other), blue main buttons (OK, Next, Finish, Retry all), quiet grey table headers and status text, and a highlighted notice banner.
+- Files: `gui/views/{settings,wizard,activity_page,summary_banner}.py`, `gui/widgets/{problem_list,status_bar}.py`, `gui/theme/stylesheet.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_dialog_look.py`.
+
 ## 2026-12-05 · M8-T06 Overview tab
 - What: a new Overview tab (first in the bar; the app still opens on Search) shows four number tiles (files, pages, OCR waiting, problems), donut charts of files by type and by state, and a bar chart of the most common problems. The numbers are the same as `docsearch status`; they refresh only while the tab is shown. An empty index shows a hint with a button to Settings.
 - Files: `gui/viewmodels/overview_vm.py`, `gui/views/overview_page.py`, `gui/views/main_window.py`, `gui/container.py`, `gui/app.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_overview_vm.py`, `tests/gui/test_overview_page.py`.

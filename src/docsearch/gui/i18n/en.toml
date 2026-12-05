@@ -254,6 +254,10 @@ start = "Start reading"
 save_failed = "The settings could not be saved. See the log."
 
 [settings]
+group_folders = "Folders"
+group_ocr = "Scanned files"
+group_schedule = "Schedule"
+group_other = "Other"
 title = "Settings"
 tab_general = "General"
 tab_advanced = "Advanced"

@@ -11,6 +11,8 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
+    QFrame,
+    QHBoxLayout,
     QHeaderView,
     QLabel,
     QTableWidget,
@@ -30,6 +32,7 @@ from docsearch.gui.viewmodels.activity_vm import (
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
 from docsearch.gui.views.shell_window import REFRESH_MS
+from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.problem_list import ProblemListWidget
 
 RUN_HEADER_KEYS = (
@@ -58,17 +61,23 @@ class ActivityPage(QWidget):
         self._activity = activity
         self._catalog = catalog
         self._now = QLabel(self)
+        self._now.setProperty("role", "title")
         self._queue = QLabel(self)
+        self._queue.setProperty("role", "title")
         self._runs = QTableWidget(0, len(RUN_HEADER_KEYS), self)
+        self._runs.setFrameShape(QFrame.Shape.NoFrame)
+        self._runs.setAlternatingRowColors(False)
         self._runs.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self._runs.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self._problems = ProblemListWidget(problems, catalog, self)
         self._tabs = QTabWidget(self)
         self._tabs.addTab(self._history_page(), "")
         self._tabs.addTab(self._problems, "")
+        tiles = QHBoxLayout()
+        tiles.addWidget(self._tile(self._now))
+        tiles.addWidget(self._tile(self._queue))
         layout = QVBoxLayout(self)
-        layout.addWidget(self._now)
-        layout.addWidget(self._queue)
+        layout.addLayout(tiles)
         layout.addWidget(self._tabs, 1)
         self._timer = QTimer(self)
         self._timer.setInterval(REFRESH_MS)
@@ -82,10 +91,19 @@ class ActivityPage(QWidget):
         self._on_state(shell.state)
         self._redraw_runs()
 
+    def _tile(self, label: QLabel) -> Card:
+        """A card with one big line of text (the Now or the Queue figure)."""
+        card = Card("", self)
+        label.setWordWrap(True)
+        card.body().addWidget(label)
+        return card
+
     def _history_page(self) -> QWidget:
         page = QWidget(self)
         layout = QVBoxLayout(page)
-        layout.addWidget(self._runs)
+        card = Card("", page)
+        card.body().addWidget(self._runs)
+        layout.addWidget(card)
         return page
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt name

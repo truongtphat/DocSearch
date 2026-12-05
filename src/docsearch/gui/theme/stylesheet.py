@@ -31,6 +31,7 @@ def build_stylesheet(tokens: Tokens) -> str:
         _top_bar_rules(tokens),
         _scroll_rules(tokens),
         _search_rules(tokens),
+        _dialog_rules(tokens),
     )
     return "\n".join(rules)
 
@@ -149,6 +150,27 @@ QFrame[card="true"] QAbstractItemView {{
     background: {t.card};
     border: none;
     border-radius: 0px;
+}}
+"""
+
+
+def _dialog_rules(t: Tokens) -> str:
+    """Dialogs and pages (M8-T07): the notice banner with its accent, muted bold table headers."""
+    return f"""
+QFrame[role="notice"] {{
+    background: {t.selection};
+    border: none;
+    border-left: 3px solid {t.primary};
+    border-radius: {t.radius}px;
+    padding: 8px 12px;
+}}
+QHeaderView::section {{
+    background: {t.card};
+    color: {t.muted};
+    font-weight: 600;
+    border: none;
+    border-bottom: 1px solid {t.border};
+    padding: 6px 8px;
 }}
 """
 

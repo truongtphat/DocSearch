@@ -17,6 +17,7 @@ class SummaryBanner(QFrame):
         super().__init__(parent)
         self._vm = vm
         self._catalog = catalog
+        self.setProperty("role", "notice")
         self._label = QLabel(self)
         self._label.setWordWrap(True)
         self._dismiss = QPushButton(self)

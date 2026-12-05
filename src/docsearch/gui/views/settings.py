@@ -9,7 +9,7 @@ Every visible text comes from the UI text catalog.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from PySide6.QtCore import Qt
@@ -19,12 +19,14 @@ from PySide6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QFileDialog,
+    QFrame,
     QInputDialog,
     QLabel,
     QLineEdit,
     QListWidget,
     QMessageBox,
     QPushButton,
+    QScrollArea,
     QSpinBox,
     QTabWidget,
     QVBoxLayout,
@@ -41,6 +43,7 @@ from docsearch.gui.viewmodels.settings_vm import (
     SettingsViewModel,
     describe_estimate,
 )
+from docsearch.gui.widgets.card import Card
 from docsearch.services.maintenance import RebuildEstimate
 
 OCR_LABEL_KEYS: dict[OcrMode, str] = {
@@ -65,12 +68,16 @@ class SettingsDialog(QDialog):
         self._tabs = QTabWidget(self)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
+        self._group_cards: list[tuple[Card, str]] = []
         self._build_general()
         self._build_advanced()
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
             self,
         )
+        ok_button = self._buttons.button(QDialogButtonBox.StandardButton.Ok)
+        if ok_button is not None:
+            ok_button.setProperty("primary", True)
         self._buttons.accepted.connect(self._on_ok)
         self._buttons.rejected.connect(self.reject)
         layout = QVBoxLayout(self)
@@ -120,26 +127,34 @@ class SettingsDialog(QDialog):
         self._auto_pause_cpu = QSpinBox(page)
         self._auto_pause_cpu.setRange(AUTO_PAUSE_CPU_MIN, AUTO_PAUSE_CPU_MAX)
         self._auto_pause_cpu.valueChanged.connect(self._vm.set_auto_pause_cpu)
-        layout = QVBoxLayout(page)
-        for widget in (
-            self._folders_title,
-            self._folders,
-            self._folder_add,
-            self._folder_remove,
-            self._language_title,
-            self._language,
-            self._notifications,
-            self._startup_check,
-            self._watch_folders,
-            self._nightly,
-            self._nightly_time_title,
-            self._nightly_time,
-            self._auto_pause,
-            self._auto_pause_cpu_title,
-            self._auto_pause_cpu,
-        ):
-            layout.addWidget(widget)
-        self._tabs.addTab(page, "")
+        cards = [
+            self._group(
+                "settings.group_folders",
+                (self._folders_title, self._folders, self._folder_add, self._folder_remove),
+            ),
+            self._group(
+                "settings.group_schedule",
+                (
+                    self._nightly,
+                    self._nightly_time_title,
+                    self._nightly_time,
+                    self._auto_pause,
+                    self._auto_pause_cpu_title,
+                    self._auto_pause_cpu,
+                ),
+            ),
+            self._group(
+                "settings.group_other",
+                (
+                    self._language_title,
+                    self._language,
+                    self._notifications,
+                    self._startup_check,
+                    self._watch_folders,
+                ),
+            ),
+        ]
+        self._tabs.addTab(self._scrolled(cards), "")
         self._general_index = self._tabs.count() - 1
 
     def _build_advanced(self) -> None:
@@ -169,31 +184,62 @@ class SettingsDialog(QDialog):
         self._delete = QPushButton(page)
         self._rebuild.clicked.connect(self._on_rebuild)
         self._delete.clicked.connect(self._on_delete)
-        layout = QVBoxLayout(page)
-        for widget in (
-            self._warning,
-            self._ocr_title,
-            self._ocr_mode,
-            self._dpi_title,
-            self._dpi,
-            self._workers_title,
-            self._workers,
-            self._excluded_title,
-            self._excluded,
-            self._excluded_add,
-            self._excluded_remove,
-            self._rebuild,
-            self._delete,
-        ):
-            layout.addWidget(widget)
-        self._tabs.addTab(page, "")
+        cards = [
+            self._group(
+                "settings.group_ocr",
+                (
+                    self._warning,
+                    self._ocr_title,
+                    self._ocr_mode,
+                    self._dpi_title,
+                    self._dpi,
+                    self._workers_title,
+                    self._workers,
+                ),
+            ),
+            self._group(
+                "settings.group_other",
+                (
+                    self._excluded_title,
+                    self._excluded,
+                    self._excluded_add,
+                    self._excluded_remove,
+                    self._rebuild,
+                    self._delete,
+                ),
+            ),
+        ]
+        self._tabs.addTab(self._scrolled(cards), "")
         self._advanced_index = self._tabs.count() - 1
+
+    def _group(self, title_key: str, widgets: Sequence[QWidget]) -> Card:
+        """A card holding ``widgets`` in order; its title is looked up from ``title_key``."""
+        card = Card("", self)
+        for widget in widgets:
+            card.body().addWidget(widget)
+        self._group_cards.append((card, title_key))
+        return card
+
+    def _scrolled(self, cards: Sequence[Card]) -> QScrollArea:
+        """The cards stacked in one page; the page scrolls when the window is short."""
+        body = QWidget(self)
+        layout = QVBoxLayout(body)
+        for card in cards:
+            layout.addWidget(card)
+        layout.addStretch(1)
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setWidget(body)
+        return scroll
 
     # --- texts and values ----------------------------------------------------------------
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._catalog.t("settings.title"))
         self._tabs.setTabText(self._general_index, self._catalog.t("settings.tab_general"))
         self._tabs.setTabText(self._advanced_index, self._catalog.t("settings.tab_advanced"))
+        for card, title_key in self._group_cards:
+            card.set_title(self._catalog.t(title_key))
         self._folders_title.setText(self._catalog.t("settings.folders"))
         self._folder_add.setText(self._catalog.t("settings.add"))
         self._folder_remove.setText(self._catalog.t("settings.remove"))

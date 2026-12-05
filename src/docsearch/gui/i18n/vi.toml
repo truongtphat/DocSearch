@@ -254,6 +254,10 @@ start = "Bắt đầu đọc"
 save_failed = "Không lưu được cài đặt. Xem nhật ký để biết thêm."
 
 [settings]
+group_folders = "Thư mục"
+group_ocr = "Tài liệu scan"
+group_schedule = "Lịch chạy"
+group_other = "Khác"
 title = "Cài đặt"
 tab_general = "Chung"
 tab_advanced = "Nâng cao"

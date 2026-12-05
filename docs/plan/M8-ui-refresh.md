@@ -69,12 +69,12 @@
   - **Done when:** view-model tests with a fake service; numbers equal `docsearch status` on a synthetic index; no refresh while hidden.
   - **Result:** 2026-12-05 – 2026-12-05 – `OverviewViewModel` (pure `overview_of(report)`: files, pages, OCR waiting/paused, problems, by kind (DOC+DOCX = Word), by state, top 6 reasons + more) recomputed from the shell's reads only while visible; `OverviewPage` (4 tiles, 2 donuts, bar chart, empty state with Settings) added first in the top bar, Search stays the start tab; problems tile opens Activity. Parity test against `docsearch status --json`. New catalog keys `kind.xlsx`, `kind.unknown`.
 
-- [ ] **M8-T07 · Dialogs in the new style**
+- [x] **M8-T07 · Dialogs in the new style**
   - **Files:** `src/docsearch/gui/views/{settings,wizard}.py`, `src/docsearch/gui/widgets/{activity_window,problem_list,status_bar}.py`, `src/docsearch/gui/views/summary_banner.py`, tests
   - **Depends on:** M8-T04
   - **Do:** settings, first-run wizard, problem list, status bar and summary banner use cards / theme properties instead of ad hoc styling; primary actions use the primary button style.
   - **Done when:** existing dialog tests pass; literal-colour test passes; screenshots reviewed.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – Settings groups in cards (Folders, Schedule, Other / Scanned files, Other) inside scroll areas, OK primary; wizard pages in one card, Next/Finish primary; Activity Now/Queue/history and problem list in cards, Retry all primary, frameless tables; status line `role=muted`, flat Details; banner `role=notice`; QSS for notice and muted bold table headers. `settings.py` is 375 lines (329 before; split it when it is next touched).
 
 - [ ] **M8-T08 · GUI screenshot harness (skill)**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/{SKILL.md,scripts/gui_shots.py,tests/test_gui_shots.py}`, `CLAUDE.md`
