@@ -151,6 +151,11 @@ class SearchViewModel:
         return self._mode
 
     @property
+    def fuzzy(self) -> bool:
+        """True when small spelling differences are allowed (the fuzzy mode)."""
+        return self._mode is SearchMode.FUZZY
+
+    @property
     def types(self) -> frozenset[FileKind]:
         """File kinds to search; empty means every kind."""
         return self._types
@@ -241,6 +246,13 @@ class SearchViewModel:
         """Choose normal, exact or fuzzy matching."""
         self._mode = mode
         self._mark_pending()
+
+    def set_fuzzy(self, enabled: bool) -> None:
+        """Allow or refuse small spelling differences. Turning it off from fuzzy gives normal."""
+        if enabled:
+            self.set_mode(SearchMode.FUZZY)
+        elif self._mode is SearchMode.FUZZY:
+            self.set_mode(SearchMode.NORMAL)
 
     def set_types(self, kinds: Iterable[FileKind]) -> None:
         """Choose the file kinds to search; an empty selection searches every kind."""

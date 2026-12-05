@@ -158,6 +158,8 @@ class MainWindow(QMainWindow):
         for _mode in MODES:
             self._mode.addItem("")
         self._mode.currentIndexChanged.connect(self._on_mode_changed)
+        self._fuzzy = QCheckBox(self)
+        self._fuzzy.toggled.connect(self._on_fuzzy_toggled)
         self._banner = QLabel(self)
         self._banner.setWordWrap(True)
         self._message = QLabel(self)
@@ -191,6 +193,7 @@ class MainWindow(QMainWindow):
             self._to,
             self._mode_label,
             self._mode,
+            self._fuzzy,
         ):
             filters.addWidget(widget)
         filters.addStretch(1)
@@ -236,6 +239,8 @@ class MainWindow(QMainWindow):
         self._mode_label.setText(self._t("mode.label"))
         for index, mode in enumerate(MODES):
             self._mode.setItemText(index, self._t(MODE_KEYS[mode]))
+        self._fuzzy.setText(self._t("fuzzy.label"))
+        self._fuzzy.setToolTip(self._t("fuzzy.tip"))
         for box in (self._from, self._to):
             box.setSpecialValueText(self._t("filter.date_any"))
         self._language.apply_texts()
@@ -290,6 +295,11 @@ class MainWindow(QMainWindow):
         self._search.set_mode(MODES[index])
         self._run_now()
 
+    def _on_fuzzy_toggled(self, checked: bool) -> None:
+        """The spelling checkbox: the view model takes the flag, then the query runs again."""
+        self._search.set_fuzzy(checked)
+        self._run_now()
+
     def _choose_folder(self) -> None:
         chosen = QFileDialog.getExistingDirectory(self, self._t("filter.folder_dialog"))
         if chosen:
@@ -319,10 +329,13 @@ class MainWindow(QMainWindow):
         self._folder_label.setText(self._folder_text())
         # A rerun of a saved search (M5-T06) changes these from the view model; the signals
         # they would emit (each one starts a search) are blocked, so a rerun searches once.
-        with _signals_blocked(self._pdf, self._word, self._mode, self._edit, self._from, self._to):
+        with _signals_blocked(
+            self._pdf, self._word, self._mode, self._fuzzy, self._edit, self._from, self._to
+        ):
             self._pdf.setChecked(FileKind.PDF in kinds)
             self._word.setChecked(bool(kinds & {FileKind.DOCX, FileKind.DOC}))
             self._mode.setCurrentIndex(MODES.index(self._search.mode))
+            self._fuzzy.setChecked(self._search.fuzzy)
             if self._edit.text() != self._search.query:
                 self._edit.setText(self._search.query)
             _show_day(self._from, self._search.date_from)

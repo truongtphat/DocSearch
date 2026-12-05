@@ -34,12 +34,12 @@
   - **Done when:** unit tests with faked power state.
   - **Result:** 2026-12-05 – 2026-12-05 – optional auto-pause on battery/busy CPU (own thread, two-sample rule, never overrides user pause); settings checkbox + CPU limit; open: OcrPass ignores stop while paused.
 
-- [ ] **M6-T05 · Fuzzy toggle in GUI**
+- [x] **M6-T05 · Fuzzy toggle in GUI**
   - **Files:** `src/docsearch/gui/` (search view), `tests/gui/`
   - **Depends on:** M3-T10, M5-T03
   - **Do:** checkbox wired to fuzzy mode; tooltip in plain language.
   - **Done when:** parity test covers fuzzy queries.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – fuzzy checkbox + tooltip (vi/en) beside the Match box; parity covers 10 fuzzy queries incl. dropped diacritics.
 
 - [ ] **M6-T06 · `accuracy-report` command**
   - **Files:** `src/docsearch/services/accuracy.py`, `src/docsearch/cli/commands/accuracy_cmd.py`

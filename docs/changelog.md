@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T05 Fuzzy toggle in GUI
+- What: the search box has a checkbox "allow small spelling differences" with a plain-language tooltip (vi + en). It switches the search to fuzzy mode and re-runs the query; it stays in step with the existing Match box. Per session only; a fuzzy search is remembered with its mode in recent/saved searches.
+- Files: `gui/viewmodels/search_vm.py`, `gui/views/main_window.py`, i18n, `tests/gui/test_fuzzy_toggle.py`, `tests/gui/test_parity.py`.
+- Measurements: 10 fuzzy queries (5 plain, 5 with a dropped diacritic) give identical ordered results in CLI and app.
+- Open for owner: whether the Match box should keep its "Include OCR typos" entry now that the checkbox exists.
+
 ## 2026-12-05 · M6-T04 Auto-pause when busy or on battery
 - What: optional setting (off by default) in Settings: reading of scanned pages pauses by itself while the PC runs on battery or the CPU is busy with other programs (limit 10-100 %, default 70 %; two busy readings in a row are needed), and resumes when that clears. The app's own reader processes are not counted as "busy". A pause you made yourself is never lifted by it; a pause it made is lifted when the indexer stops.
 - Files: `platform/power.py`, `jobs/autopause.py`, `services/daemon.py`, config, settings view model/dialog, i18n, tests.

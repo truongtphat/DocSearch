@@ -13,6 +13,7 @@ first queries (accented ones for exact). Those cases exist only in this test.
 from __future__ import annotations
 
 import json
+import unicodedata
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
@@ -106,7 +107,25 @@ def build_cases(queries: Sequence[GoldenQuery]) -> tuple[ParityCase, ...]:
         replace(_case_of(query), case_id=f"{query.id}-fuzzy", mode=SearchMode.FUZZY)
         for query in ordered[:MODE_CASES]
     ]
-    return tuple(plain + exact + fuzzy)
+    typos = [
+        replace(
+            _case_of(query),
+            case_id=f"{query.id}-typo",
+            text=_drop_one_mark(query.query),
+            mode=SearchMode.FUZZY,
+        )
+        for query in accented[:MODE_CASES]
+    ]
+    return tuple(plain + exact + fuzzy + typos)
+
+
+def _drop_one_mark(text: str) -> str:
+    """The query with one diacritic removed from its first accented letter (a typed typo)."""
+    decomposed = unicodedata.normalize("NFD", text)
+    index = next((i for i, ch in enumerate(decomposed) if unicodedata.category(ch) == "Mn"), None)
+    if index is None:
+        return text
+    return unicodedata.normalize("NFC", decomposed[:index] + decomposed[index + 1 :])
 
 
 @pytest.fixture(scope="module")
@@ -211,6 +230,24 @@ def test_every_golden_query_gives_the_same_ordered_hits_in_cli_and_app(world: Wo
         if cli != app_side:
             mismatches.append(case.case_id)
     assert mismatches == [], f"{len(mismatches)} of {len(world.cases)} differ"
+
+
+FUZZY_MIN_CASES = 3
+
+
+def test_fuzzy_queries_give_the_same_ordered_hits_in_cli_and_app(world: World) -> None:
+    """The fuzzy mode (the spelling checkbox) gives identical ordered hits in both interfaces."""
+    fuzzy = [case for case in world.cases if case.mode is SearchMode.FUZZY]
+    assert len(fuzzy) >= FUZZY_MIN_CASES
+    assert any(case.case_id.endswith("-typo") for case in fuzzy)
+    runner = CliRunner()
+    service = SearchService(Settings())
+    mismatches = [
+        case.case_id
+        for case in fuzzy
+        if cli_outcome(runner, world.root, case) != view_model_outcome(service, world.root, case)
+    ]
+    assert mismatches == [], f"{len(mismatches)} of {len(fuzzy)} fuzzy cases differ"
 
 
 def test_each_mode_has_enough_compared_cases_and_some_return_hits(world: World) -> None:
