@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T03 Chart and tile widgets
+- What: building blocks for the coming Overview tab: a white card with a title, a coloured number tile, a donut chart with a legend and a horizontal bar chart, all drawn in the theme colours, with an empty state when there is no data.
+- Files: `gui/widgets/card.py`, `gui/widgets/stat_tile.py`, `gui/widgets/donut_chart.py`, `gui/widgets/bar_chart.py`, `tests/gui/test_chart_widgets.py`.
+
 ## 2026-12-05 · M8-T02 Index breakdown for the Overview
 - What: `docsearch status` now shows how many indexed files there are of each type (PDF, Word, Excel, …) and how many pages are stored; `--json` carries `files_by_kind` and `pages`. The coming Overview tab uses the same numbers.
 - Files: `domain/status.py`, `index/status_queries.py`, `services/status.py`, `cli/commands/status_cmd.py`, `tests/unit/index/test_status_queries_kinds.py`, `tests/unit/services/test_status.py`, `tests/unit/cli/test_status_cmd.py`, `docs/dev-guide.md`.

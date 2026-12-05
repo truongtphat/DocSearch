@@ -41,12 +41,12 @@
   - **Done when:** query, service and CLI tests (table + JSON); `pages` equals `SearchService` corpus pages on the same index.
   - **Result:** 2026-12-05 – 2026-12-05 – `StatusReport.files_by_kind` (non-failed files per `FileKind`, every kind filled with 0; unknown kind strings → `unknown`) and `pages` (rows in `pages`, equals `corpus_counts().pages`); SQL in `index/status_queries.py`; `docsearch status` prints a Type / Files table (`unknown` row only when non-zero) and `Pages stored`; `--json` has `files_by_kind` and `pages` (empty/0 without an index).
 
-- [ ] **M8-T03 · Chart and tile widgets**
+- [x] **M8-T03 · Chart and tile widgets**
   - **Files:** `src/docsearch/gui/widgets/{stat_tile,donut_chart,bar_chart,card}.py`, `tests/gui/test_chart_widgets.py`
   - **Depends on:** M8-T01
   - **Do:** `Card` (white frame with title), `StatTile` (gradient tile: label, big number, small caption), `DonutChart` (segments + centre total + legend with counts), `BarChart` (horizontal bars with labels and values). Painted with `QPainter`, colours from tokens, data passed as tuples of (label, value); empty data draws an empty state; numbers formatted with the catalog's thousands separator.
   - **Done when:** offscreen render tests (non-blank, correct segment angles from data, empty state); no colour literal outside theme.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – `gui/widgets/`: `Card` (frame with `card` property, title label role), `StatTile` (gradient tile, clickable), `DonutChart` (+ legend, pure `slice_spans` helper), `BarChart` (pure `bar_lengths` helper); colours from tokens; `format_count` thousands separator; empty states (grey ring / caller text). Zero-total `slice_spans` returns one zero span per value so legend rows align.
 
 - [ ] **M8-T04 · App shell: top bar and tabs**
   - **Files:** `src/docsearch/gui/views/{top_bar,search_page,activity_page}.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/views/{result_actions_view,saved_searches_view}.py`, `src/docsearch/gui/tray.py`, `src/docsearch/gui/app.py`, `src/docsearch/gui/views/settings.py`, `src/docsearch/gui/widgets/language_menu.py`, i18n, tests

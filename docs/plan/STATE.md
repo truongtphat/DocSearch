@@ -10,20 +10,20 @@
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M7 (tag M7-done, 2026-12-05)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 2e78d44
-- **Last good commit:** 2e78d44
-- **Last committed task:** M8-T02
+- **Base commit for current task:** 3434959
+- **Last good commit:** 3434959
+- **Last committed task:** M8-T03
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M8-T02.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (M8-T02 close)
+- **Progress file:** docs/plan/progress/M8-T03.md
+- **Last check (`scripts/check.ps1`):** CHECK OK (M8-T03 close)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009
 - **Next action:** next M8 task – dispatch implementer
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-05 – M8-T03 closed: review passed first round (manifest notes reordered), CHECK OK.
 - 2026-12-05 – M8-T02 closed: review passed first round, CHECK OK.
 - 2026-12-05 – M8-T01 closed after resume: implementer had finished; reviewed, CHECK OK, committed.
 - 2026-12-05 – Owner request: user guide for staff (VI + EN) as M8-T15; README/plan roadmap rows updated, M8 In progress.
 - 2026-12-05 – Owner request: Word files previewed with original layout via cached Word PDF (D-067); tasks M8-T13, M8-T14 added with briefs.
-- 2026-12-05 – Owner request: results grouped by file (D-066); tasks M8-T11 (service + CLI) and M8-T12 (GUI list) added with briefs.
