@@ -1,7 +1,7 @@
 # M8 – UI refresh
 
-**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065).
-**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list and stays responsive during OCR (M5 tests pass); offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
+**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066).
+**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-065)
@@ -27,7 +27,7 @@
 
 ## Tasks
 
-- [ ] **M8-T01 · Theme tokens and stylesheet**
+- [ ] **M8-T01 · Theme tokens and stylesheet** _(in progress)_
   - **Files:** `src/docsearch/gui/theme/{__init__,tokens,stylesheet}.py`, `src/docsearch/gui/app.py`, `tests/gui/test_theme.py`
   - **Depends on:** M7-T02
   - **Do:** frozen dataclass of design tokens (colours, radii, spacing, fonts) as in the design above; `build_stylesheet(tokens) -> str` (QSS for QMainWindow, cards via object name/property `card`, buttons, line edits, combo boxes, check boxes, list views, tabs, status bar, scroll bars); `apply_theme(app)` sets font + stylesheet; called in `main` and `run_smoke`. Move the existing colours into tokens: tray icon states (`gui/icons.py`), result tag/folder colours (`widgets/result_list.py`), preview highlight (`widgets/preview.py`). A test fails when a colour literal (`#rrggbb`, `QColor(` with numbers) appears under `gui/` outside `gui/theme/`.
@@ -85,14 +85,28 @@
 
 - [ ] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
-  - **Depends on:** M8-T05, M8-T06, M8-T07
-  - **Do:** describe the shell, tabs, theme module and Overview; README feature list mentions the Overview tab (no real-data screenshots).
+  - **Depends on:** M8-T05, M8-T06, M8-T07, M8-T11, M8-T12
+  - **Do:** describe the shell, tabs, theme module, Overview and grouped results (D-066); README feature list mentions the Overview tab and results grouped by file; README CLI example shows grouped output (no real-data screenshots).
   - **Done when:** docs match the code.
+  - **Result:**
+
+- [ ] **M8-T11 · Search results grouped by file (service + CLI)**
+  - **Files:** `src/docsearch/domain/models.py`, `src/docsearch/search/{engine,file_groups}.py`, `src/docsearch/index/` match store (file-level count/fetch), `src/docsearch/services/search.py`, `src/docsearch/cli/commands/search_cmd.py`, `src/docsearch/services/opening.py` (only if `remember` needs groups), tests
+  - **Depends on:** M7-T02
+  - **Do:** D-066. `FileGroup` (frozen: file path, kind, `needs_ocr`, `hit_count`, `units` in order, `hits` ≤ `MAX_HITS_PER_FILE`=20 in unit order) and `FileSearchResult` (groups, `total_files`, `total_hits`, page, page_size, elapsed). Engine counts and pages matching **files** in SQL (rank = best hit: exact tier before fuzzy, then BM25), then fetches the best units of the files on the page only. `SearchService.search_files(...)` mirrors `search()` arguments; `search()` unchanged (accuracy, export keep it). CLI groups by default: `Found 9 files (23 pages) in …`, one numbered entry per file with `pages 25, 27` and an indented snippet per hit; `--no-group` = old output; `docsearch open N` opens file N at its best unit; `--json` carries `files` when grouped.
+  - **Done when:** engine tests (ranking, paging over files, fuzzy tier, cap of 20, `hit_count`/`units` exact), service test on a synthetic index (every page hit of `search()` appears in exactly one group), CLI table/JSON/`--no-group`/`open N` tests; memory bounded by page size.
+  - **Result:**
+
+- [ ] **M8-T12 · Grouped result list in the Search tab**
+  - **Files:** `src/docsearch/gui/viewmodels/{search_vm,result_model}.py`, `src/docsearch/gui/widgets/result_list.py`, `src/docsearch/gui/views/search_page.py`, i18n, tests
+  - **Depends on:** M8-T05, M8-T11
+  - **Do:** D-066. The list pages over files from `search_files` (lazy, 100 files per page); a file row shows badge, bold name, muted folder · "2 matches · pages 25, 27", best snippet, and an expand arrow; expanding inserts one sub-row per hit (unit + snippet), clicking a sub-row previews that unit; a file row previews its best unit. "Group by file" check box in the filter row (on by default, remembered in settings) switches to the per-page list. Open / Show in folder / searchable copy act on the selected file (sub-row: its page).
+  - **Done when:** view-model tests (expand/collapse row mapping, lazy paging, toggle); parity test grouped and ungrouped; 10k-file list scrolls smoothly; no colour literal outside theme.
   - **Result:**
 
 - [ ] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M8-T01 … M8-T09
-  - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity; responsiveness tests; screenshot review of every tab; retrospective and skill check.
+  - **Depends on:** M8-T01 … M8-T09, M8-T11, M8-T12
+  - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
   - **Result:**

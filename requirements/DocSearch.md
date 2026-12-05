@@ -95,6 +95,8 @@ Typing `hop dong` must find `hợp đồng`, and results must still show the ori
 
 Every result shows the file, page (or section for Word files), a snippet with the match highlighted, and whether the text came from the file or from OCR.
 
+Results are grouped by file (D-066): one entry per file, listing its matching pages with a snippet for each. Files are ranked by their best match. `--no-group` (CLI) or the "Group by file" toggle (app) shows one row per page instead.
+
 **Command line example**
 
 ```
@@ -118,7 +120,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 **Desktop app (PySide6)**
 
 - Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy.
-- Result list on the left, preview of the matching text on the right.
+- Result list on the left, preview of the matching text on the right. A file with several matches is one expandable row ("2 matches · pages 25, 27"); expanding it shows one sub-row per page.
 - Double-click opens the file at the matching page (SumatraPDF `-page N` if installed, else the default viewer).
 - Buttons: Open at page, Show in folder, Make searchable copy.
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.
