@@ -13,12 +13,12 @@
   - **Done when:** test: file added while app closed is indexed on next start.
   - **Result:** 2026-12-05 – 2026-12-05 – start-up check: first indexer pass is run kind startup; setting startup_check (default on) with Settings checkbox; test: file added while closed is indexed on next start.
 
-- [ ] **M6-T02 · Folder watcher**
+- [x] **M6-T02 · Folder watcher**
   - **Files:** `src/docsearch/scanning/watcher.py`
   - **Depends on:** M6-T01
   - **Do:** watchdog observer per root, debounced (e.g. 3 s), events only trigger a targeted change check (never trusted alone); handles root going offline.
   - **Done when:** create/modify/delete/rename picked up within seconds in tests.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – folder watcher (watchdog, 3 s debounce, offline roots retried); daemon runs a targeted watch pass; setting watch_folders with Settings checkbox; real-folder test sees create/modify/delete/rename within 5 s.
 
 - [ ] **M6-T03 · Nightly scheduled run and morning summary**
   - **Files:** `src/docsearch/platform/scheduler.py`, `src/docsearch/cli/commands/index_cmd.py` (`--scheduled`), `src/docsearch/gui/widgets/morning_summary.py`

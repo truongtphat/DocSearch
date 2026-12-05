@@ -114,6 +114,7 @@ class SettingsViewModel:
         self._language = base.ui_language
         self._notifications = base.notifications
         self._startup_check = base.startup_check
+        self._watch_folders = base.watch_folders
 
     # --- the editable values ---------------------------------------------------------------
     @property
@@ -156,6 +157,11 @@ class SettingsViewModel:
         """Whether the indexer checks for new and changed files when it starts (M6-T01)."""
         return self._startup_check
 
+    @property
+    def watch_folders(self) -> bool:
+        """Whether the indexer watches the folders for changes (M6-T02)."""
+        return self._watch_folders
+
     def set_ocr_mode(self, mode: OcrMode) -> None:
         """Choose the scanned-page mode."""
         self._ocr_mode = OcrMode(mode)
@@ -179,6 +185,10 @@ class SettingsViewModel:
     def set_startup_check(self, enabled: bool) -> None:
         """Turn the start-up check on or off; it applies the next time the indexer starts."""
         self._startup_check = enabled
+
+    def set_watch_folders(self, enabled: bool) -> None:
+        """Turn the folder watcher on or off; it applies the next time the indexer starts."""
+        self._watch_folders = enabled
 
     def add_root(self, path: Path) -> str | None:
         """Add a folder to search; returns the catalog key of a refusal, or ``None``."""
@@ -245,6 +255,7 @@ class SettingsViewModel:
             ui_language=self._language,
             notifications=self._notifications,
             startup_check=self._startup_check,
+            watch_folders=self._watch_folders,
         )
 
     def _restart_indexer(self) -> None:

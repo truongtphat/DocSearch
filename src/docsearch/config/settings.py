@@ -56,6 +56,8 @@ class Settings:
     notifications: bool = True  # desktop notifications; read by the notifier (M5-T09)
     # Index new and changed files once when the indexer starts (M6-T01); read at each start.
     startup_check: bool = True
+    # Watch the source folders while the indexer runs and check changed ones (M6-T02).
+    watch_folders: bool = True
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)

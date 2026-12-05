@@ -157,6 +157,15 @@ def test_startup_check_checkbox_shows_the_setting_and_saves_its_change(qtbot: Qt
     assert save.saved[0].startup_check is False
 
 
+def test_watch_folders_checkbox_shows_the_setting_and_saves_its_change(qtbot: QtBot) -> None:
+    dialog, save, _log, catalog = _settings_dialog(qtbot, base=Settings(watch_folders=True))
+    checkbox = _find(dialog, QCheckBox, catalog.t("settings.watch_folders"))
+    assert checkbox.isChecked() is True
+    checkbox.click()
+    _ok(dialog)
+    assert save.saved[0].watch_folders is False
+
+
 def test_settings_cancel_writes_nothing(qtbot: QtBot) -> None:
     dialog, save, log, catalog = _settings_dialog(qtbot)
     _find(dialog, QCheckBox, catalog.t("settings.notifications")).click()

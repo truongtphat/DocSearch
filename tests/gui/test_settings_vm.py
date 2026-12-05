@@ -218,6 +218,16 @@ def test_startup_check_round_trips_through_the_config_layer(tmp_path: Path) -> N
     assert load_settings(target).startup_check is True
 
 
+def test_watch_folders_is_on_by_default_and_saved_when_changed() -> None:
+    vm, _log, save, _ = _vm(Settings())
+    assert vm.watch_folders is True
+    vm.set_watch_folders(False)
+    outcome = vm.apply()
+    assert outcome.changed == ("watch_folders",)
+    assert outcome.restarted is False
+    assert save.saved[0].watch_folders is False
+
+
 def test_language_change_switches_the_catalog() -> None:
     catalog = english_catalog()
     vm, _log, save, _ = _vm(Settings(ui_language="en"), catalog=catalog)

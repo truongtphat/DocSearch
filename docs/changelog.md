@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T02 Folder watcher
+- What: while the indexer runs it watches every source folder (`watchdog`, one recursive observer per folder). Any change starts a targeted `watch` check on that folder after 3 quiet seconds; events are only a hint, the check re-reads the real state. A folder that goes offline is skipped and retried every 60 s. New setting `watch_folders` (default on) with a Settings checkbox (vi + en); it applies at the next indexer start. New dependency: `watchdog`.
+- Files: `scanning/watcher.py`, `services/daemon.py`, config, settings view model/dialog, i18n, tests.
+- Measurements: real-folder test sees create, modify, delete and rename within 5 s (0.2 s debounce).
+- Note: the checkbox was added by the orchestrator after review (the brief's file list had omitted it).
+
 ## 2026-12-05 · M6-T01 Start-up check
 - What: the indexer's first pass after it starts is recorded as run kind `startup`, so a file added while the app was closed is indexed on the next start. New setting `startup_check` (default on) with a checkbox in Settings (vi + en); off means the indexer waits for its first idle time before scanning. The setting applies at the next indexer start.
 - Files: `services/daemon.py`, `config/{settings,loader}.py`, settings view model and dialog, i18n, tests.

@@ -23,6 +23,7 @@ from typing import Protocol
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import app_data_dir
+from docsearch.config.settings import Settings
 from docsearch.domain.enums import DaemonActivity, RunKind
 from docsearch.domain.models import RunSummary
 from docsearch.index.control import (
@@ -34,6 +35,7 @@ from docsearch.index.control import (
     write_control,
 )
 from docsearch.index.db import IndexConnection
+from docsearch.scanning.watcher import FolderWatcher
 from docsearch.services.container import Container, build_ocr_pass
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import open_default_index, utc_now
@@ -83,12 +85,31 @@ class OcrStep(Protocol):
         ...
 
 
+class WatchSource(Protocol):
+    """Folder watcher (M6-T02): reports the roots that had a quiet burst of changes."""
+
+    def start(self) -> None:
+        """Attach the watchers."""
+        ...
+
+    def stop(self) -> None:
+        """Detach the watchers."""
+        ...
+
+    def take_due(self) -> frozenset[Path]:
+        """Roots due for a targeted check. Each root is returned once per burst."""
+        ...
+
+
 class IndexerDaemon:
     """Runs pass 1 then pass 2 in a loop until the control key ``daemon`` is ``stop``.
 
     Every pass that raises ``DocSearchError`` is logged by class name, recorded in
     ``daemon_error`` and skipped; the loop goes on. Other errors (for example a database that
     cannot be opened) end the loop, because the daemon cannot record anything without the index.
+
+    With a ``watcher``, a change burst under a root ends the idle sleep early and runs one
+    ``RunKind.WATCH`` pass on the touched roots only; then the daemon goes back to idling.
     """
 
     def __init__(
@@ -101,6 +122,7 @@ class IndexerDaemon:
         sleep: Callable[[float], None] = time.sleep,
         config: DaemonConfig | None = None,
         first_kind: RunKind | None = RunKind.STARTUP,
+        watcher: WatchSource | None = None,
     ) -> None:
         self._indexing = indexing
         self._ocr_pass = ocr_pass
@@ -109,6 +131,7 @@ class IndexerDaemon:
         self._sleep = sleep
         self._config = DaemonConfig() if config is None else config
         self._first_kind = first_kind
+        self._watcher = watcher
 
     def run(self) -> None:
         """Loop until a stop is requested, then write ``stopped`` to the control table.
@@ -120,9 +143,13 @@ class IndexerDaemon:
         self._connect().close()
         heartbeat = _Heartbeat(self._connect, HEARTBEAT_SECONDS)
         heartbeat.start()
+        if self._watcher is not None:
+            self._watcher.start()
         try:
             self._loop()
         finally:
+            if self._watcher is not None:
+                self._watcher.stop()
             heartbeat.stop()
         self._write(DAEMON_KEY, STOPPED_VALUE)
 
@@ -164,15 +191,32 @@ class IndexerDaemon:
         """Sleep ``idle_seconds`` in one-second slices, leaving early on a stop or a wake request.
 
         A wake request ("Update now") is consumed here: the next pass starts at once.
+        A watcher hit runs a targeted WATCH pass at once, then the idle sleep goes on.
         """
         self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
         remaining = self._config.idle_seconds
         while remaining > 0 and not self._stop_requested() and not self._wake_requested():
+            due = self._take_watch_hits()
+            if due:
+                self._watch_pass(due)
+                self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
+                continue
             step = min(SLICE_SECONDS, remaining)
             self._sleep(step)
             remaining -= step
         if self._wake_requested():
             self._write(WAKE_KEY, "")
+
+    def _take_watch_hits(self) -> frozenset[Path]:
+        if self._watcher is None:
+            return frozenset()
+        return self._watcher.take_due()
+
+    def _watch_pass(self, due: frozenset[Path]) -> None:
+        self._step(
+            DaemonActivity.SCANNING,
+            lambda: self._indexing.run(RunKind.WATCH, roots=sorted(due)),
+        )
 
     def _stop_requested(self) -> bool:
         return self._read(DAEMON_KEY) == STOP_VALUE
@@ -272,6 +316,13 @@ def _heartbeat_fresh(conn: IndexConnection, now: datetime) -> bool:
     return now - beat <= HEARTBEAT_MAX_AGE
 
 
+def build_watcher(settings: Settings, roots: Sequence[Path]) -> WatchSource | None:
+    """The folder watcher for ``roots`` when ``watch_folders`` is on; None switches it off."""
+    if not settings.watch_folders:
+        return None
+    return FolderWatcher(roots)
+
+
 def build_indexer_daemon(
     container: Container, roots: Sequence[Path], config: DaemonConfig | None = None
 ) -> IndexerDaemon:
@@ -285,4 +336,5 @@ def build_indexer_daemon(
         roots=roots,
         config=config,
         first_kind=RunKind.STARTUP if settings.startup_check else None,
+        watcher=build_watcher(settings, roots),
     )
