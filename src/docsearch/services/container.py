@@ -13,7 +13,7 @@ from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers, builtin_registry
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
-from docsearch.ocr.base import OcrSettings, language_string
+from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
 from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
 from docsearch.scanning.walker import Walker
@@ -107,5 +107,9 @@ def build_preview_service(settings: Settings) -> PreviewService:
         previewers=builtin_previewers(),
         normalizer=Normalizer(packs),
         engine=TesseractEngine(),
-        ocr_settings=OcrSettings(languages=language_string(packs), dpi=settings.ocr_dpi),
+        ocr_settings=OcrSettings(
+            languages=language_string(packs),
+            dpi=settings.ocr_dpi,
+            tessdata_dir=default_tessdata_dir(settings.tessdata_model),
+        ),
     )

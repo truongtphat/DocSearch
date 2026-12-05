@@ -13,6 +13,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import Protocol
 
+from docsearch.common.paths import cli_program, is_frozen
 from docsearch.services.daemon import DaemonState
 
 DAEMON_ARGS: tuple[str, ...] = ("index", "--daemon")
@@ -48,10 +49,21 @@ def _nothing() -> None:
     """Default for the optional hooks."""
 
 
+def indexer_command(args: Sequence[str]) -> list[str]:
+    """The command line of the indexer with ``args``.
+
+    From source: ``python -m docsearch <args>``. In a packaged build ``sys.executable`` is the
+    GUI program, so the command is the CLI program next to it (M6-T09).
+    """
+    if is_frozen():
+        return [str(cli_program()), *args]
+    return [sys.executable, "-m", "docsearch", *args]
+
+
 def launch_daemon(args: Sequence[str]) -> subprocess.Popen[bytes]:
-    """Start ``python -m docsearch <args>`` without a console window or any pipes."""
+    """Start the indexer (see :func:`indexer_command`) without a console window or any pipes."""
     return subprocess.Popen(
-        [sys.executable, "-m", "docsearch", *args],
+        indexer_command(args),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,

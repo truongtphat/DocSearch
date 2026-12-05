@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QApplication
 
 from docsearch.common.errors import ConfigError
@@ -34,6 +36,11 @@ from docsearch.platform.hotkey import default_registrar
 from docsearch.services.status import default_index_exists
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
+# Hidden flag of the packaged app: build the main window offscreen and exit (M6-T09).
+SMOKE_FLAG = "--smoke"
+QT_PLATFORM_ENV = "QT_QPA_PLATFORM"
+SMOKE_PLATFORM = "offscreen"
+SMOKE_POOL_WAIT_MS = 10_000
 EXIT_OK = 0
 EXIT_CONFIG = 3  # the same value as the CLI's ExitCode.CONFIG
 
@@ -64,8 +71,54 @@ def _open_settings(window: MainWindow, gui: GuiContainer) -> None:
     SettingsDialog(vm, gui.catalog, window).exec()
 
 
+def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> MainWindow:
+    """The main window wired to the GUI container."""
+    return MainWindow(
+        gui.search,
+        gui.shell,
+        gui.catalog,
+        preview=gui.preview,
+        actions=gui.actions,
+        saved=gui.saved,
+        activity=gui.activity,
+        problems=gui.problems,
+        summary=gui.summary,
+        on_problems_opened=on_problems_opened,
+    )
+
+
+def run_smoke(config_file: Path | None = None) -> int:
+    """Build the main window offscreen, then exit (the ``--smoke`` flag, M6-T09).
+
+    Used by ``scripts/build.ps1`` on the packaged app. It shows no wizard, starts no indexer
+    and changes no settings. Returns ``EXIT_OK`` when the window was built and shown.
+    """
+    os.environ.setdefault(QT_PLATFORM_ENV, SMOKE_PLATFORM)
+    try:
+        settings = load_settings(config_file)
+    except ConfigError as exc:
+        sys.stderr.write(f"{exc}\n")
+        return EXIT_CONFIG
+    app = _application()
+    gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
+    window = _make_window(gui, on_problems_opened=_nothing)
+    window.show()
+    # Let the start-up jobs finish and deliver their results before the window is closed.
+    QThreadPool.globalInstance().waitForDone(SMOKE_POOL_WAIT_MS)
+    app.processEvents()
+    window.close()
+    app.processEvents()
+    return EXIT_OK
+
+
+def _nothing() -> None:
+    """The problems hook of the smoke window: there is no tray."""
+
+
 def main() -> int:
     """Run the desktop app until its last window closes. Returns the process exit code."""
+    if SMOKE_FLAG in sys.argv[1:]:
+        return run_smoke(_config_path())
     config_file = _config_path()
     try:
         settings = load_settings(config_file)
@@ -83,19 +136,12 @@ def main() -> int:
         return EXIT_CONFIG
     if settings != gui.container.settings:
         gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
-    window = MainWindow(
-        gui.search,
-        gui.shell,
-        gui.catalog,
-        preview=gui.preview,
-        actions=gui.actions,
-        saved=gui.saved,
-        activity=gui.activity,
-        problems=gui.problems,
-        summary=gui.summary,
-        # tray_vm is bound below; the lambda defers the lookup until the window is used.
-        on_problems_opened=lambda: tray_vm.mark_problems_seen(),  # noqa: PLW0108 - late binding
-    )
+
+    def _mark_problems_seen() -> None:
+        # tray_vm is bound below; the call happens only once the window is in use.
+        tray_vm.mark_problems_seen()
+
+    window = _make_window(gui, on_problems_opened=_mark_problems_seen)
     add_settings_menu(window, gui.catalog, lambda: _open_settings(window, gui))
     tray = DesktopTray(window, gui.shell, gui.catalog)
     tray_vm = build_tray_view_model(gui, tray)

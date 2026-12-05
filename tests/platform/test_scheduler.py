@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 
+from docsearch.common.paths import cli_program
 from docsearch.platform.scheduler import (
     SCHEDULED_ARGS,
     TASK_NAME,
@@ -152,12 +153,13 @@ def test_task_command_in_development_runs_the_module(monkeypatch: pytest.MonkeyP
     assert task_command() == f'"{sys.executable}" -m docsearch index --scheduled'
 
 
-def test_task_command_in_a_frozen_build_runs_the_program_itself(
+def test_task_command_in_a_frozen_build_runs_the_cli_program(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # The GUI program is sys.executable in a packaged build; the task must run the CLI next to it.
     monkeypatch.setattr(sys, "frozen", True, raising=False)
 
-    assert task_command() == f'"{sys.executable}" index --scheduled'
+    assert task_command() == f'"{cli_program()}" index --scheduled'
 
 
 @pytest.mark.windows

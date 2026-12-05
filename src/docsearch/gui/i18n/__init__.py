@@ -12,12 +12,12 @@ from __future__ import annotations
 import logging
 import tomllib
 from collections.abc import Callable, Mapping
-from importlib import resources
 from typing import Final
 
 from docsearch.common.observable import Observable
+from docsearch.common.paths import resource_dir
 
-PACKAGE: Final = "docsearch.gui.i18n"
+I18N_FOLDER: Final = ("gui", "i18n")
 TOML_SUFFIX: Final = ".toml"
 LANGUAGE_NAME_KEY: Final = "language.name"
 DEFAULT_LANGUAGE: Final = "vi"
@@ -104,8 +104,8 @@ class Catalog:
 
 
 def discover_languages() -> dict[str, dict[str, str]]:
-    """Read every ``*.toml`` file in the packaged ``gui/i18n`` folder, keyed by language code."""
-    root = resources.files(PACKAGE)
+    """Read every ``*.toml`` file in the ``gui/i18n`` resource folder, keyed by language code."""
+    root = resource_dir().joinpath(*I18N_FOLDER)
     found: dict[str, dict[str, str]] = {}
     for entry in sorted(root.iterdir(), key=lambda item: item.name):
         if entry.name.endswith(TOML_SUFFIX) and entry.is_file():

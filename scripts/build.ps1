@@ -1,0 +1,168 @@
+# Build the one-folder Windows app dist\DocSearch (M6-T09): DocSearch.exe (desktop) and docsearch-cli.exe
+# (CLI), with the OCR data, the translations and the licence texts. Exit 0 only when the build
+# and every smoke check pass. Usage (from the project root):
+#   powershell -ExecutionPolicy Bypass -File scripts/build.ps1 [-TessdataModel fast|best]
+#       [-TessdataDir <folder>] [-TesseractDir <folder>]
+param(
+    [ValidateSet("fast", "best")] [string]$TessdataModel = "fast",
+    [string]$TessdataDir = (Join-Path $env:LOCALAPPDATA "DocSearchDev\tessdata_$TessdataModel"),
+    [string]$TesseractDir = "C:\Program Files\Tesseract-OCR"
+)
+$ErrorActionPreference = "Stop"
+Set-Location (Join-Path $PSScriptRoot "..")
+
+$py = ".\.venv\Scripts\python.exe"
+$appDir = "dist\DocSearch"
+$gui = Join-Path $appDir "DocSearch.exe"
+$cli = Join-Path $appDir "docsearch-cli.exe"
+$work = "build\work"
+$smokeRoot = Join-Path $work "smoke"
+$smokeLimitSeconds = 30
+
+function Fail-Build([string]$step, [string]$detail) {
+    Write-Host "BUILD FAILED at: $step $detail"
+    exit 1
+}
+
+# Runs a program with the venv off PATH and no PYTHONHOME / PYTHONPATH, as on a machine
+# without Python. Returns the process exit code and the text it printed.
+function Invoke-Packaged([string]$exe, [string[]]$arguments) {
+    $savedPath = $env:PATH
+    $savedHome = $env:PYTHONHOME
+    $savedPythonPath = $env:PYTHONPATH
+    try {
+        $env:PATH = (($env:PATH -split ";") | Where-Object { $_ -and ($_ -notmatch "\.venv") }) -join ";"
+        Remove-Item Env:\PYTHONHOME -ErrorAction SilentlyContinue
+        Remove-Item Env:\PYTHONPATH -ErrorAction SilentlyContinue
+        $output = & $exe @arguments | Out-String
+        return @{ Code = $LASTEXITCODE; Text = $output }
+    }
+    finally {
+        $env:PATH = $savedPath
+        if ($null -ne $savedHome) { $env:PYTHONHOME = $savedHome }
+        if ($null -ne $savedPythonPath) { $env:PYTHONPATH = $savedPythonPath }
+    }
+}
+
+function Get-SizeReport {
+    $files = Get-ChildItem -Path $appDir -Recurse -File
+    $total = ($files | Measure-Object -Property Length -Sum).Sum
+    Write-Host ("Total size: {0:N1} MB ({1} files)" -f ($total / 1MB), $files.Count)
+    Write-Host "Top 10 folders by size (MB):"
+    $files | Group-Object { $_.DirectoryName } | ForEach-Object {
+        [pscustomobject]@{
+            Folder = $_.Name.Substring((Get-Location).Path.Length + 1)
+            MB = [math]::Round((($_.Group | Measure-Object -Property Length -Sum).Sum) / 1MB, 1)
+        }
+    } | Sort-Object MB -Descending | Select-Object -First 10 | Format-Table -AutoSize | Out-String | Write-Host
+}
+
+# 1. Preconditions
+Write-Host "== preconditions"
+if (-not (Test-Path $py)) { Fail-Build "preconditions" "(no .venv; run the setup in docs/dev-guide.md)" }
+& $py -c "import PyInstaller" 2>$null
+if ($LASTEXITCODE -ne 0) { Fail-Build "preconditions" "(PyInstaller is not installed in .venv)" }
+$tesseractExe = Join-Path $TesseractDir "tesseract.exe"
+if (-not (Test-Path $tesseractExe)) { Fail-Build "preconditions" "(missing $tesseractExe)" }
+foreach ($name in @("vie.traineddata", "eng.traineddata", "osd.traineddata")) {
+    if (-not (Test-Path (Join-Path $TessdataDir $name))) {
+        Fail-Build "preconditions" "(missing $name in $TessdataDir)"
+    }
+}
+
+# 2. Clean and build
+Write-Host "== clean"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $appDir, $work
+Write-Host "== pyinstaller ($TessdataModel)"
+$env:DOCSEARCH_TESSDATA_MODEL = $TessdataModel
+$env:DOCSEARCH_TESSDATA_DIR = $TessdataDir
+$env:DOCSEARCH_TESSERACT_DIR = $TesseractDir
+& $py -m PyInstaller --noconfirm --clean --workpath $work --distpath dist build\docsearch.spec
+if ($LASTEXITCODE -ne 0) { Fail-Build "pyinstaller" "(exit $LASTEXITCODE)" }
+if (-not (Test-Path $gui) -or -not (Test-Path $cli)) { Fail-Build "pyinstaller" "(programs missing)" }
+
+# 3. Copy the licence files next to the programs (the notices are generated from the build)
+Write-Host "== licence files"
+& $py scripts/gen_notices.py --out (Join-Path $appDir "THIRD_PARTY_NOTICES.md") `
+    --texts-out (Join-Path $appDir "licenses") --tesseract-exe $tesseractExe
+if ($LASTEXITCODE -ne 0) { Fail-Build "licence files" "(gen_notices exit $LASTEXITCODE)" }
+Copy-Item LICENSE (Join-Path $appDir "LICENSE")
+Copy-Item -Path "licenses\*.txt" -Destination (Join-Path $appDir "licenses")
+
+Get-SizeReport
+
+# 4. Static checks on the output: bundled resources present, forbidden parts absent.
+# _socket.pyd is not forbidden: the standard library's multiprocessing (the OCR and indexer
+# worker processes) imports socket, so the file is needed. The app opens no network connection
+# (tests/test_bans.py).
+Write-Host "== bundle contents"
+$internal = Join-Path $appDir "_internal\docsearch"
+$required = @(
+    "tessdata\fast\vie.traineddata", "tessdata\fast\eng.traineddata",
+    "tessdata\fast\osd.traineddata", "tesseract\tesseract.exe", "gui\i18n\en.toml",
+    "gui\i18n\vi.toml", "index\migrations\0001_initial.sql"
+)
+foreach ($item in $required) {
+    if (-not (Test-Path (Join-Path $internal $item))) { Fail-Build "bundle contents" "(missing $item)" }
+}
+foreach ($item in @("APACHE-2.0.txt", "AGPL-3.0.txt", "LGPL-3.0.txt")) {
+    if (-not (Test-Path (Join-Path $appDir "licenses\$item"))) { Fail-Build "bundle contents" "(missing licences\$item)" }
+}
+$forbidden = Get-ChildItem -Path $appDir -Recurse -File | Where-Object {
+    $_.Name -match "QtWebEngine|testkit|^tests?\b"
+}
+if ($forbidden) { Fail-Build "bundle contents" "(forbidden files: $($forbidden.Name -join ', '))" }
+
+# 5. Smoke checks (no Python on the PATH)
+Write-Host "== smoke: --help"
+$result = Invoke-Packaged $cli @("--help")
+if ($result.Code -ne 0) { Fail-Build "smoke --help" "(exit $($result.Code))" }
+$result = Invoke-Packaged $cli @("search", "--help")
+if ($result.Code -ne 0) { Fail-Build "smoke search --help" "(exit $($result.Code))" }
+
+Write-Host "== smoke: bundled Tesseract loads the bundled language data"
+$bundledTesseract = Join-Path $internal "tesseract\tesseract.exe"
+$bundledTessdata = Join-Path $internal "tessdata\$TessdataModel"
+$result = Invoke-Packaged $bundledTesseract @("--tessdata-dir", $bundledTessdata, "--list-langs")
+if ($result.Code -ne 0) { Fail-Build "smoke tesseract" "(exit $($result.Code))" }
+if ($result.Text -notmatch "vie" -or $result.Text -notmatch "eng") {
+    Fail-Build "smoke tesseract" "(vie or eng language data not listed)"
+}
+
+Write-Host "== smoke: index and search a generated document"
+$docs = Join-Path $smokeRoot "docs"
+$data = Join-Path $smokeRoot "data"
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $smokeRoot
+& $py build\smoke_pdf.py $docs
+if ($LASTEXITCODE -ne 0) { Fail-Build "smoke data" "(exit $LASTEXITCODE)" }
+$env:DOCSEARCH_DATA_DIR = (Resolve-Path -LiteralPath (New-Item -ItemType Directory -Path $data -Force)).Path
+try {
+    $result = Invoke-Packaged $cli @("index", (Resolve-Path $docs).Path)
+    if ($result.Code -ne 0) { Fail-Build "smoke index" "(exit $($result.Code))" }
+    $result = Invoke-Packaged $cli @("--json", "search", "quick brown fox")
+    if ($result.Code -ne 0) { Fail-Build "smoke search" "(exit $($result.Code))" }
+    if ($result.Text -notmatch "smoke-sample") { Fail-Build "smoke search" "(the generated document was not found)" }
+
+    Write-Host "== smoke: desktop program --smoke (limit $smokeLimitSeconds s)"
+    $savedPath = $env:PATH
+    try {
+        $env:PATH = (($env:PATH -split ";") | Where-Object { $_ -and ($_ -notmatch "\.venv") }) -join ";"
+        Remove-Item Env:\PYTHONHOME -ErrorAction SilentlyContinue
+        Remove-Item Env:\PYTHONPATH -ErrorAction SilentlyContinue
+        $process = Start-Process -FilePath (Resolve-Path $gui) -ArgumentList "--smoke" -PassThru -WindowStyle Hidden
+    }
+    finally {
+        $env:PATH = $savedPath
+    }
+    if (-not $process.WaitForExit($smokeLimitSeconds * 1000)) {
+        $process.Kill()
+        Fail-Build "smoke --smoke" "(did not exit within $smokeLimitSeconds s)"
+    }
+    if ($process.ExitCode -ne 0) { Fail-Build "smoke --smoke" "(exit $($process.ExitCode))" }
+}
+finally {
+    Remove-Item Env:\DOCSEARCH_DATA_DIR -ErrorAction SilentlyContinue
+}
+
+Write-Host "BUILD OK"
+exit 0

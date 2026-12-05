@@ -10,20 +10,20 @@
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M5 (tag M5-done, 2026-12-05)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 778459b
+- **Base commit for current task:** c09bac6
 - **Last good commit:** d290e89
-- **Last committed task:** M6-T08
+- **Last committed task:** M6-T09
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M6-T08.md
+- **Progress file:** docs/plan/progress/M6-T09.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M5 gate; gui/windows/ocr/slow suites pass)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; install hook; licence D-009
-- **Next action:** M6-T09 (dispatch); SumatraPDF update-check gap to settle in M6-T10
+- **Next action:** M6-T10 (dispatch); SumatraPDF update-check gap to settle there
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-05 – M6-T09 reviewed (0 fix rounds), closing.
 - 2026-12-05 – M6-T08 reviewed (0 fix rounds), closing.
 - 2026-12-05 – M6-T07 reviewed (0 fix rounds), closing.
 - 2026-12-05 – M6-T06 reviewed (0 fix rounds), closing.
 - 2026-12-05 – M6-T05 reviewed (0 fix rounds), closing.
-- 2026-12-05 – M6-T04 reviewed (0 fix rounds), closing.

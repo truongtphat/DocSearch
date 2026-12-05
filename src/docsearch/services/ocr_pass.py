@@ -40,7 +40,7 @@ from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.jobs.queue import OcrJobQueue
 from docsearch.jobs.worker_proc import OcrPageResult
 from docsearch.jobs.workers import PoolProgress
-from docsearch.ocr.base import OcrSettings, language_string
+from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
 from docsearch.services.failures import failure_reason_for
 from docsearch.services.indexing_pages import PageBuilder
 from docsearch.services.ocr_results import OcrResultWriter, PageCopySink, assemble_copy_quietly
@@ -111,7 +111,11 @@ class OcrPass:
     ) -> None:
         self._settings = settings
         # The engine gets the configured DPI and the enabled languages (never a literal).
-        self._ocr_settings = OcrSettings(languages=language_string(packs), dpi=settings.ocr_dpi)
+        self._ocr_settings = OcrSettings(
+            languages=language_string(packs),
+            dpi=settings.ocr_dpi,
+            tessdata_dir=default_tessdata_dir(settings.tessdata_model),
+        )
         self._connect = connect
         self._queue_factory = queue_factory
         self._pool_factory = pool_factory

@@ -8,6 +8,7 @@ first use; files (config, database) are created by their owners.
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 ENV_DATA_DIR = "DOCSEARCH_DATA_DIR"
@@ -16,6 +17,36 @@ CONFIG_FILE_NAME = "config.toml"
 DB_FILE_NAME = "index.db"
 LOGS_DIR_NAME = "logs"
 CACHE_DIR_NAME = "cache"
+PACKAGE_NAME = "docsearch"
+CLI_PROGRAM_NAME = "docsearch-cli.exe"
+
+
+def is_frozen() -> bool:
+    """True when running from a PyInstaller build (the packaged app, M6-T09)."""
+    return bool(getattr(sys, "frozen", False))
+
+
+def resource_dir() -> Path:
+    """Root of the packaged resources: ``gui/i18n``, ``tessdata``, ``tesseract`` (M6-T09).
+
+    From the source tree this is the ``docsearch`` package folder. In a PyInstaller build the
+    bundle is unpacked at ``sys._MEIPASS`` and the build puts the package resources under its
+    ``docsearch`` folder, so the same relative paths work in both modes.
+    """
+    if is_frozen():
+        bundle = getattr(sys, "_MEIPASS", None)
+        base = Path(bundle) if bundle else Path(sys.executable).parent
+        return base / PACKAGE_NAME
+    return Path(__file__).resolve().parents[1]
+
+
+def cli_program() -> Path:
+    """The console program of a packaged build: ``docsearch-cli.exe`` next to the running program.
+
+    In a packaged build ``sys.executable`` is the GUI program, so the indexer and the nightly
+    task must start the CLI program by this path (M6-T09).
+    """
+    return Path(sys.executable).parent / CLI_PROGRAM_NAME
 
 
 def _base_dir() -> Path:

@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.paths import cli_program, is_frozen
 from docsearch.config.settings import is_clock_time
 
 TASK_NAME = "DocSearch nightly check"
@@ -47,14 +48,14 @@ def task_command(exe: Path | None = None) -> str:
     """The command line the task runs, quoted for ``/TR``.
 
     With ``exe`` (the installed application) the line is ``"<exe>" index --scheduled``. Without
-    it, a frozen build runs ``sys.executable`` the same way; a development run runs
-    ``"<python>" -m docsearch index --scheduled``.
+    it, a frozen build runs the CLI program next to the GUI program (M6-T09); a development
+    run runs ``"<python>" -m docsearch index --scheduled``.
     """
     args = " ".join(SCHEDULED_ARGS)
     if exe is not None:
         return f'"{exe}" {args}'
-    if getattr(sys, "frozen", False):
-        return f'"{sys.executable}" {args}'
+    if is_frozen():
+        return f'"{cli_program()}" {args}'
     return f'"{sys.executable}" {" ".join(DEV_MODULE_ARGS)} {args}'
 
 

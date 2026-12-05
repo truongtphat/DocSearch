@@ -8,6 +8,7 @@ from the enabled language packs by :func:`language_string`; no other code writes
 
 from __future__ import annotations
 
+import os
 import shutil
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Protocol, runtime_checkable
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.paths import is_frozen, resource_dir
 from docsearch.domain.preview import WordBox
 from docsearch.text.languages.base import LanguagePack
 
@@ -24,6 +26,12 @@ LANGUAGE_SEPARATOR = "+"
 TRAINED_DATA_SUFFIX = ".traineddata"
 TESSERACT_EXECUTABLE_NAME = "tesseract"
 DEFAULT_TESSERACT_EXECUTABLE = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+TESSDATA_ENV = "TESSDATA_PREFIX"
+# Packaged build (M6-T09): Tesseract and its language data sit under the resource folder.
+TESSERACT_DIR_NAME = "tesseract"
+TESSDATA_DIR_NAME = "tessdata"
+# Orientation (OSD) data comes with the fast model; the build bundles it there.
+OSD_TESSDATA_MODEL = "fast"
 
 
 class OcrError(DocSearchError):
@@ -141,12 +149,39 @@ def find_tesseract_exe(explicit: Path | None) -> Path:
         if explicit.is_file():
             return explicit
         raise OcrUnavailableError("the configured Tesseract program was not found")
+    bundled = bundled_tesseract_exe()
+    if bundled is not None and bundled.is_file():
+        return bundled
     found = shutil.which(TESSERACT_EXECUTABLE_NAME)
     if found is not None:
         return Path(found)
     if DEFAULT_TESSERACT_EXECUTABLE.is_file():
         return DEFAULT_TESSERACT_EXECUTABLE
     raise OcrUnavailableError("Tesseract is not installed")
+
+
+def bundled_tesseract_exe() -> Path | None:
+    """The Tesseract program shipped in a packaged build; ``None`` when not frozen."""
+    if not is_frozen():
+        return None
+    return resource_dir() / TESSERACT_DIR_NAME / f"{TESSERACT_EXECUTABLE_NAME}.exe"
+
+
+def default_tessdata_dir(model: str) -> Path | None:
+    """The bundled language folder of ``model`` (``fast``/``best``) in a packaged build.
+
+    ``None`` when the app is not packaged, or when ``TESSDATA_PREFIX`` is set (the variable
+    always overrides the bundled data). The caller passes the result as ``tessdata_dir``.
+    """
+    if not is_frozen() or os.environ.get(TESSDATA_ENV, "").strip():
+        return None
+    return resource_dir() / TESSDATA_DIR_NAME / model
+
+
+def osd_tessdata_args() -> tuple[str, ...]:
+    """``--tessdata-dir`` arguments for orientation checks in a packaged build, else none."""
+    folder = default_tessdata_dir(OSD_TESSDATA_MODEL)
+    return () if folder is None else ("--tessdata-dir", str(folder))
 
 
 def check_engine(engine: OcrEngine) -> None:

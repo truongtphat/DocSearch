@@ -22,6 +22,7 @@ import pymupdf
 
 from docsearch.domain.preview import WordBox
 from docsearch.ocr.base import (
+    TESSDATA_ENV,
     OcrError,
     OcrResult,
     OcrSettings,
@@ -33,7 +34,6 @@ from docsearch.ocr.pdf_pages import open_read_only, select_page
 
 DEFAULT_PSM = 3
 OCR_TIMEOUT_SECONDS = 120
-TESSDATA_ENV = "TESSDATA_PREFIX"
 STDERR_LIMIT = 200
 TSV_COLUMNS = 12
 TSV_HEADER_FIRST_CELL = "level"

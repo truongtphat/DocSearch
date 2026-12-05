@@ -62,12 +62,12 @@
   - **Done when:** privacy tests pass.
   - **Result:** 2026-12-05 – 2026-12-05 – data dir ACL restricted, Delete index removes db/copies/caches/logs, canary privacy tests pass; SumatraPDF update check not disabled (no verified option) – open, see changelog.
 
-- [ ] **M6-T09 · PyInstaller build**
+- [x] **M6-T09 · PyInstaller build**
   - **Files:** `build/docsearch.spec`, `scripts/build.ps1`
   - **Depends on:** M5-T13
   - **Do:** onedir build; bundle tessdata `vie` + `eng` (model chosen in M3-T05) and wire `Settings.tessdata_model` + the bundled folder into OCR settings (D-041; today only `TESSDATA_PREFIX` is read), fonts, i18n; exclude `docsearch_testkit`, QtWebEngine, network modules; size report. Ship `LICENSE`, `THIRD_PARTY_NOTICES.md` and dependency licence texts (PyMuPDF AGPL-3.0, Tesseract/tessdata Apache-2.0, PySide6 LGPL-3.0) per D-009.
   - **Done when:** built exe runs `--help`, `search`, GUI on a machine without Python.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – PyInstaller onedir build (DocSearch.exe + docsearch-cli.exe, Tesseract + vie/eng bundled, licences), build.ps1 smoke checks pass, 470 MB; D-058; real no-Python machine left for the gate.
 
 - [ ] **M6-T10 · Installer**
   - **Files:** `build/installer.iss` (Inno Setup)

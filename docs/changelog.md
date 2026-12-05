@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T09 PyInstaller build
+- What: `scripts/build.ps1` builds `dist/DocSearch/` (GUI `DocSearch.exe`, command line `docsearch-cli.exe`) with Tesseract, Vietnamese and English OCR data, translations, migrations and the licence texts, then smoke-tests it with the venv off PATH: `--help`, `search --help`, bundled Tesseract lists vie and eng, index and search of a tiny generated PDF, GUI `--smoke` exits 0. Size 470 MB. A frozen build now starts the indexer and nightly task through the CLI program; the OCR language-data folder follows `tessdata_model` (D-041 done).
+- Files: `build/`, `scripts/build.ps1`, `scripts/gen_notices.py`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `common/paths.py`, OCR wiring, `gui/app.py` (`--smoke`), tests.
+- Not done: a run on a real machine without Python (part of the gate).
+- Decisions: D-058.
+
 ## 2026-12-05 · M6-T08 Privacy hardening
 - What: the data folder is restricted to the current Windows user (`icacls`, applied each time the app or CLI starts; a failure is logged as a warning and the app goes on). "Delete index" now removes the database, side files, searchable copies, caches and log files, keeps `config.toml`, and returns counts only. A test indexes canary words (one with Vietnamese diacritics), searches, hits a broken file and reads every log file: the canary never appears, while path and reason-code lines do.
 - Files: `platform/acl.py`, `services/privacy.py`, `services/container.py`, `services/maintenance.py`, `common/paths.py`, settings view model, tests (`tests/test_privacy.py`, `tests/platform/test_acl.py`).

@@ -21,7 +21,12 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 from docsearch.common.errors import DocSearchError
-from docsearch.ocr.base import OcrError, OcrUnavailableError, find_tesseract_exe
+from docsearch.ocr.base import (
+    OcrError,
+    OcrUnavailableError,
+    find_tesseract_exe,
+    osd_tessdata_args,
+)
 
 GREY = "L"
 WHITE = 255
@@ -258,7 +263,7 @@ def _run_osd(exe: Path, page: Path) -> str:
     """
     try:
         completed = subprocess.run(
-            [str(exe), str(page), "stdout", "--psm", "0"],
+            [str(exe), str(page), "stdout", *osd_tessdata_args(), "--psm", "0"],
             capture_output=True,
             timeout=OSD_TIMEOUT_SECONDS,
             check=False,
