@@ -175,7 +175,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Future exception – optional cloud AI (roadmap M12, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Future exception – optional cloud AI (roadmap M13, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 

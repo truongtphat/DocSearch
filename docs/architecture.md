@@ -208,7 +208,7 @@ Everything language-specific lives in a **language pack**; core code never hard-
 
 Adding a language later = one pack folder + its tessdata + tests + golden queries for that language; no change to services, index or search. Conflicting fold rules between enabled packs are rejected at startup with a clear error.
 
-## 9. AI providers and the privacy gateway (future – roadmap M10–M12, D-014)
+## 9. AI providers and the privacy gateway (future – roadmap M11–M13, D-014)
 
 Reserved design so earlier code does not block it:
 
@@ -227,7 +227,7 @@ Rules:
 - Cloud providers accept only a `RedactedPayload` type that can be created solely by the privacy gateway – raw text cannot be passed by mistake (enforced by types and a test).
 - Gateway fails closed; IT policy setting can disable cloud AI entirely; API keys live in Windows Credential Manager.
 
-## 10. Agent interfaces (future – roadmap M13–M14, D-015)
+## 10. Agent interfaces (future – roadmap M14–M15, D-015)
 
 ```
 docsearch.agent_tools/    core: tool definitions (search_documents, read_page, list_documents,
@@ -243,4 +243,4 @@ Rules:
 - Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI).
 - Tools are read-only. Side effects (exports) become pending requests approved in the GUI.
 - Tool results carry opaque document ids, never paths; document text is marked as untrusted content.
-- `docsearch_mcp` opens no network sockets (stdio only); a test asserts no listener is created. Whether it uses the official MCP SDK or a minimal JSON-RPC implementation is decided at M13 by the network-ban and dependency review.
+- `docsearch_mcp` opens no network sockets (stdio only); a test asserts no listener is created. Whether it uses the official MCP SDK or a minimal JSON-RPC implementation is decided at M14 by the network-ban and dependency review.

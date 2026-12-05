@@ -4,9 +4,9 @@
 > On resume: read this file, then verify it against `git status` / `git log` (git wins if they disagree). See skill `docsearch-resume`.
 
 - **Updated:** 2026-12-05
-- **Milestone:** M7 – Later formats
+- **Milestone:** M8 – UI refresh
 - **Current task:** none
-- **Stage:** milestone-done
+- **Stage:** briefing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M7 (tag M7-done, 2026-12-05)
 - **Fix round:** 0 / 3
@@ -18,12 +18,12 @@
 - **Last check (`scripts/check.ps1`):** CHECK OK (M5 gate; gui/windows/ocr/slow suites pass)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009
-- **Next action:** owner items (clean-VM installer test, usability session); then plan M8 (docs/roadmap.md) – no M8 milestone file exists yet
+- **Next action:** write M8 briefs (docs/plan/briefs/M8/), then commit 'plan: briefs for M8'
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-05 – M8 UI refresh planned (D-064, D-065); roadmap M8–M16 renumbered to M9–M17.
 - 2026-12-05 – M7 pushed (tag M7-done).
 - 2026-12-05 – M7 gate passed; pushing.
 - 2026-12-05 – M7-T01 reviewed (0 fix rounds; first dispatch stalled), closing.
 - 2026-12-05 – M6 gate passed with gaps (clean VM, firewall log); pushed, tag M6-done.
-- 2026-12-05 – M6-T10 reviewed (0 fix rounds), closing.

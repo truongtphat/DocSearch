@@ -384,3 +384,15 @@ Template:
 - **Context:** "Show in folder" passed `["explorer", "/select,<path>"]` and the searchable-copy reveal passed `["explorer", '/select,"<path>"']` to `subprocess`. `list2cmdline` wraps the argument in quotes when it has a space and escapes inner quotes as `\"`. Explorer reads its own command line, not by C runtime rules, so it opened Documents (checked on Windows 11: a space or a comma broke the first form; the second form never worked).
 - **Decision:** `platform/opener.explorer_select_command(path)` builds `explorer /select,"<absolute path>"` and `WindowsOpener` starts it as one string through an injected `start_command` (`subprocess.Popen(str)`, passed to Windows unchanged, no shell). `show_in_folder` and `reveal` share it. `CopyService.ensure_copy` raises `CopyError` when the copy file is missing after pass 2, because pass 2 only logs a failed assembly.
 - **Consequences:** a Windows path cannot contain `"`, so quoting the path is enough. Unit tests check the command string only; no Explorer window is opened by the test suite.
+
+## D-064 · A UI refresh milestone (M8) comes before finance data; later milestones move up by one
+- **Date:** 2026-12-05 · **Status:** Accepted (owner request)
+- **Context:** the owner asked for the desktop app to be restyled after a dashboard-style reference screenshot (white top bar with tabs, light grey page, gradient number tiles, white cards with charts). Plan IDs must be `M<number>` (commit tooling), and M8–M16 were reserved for the feature roadmap, none started.
+- **Decision:** the UI refresh is milestone M8 (`docs/plan/M8-ui-refresh.md`), run with `docsearch-phase`. The roadmap milestones move up by one: finance data M9, finance checks M10, meaning-based search M11, local assistant M12, cloud AI M13, MCP server M14, finance agent M15, teams M16, plugin ecosystem M17. Scope chosen by the owner: the new look for every screen plus an Overview tab with number tiles and charts; search keeps all its features.
+- **Consequences:** `docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `CLAUDE.md` and the README use the new numbers. Older decisions and changelog entries keep the numbers they were written with (M8 there means finance data, now M9).
+
+## D-065 · The new look is DocSearch's own theme module; charts are painted, not QtCharts
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** the reference screenshot belongs to another vendor's product. The style (layout, cards, soft gradients) is followed; its logo, name and exact branding are not.
+- **Decision:** one `gui/theme/` module holds every colour, radius, spacing and font as frozen tokens and builds the Qt stylesheet; no colour literal is allowed elsewhere in `gui/` (test). Palette: page `#F4F6FA`, white cards with `#E4E8F0` border and 8 px radius, Segoe UI, accents purple / blue / green / orange gradients (see M8 design). Number tiles, donut and bar charts are small `QPainter` widgets; QtCharts is not used, so the installer does not grow.
+- **Consequences:** restyling later means editing tokens only. Charts are simple (no zoom, no hover) by design.

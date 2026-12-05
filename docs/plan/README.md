@@ -16,10 +16,11 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Done (2026-12-05), usability session pending | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Done (2026-12-05), clean-VM test pending | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
 | M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05) | .xlsx plugin added without touching core |
+| M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Not started | Every screen themed; Overview numbers equal `docsearch status`; CLI parity and responsiveness kept |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
-Beyond M7 (feature level only, planned in detail when started): M8 structured finance data, M9 finance checks, M10 meaning-based search, M11 cited local AI assistant, M12 optional cloud AI behind a privacy gateway, M13 local MCP tool server for AI agents, M14 built-in finance agent, M15 small-team use and data exchange, M16 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
+Beyond M8 (feature level only, planned in detail when started; renumbered by D-064): M9 structured finance data, M10 finance checks, M11 meaning-based search, M12 cited local AI assistant, M13 optional cloud AI behind a privacy gateway, M14 local MCP tool server for AI agents, M15 built-in finance agent, M16 small-team use and data exchange, M17 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)
 

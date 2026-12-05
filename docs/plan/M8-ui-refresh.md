@@ -1,0 +1,98 @@
+# M8 – UI refresh
+
+**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065).
+**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list and stays responsive during OCR (M5 tests pass); offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
+**Status:** Not started
+
+## Design (D-065)
+
+```
+┌ DocSearch   [Tổng quan] [Tìm kiếm] [Hoạt động]          ⚙  VI/EN ┐  top bar (white)
+│                                                                   │
+│ ┌ purple ─┐ ┌ blue ───┐ ┌ green ──┐ ┌ orange ─┐                   │  Overview:
+│ │ Files   │ │ Pages   │ │ OCR wait│ │ Problems│   gradient tiles  │  4 number tiles
+│ └─────────┘ └─────────┘ └─────────┘ └─────────┘                   │
+│ ┌ Files by type ──────────┐ ┌ Files by state ─────────┐           │  2 donut cards
+│ │ (donut)  legend + count │ │ (donut)  legend + count │           │
+│ └─────────────────────────┘ └─────────────────────────┘           │
+│ ┌ Problems by reason (bars) ──────────────────────────┐           │  1 bar card
+└───────────────────────────────────────────────────────────────────┘  page: light grey
+```
+
+- Page `#F4F6FA`, cards white with 8 px radius and a 1 px `#E4E8F0` border, 16 px gaps, Segoe UI (Vietnamese-safe), body 10 pt, card titles 11 pt semibold.
+- Accents (tiles, charts): purple `#7B6CF6`→`#A08CFF`, blue `#1EA7F2`→`#38C7F5`, green `#22B573`→`#5FD08F`, orange `#F59E2B`→`#F7C35A`; text `#1F2937`, muted `#6B7280`, primary button `#1E88E5`.
+- Tabs: Overview, Search, Activity (activity runs + problems). Settings and language move from the menu bar into the top bar (gear button, language button). Saved searches become a left panel inside the Search tab (no dock).
+- Search tab: a search card (box + Search button, filters in one tidy row of compact controls), then results and preview side by side as two cards. Result rows: file-type badge (PDF / Word / Excel), file name in bold, folder and page muted, snippet with highlight.
+- Charts are painted with `QPainter` (no QtCharts: smaller installer). Colours come from the theme only.
+
+## Tasks
+
+- [ ] **M8-T01 · Theme tokens and stylesheet**
+  - **Files:** `src/docsearch/gui/theme/{__init__,tokens,stylesheet}.py`, `src/docsearch/gui/app.py`, `tests/gui/test_theme.py`
+  - **Depends on:** M7-T02
+  - **Do:** frozen dataclass of design tokens (colours, radii, spacing, fonts) as in the design above; `build_stylesheet(tokens) -> str` (QSS for QMainWindow, cards via object name/property `card`, buttons, line edits, combo boxes, check boxes, list views, tabs, status bar, scroll bars); `apply_theme(app)` sets font + stylesheet; called in `main` and `run_smoke`. Move the existing colours into tokens: tray icon states (`gui/icons.py`), result tag/folder colours (`widgets/result_list.py`), preview highlight (`widgets/preview.py`). A test fails when a colour literal (`#rrggbb`, `QColor(` with numbers) appears under `gui/` outside `gui/theme/`.
+  - **Done when:** theme applied in app and smoke; QSS parses (no Qt warning); literal-colour test passes.
+  - **Result:**
+
+- [ ] **M8-T02 · Index breakdown for the Overview**
+  - **Files:** `src/docsearch/index/repositories.py`, `src/docsearch/domain/status.py`, `src/docsearch/services/status.py`, `src/docsearch/cli/commands/status_cmd.py`, tests
+  - **Depends on:** M7-T02
+  - **Do:** `FileRepository.count_by_kind()` (SQL in `index/`), `IndexBreakdown` frozen dataclass (files by kind, files by state, pages, OCR pages waiting, problems by reason), `StatusService.breakdown()`. `docsearch status` prints the files-by-type line, so CLI and GUI show the same numbers.
+  - **Done when:** service and repository tests; CLI status shows the type counts; parity test.
+  - **Result:**
+
+- [ ] **M8-T03 · Chart and tile widgets**
+  - **Files:** `src/docsearch/gui/widgets/{stat_tile,donut_chart,bar_chart,card}.py`, `tests/gui/test_chart_widgets.py`
+  - **Depends on:** M8-T01
+  - **Do:** `Card` (white frame with title), `StatTile` (gradient tile: label, big number, small caption), `DonutChart` (segments + centre total + legend with counts), `BarChart` (horizontal bars with labels and values). Painted with `QPainter`, colours from tokens, data passed as tuples of (label, value); empty data draws an empty state; numbers formatted with the catalog's thousands separator.
+  - **Done when:** offscreen render tests (non-blank, correct segment angles from data, empty state); no colour literal outside theme.
+  - **Result:**
+
+- [ ] **M8-T04 · App shell: top bar and tabs**
+  - **Files:** `src/docsearch/gui/views/{app_shell,top_bar}.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/app.py`, `src/docsearch/gui/views/settings.py`, `src/docsearch/gui/widgets/language_menu.py`, i18n, tests
+  - **Depends on:** M8-T01
+  - **Do:** top bar (app name, tab buttons Overview / Search / Activity, settings gear, language button) over a `QStackedWidget`. Search is the default tab and keeps focus in the search box. Menu bar and toolbar removed; their actions (settings, language, export) are reachable from the top bar / search tab. Ctrl+Alt+F hotkey and tray still bring up the Search tab. Activity window content becomes the Activity tab (runs + problems).
+  - **Done when:** tab switching tests; every former menu action still reachable (test); tray/hotkey tests pass; M5 responsiveness tests pass.
+  - **Result:**
+
+- [ ] **M8-T05 · Search tab as cards**
+  - **Files:** `src/docsearch/gui/views/main_window.py` (split into `search_page.py` if it passes 300 lines), `src/docsearch/gui/views/saved_searches_view.py`, `src/docsearch/gui/widgets/result_list.py`, tests
+  - **Depends on:** M8-T03, M8-T04
+  - **Do:** search card (box + Search button + compact filter row), results card and preview card side by side, saved searches as a collapsible left panel (no dock); result rows with a file-type badge, bold file name, muted folder/page, highlighted snippet (delegate paints with tokens). Behaviour unchanged (Enter searches, D-062).
+  - **Done when:** existing search/preview/action/saved-search tests pass (updated only for widget lookup); 10k results still scroll smoothly; parity test passes.
+  - **Result:**
+
+- [ ] **M8-T06 · Overview tab**
+  - **Files:** `src/docsearch/gui/viewmodels/overview_vm.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/container.py`, i18n, tests
+  - **Depends on:** M8-T02, M8-T03, M8-T04
+  - **Do:** view model reads `StatusService.breakdown()` off the UI thread (PoolRunner) every 5 s while the tab is visible; page shows 4 tiles (files indexed, pages, pages waiting for OCR, problems), donut "files by type", donut "files by state", bars "problems by reason" (plain-language reasons from the catalog). Clicking the Problems tile opens the Activity tab. Empty index → friendly empty state pointing to Settings.
+  - **Done when:** view-model tests with a fake service; numbers equal `docsearch status` on a synthetic index; no refresh while hidden.
+  - **Result:**
+
+- [ ] **M8-T07 · Dialogs in the new style**
+  - **Files:** `src/docsearch/gui/views/{settings,wizard}.py`, `src/docsearch/gui/widgets/{activity_window,problem_list,status_bar}.py`, `src/docsearch/gui/views/summary_banner.py`, tests
+  - **Depends on:** M8-T04
+  - **Do:** settings, first-run wizard, problem list, status bar and summary banner use cards / theme properties instead of ad hoc styling; primary actions use the primary button style.
+  - **Done when:** existing dialog tests pass; literal-colour test passes; screenshots reviewed.
+  - **Result:**
+
+- [ ] **M8-T08 · GUI screenshot harness (skill)**
+  - **Files:** `.claude/skills/docsearch-gui-screenshot/{SKILL.md,scripts/gui_shots.py,tests/test_gui_shots.py}`, `CLAUDE.md`
+  - **Depends on:** M8-T06
+  - **Do:** skill + script that builds a synthetic index in a temp folder (testkit generators, no real data), opens the app with that config, renders every tab and dialog with `QWidget.grab()` (Windows platform, window not shown, so fonts render) and writes PNGs to `reports/screens/` (git-ignored). Needs the venv (stated in SKILL.md).
+  - **Done when:** script tests pass; PNGs produced for every tab; skill registered in CLAUDE.md and the changelog.
+  - **Result:**
+
+- [ ] **M8-T09 · Docs and README**
+  - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
+  - **Depends on:** M8-T05, M8-T06, M8-T07
+  - **Do:** describe the shell, tabs, theme module and Overview; README feature list mentions the Overview tab (no real-data screenshots).
+  - **Done when:** docs match the code.
+  - **Result:**
+
+- [ ] **M8-T10 · Gate: UI refresh**
+  - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
+  - **Depends on:** M8-T01 … M8-T09
+  - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity; responsiveness tests; screenshot review of every tab; retrospective and skill check.
+  - **Done when:** gate table filled and passed.
+  - **Result:**
