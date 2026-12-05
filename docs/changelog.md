@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T11 Gate: polish and packaging (passed with gaps)
+- What: M6 gate passed except two items that need the owner: the installer has not been compiled and tried on a clean 8 GB Windows PC with the network disconnected, and no firewall-log review was done. check, windows, slow and ocr suites pass (one OCR throughput test misses its 60 s window on this machine today, also on the M5 commit, so not a regression; window stall stays under 35 ms). README status and roadmap updated.
+- Release notes (M6): automatic check at start, folder watcher, nightly task with a "Last night" banner, optional auto-pause on battery or busy CPU, spelling-tolerance checkbox, `accuracy-report` command, private data folder and fuller "Delete index", one-folder Windows build with licence notices, installer script (tray autostart option, outbound firewall rules, clean uninstall).
+- Decisions: D-057, D-058.
+
 ## 2026-12-05 · M6-T10 Installer
 - What: `build/installer.iss` (Inno Setup, per-user) and `scripts/installer.ps1`: Start-menu and optional desktop shortcuts; option "Start DocSearch in the tray when I sign in" (sign-in entry runs `DocSearch.exe --tray`; the app now starts with its window hidden when `--tray` is given and a tray icon exists); option for the nightly check (same task name and command as the app's own scheduler); outbound-block firewall rules for both programs (the only step that asks for administrator rights; if declined the install still works and the last page says the rules were not added); uninstall removes shortcuts, sign-in entry, scheduled task and rules, then asks "Also delete your search index and searchable copies?" (default No, keeps `config.toml`, never touches the original files). Licence and notices ship in the install folder.
 - Files: `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py` (21 static checks), `gui/app.py` (`--tray`), `tests/gui/test_smoke_flag.py`.

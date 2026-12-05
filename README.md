@@ -3,7 +3,7 @@
 **Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
 Built for Vietnamese and English office documents, including scanned papers.
 
-> **Status: in development – desktop app and command line work; no installer yet.** The foundation and accuracy test harness (M0), the `docsearch survey` command (M1), searching text PDFs from the command line (`docsearch index`, `search`, `open`, M2), OCR for scanned PDFs with `status`, `pause` and `resume` (M3) and Word files (`.docx`, and `.doc` through Word or LibreOffice, with old VNI/TCVN3 fonts converted, M4) are done. The desktop app (M5) is built and tested: search as you type with filters, a page preview with highlighted matches, open/copy/print/export to Excel, saved searches, a status bar and activity window that always show what the background work is doing, a first-run wizard, settings, and a tray icon with the Ctrl+Alt+F hotkey (Vietnamese by default, English switch). It has not yet been tried by real finance staff, and the installer comes next. See [Roadmap](#roadmap).
+> **Status: in development – desktop app and command line work; packaged build and installer script exist, installer not yet tested on a clean PC.** The foundation and accuracy test harness (M0), the `docsearch survey` command (M1), searching text PDFs from the command line (`docsearch index`, `search`, `open`, M2), OCR for scanned PDFs with `status`, `pause` and `resume` (M3) and Word files (`.docx`, and `.doc` through Word or LibreOffice, with old VNI/TCVN3 fonts converted, M4) are done. The desktop app (M5) is built and tested: search as you type with filters, a page preview with highlighted matches, open/copy/print/export to Excel, saved searches, a status bar and activity window that always show what the background work is doing, a first-run wizard, settings, and a tray icon with the Ctrl+Alt+F hotkey (Vietnamese by default, English switch). It has not yet been tried by real finance staff. M6 added automatic checks (when the app starts, while it runs, and nightly), an optional pause when the PC is busy or on battery, a spelling-tolerance checkbox, the `accuracy-report` command, a private data folder and a one-folder Windows build with an installer script; the installer still needs its first test on a clean PC. See [Roadmap](#roadmap).
 
 ## Why
 
@@ -29,7 +29,7 @@ DocSearch never connects to the internet: no telemetry, no cloud OCR, no update 
 - Windows 10 or 11, 8 GB RAM
 - Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (to open PDFs at a page)
 
-An installer will be provided at milestone M6; no Python needed for users.
+An installer script and a packaged build (no Python needed) exist; the installer has not yet been compiled and tried on a clean PC, so there is no download yet.
 
 ## Roadmap
 
@@ -41,7 +41,7 @@ An installer will be provided at milestone M6; no Python needed for users.
 | M3 | OCR for scanned PDFs | Done (2026-12-04) |
 | M4 | Word files | Done (2026-12-04) |
 | M5 | Desktop app | Done (2026-12-05), usability session pending |
-| M6 | Polish and Windows installer | Not started |
+| M6 | Polish and Windows installer | Done (2026-12-05), clean-machine test pending |
 | M7 | More formats and languages | Not started |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:

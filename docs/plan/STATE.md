@@ -5,20 +5,20 @@
 
 - **Updated:** 2026-12-05
 - **Milestone:** M6 – Polish and packaging
-- **Current task:** none
-- **Stage:** ready
+- **Current task:** M6-T11
+- **Stage:** pushing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M5 (tag M5-done, 2026-12-05)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** a6905fa
 - **Last good commit:** d290e89
-- **Last committed task:** M6-T10
+- **Last committed task:** M6-T11
 - **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M6-T10.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M5 gate; gui/windows/ocr/slow suites pass)
 - **Open review items:** none
-- **Waiting on owner:** 3 finance staff for the usability session (M5-T12); review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; install hook; licence D-009
-- **Next action:** M6-T11 gate (docsearch-milestone-gate); installer compile + clean VM are owner items
+- **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009
+- **Next action:** push M6 (commit_tool.py push M6); then M7 briefing
 
 ## Recent history (last 5, newest first)
 
