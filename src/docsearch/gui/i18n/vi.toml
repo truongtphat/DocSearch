@@ -39,6 +39,24 @@ overview = "Tổng quan"
 search = "Tìm kiếm"
 activity = "Hoạt động"
 
+[overview]
+files = "Tài liệu"
+pages = "Trang"
+ocr_waiting = "Trang chờ đọc ảnh"
+problems = "Lỗi cần xem"
+files_caption = "PDF {pdf} · Word {word} · Excel {excel}"
+ocr_paused = "Đang tạm dừng đọc ảnh"
+problems_caption = "Bấm để xem"
+by_kind = "Tài liệu theo loại"
+by_state = "Tài liệu theo trạng thái"
+by_reason = "Lỗi theo nguyên nhân"
+files_word = "tài liệu"
+no_problems = "Không có lỗi – mọi tệp đã được đọc"
+more_reasons = "Còn {count} nguyên nhân khác, xem trong tab Hoạt động"
+empty_title = "Chưa có gì được lập chỉ mục"
+empty_body = "Chọn các thư mục cần tìm trong Cài đặt"
+open_settings = "Mở Cài đặt"
+
 [status]
 line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
 no_index = "Chưa có chỉ mục | Trình lập chỉ mục: {daemon}"
@@ -110,6 +128,8 @@ label = "Cho phép sai khác nhỏ về chính tả"
 tip = "Cũng tìm các từ có khác biệt nhỏ về cách gõ hoặc chính tả. Kết quả có thể gồm cả những từ gần giống."
 
 [kind]
+xlsx = "Excel"
+unknown = "Khác"
 doc = "Word (.doc)"
 docx = "Word"
 pdf = "PDF"

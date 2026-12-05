@@ -62,12 +62,12 @@
   - **Done when:** existing search/preview/action/saved-search tests pass (updated only for widget lookup); 10k results still scroll smoothly; parity test passes.
   - **Result:** 2026-12-05 – 2026-12-05 – search card (box, primary Search button, `FilterBar`), cards row via `split_cards` (saved 220 px collapsible / results / preview, stretch 0/2/3); result rows 72 px with file-type badge (new `badge_*` tokens, `kind.badge_*` keys), bold name + OCR tag, muted folder · unit, elided snippet with bold matches, selection fill + 3 px primary bar. The result count is in the results card title; the incomplete-index banner sits under the search card. Responsiveness OCR scenario passed on rerun (timing-sensitive, see M8-T04).
 
-- [ ] **M8-T06 · Overview tab**
+- [x] **M8-T06 · Overview tab**
   - **Files:** `src/docsearch/gui/viewmodels/overview_vm.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/container.py`, i18n, tests
   - **Depends on:** M8-T02, M8-T03, M8-T04
   - **Do:** view model maps the status report the shell already polls each second (no extra index reads), recomputed only while the tab is visible; page shows 4 tiles (files indexed, pages, pages waiting for OCR, problems), donut "files by type", donut "files by state", bars "problems by reason" (plain-language reasons from the catalog). Clicking the Problems tile opens the Activity tab. Empty index → friendly empty state pointing to Settings.
   - **Done when:** view-model tests with a fake service; numbers equal `docsearch status` on a synthetic index; no refresh while hidden.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – `OverviewViewModel` (pure `overview_of(report)`: files, pages, OCR waiting/paused, problems, by kind (DOC+DOCX = Word), by state, top 6 reasons + more) recomputed from the shell's reads only while visible; `OverviewPage` (4 tiles, 2 donuts, bar chart, empty state with Settings) added first in the top bar, Search stays the start tab; problems tile opens Activity. Parity test against `docsearch status --json`. New catalog keys `kind.xlsx`, `kind.unknown`.
 
 - [ ] **M8-T07 · Dialogs in the new style**
   - **Files:** `src/docsearch/gui/views/{settings,wizard}.py`, `src/docsearch/gui/widgets/{activity_window,problem_list,status_bar}.py`, `src/docsearch/gui/views/summary_banner.py`, tests

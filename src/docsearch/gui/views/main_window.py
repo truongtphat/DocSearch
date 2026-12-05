@@ -22,6 +22,7 @@ from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
@@ -29,6 +30,7 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.activity_page import ActivityPage
+from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.views.top_bar import TopBar
@@ -58,6 +60,7 @@ class MainWindow(QMainWindow):
         activity: ActivityViewModel | None = None,
         problems: ProblemsViewModel | None = None,
         summary: SummaryViewModel | None = None,
+        overview: OverviewViewModel | None = None,
         on_problems_opened: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
@@ -67,6 +70,7 @@ class MainWindow(QMainWindow):
         self._catalog = catalog
         self._on_problems_opened = on_problems_opened
         self._activity_page: ActivityPage | None = None
+        self._overview_page: OverviewPage | None = None
         self._pages: dict[str, QWidget] = {}
         self._current = TAB_SEARCH
         self._stack = QStackedWidget(self)
@@ -87,6 +91,15 @@ class MainWindow(QMainWindow):
         if activity is not None and problems is not None:
             self._activity_page = ActivityPage(shell, activity, problems, catalog, self)
             self.add_page(TAB_ACTIVITY, "tab.activity", self._activity_page)
+        if overview is not None:
+            self._overview_page = OverviewPage(
+                overview,
+                catalog,
+                on_problems=self.open_activity,
+                on_settings=self._request_settings,
+                parent=self,
+            )
+            self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page, first=True)
         self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
         catalog.subscribe(self._apply_texts)
         self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.poll)
@@ -164,6 +177,10 @@ class MainWindow(QMainWindow):
         """What the settings button of the top bar does."""
         self.top_bar.settings_clicked.connect(handler)
 
+    def _request_settings(self) -> None:
+        """The Overview's Settings button: the same action as the top bar's button."""
+        self.top_bar.settings_clicked.emit()
+
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._catalog.t("app.title"))
@@ -188,6 +205,8 @@ class MainWindow(QMainWindow):
             unsubscribe()
         if self._activity_page is not None:
             self._activity_page.dispose()
+        if self._overview_page is not None:
+            self._overview_page.dispose()
         self.search_page.dispose()
         super().closeEvent(event)
 

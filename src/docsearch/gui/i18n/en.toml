@@ -39,6 +39,24 @@ overview = "Overview"
 search = "Search"
 activity = "Activity"
 
+[overview]
+files = "Files"
+pages = "Pages"
+ocr_waiting = "Pages waiting for OCR"
+problems = "Problems to check"
+files_caption = "PDF {pdf} · Word {word} · Excel {excel}"
+ocr_paused = "OCR is paused"
+problems_caption = "Click to see them"
+by_kind = "Files by type"
+by_state = "Files by state"
+by_reason = "Problems by reason"
+files_word = "files"
+no_problems = "No problems – every file was read"
+more_reasons = "{count} more reasons are in the Activity tab"
+empty_title = "Nothing indexed yet"
+empty_body = "Choose the folders to search in Settings"
+open_settings = "Open Settings"
+
 [status]
 line = "Files complete: {complete} of {total} | Pages left to read: {pages} | Indexer: {daemon}"
 no_index = "No index yet | Indexer: {daemon}"
@@ -110,6 +128,8 @@ label = "Allow small spelling differences"
 tip = "Also finds words with a small typing or spelling difference. Results can include near matches."
 
 [kind]
+xlsx = "Excel"
+unknown = "Other"
 doc = "Word (.doc)"
 docx = "Word"
 pdf = "PDF"

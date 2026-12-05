@@ -18,6 +18,7 @@ from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
@@ -64,6 +65,7 @@ class GuiContainer:
     activity: ActivityViewModel
     problems: ProblemsViewModel
     summary: SummaryViewModel
+    overview: OverviewViewModel
     alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
@@ -124,6 +126,7 @@ def build_gui_container(
     activity = ActivityViewModel(status=container.status, runner=PoolRunner())
     problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
     summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
+    overview = OverviewViewModel(shell)
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -136,6 +139,7 @@ def build_gui_container(
         activity=activity,
         problems=problems,
         summary=summary,
+        overview=overview,
         alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),

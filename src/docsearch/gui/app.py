@@ -86,6 +86,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         activity=gui.activity,
         problems=gui.problems,
         summary=gui.summary,
+        overview=gui.overview,
         on_problems_opened=on_problems_opened,
     )
 

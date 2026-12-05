@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T06 Overview tab
+- What: a new Overview tab (first in the bar; the app still opens on Search) shows four number tiles (files, pages, OCR waiting, problems), donut charts of files by type and by state, and a bar chart of the most common problems. The numbers are the same as `docsearch status`; they refresh only while the tab is shown. An empty index shows a hint with a button to Settings.
+- Files: `gui/viewmodels/overview_vm.py`, `gui/views/overview_page.py`, `gui/views/main_window.py`, `gui/container.py`, `gui/app.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_overview_vm.py`, `tests/gui/test_overview_page.py`.
+
 ## 2026-12-05 · M8-T05 Search tab as cards
 - What: the Search tab is laid out as white cards: a search card with a blue Search button and the filters, then saved searches (collapsible), results and preview side by side. Result rows show a coloured file-type badge, the name in bold, folder and page in grey, and the snippet with matches in bold; long text is cut with "…". Search still runs only on Enter or the button.
 - Files: `gui/views/{search_page,filter_bar,preview_split}.py`, `gui/widgets/{result_list,saved_searches_panel}.py`, `gui/theme/{tokens,stylesheet}.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_search_page_look.py`.
