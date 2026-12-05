@@ -35,6 +35,8 @@ from docsearch.index.control import (
     write_control,
 )
 from docsearch.index.db import IndexConnection
+from docsearch.jobs.autopause import AutoPauseRunner
+from docsearch.platform.power import PowerProbe
 from docsearch.scanning.watcher import FolderWatcher
 from docsearch.services.container import Container, build_ocr_pass
 from docsearch.services.copy_store import CopyStore
@@ -101,6 +103,18 @@ class WatchSource(Protocol):
         ...
 
 
+class PauseWatch(Protocol):
+    """Auto-pause (M6-T04): pauses the OCR workers on battery or a busy CPU while running."""
+
+    def start(self) -> None:
+        """Start checking the power state."""
+        ...
+
+    def stop(self) -> None:
+        """Stop checking and resume a pause it made."""
+        ...
+
+
 class IndexerDaemon:
     """Runs pass 1 then pass 2 in a loop until the control key ``daemon`` is ``stop``.
 
@@ -123,6 +137,7 @@ class IndexerDaemon:
         config: DaemonConfig | None = None,
         first_kind: RunKind | None = RunKind.STARTUP,
         watcher: WatchSource | None = None,
+        pauser: PauseWatch | None = None,
     ) -> None:
         self._indexing = indexing
         self._ocr_pass = ocr_pass
@@ -132,6 +147,7 @@ class IndexerDaemon:
         self._config = DaemonConfig() if config is None else config
         self._first_kind = first_kind
         self._watcher = watcher
+        self._pauser = pauser
 
     def run(self) -> None:
         """Loop until a stop is requested, then write ``stopped`` to the control table.
@@ -145,9 +161,13 @@ class IndexerDaemon:
         heartbeat.start()
         if self._watcher is not None:
             self._watcher.start()
+        if self._pauser is not None:
+            self._pauser.start()
         try:
             self._loop()
         finally:
+            if self._pauser is not None:
+                self._pauser.stop()
             if self._watcher is not None:
                 self._watcher.stop()
             heartbeat.stop()
@@ -323,6 +343,17 @@ def build_watcher(settings: Settings, roots: Sequence[Path]) -> WatchSource | No
     return FolderWatcher(roots)
 
 
+def build_auto_pause(settings: Settings) -> AutoPauseRunner | None:
+    """The auto-pause runner when ``auto_pause`` is on; None switches it off (M6-T04)."""
+    if not settings.auto_pause:
+        return None
+    return AutoPauseRunner(
+        open_default_index,
+        PowerProbe().read,
+        cpu_limit=float(settings.auto_pause_cpu_percent),
+    )
+
+
 def build_indexer_daemon(
     container: Container, roots: Sequence[Path], config: DaemonConfig | None = None
 ) -> IndexerDaemon:
@@ -337,4 +368,5 @@ def build_indexer_daemon(
         config=config,
         first_kind=RunKind.STARTUP if settings.startup_check else None,
         watcher=build_watcher(settings, roots),
+        pauser=build_auto_pause(settings),
     )

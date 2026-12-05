@@ -44,6 +44,8 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "watch_folders",
         "nightly_enabled",
         "nightly_time",
+        "auto_pause",
+        "auto_pause_cpu_percent",
         "data_dir",
         "classify",
         "confidence",
@@ -55,6 +57,7 @@ _TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
 _UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
 _WORKERS_RANGE: tuple[int, int] = (1, 32)
 _DPI_RANGE: tuple[int, int] = (150, 600)
+_AUTO_PAUSE_CPU_RANGE: tuple[int, int] = (10, 100)
 
 
 def default_settings() -> Settings:
@@ -222,6 +225,10 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         watch_folders=top.get_bool("watch_folders", defaults.watch_folders),
         nightly_enabled=top.get_bool("nightly_enabled", defaults.nightly_enabled),
         nightly_time=top.get_str("nightly_time", defaults.nightly_time),
+        auto_pause=top.get_bool("auto_pause", defaults.auto_pause),
+        auto_pause_cpu_percent=top.get_int(
+            "auto_pause_cpu_percent", defaults.auto_pause_cpu_percent
+        ),
         data_dir=top.get_optional_path("data_dir"),
         classify=ClassifySettings(
             min_text_chars=classify_table.get_int(
@@ -288,6 +295,9 @@ def _validate(settings: Settings, path: Path | None) -> None:
     _check_choice("ui_language", settings.ui_language, _UI_LANGUAGES, path)
     _check_ocr_mode(settings.ocr_mode, path)
     _check_clock_time("nightly_time", settings.nightly_time, path)
+    _check_int_range(
+        "auto_pause_cpu_percent", settings.auto_pause_cpu_percent, _AUTO_PAUSE_CPU_RANGE, path
+    )
     classify = settings.classify
     if not _is_int(classify.min_text_chars) or classify.min_text_chars < 1:
         raise _fail("classify.min_text_chars", "must be an integer of at least 1", path)
@@ -336,6 +346,8 @@ def _render(settings: Settings) -> str:
         f"watch_folders = {'true' if settings.watch_folders else 'false'}",
         f"nightly_enabled = {'true' if settings.nightly_enabled else 'false'}",
         f"nightly_time = {_quote(settings.nightly_time)}",
+        f"auto_pause = {'true' if settings.auto_pause else 'false'}",
+        f"auto_pause_cpu_percent = {settings.auto_pause_cpu_percent}",
     ]
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")

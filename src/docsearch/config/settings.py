@@ -73,6 +73,10 @@ class Settings:
     # scheduled task (M6-T03). The task is registered when the settings are saved.
     nightly_enabled: bool = False
     nightly_time: str = "02:00"
+    # Pause the OCR workers on battery or when the CPU is busy with other work (M6-T04).
+    # Read when the indexer starts. The CPU limit is a percentage from 10 to 100.
+    auto_pause: bool = False
+    auto_pause_cpu_percent: int = 70
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)

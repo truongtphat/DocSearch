@@ -27,12 +27,12 @@
   - **Done when:** `windows` marker test registers and removes the task.
   - **Result:** 2026-12-05 – 2026-12-05 – nightly task via schtasks (register/unregister/query), index --scheduled writes a nightly run, Settings checkbox + time; morning summary reuses the M5-T09 banner; windows test registers and removes a task.
 
-- [ ] **M6-T04 · Auto-pause when busy or on battery**
+- [x] **M6-T04 · Auto-pause when busy or on battery**
   - **Files:** `src/docsearch/platform/power.py`, `src/docsearch/jobs/control.py`
   - **Depends on:** M3-T07
   - **Do:** optional; CPU/battery check every N seconds → pause/resume workers.
   - **Done when:** unit tests with faked power state.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – optional auto-pause on battery/busy CPU (own thread, two-sample rule, never overrides user pause); settings checkbox + CPU limit; open: OcrPass ignores stop while paused.
 
 - [ ] **M6-T05 · Fuzzy toggle in GUI**
   - **Files:** `src/docsearch/gui/` (search view), `tests/gui/`

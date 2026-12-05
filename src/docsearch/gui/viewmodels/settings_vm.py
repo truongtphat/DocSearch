@@ -38,6 +38,9 @@ ERROR_DPI = "settings.error.dpi"
 ERROR_WORKERS = "settings.error.workers"
 ERROR_SAVE = "settings.error.save"
 ERROR_NIGHTLY_TIME = "settings.error.nightly_time"
+ERROR_AUTO_PAUSE_CPU = "settings.error.auto_pause_cpu"
+AUTO_PAUSE_CPU_MIN = 10
+AUTO_PAUSE_CPU_MAX = 100
 ERROR_SCHEDULE = "settings.error.schedule"
 # Settings that decide whether and when the nightly task runs (M6-T03).
 NIGHTLY_FIELDS: frozenset[str] = frozenset({"nightly_enabled", "nightly_time"})
@@ -125,6 +128,8 @@ class SettingsViewModel:
         self._watch_folders = base.watch_folders
         self._nightly_enabled = base.nightly_enabled
         self._nightly_time = base.nightly_time
+        self._auto_pause = base.auto_pause
+        self._auto_pause_cpu = base.auto_pause_cpu_percent
 
     # --- the editable values ---------------------------------------------------------------
     @property
@@ -181,6 +186,24 @@ class SettingsViewModel:
     def nightly_time(self) -> str:
         """The time of the nightly check as typed, ``HH:MM``."""
         return self._nightly_time
+
+    @property
+    def auto_pause(self) -> bool:
+        """Whether the OCR workers pause on battery or a busy CPU (M6-T04)."""
+        return self._auto_pause
+
+    @property
+    def auto_pause_cpu(self) -> int:
+        """The CPU share (percent) above which the workers pause, as edited."""
+        return self._auto_pause_cpu
+
+    def set_auto_pause(self, enabled: bool) -> None:
+        """Turn auto-pause on or off; it applies the next time the indexer starts."""
+        self._auto_pause = enabled
+
+    def set_auto_pause_cpu(self, value: int) -> None:
+        """Set the CPU limit; ``validate`` checks the range."""
+        self._auto_pause_cpu = value
 
     def set_nightly_enabled(self, enabled: bool) -> None:
         """Turn the nightly check on or off (applied by ``apply``)."""
@@ -251,6 +274,8 @@ class SettingsViewModel:
             problems.append(overlap)
         if not is_clock_time(self._nightly_time):
             problems.append(ERROR_NIGHTLY_TIME)
+        if not AUTO_PAUSE_CPU_MIN <= self._auto_pause_cpu <= AUTO_PAUSE_CPU_MAX:
+            problems.append(ERROR_AUTO_PAUSE_CPU)
         return tuple(problems)
 
     def apply(self) -> ApplyOutcome:
@@ -296,6 +321,8 @@ class SettingsViewModel:
             watch_folders=self._watch_folders,
             nightly_enabled=self._nightly_enabled,
             nightly_time=self._nightly_time,
+            auto_pause=self._auto_pause,
+            auto_pause_cpu_percent=self._auto_pause_cpu,
         )
 
     def _sync_schedule(self, new: Settings, changed: tuple[str, ...]) -> None:

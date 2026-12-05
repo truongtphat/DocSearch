@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T04 Auto-pause when busy or on battery
+- What: optional setting (off by default) in Settings: reading of scanned pages pauses by itself while the PC runs on battery or the CPU is busy with other programs (limit 10-100 %, default 70 %; two busy readings in a row are needed), and resumes when that clears. The app's own reader processes are not counted as "busy". A pause you made yourself is never lifted by it; a pause it made is lifted when the indexer stops.
+- Files: `platform/power.py`, `jobs/autopause.py`, `services/daemon.py`, config, settings view model/dialog, i18n, tests.
+- Known issues (open): a pass paused on battery does not notice a stop request until the readers resume (same as a user pause today; `services/ocr_pass.py`); if you press Pause while the policy already holds its own pause it may resume later. Settings apply at the next indexer start.
+
 ## 2026-12-05 · M6-T03 Nightly scheduled run and morning summary
 - What: Settings has "Check for new files every night" with a time (default 02:00, off by default). Saving registers or removes a per-user Windows scheduled task (`schtasks`, no administrator rights) that runs `docsearch index --scheduled`: one headless check, recorded as run kind `nightly`, quiet exit if the indexer is already running. The existing one-time "Last night: ..." banner (M5-T09) shows what it did.
 - Files: `platform/scheduler.py`, `services/nightly.py`, `cli/commands/index_cmd.py`, config, settings view model/dialog, i18n, tests.

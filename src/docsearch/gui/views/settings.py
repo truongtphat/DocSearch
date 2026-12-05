@@ -37,6 +37,8 @@ from PySide6.QtWidgets import (
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.settings_vm import (
+    AUTO_PAUSE_CPU_MAX,
+    AUTO_PAUSE_CPU_MIN,
     WORKERS_MAX,
     WORKERS_MIN,
     SettingsViewModel,
@@ -116,6 +118,12 @@ class SettingsDialog(QDialog):
         self._nightly_time = QLineEdit(page)
         self._nightly_time.setMaxLength(NIGHTLY_TIME_LENGTH)
         self._nightly_time.textChanged.connect(self._vm.set_nightly_time)
+        self._auto_pause = QCheckBox(page)
+        self._auto_pause.toggled.connect(self._vm.set_auto_pause)
+        self._auto_pause_cpu_title = QLabel(page)
+        self._auto_pause_cpu = QSpinBox(page)
+        self._auto_pause_cpu.setRange(AUTO_PAUSE_CPU_MIN, AUTO_PAUSE_CPU_MAX)
+        self._auto_pause_cpu.valueChanged.connect(self._vm.set_auto_pause_cpu)
         layout = QVBoxLayout(page)
         for widget in (
             self._folders_title,
@@ -130,6 +138,9 @@ class SettingsDialog(QDialog):
             self._nightly,
             self._nightly_time_title,
             self._nightly_time,
+            self._auto_pause,
+            self._auto_pause_cpu_title,
+            self._auto_pause_cpu,
         ):
             layout.addWidget(widget)
         self._tabs.addTab(page, "")
@@ -196,6 +207,8 @@ class SettingsDialog(QDialog):
         self._watch_folders.setText(self._catalog.t("settings.watch_folders"))
         self._nightly.setText(self._catalog.t("settings.nightly"))
         self._nightly_time_title.setText(self._catalog.t("settings.nightly_time"))
+        self._auto_pause.setText(self._catalog.t("settings.auto_pause"))
+        self._auto_pause_cpu_title.setText(self._catalog.t("settings.auto_pause_cpu"))
         self._warning.setText(self._catalog.t("settings.advanced_warning"))
         self._ocr_title.setText(self._catalog.t("settings.ocr_mode"))
         for index, mode in enumerate(OcrMode):
@@ -215,6 +228,8 @@ class SettingsDialog(QDialog):
         self._watch_folders.setChecked(self._vm.watch_folders)
         self._nightly.setChecked(self._vm.nightly_enabled)
         self._nightly_time.setText(self._vm.nightly_time)
+        self._auto_pause.setChecked(self._vm.auto_pause)
+        self._auto_pause_cpu.setValue(self._vm.auto_pause_cpu)
         self._dpi.setValue(self._vm.dpi)
         self._workers.setValue(self._vm.workers)
         self._select_data(self._ocr_mode, self._vm.ocr_mode)
