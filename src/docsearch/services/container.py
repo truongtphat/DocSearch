@@ -24,6 +24,7 @@ from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.preview import PreviewService
+from docsearch.services.preview_cache import CACHE_FOLDER, PreviewCache
 from docsearch.services.privacy import secure_data_dir
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -80,7 +81,7 @@ def build_container(settings: Settings) -> Container:
     store = CopyStore(app_data_dir)
     ocr = build_ocr_pass(settings, store)
     copies = CopyService(store=store, ocr=ocr, connect=open_default_index)
-    indexing = IndexingService(settings, ocr=ocr, copies=copies)
+    indexing = IndexingService(settings, ocr=ocr, copies=copies, preview=preview_cache())
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
     preview = build_preview_service(settings)
@@ -94,6 +95,11 @@ def build_container(settings: Settings) -> Container:
         status=StatusService(),
         preview=preview,
     )
+
+
+def preview_cache() -> PreviewCache:
+    """The Word PDF renderings of the original-layout preview, in the data folder (M8-T13)."""
+    return PreviewCache(app_data_dir() / CACHE_FOLDER)
 
 
 def build_preview_service(settings: Settings) -> PreviewService:

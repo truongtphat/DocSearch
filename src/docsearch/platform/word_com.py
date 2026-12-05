@@ -36,10 +36,12 @@ POWERSHELL = "powershell"
 PASSWORD_TOKEN = b"DOCSEARCH_PASSWORD"
 DEFAULT_TIMEOUT = 60.0  # for one conversion
 WDFORMAT_DOCX = 16  # wdFormatDocumentDefault: a .docx file in current Word versions
+WDFORMAT_PDF = 17  # wdFormatPDF: a PDF rendering of the document (M8-T13)
 
 CONVERT_SCRIPT = """param(
     [Parameter(Mandatory = $true)][string]$Source,
-    [Parameter(Mandatory = $true)][string]$Target
+    [Parameter(Mandatory = $true)][string]$Target,
+    [Parameter(Mandatory = $true)][int]$Format
 )
 $ErrorActionPreference = 'Stop'
 $word = $null
@@ -51,7 +53,7 @@ try {
     $word.DisplayAlerts = 0
     $word.AutomationSecurity = 3
     $doc = $word.Documents.Open($Source, [ref]$false, [ref]$true, [ref]$false)
-    $doc.SaveAs2($Target, 16)
+    $doc.SaveAs2($Target, [int]$Format)
     $doc.Close([ref]0)
     $doc = $null
 }
@@ -114,17 +116,27 @@ class WordConverter:
         Raises ``EncryptedFileError`` for a password-protected file and ``ConversionError`` for
         any other failure. Word processes started by this call are stopped on failure.
         """
+        self._convert(source, target, WDFORMAT_DOCX)
+
+    def convert_to_pdf(self, source: Path, target: Path) -> None:
+        """Write a PDF rendering of ``source`` to ``target`` (M8-T13). Same safety as above.
+
+        The source is opened read-only with macros disabled, as for ``convert_to_docx``.
+        """
+        self._convert(source, target, WDFORMAT_PDF)
+
+    def _convert(self, source: Path, target: Path, save_format: int) -> None:
         baseline = self._word_pids()
         try:
             with tempfile.TemporaryDirectory(prefix="docsearch-word-") as folder:
                 script = Path(folder) / "convert_doc.ps1"
                 script.write_text(CONVERT_SCRIPT, encoding="ascii")
-                self._convert_with(script, source, target)
+                self._convert_with(script, source, target, save_format)
         except Exception:
             self._stop_new_word(baseline)
             raise
 
-    def _convert_with(self, script: Path, source: Path, target: Path) -> None:
+    def _convert_with(self, script: Path, source: Path, target: Path, save_format: int) -> None:
         argv = [
             POWERSHELL,
             "-NoProfile",
@@ -137,6 +149,8 @@ class WordConverter:
             str(source.absolute()),
             "-Target",
             str(target.absolute()),
+            "-Format",
+            str(save_format),
         ]
         completed: subprocess.CompletedProcess[bytes] = call_process(
             self._run, argv, self._timeout, "Word conversion", path=source

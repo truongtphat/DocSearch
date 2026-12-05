@@ -36,6 +36,7 @@ from docsearch.services.indexing_events import EventHandler
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.indexing_writes import IndexWriter
 from docsearch.services.ocr_pass import OcrPass
+from docsearch.services.preview_cache import PreviewCache
 from docsearch.text import languages
 from docsearch.text.languages.base import LanguagePack
 
@@ -71,6 +72,7 @@ class IndexingService:
         clock: Callable[[], datetime] = utc_now,
         ocr: OcrPass | None = None,
         copies: CopyService | None = None,
+        preview: PreviewCache | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
@@ -84,6 +86,7 @@ class IndexingService:
         self._clock = clock
         self._ocr = ocr
         self._copies = copies
+        self._preview = preview
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
@@ -113,8 +116,15 @@ class IndexingService:
         def discard(file_id: int) -> None:
             queue.discard_file(file_id)
 
+        forget_preview = None if self._preview is None else self._preview.forget
         handler = EventHandler(
-            conn, writer, self._registry, self._builder, self._sniffer, discard=discard
+            conn,
+            writer,
+            self._registry,
+            self._builder,
+            self._sniffer,
+            discard=discard,
+            forget_preview=forget_preview,
         )
         detector = ChangeDetector(
             self._walker,

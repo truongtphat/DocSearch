@@ -7,6 +7,8 @@
 - Deleted: the row and its pages go (text kept for 30 days when complete).
 - Before any row of a file is replaced or removed, its OCR jobs are discarded (``discard``),
   so a result of the old version can never be stored (M3-T08).
+- A changed, moved or deleted file also loses its cached preview PDF (``forget_preview``,
+  M8-T13). A failing hook is logged and never fails the file.
 - RootOffline: every row of the root is marked offline. Nothing is deleted.
 - WalkError: recorded as a failure with its reason code.
 
@@ -89,12 +91,14 @@ class EventHandler:
         sniffer: Callable[[Path], SniffResult] = sniff,
         *,
         discard: Callable[[int], None] | None = None,
+        forget_preview: Callable[[Path], None] | None = None,
     ) -> None:
         self._writer = writer
         self._registry = registry
         self._builder = builder
         self._sniffer = sniffer
         self._discard = discard
+        self._forget_preview = forget_preview
         self._files = FileRepository(conn)
         self._removed = RemovedFileRepository(conn)
         self.counts = RunCounts()
@@ -130,8 +134,18 @@ class EventHandler:
         if record is not None and record.id is not None and self._discard is not None:
             self._discard(record.id)
 
+    def _drop_preview(self, record: FileRecord | None) -> None:
+        """Forget the cached preview of the old path of a changed, moved or deleted file."""
+        if record is None or self._forget_preview is None:
+            return
+        try:
+            self._forget_preview(record.path)
+        except Exception as exc:  # optional hook: its failure must not fail the file
+            log.warning("preview cache not cleared: %s (%s)", record.path, type(exc).__name__)
+
     def _content(self, root_id: int, observed: Observed, record: FileRecord | None) -> None:
         self._forget(record)
+        self._drop_preview(record)
         target = FileTarget(root_id, observed, record, kind_from_extension(observed.path.name))
         try:
             ready = self._sniff_target(target)
@@ -191,6 +205,7 @@ class EventHandler:
         removed: RemovedFileRecord | None,
     ) -> None:
         self._forget(old)
+        self._drop_preview(old)
         target = FileTarget(root_id, observed, None, kind_from_extension(observed.path.name))
         try:
             ready = self._sniff_target(target)
@@ -203,6 +218,7 @@ class EventHandler:
 
     def _deleted(self, record: FileRecord) -> None:
         self._forget(record)
+        self._drop_preview(record)
         self._writer.write_deleted(record)
         self.counts.deleted += 1
 

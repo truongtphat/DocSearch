@@ -167,6 +167,7 @@ Rules:
 ## 6. Cross-cutting
 
 - **Config**: TOML at `%LOCALAPPDATA%\DocSearch\config.toml`; DB, cache, logs beside it (user profile ACLs).
+- **Word preview cache** (D-067, M8-T13): `services/preview_cache.py` keeps Word PDF renderings in `<data>/preview-cache/<h[:2]>/<h>.pdf` + `.json` sidecar (size, mtime_ns of the original); `h` = SHA-256 of the normalized path (no file names). Valid only while size and mtime match; atomic writes; LRU cap 500 MB. Rendering: `platform/word_com.py` `convert_to_pdf` (read-only open, macros off, `wdFormatPDF`). The indexer calls `forget` for changed, moved and deleted files; a failure there is logged, never fails indexing.
 - **Errors**: `DocSearchError` hierarchy in `common/errors.py`; services convert to `FailureReason` (stable codes; GUI maps codes to plain Vietnamese/English text).
 - **Logging**: stdlib `logging`, rotating file; a filter rejects records carrying document text. Paths + reason codes only.
 - **i18n (UI)**: user-facing GUI strings in `gui/i18n/<lang>.toml` (key-based; `vi` default, `en`); adding a UI language = adding one catalog file. CLI output is English (IT users).
