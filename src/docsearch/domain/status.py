@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from docsearch.domain.enums import DaemonActivity, FailureReason, FileState
+from docsearch.domain.enums import DaemonActivity, FailureReason, FileKind, FileState
 from docsearch.domain.models import RunSummary
 
 
@@ -92,6 +92,10 @@ class StatusReport:
         current: The OCR page being read now, or ``None`` when no worker holds a page.
         step: What the indexer daemon is doing (scanning, reading, idle), or ``None`` when no
             daemon has written it.
+        files_by_kind: Files whose state is not ``failed``, per file kind (every kind is
+            present when the index exists; zero when absent).
+        pages: Rows in ``pages`` (pages, sections and sheets of all files), the same number as
+            ``corpus_counts().pages`` in the search queries.
     """
 
     indexed: bool
@@ -101,3 +105,5 @@ class StatusReport:
     failures_by_reason: Mapping[FailureReason, int] = field(default_factory=dict)
     current: CurrentActivity | None = None
     step: DaemonActivity | None = None
+    files_by_kind: Mapping[FileKind, int] = field(default_factory=dict)
+    pages: int = 0

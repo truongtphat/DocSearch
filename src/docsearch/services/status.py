@@ -16,7 +16,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 from docsearch.common.paths import db_path
-from docsearch.domain.enums import DaemonActivity, FileState
+from docsearch.domain.enums import DaemonActivity, FileKind, FileState
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import OcrProgress, Problem, StatusReport
 from docsearch.index.control import ACTIVITY_KEY, read_control
@@ -25,11 +25,13 @@ from docsearch.index.requeue import requeue_all, requeue_file
 from docsearch.index.status_queries import (
     current_activity,
     failures_by_reason,
+    files_by_kind,
     files_by_state,
     latest_run,
     problem_count,
     problems,
     recent_runs,
+    stored_pages,
 )
 from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.jobs.queue import Clock, OcrJobQueue, SystemClock
@@ -132,6 +134,8 @@ def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
         failures_by_reason=failures_by_reason(conn),
         current=current_activity(conn),
         step=_daemon_step(conn),
+        files_by_kind=_all_kinds(files_by_kind(conn)),
+        pages=stored_pages(conn),
     )
 
 
@@ -148,6 +152,10 @@ def _daemon_step(conn: IndexConnection) -> DaemonActivity | None:
 
 def _all_states(counts: Mapping[FileState, int]) -> Mapping[FileState, int]:
     return {state: counts.get(state, 0) for state in FileState}
+
+
+def _all_kinds(counts: Mapping[FileKind, int]) -> Mapping[FileKind, int]:
+    return {kind: counts.get(kind, 0) for kind in FileKind}
 
 
 def _ocr_progress(conn: IndexConnection, now: datetime) -> OcrProgress:

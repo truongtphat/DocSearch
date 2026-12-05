@@ -125,7 +125,9 @@ No problems found.
 - `docsearch status [--json]` shows the files by state, the OCR pages done and total (running,
   failed, paused), the OCR rate (pages completed in the last 5 minutes, divided by 5) and the ETA
   (pages left divided by that rate; `unknown` when nothing finished in the window), the last
-  indexing run and the failed paths counted by reason. No paths are printed.
+  indexing run and the failed paths counted by reason, plus a Type / Files table (indexed, non-failed
+  files per kind; `unknown` only when non-zero) and `Pages stored` (same number as the search corpus
+  count). `--json` carries `files_by_kind` and `pages`. No paths are printed.
   With no index yet it prints `no index yet: ...` on stderr and exits 0; `--json` prints the
   empty report instead.
 - `docsearch pause` stops the OCR workers from taking new pages (pages already running finish);

@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from pathlib import Path
 
-from docsearch.domain.enums import FailureReason, FileState, RunKind
+from docsearch.domain.enums import FailureReason, FileKind, FileState, RunKind
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import CurrentActivity, Problem
 from docsearch.index.bookkeeping import RunRepository
@@ -25,6 +25,35 @@ def files_by_state(conn: IndexConnection) -> Mapping[FileState, int]:
     """Return the number of files in each state that occurs in the index."""
     rows = conn.execute("SELECT state, COUNT(*) FROM files GROUP BY state").fetchall()
     return {FileState(str(state)): int(str(count)) for state, count in rows}
+
+
+def files_by_kind(conn: IndexConnection) -> Mapping[FileKind, int]:
+    """Return the number of files per kind, leaving out failed files.
+
+    A kind string the index does not know maps to ``FileKind.UNKNOWN``.
+    """
+    rows = conn.execute(
+        "SELECT kind, COUNT(*) FROM files WHERE state <> ? GROUP BY kind",
+        (FileState.FAILED.value,),
+    ).fetchall()
+    counts: dict[FileKind, int] = {}
+    for kind, count in rows:
+        key = _known_kind(str(kind))
+        counts[key] = counts.get(key, 0) + int(str(count))
+    return counts
+
+
+def _known_kind(raw: str) -> FileKind:
+    try:
+        return FileKind(raw)
+    except ValueError:
+        return FileKind.UNKNOWN
+
+
+def stored_pages(conn: IndexConnection) -> int:
+    """Return the number of rows in ``pages`` (pages, sections and sheets of all files)."""
+    row = conn.execute("SELECT COUNT(*) FROM pages").fetchone()
+    return 0 if row is None else int(str(row[0]))
 
 
 def failures_by_reason(conn: IndexConnection) -> Mapping[FailureReason, int]:

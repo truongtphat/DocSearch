@@ -14,6 +14,7 @@ import typer
 from docsearch.cli.commands.index_cmd import summary_to_dict
 from docsearch.cli.context import get_context, load_container
 from docsearch.cli.output import call_or_exit, print_json, print_status, print_table
+from docsearch.domain.enums import FileKind
 from docsearch.domain.status import OcrProgress, StatusReport
 
 NO_INDEX_MESSAGE = "no index yet: run 'docsearch index FOLDER' to create it"
@@ -53,11 +54,25 @@ def _print_report(report: StatusReport) -> None:
         [(state.value, count) for state, count in report.files_by_state.items()],
     )
     typer.echo("")
+    _print_kinds(report)
+    typer.echo("")
     _print_ocr(report.ocr)
     typer.echo("")
     _print_last_run(report)
     typer.echo("")
     _print_failures(report)
+
+
+def _print_kinds(report: StatusReport) -> None:
+    print_table(
+        ["Type", "Files"],
+        [
+            (kind.value, report.files_by_kind.get(kind, 0))
+            for kind in FileKind
+            if kind is not FileKind.UNKNOWN or report.files_by_kind.get(kind, 0) > 0
+        ],
+    )
+    typer.echo(f"Pages stored: {report.pages}")
 
 
 def _print_ocr(ocr: OcrProgress) -> None:
@@ -99,6 +114,8 @@ def report_to_dict(report: StatusReport) -> dict[str, Any]:
     return {
         "indexed": report.indexed,
         "files_by_state": {state.value: count for state, count in report.files_by_state.items()},
+        "files_by_kind": {kind.value: count for kind, count in report.files_by_kind.items()},
+        "pages": report.pages,
         "ocr": {
             "done": ocr.done,
             "total": ocr.total,

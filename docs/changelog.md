@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T02 Index breakdown for the Overview
+- What: `docsearch status` now shows how many indexed files there are of each type (PDF, Word, Excel, …) and how many pages are stored; `--json` carries `files_by_kind` and `pages`. The coming Overview tab uses the same numbers.
+- Files: `domain/status.py`, `index/status_queries.py`, `services/status.py`, `cli/commands/status_cmd.py`, `tests/unit/index/test_status_queries_kinds.py`, `tests/unit/services/test_status.py`, `tests/unit/cli/test_status_cmd.py`, `docs/dev-guide.md`.
+
 ## 2026-12-05 · M8-T01 Theme tokens and stylesheet
 - What: one theme module now holds every colour, size and font of the desktop app and builds its stylesheet; the app applies it at start (light grey page, white rounded cards, blue accent). Tray, result-list and preview colours come from it; a test forbids colour literals elsewhere in the GUI.
 - Files: `gui/theme/{__init__,tokens,stylesheet}.py`, `gui/app.py`, `gui/icons.py`, `gui/widgets/result_list.py`, `gui/widgets/preview.py`, `tests/gui/test_theme.py`.

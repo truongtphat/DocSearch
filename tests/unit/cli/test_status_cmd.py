@@ -10,12 +10,13 @@ from typer.testing import CliRunner
 
 from docsearch.cli.app import app
 from docsearch.cli.output import ExitCode
-from docsearch.domain.enums import FailureReason
+from docsearch.domain.enums import FailureReason, FileKind, FileState
 from docsearch.index.control import read_control
 from docsearch.index.migrate import open_migrated_index
 from docsearch.jobs.control import OCR_KEY
 from docsearch.services.status import OCR_PAUSED_NOTICE
 from docsearch_testkit.pdf_gen import generate_set_a
+from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
 from tests.unit.services._status_seed import (
     FAILURES,
     LAST_RUN_FAILED,
@@ -82,6 +83,8 @@ def test_status_json_without_index_reports_it(runner: CliRunner, isolated_data_d
     assert json.loads(result.stdout) == {
         "indexed": False,
         "files_by_state": {},
+        "files_by_kind": {},
+        "pages": 0,
         "ocr": {
             "done": 0,
             "total": 0,
@@ -122,6 +125,61 @@ def test_status_table_shows_files_ocr_run_and_failures(
     assert _value(result.stdout, FailureReason.LOCKED.value) == str(FAILURES[FailureReason.LOCKED])
 
 
+def _seed_kinds(data_dir: Path) -> None:
+    """Two PDFs and one DOCX, all with pages (synthetic names)."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    conn = open_index(data_dir)
+    try:
+        add_file(
+            conn,
+            Path("D:/Synthetic/kinds/a.pdf"),
+            kind=FileKind.PDF,
+            mtime_ns=local_ns(2024, 1, 1),
+            pages=[make_page(1, "hop dong"), make_page(2, "phu luc")],
+        )
+        add_file(
+            conn,
+            Path("D:/Synthetic/kinds/b.pdf"),
+            kind=FileKind.PDF,
+            mtime_ns=local_ns(2024, 1, 2),
+            pages=[make_page(1, "bien ban")],
+        )
+        add_file(
+            conn,
+            Path("D:/Synthetic/kinds/c.docx"),
+            kind=FileKind.DOCX,
+            mtime_ns=local_ns(2024, 1, 3),
+            pages=[make_page(1, "ghi chu"), make_page(2, "bang")],
+        )
+    finally:
+        conn.close()
+
+
+def test_status_table_shows_file_types_and_pages(
+    runner: CliRunner, isolated_data_dir: Path
+) -> None:
+    _seed_kinds(isolated_data_dir)
+
+    result = runner.invoke(app, ["status"])
+
+    assert result.exit_code == ExitCode.OK
+    assert "Type" in result.stdout
+    assert _has_row(result.stdout, "pdf", "2")
+    assert _has_row(result.stdout, "docx", "1")
+    assert _has_row(result.stdout, "doc", "0")
+    assert _value(result.stdout, "Pages stored:") == "5"
+    assert not any(line.startswith("unknown") for line in result.stdout.splitlines())
+
+
+def test_status_json_has_kinds_and_pages(runner: CliRunner, isolated_data_dir: Path) -> None:
+    _seed_kinds(isolated_data_dir)
+
+    payload = json.loads(runner.invoke(app, ["--json", "status"]).stdout)
+
+    assert payload["files_by_kind"] == {"pdf": 2, "docx": 1, "doc": 0, "xlsx": 0, "unknown": 0}
+    assert payload["pages"] == 5
+
+
 def test_status_table_leaves_out_paths(runner: CliRunner, isolated_data_dir: Path) -> None:
     _seed(isolated_data_dir)
 
@@ -143,6 +201,14 @@ def test_status_json_matches_the_seeded_counts(runner: CliRunner, isolated_data_
     assert payload["indexed"] is True
     assert payload["files_by_state"]["complete"] == 2
     assert payload["files_by_state"]["offline"] == 1
+    assert payload["files_by_kind"] == {
+        "pdf": 2 + len(FileState) - 2,
+        "docx": 0,
+        "doc": 0,
+        "xlsx": 0,
+        "unknown": 0,
+    }
+    assert payload["pages"] == 0
     assert payload["ocr"] == {
         "done": OCR_DONE,
         "total": OCR_PAGES,

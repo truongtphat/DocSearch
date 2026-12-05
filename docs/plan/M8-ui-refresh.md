@@ -34,12 +34,12 @@
   - **Done when:** theme applied in app and smoke; QSS parses (no Qt warning); literal-colour test passes.
   - **Result:** 2026-12-05 – 2026-12-05 – `gui.theme` package: frozen `Tokens` (D-065 palette, gradients, chart, tray, highlight, sizes, font), `build_stylesheet` (Qt-free QSS: page, cards via `card` property, labels, buttons incl. `primary`, fields, views, tabs, status bar, thin scroll bars), `apply_theme` in `main`/`run_smoke`; tray, result list and preview colours moved into tokens (folder grey now `muted`); test bans colour literals under `gui/` outside `gui/theme/`. Check boxes keep the native style (not in brief) – later tasks may add a rule.
 
-- [ ] **M8-T02 · Index breakdown for the Overview**
+- [x] **M8-T02 · Index breakdown for the Overview**
   - **Files:** `src/docsearch/index/status_queries.py`, `src/docsearch/domain/status.py`, `src/docsearch/services/status.py`, `src/docsearch/cli/commands/status_cmd.py`, tests
   - **Depends on:** M7-T02
   - **Do:** `StatusReport` gains `files_by_kind` (indexed, non-failed files per `FileKind`, every kind present) and `pages` (stored pages/sections/sheets); SQL in `index/status_queries.py`; `StatusService.snapshot()` fills them. `docsearch status` prints a "Type / Files" table and the page count, and `--json` carries both, so CLI and GUI show the same numbers.
   - **Done when:** query, service and CLI tests (table + JSON); `pages` equals `SearchService` corpus pages on the same index.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – `StatusReport.files_by_kind` (non-failed files per `FileKind`, every kind filled with 0; unknown kind strings → `unknown`) and `pages` (rows in `pages`, equals `corpus_counts().pages`); SQL in `index/status_queries.py`; `docsearch status` prints a Type / Files table (`unknown` row only when non-zero) and `Pages stored`; `--json` has `files_by_kind` and `pages` (empty/0 without an index).
 
 - [ ] **M8-T03 · Chart and tile widgets**
   - **Files:** `src/docsearch/gui/widgets/{stat_tile,donut_chart,bar_chart,card}.py`, `tests/gui/test_chart_widgets.py`
