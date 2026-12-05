@@ -147,6 +147,7 @@ The desktop app is built for office staff, not IT: one search box, plain words, 
 **Results people trust**
 
 - Preview shows the real page image with the match highlighted, so staff can check a scan with their own eyes.
+- Word files (`.docx`, `.doc`) are previewed with their original layout (fonts, tables, images) and the match highlighted. Microsoft Word makes a PDF copy in DocSearch's own data folder, kept until the file changes; the original file is never changed (D-067). If Word cannot do it, the preview shows the text.
 - Buttons for the next and previous match in the same file.
 - Plain-language warnings: "Blurry scan: some words may be missed" instead of "OCR 74%".
 - Actions: Open at page, Open folder, Copy file path, Copy text, Print, and **Export results to Excel**.

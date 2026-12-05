@@ -1,7 +1,7 @@
 # M8 – UI refresh
 
-**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066).
-**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
+**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066). Word files are previewed with their original layout (D-067).
+**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); a synthetic `.docx` previews as a layout page with highlights (Word present) and as text when Word is missing; offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-065)
@@ -85,8 +85,8 @@
 
 - [ ] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
-  - **Depends on:** M8-T05, M8-T06, M8-T07, M8-T11, M8-T12
-  - **Do:** describe the shell, tabs, theme module, Overview and grouped results (D-066); README feature list mentions the Overview tab and results grouped by file; README CLI example shows grouped output (no real-data screenshots).
+  - **Depends on:** M8-T05, M8-T06, M8-T07, M8-T11 … M8-T14
+  - **Do:** describe the shell, tabs, theme module, Overview grouped results (D-066) and the Word layout preview with its cache (D-067); README feature list mentions the Overview tab, results grouped by file and the original-layout Word preview; README CLI example shows grouped output (no real-data screenshots).
   - **Done when:** docs match the code.
   - **Result:**
 
@@ -104,9 +104,23 @@
   - **Done when:** view-model tests (expand/collapse row mapping, lazy paging, toggle); parity test grouped and ungrouped; 10k-file list scrolls smoothly; no colour literal outside theme.
   - **Result:**
 
+- [ ] **M8-T13 · Word PDF rendering and preview cache**
+  - **Files:** `src/docsearch/platform/word_com.py`, `src/docsearch/services/preview_cache.py`, `src/docsearch/services/indexing_events.py` (invalidate hook), `src/docsearch/services/container.py`, tests
+  - **Depends on:** M7-T02
+  - **Do:** D-067. `WordConverter.convert_to_pdf(source, target)` (same script with the save format as a parameter: 16 docx, 17 PDF; read-only, macros off, orphan control unchanged). `PreviewCache` under `<data>/preview-cache`: `get(path) -> Path | None` (valid only if sidecar size + mtime_ns match the file), `put(path, render: Callable[[Path], None]) -> Path` (temp + atomic rename, sidecar written last), `forget(path)`, LRU eviction to 500 MB by last use; names are SHA-256 of the normalized path. The indexer's `EventHandler` calls `forget` for changed, moved and deleted files (optional dependency, no-op when absent).
+  - **Done when:** unit tests with a fake runner (PDF argv, password/timeout errors), cache tests (hit, stale size/mtime → miss and old files removed, forget, eviction order, atomic write leaves no partial file, no file name in cache paths), indexer test that a changed/deleted file is forgotten; a `windows`-marked test converts a synthetic `.docx` with real Word when present (skips otherwise).
+  - **Result:**
+
+- [ ] **M8-T14 · Original-layout preview for Word files**
+  - **Files:** `src/docsearch/services/preview.py` (split `services/preview_layout.py`), `src/docsearch/services/container.py`, `src/docsearch/gui/viewmodels/preview_vm.py`, `src/docsearch/gui/widgets/preview.py`, i18n, tests
+  - **Depends on:** M8-T13, M8-T05
+  - **Do:** D-067. For `.docx`/`.doc`, `PreviewService.preview` takes the cached PDF (or makes it through `PreviewCache.put` + `WordConverter.convert_to_pdf`) and renders it with the PDF previewer and its word boxes; the section is mapped to the layout page by the n-th occurrence rule; `PagePreview` gains `layout_page`/`layout_page_count` (None for other kinds). `needs_layout(path) -> bool` (cache miss for a Word file) lets the view model show "Preparing original layout…" while the worker runs. Word missing or conversion failure → today's text preview plus note `preview.layout_unavailable`. Next/previous match unchanged (units).
+  - **Done when:** service tests with fake converter and fake PDF previewer (hit, miss → one conversion, stale → reconversion, failure → text + note, page mapping incl. not-found → page 1, `.xlsx` unchanged); view-model test of the preparing state; original file bytes and mtime unchanged after preview (test); `windows`-marked end-to-end test with real Word when present.
+  - **Result:**
+
 - [ ] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M8-T01 … M8-T09, M8-T11, M8-T12
+  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T14
   - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
   - **Result:**

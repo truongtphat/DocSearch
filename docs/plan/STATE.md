@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-05 – Owner request: Word files previewed with original layout via cached Word PDF (D-067); tasks M8-T13, M8-T14 added with briefs.
 - 2026-12-05 – Owner request: results grouped by file (D-066); tasks M8-T11 (service + CLI) and M8-T12 (GUI list) added with briefs.
 - 2026-12-05 – M8 briefs written (T01–T10).
 - 2026-12-05 – M8 UI refresh planned (D-064, D-065); roadmap M8–M16 renumbered to M9–M17.
 - 2026-12-05 – M7 pushed (tag M7-done).
-- 2026-12-05 – M7 gate passed; pushing.
