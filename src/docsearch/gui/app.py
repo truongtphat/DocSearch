@@ -2,7 +2,7 @@
 
 ``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows the
 first-run wizard when it is needed (M5-T08), shows the main window (the search window since
-M5-T03) and starts the indexer process. The Settings menu opens the settings window (M5-T08).
+M5-T03) and starts the indexer process. The settings button opens the settings window (M5-T08).
 The tray icon, the Ctrl+Alt+F hotkey and close-to-tray are set up here (M5-T09). Quit keeps the
 indexer running; only "Quit and stop indexing" in the tray menu stops it.
 """
@@ -31,7 +31,7 @@ from docsearch.gui.theme import apply_theme
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.main_window import MainWindow
-from docsearch.gui.views.settings import SettingsDialog, add_settings_menu
+from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.platform.hotkey import default_registrar
 from docsearch.services.status import default_index_exists
@@ -152,7 +152,7 @@ def main() -> int:
         tray_vm.mark_problems_seen()
 
     window = _make_window(gui, on_problems_opened=_mark_problems_seen)
-    add_settings_menu(window, gui.catalog, lambda: _open_settings(window, gui))
+    window.set_settings_handler(lambda: _open_settings(window, gui))
     tray = DesktopTray(window, gui.shell, gui.catalog)
     tray_vm = build_tray_view_model(gui, tray)
     if tray.available:

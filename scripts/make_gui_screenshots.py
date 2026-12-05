@@ -25,7 +25,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.background import run_now
 from docsearch.gui.viewmodels.problems_vm import PAGE_SIZE, ProblemsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.widgets.activity_window import ActivityWindow
+from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.widgets.problem_list import ProblemListWidget
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.jobs.control import OcrRunState
@@ -150,7 +150,7 @@ def main() -> int:
     activity = ActivityViewModel(status)  # type: ignore[arg-type]
     problems = ProblemsViewModel(status, page_size=PAGE_SIZE)  # type: ignore[arg-type]
     problems.refresh()
-    window = ActivityWindow(shell, activity, problems, catalog)
+    window = ActivityPage(shell, activity, problems, catalog)
     window.resize(860, 520)
     activity.refresh()
     _save(window, app, "activity-window.png")

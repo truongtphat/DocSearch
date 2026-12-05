@@ -1,10 +1,11 @@
-"""Context menu, double-click and the export button of the result list (M5-T05).
+"""Context menu, double-click and the export action of the result list (M5-T05).
 
 The main window hands its list to :class:`ResultActionsView`, which keeps the menu wiring out of
 the window. A double-click or Enter on a row opens it at its page. The context menu holds the
-actions of :class:`docsearch.gui.actions.ResultActions`. The toolbar button "Export to Excel"
-asks for a file name and then writes the shown results. Action outcomes are shown here: an error
-in a message box, a success in the status bar. The texts come from the catalog.
+actions of :class:`docsearch.gui.actions.ResultActions`. The export action ("Export to Excel")
+asks for a file name and then writes the shown results; the search page shows it as a button.
+Action outcomes are shown here: an error in a message box, a success in the status bar. The texts
+come from the catalog.
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ from PySide6.QtWidgets import (
     QMainWindow,
     QMenu,
     QMessageBox,
-    QToolBar,
 )
 
 from docsearch.gui.actions import ActionsViewModel, ResultActions
@@ -32,7 +32,7 @@ NOTICE_MS = 5000
 
 
 class ResultActionsView(QObject):
-    """Wires the result actions to the list, the context menu, the toolbar and the feedback."""
+    """Wires the result actions to the list, the context menu, export and the feedback."""
 
     def __init__(
         self,
@@ -52,14 +52,16 @@ class ResultActionsView(QObject):
         self._menu = self._build_menu(view)
         self._export = QAction(self._catalog.t("action.export"), self)
         self._export.triggered.connect(lambda _checked=False: self._export_results())
-        self._toolbar = QToolBar(window)
-        self._toolbar.addAction(self._export)
-        window.addToolBar(self._toolbar)
         view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         view.customContextMenuRequested.connect(self._show_menu)
         view.activated.connect(self._open_row)
         catalog.subscribe(self._retext_export)
         self._unsubscribe = actions.subscribe(self._show_feedback)
+
+    @property
+    def export_action(self) -> QAction:
+        """The "Export to Excel" action; the search page shows it as a button."""
+        return self._export
 
     def dispose(self) -> None:
         """Stop listening to the action view model (the window is closing)."""

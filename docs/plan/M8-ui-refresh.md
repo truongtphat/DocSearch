@@ -48,12 +48,12 @@
   - **Done when:** offscreen render tests (non-blank, correct segment angles from data, empty state); no colour literal outside theme.
   - **Result:** 2026-12-05 – 2026-12-05 – `gui/widgets/`: `Card` (frame with `card` property, title label role), `StatTile` (gradient tile, clickable), `DonutChart` (+ legend, pure `slice_spans` helper), `BarChart` (pure `bar_lengths` helper); colours from tokens; `format_count` thousands separator; empty states (grey ring / caller text). Zero-total `slice_spans` returns one zero span per value so legend rows align.
 
-- [ ] **M8-T04 · App shell: top bar and tabs**
+- [x] **M8-T04 · App shell: top bar and tabs**
   - **Files:** `src/docsearch/gui/views/{top_bar,search_page,activity_page}.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/views/{result_actions_view,saved_searches_view}.py`, `src/docsearch/gui/tray.py`, `src/docsearch/gui/app.py`, `src/docsearch/gui/views/settings.py`, `src/docsearch/gui/widgets/language_menu.py`, i18n, tests
   - **Depends on:** M8-T01
   - **Do:** move the search UI unchanged into `SearchPage`; top bar (app name, tab buttons Overview / Search / Activity, settings gear, language button) over a `QStackedWidget`; saved searches and export leave the dock/toolbars. Search is the default tab and keeps focus in the search box. Menu bar and toolbar removed; their actions (settings, language, export) are reachable from the top bar / search tab. Ctrl+Alt+F hotkey and tray still bring up the Search tab. Activity window content becomes the Activity tab (runs + problems).
   - **Done when:** tab switching tests; every former menu action still reachable (test); tray/hotkey tests pass; M5 responsiveness tests pass.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – `TopBar` (app name, tab buttons, settings, language) over a `QStackedWidget`; `SearchPage` (+ `FilterBar` split out to stay < 300 lines), `ActivityPage` replaces `widgets/activity_window.py`; menu bar and toolbar gone, export/save are search-page buttons; `MainWindow.add_page(..., first=True)` ready for the Overview; tray takes a `TrayWindow` protocol and shows the Search tab. Catalog key `saved.title` is now unused (dock gone). The slow+ocr scenario `test_scenario_b_real_ocr_run_never_stalls_the_window` times out on this machine (66–67 of 76 pages in 60 s) on this commit and on the base commit, so the cause is machine timing; recheck at the gate.
 
 - [ ] **M8-T05 · Search tab as cards**
   - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/views/preview_split.py`, `src/docsearch/gui/widgets/result_list.py`, tests

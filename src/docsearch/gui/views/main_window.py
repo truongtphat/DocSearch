@@ -1,39 +1,23 @@
-"""Main window of the desktop app (M5-T03): the search box, filters, results and status bar.
+"""Main window of the desktop app (M5-T03, shell since M8-T04).
 
-The morning summary banner (M5-T09) sits above the results and is shown once per dismissal.
+The window is a shell: the top bar (app name, tabs, settings, language) above a stacked set of
+pages. Search is the default page (:class:`SearchPage`); the Activity page is a tab; the Overview
+page is added first by ``add_page`` (M8-T06). The status bar at the bottom carries the background
+line (``StatusBar``, M5-T07) and the file count. The menu bar and the toolbar are gone; what they
+offered is in the top bar and on the search page.
 
-The window only draws the view models' state and forwards user actions. Typing never starts a
-search (a code or phrase is often typed in pieces); Enter searches and Down moves into the
-result list (D-062). Every visible text comes from the UI text catalog.
-The status bar carries the background line (``StatusBar``, M5-T07) and the file count. The
-activity window opens from its Details button.
+The window only switches pages and draws its own status bar; the pages draw the view models'
+state and forward user actions.
 """
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
-from datetime import date
-from pathlib import Path
+from collections.abc import Callable
 
-from PySide6.QtCore import QDate, QEvent, QModelIndex, QObject, Qt, QTimer
-from PySide6.QtGui import QCloseEvent, QKeyEvent
-from PySide6.QtWidgets import (
-    QCheckBox,
-    QComboBox,
-    QDateEdit,
-    QFileDialog,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QListView,
-    QMainWindow,
-    QPushButton,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtCore import QObject, QTimer
+from PySide6.QtGui import QCloseEvent
+from PySide6.QtWidgets import QLabel, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
-from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
@@ -44,37 +28,22 @@ from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
-from docsearch.gui.views.preview_split import split_results_and_preview
-from docsearch.gui.views.result_actions_view import ResultActionsView
-from docsearch.gui.views.saved_searches_view import SavedSearchesView
+from docsearch.gui.views.activity_page import ActivityPage
+from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.shell_window import REFRESH_MS
-from docsearch.gui.views.summary_banner import SummaryBanner
-from docsearch.gui.widgets.activity_window import ActivityWindow
-from docsearch.gui.widgets.language_menu import LanguageMenu
-from docsearch.gui.widgets.preview import PreviewWidget
-from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
+from docsearch.gui.views.top_bar import TopBar
 from docsearch.gui.widgets.status_bar import StatusBar
-from docsearch.search.query import SearchMode
 
+# The tab ids of the top bar and the stack (M8-T04).
+TAB_OVERVIEW = "overview"
+TAB_SEARCH = "search"
+TAB_ACTIVITY = "activity"
 # File counts and the "index incomplete" banner are read this often, off the UI thread.
 SUMMARY_MS = 5000
-# Match modes in the order of the mode box; the box stores the position, not the mode.
-MODES: tuple[SearchMode, ...] = (SearchMode.NORMAL, SearchMode.EXACT, SearchMode.FUZZY)
-MODE_KEYS: dict[SearchMode, str] = {
-    SearchMode.NORMAL: "mode.normal",
-    SearchMode.EXACT: "mode.exact",
-    SearchMode.FUZZY: "mode.fuzzy",
-}
-# Earliest date the date boxes accept; it stands for "any date" (no limit).
-DATE_MIN = QDate(1900, 1, 1)
-
-
-def _qdate_to_day(value: QDate) -> date:
-    return date(value.year(), value.month(), value.day())
 
 
 class MainWindow(QMainWindow):
-    """Search box, filter bar, banner, result list and status bar."""
+    """Top bar, the stacked pages and the status bar."""
 
     def __init__(
         self,
@@ -96,327 +65,131 @@ class MainWindow(QMainWindow):
         self._search = search
         self._shell = shell
         self._catalog = catalog
-        self._preview_vm = preview
-        self._activity_vm = activity
-        self._problems_vm = problems
         self._on_problems_opened = on_problems_opened
-        self._summary_banner: SummaryBanner | None = None
-        self._activity_window: ActivityWindow | None = None
-        self._result_actions: ResultActionsView | None = None
-        self._saved_view: SavedSearchesView | None = None
-        if summary is not None:
-            self._summary_banner = SummaryBanner(summary, catalog, self)
-        self._build_widgets()
-        self._language = LanguageMenu(self.menuBar().addMenu(""), catalog)
-        self._list_model = ResultListModel(search.results, self)
-        self._list.setModel(self._list_model)
-        self._list.setItemDelegate(HitDelegate(self._list_model, catalog, self))
-        self._list.selectionModel().currentChanged.connect(self._on_current_changed)
-        if actions is not None:
-            self._result_actions = ResultActionsView(
-                self, self._list, self._list_model, actions, catalog
-            )
-        if saved is not None:
-            self._saved_view = SavedSearchesView(self, saved, search, catalog)
+        self._activity_page: ActivityPage | None = None
+        self._pages: dict[str, QWidget] = {}
+        self._current = TAB_SEARCH
+        self._stack = QStackedWidget(self)
+        self.top_bar = TopBar(catalog, self)
+        self.top_bar.tab_chosen.connect(self.show_tab)
+        self.search_page = SearchPage(
+            search,
+            catalog,
+            self,
+            preview=preview,
+            actions=actions,
+            saved=saved,
+            summary=summary,
+        )
+        self._build_status_bar(shell, catalog, activity, problems)
+        self._build_central()
+        self.add_page(TAB_SEARCH, "tab.search", self.search_page)
+        if activity is not None and problems is not None:
+            self._activity_page = ActivityPage(shell, activity, problems, catalog, self)
+            self.add_page(TAB_ACTIVITY, "tab.activity", self._activity_page)
         self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
         catalog.subscribe(self._apply_texts)
         self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.poll)
         self._summary_timer = _start_timer(self, SUMMARY_MS, self._search.refresh_summary)
         self._apply_texts()
+        self.show_tab(TAB_SEARCH)
         self._redraw()
         self._search.refresh_summary()
         if summary is not None:
             summary.load()
 
     # --- building --------------------------------------------------------------------------
-    def _build_widgets(self) -> None:
-        self._edit = QLineEdit(self)
-        self._edit.textChanged.connect(self._on_text_changed)
-        self._edit.returnPressed.connect(self._run_now)
-        self._edit.installEventFilter(self)
-        self._pdf = QCheckBox(self)
-        self._word = QCheckBox(self)
-        self._pdf.toggled.connect(self._on_types_changed)
-        self._word.toggled.connect(self._on_types_changed)
-        self._folder_label = QLabel(self)
-        self._folder_button = QPushButton(self)
-        self._folder_button.clicked.connect(self._choose_folder)
-        self._folder_clear = QPushButton(self)
-        self._folder_clear.clicked.connect(self._clear_folder)
-        self._from_label = QLabel(self)
-        self._from = self._date_box()
-        self._to_label = QLabel(self)
-        self._to = self._date_box()
-        self._mode_label = QLabel(self)
-        self._mode = QComboBox(self)
-        for _mode in MODES:
-            self._mode.addItem("")
-        self._mode.currentIndexChanged.connect(self._on_mode_changed)
-        self._fuzzy = QCheckBox(self)
-        self._fuzzy.toggled.connect(self._on_fuzzy_toggled)
-        self._banner = QLabel(self)
-        self._banner.setWordWrap(True)
-        self._message = QLabel(self)
-        self._list = QListView(self)
-        self._list.setUniformItemSizes(True)
-        self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
-        self._preview: PreviewWidget | None = None
-        if self._preview_vm is not None:
-            self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
-        details = self._open_activity if self._activity_vm and self._problems_vm else None
-        self._activity_bar = StatusBar(self._shell, self._catalog, details, self)
+    def _build_status_bar(
+        self,
+        shell: ShellViewModel,
+        catalog: Catalog,
+        activity: ActivityViewModel | None,
+        problems: ProblemsViewModel | None,
+    ) -> None:
+        details = self.open_activity if activity is not None and problems is not None else None
+        self._activity_bar = StatusBar(shell, catalog, details, self)
         # The background line; tests and the older code read it under this name.
         self._status_label = self._activity_bar.label
         self._searched_label = QLabel(self)
         self.statusBar().addWidget(self._activity_bar, 1)
         self.statusBar().addPermanentWidget(self._searched_label)
-        self.setCentralWidget(self._layout_central())
 
-    def _layout_central(self) -> QWidget:
+    def _build_central(self) -> None:
         central = QWidget(self)
-        filters = QHBoxLayout()
-        for widget in (
-            self._pdf,
-            self._word,
-            self._folder_label,
-            self._folder_button,
-            self._folder_clear,
-            self._from_label,
-            self._from,
-            self._to_label,
-            self._to,
-            self._mode_label,
-            self._mode,
-            self._fuzzy,
-        ):
-            filters.addWidget(widget)
-        filters.addStretch(1)
         layout = QVBoxLayout(central)
-        layout.addWidget(self._edit)
-        layout.addLayout(filters)
-        if self._summary_banner is not None:
-            layout.addWidget(self._summary_banner)
-        layout.addWidget(self._banner)
-        layout.addWidget(self._message)
-        layout.addWidget(self._results_area(), 1)
-        return central
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self.top_bar)
+        layout.addWidget(self._stack, 1)
+        self.setCentralWidget(central)
 
-    def _results_area(self) -> QWidget:
-        """The result list, with the preview beside it when the app has one (M5-T04)."""
-        if self._preview is None:
-            return self._list
-        return split_results_and_preview(self._list, self._preview)
+    # --- pages and tabs --------------------------------------------------------------------
+    def add_page(self, tab_id: str, text_key: str, page: QWidget, *, first: bool = False) -> None:
+        """Add a page under ``tab_id`` with its tab button; ``first`` puts it before the others."""
+        if tab_id in self._pages:
+            raise ValueError(f"the page {tab_id!r} is already in the window")
+        self._pages[tab_id] = page
+        if first:
+            self._stack.insertWidget(0, page)
+        else:
+            self._stack.addWidget(page)
+        self.top_bar.add_tab(tab_id, text_key, first=first)
 
-    def _date_box(self) -> QDateEdit:
-        box = QDateEdit(self)
-        box.setCalendarPopup(True)
-        box.setDisplayFormat("yyyy-MM-dd")
-        box.setMinimumDate(DATE_MIN)
-        box.setDate(DATE_MIN)
-        box.dateChanged.connect(self._on_dates_changed)
-        return box
+    def show_tab(self, tab_id: str) -> None:
+        """Show the page of ``tab_id`` and mark its tab button as the current one."""
+        self._stack.setCurrentWidget(self._pages[tab_id])
+        self._current = tab_id
+        self.top_bar.set_current(tab_id)
+
+    def current_tab(self) -> str:
+        """The id of the tab shown."""
+        return self._current
+
+    def show_search(self) -> None:
+        """The Search tab, with the cursor in the search box (tray, hotkey)."""
+        self.show_tab(TAB_SEARCH)
+        self.search_page.focus_search()
+
+    def open_activity(self) -> None:
+        """The Activity tab; the problems hook runs (the problems count as seen)."""
+        if self._activity_page is None:
+            return
+        self.show_tab(TAB_ACTIVITY)
+        if self._on_problems_opened is not None:
+            self._on_problems_opened()
+
+    _open_activity = open_activity
+
+    def set_settings_handler(self, handler: Callable[[], None]) -> None:
+        """What the settings button of the top bar does."""
+        self.top_bar.settings_clicked.connect(handler)
 
     # --- texts -----------------------------------------------------------------------------
-    def _t(self, key: str, **params: object) -> str:
-        return self._catalog.t(key, **params)
-
     def _apply_texts(self) -> None:
-        self.setWindowTitle(self._t("app.title"))
-        self._edit.setPlaceholderText(self._t("search.placeholder"))
-        self._pdf.setText(self._t("kind.pdf"))
-        self._word.setText(self._t("kind.docx"))
-        self._folder_label.setText(self._t("filter.folder"))
-        self._folder_button.setText(self._t("filter.folder_choose"))
-        self._folder_clear.setText(self._t("filter.folder_clear"))
-        self._from_label.setText(self._t("filter.date_from"))
-        self._to_label.setText(self._t("filter.date_to"))
-        self._mode_label.setText(self._t("mode.label"))
-        for index, mode in enumerate(MODES):
-            self._mode.setItemText(index, self._t(MODE_KEYS[mode]))
-        self._fuzzy.setText(self._t("fuzzy.label"))
-        self._fuzzy.setToolTip(self._t("fuzzy.tip"))
-        for box in (self._from, self._to):
-            box.setSpecialValueText(self._t("filter.date_any"))
-        self._language.apply_texts()
-        self._list.viewport().update()
-        self._redraw()
-
-    # --- user input ------------------------------------------------------------------------
-    def eventFilter(  # noqa: N802 - Qt name
-        self, watched: QObject, event: QEvent
-    ) -> bool:
-        """Down in the search box moves the focus into the result list."""
-        if (
-            watched is self._edit
-            and isinstance(event, QKeyEvent)
-            and event.key() == Qt.Key.Key_Down.value
-        ):
-            self._list.setFocus()
-            return True
-        return super().eventFilter(watched, event)
-
-    def _on_text_changed(self, text: str) -> None:
-        self._search.set_query(text)
-
-    def _run_now(self) -> None:
-        self._search.run()
-
-    def _on_types_changed(self) -> None:
-        kinds: list[FileKind] = []
-        if self._pdf.isChecked():
-            kinds.append(FileKind.PDF)
-        if self._word.isChecked():
-            kinds.extend((FileKind.DOCX, FileKind.DOC))
-        self._search.set_types(kinds)
-        self._run_now()
-
-    def _on_dates_changed(self) -> None:
-        self._search.set_dates(self._day_of(self._from), self._day_of(self._to))
-        self._run_now()
-
-    def _on_current_changed(self, current: QModelIndex, previous: QModelIndex) -> None:
-        """A result got the focus or was clicked: preview its unit (M5-T04)."""
-        del previous  # only the new row matters
-        if self._preview_vm is None:
-            return
-        hit = self._list_model.hit_at(current.row())
-        if hit is not None:
-            self._preview_vm.show(hit, self._search.query)
-
-    def _on_mode_changed(self, index: int) -> None:
-        self._search.set_mode(MODES[index])
-        self._run_now()
-
-    def _on_fuzzy_toggled(self, checked: bool) -> None:
-        """The spelling checkbox: the view model takes the flag, then the query runs again."""
-        self._search.set_fuzzy(checked)
-        self._run_now()
-
-    def _choose_folder(self) -> None:
-        chosen = QFileDialog.getExistingDirectory(self, self._t("filter.folder_dialog"))
-        if chosen:
-            self._search.set_folder(Path(chosen))
-            self._run_now()
-
-    def _clear_folder(self) -> None:
-        self._search.set_folder(None)
-        self._run_now()
-
-    @staticmethod
-    def _day_of(box: QDateEdit) -> date | None:
-        value = box.date()
-        return None if value == box.minimumDate() else _qdate_to_day(value)
+        self.setWindowTitle(self._catalog.t("app.title"))
 
     # --- drawing ---------------------------------------------------------------------------
     def _redraw(self) -> None:
-        """Redraw everything that depends on the search view model."""
-        self._redraw_filters()
-        self._redraw_banner()
-        self._redraw_message()
+        """The file count of the status bar follows the search view model."""
         self._redraw_searched(self._search.corpus)
-
-    def _redraw_filters(self) -> None:
-        """Show the view model's query, filters and mode. Showing them starts no search."""
-        kinds = self._search.types
-        self._folder_label.setText(self._folder_text())
-        # A rerun of a saved search (M5-T06) changes these from the view model; the signals
-        # they would emit (each one starts a search) are blocked, so a rerun searches once.
-        with _signals_blocked(
-            self._pdf, self._word, self._mode, self._fuzzy, self._edit, self._from, self._to
-        ):
-            self._pdf.setChecked(FileKind.PDF in kinds)
-            self._word.setChecked(bool(kinds & {FileKind.DOCX, FileKind.DOC}))
-            self._mode.setCurrentIndex(MODES.index(self._search.mode))
-            self._fuzzy.setChecked(self._search.fuzzy)
-            if self._edit.text() != self._search.query:
-                self._edit.setText(self._search.query)
-            _show_day(self._from, self._search.date_from)
-            _show_day(self._to, self._search.date_to)
-
-    def _folder_text(self) -> str:
-        folder = self._search.folder
-        if folder is None:
-            return f"{self._t('filter.folder')}: {self._t('filter.folder_any')}"
-        return f"{self._t('filter.folder')}: {folder}"
-
-    def _redraw_banner(self) -> None:
-        text = self._search.incomplete_banner
-        self._banner.setText("" if text is None else text)
-        self._banner.setVisible(text is not None)
-
-    def _redraw_message(self) -> None:
-        self._message.setText(self._message_text())
-
-    def _message_text(self) -> str:
-        error = self._search.error
-        if error is not None:
-            return self._t(error)
-        if self._search.busy:
-            return self._t("results.busy")
-        if not self._search.query.strip():
-            return ""
-        if self._search.total == 0:
-            return self._t("results.none")
-        return self._t(
-            "results.summary",
-            total=f"{self._search.total:,}",
-            seconds=f"{self._search.elapsed:.2f}",
-        )
 
     def _redraw_searched(self, counts: CorpusCounts | None) -> None:
         if counts is None:
             self._searched_label.setText("")
             return
         self._searched_label.setText(
-            self._t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
+            self._catalog.t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
         )
-
-    def _open_activity(self) -> None:
-        """Show the activity window (made on the first click); it is not modal."""
-        if self._activity_window is None:
-            if self._activity_vm is None or self._problems_vm is None:
-                return
-            self._activity_window = ActivityWindow(
-                self._shell, self._activity_vm, self._problems_vm, self._catalog, self
-            )
-        self._activity_window.show()
-        self._activity_window.raise_()
-        if self._on_problems_opened is not None:
-            self._on_problems_opened()
 
     # --- teardown --------------------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt name
         """Stop listening to the view models; the window can then be dropped."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
-        if self._activity_window is not None:
-            self._activity_window.close()
-        if self._preview is not None:
-            self._preview.dispose()
-        if self._result_actions is not None:
-            self._result_actions.dispose()
-        if self._saved_view is not None:
-            self._saved_view.dispose()
-        if self._summary_banner is not None:
-            self._summary_banner.dispose()
-        self._list_model.close()
+        if self._activity_page is not None:
+            self._activity_page.dispose()
+        self.search_page.dispose()
         super().closeEvent(event)
-
-
-@contextmanager
-def _signals_blocked(*widgets: QObject) -> Iterator[None]:
-    """Block the signals of ``widgets`` inside the block; each one gets its old state back."""
-    previous = [widget.blockSignals(True) for widget in widgets]
-    try:
-        yield
-    finally:
-        for widget, was_blocked in zip(widgets, previous, strict=True):
-            widget.blockSignals(was_blocked)
-
-
-def _show_day(box: QDateEdit, value: date | None) -> None:
-    """Show ``value`` in a date box; the minimum date stands for "any" (no limit)."""
-    box.setDate(DATE_MIN if value is None else QDate(value.year, value.month, value.day))
 
 
 def _start_timer(parent: QObject, interval: int, action: Callable[[], object]) -> QTimer:

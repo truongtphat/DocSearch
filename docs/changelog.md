@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T04 App shell: top bar and tabs
+- What: the main window has a top bar (app name, Search / Activity tabs, settings, language) instead of the menu bar and toolbar. Search is the default tab; the activity window is now the Activity tab; export and save are buttons on the search page; the tray and Ctrl+Alt+F bring up the Search tab.
+- Files: `gui/views/{top_bar,search_page,filter_bar,activity_page,main_window,result_actions_view,saved_searches_view,settings}.py`, `gui/widgets/activity_window.py` (removed, moved to `activity_page.py`), `gui/app.py`, `gui/tray.py`, `gui/theme/stylesheet.py`, `gui/i18n/{en,vi}.toml`, `scripts/make_gui_screenshots.py`, `tests/gui/test_app_shell.py` and lookup updates in nine gui tests.
+
 ## 2026-12-05 · M8-T03 Chart and tile widgets
 - What: building blocks for the coming Overview tab: a white card with a title, a coloured number tile, a donut chart with a legend and a horizontal bar chart, all drawn in the theme colours, with an empty state when there is no data.
 - Files: `gui/widgets/card.py`, `gui/widgets/stat_tile.py`, `gui/widgets/donut_chart.py`, `gui/widgets/bar_chart.py`, `tests/gui/test_chart_widgets.py`.

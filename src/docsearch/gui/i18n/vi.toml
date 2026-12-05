@@ -34,6 +34,11 @@ name = "Tiếng Việt"
 language = "Ngôn ngữ"
 settings = "Cài đặt"
 
+[tab]
+overview = "Tổng quan"
+search = "Tìm kiếm"
+activity = "Hoạt động"
+
 [status]
 line = "Tệp đã xong: {complete} trên {total} | Trang còn chờ đọc: {pages} | Trình lập chỉ mục: {daemon}"
 no_index = "Chưa có chỉ mục | Trình lập chỉ mục: {daemon}"

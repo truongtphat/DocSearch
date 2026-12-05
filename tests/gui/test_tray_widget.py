@@ -79,13 +79,25 @@ def system_tray(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     QApplication.setQuitOnLastWindowClosed(before)
 
 
-def _window(qtbot: QtBot) -> QMainWindow:
-    window = QMainWindow()
+class _Host(QMainWindow):
+    """A plain window with the hook the tray calls on the app's main window (``show_search``)."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.search_shown = 0
+
+    def show_search(self) -> None:
+        """Count the calls; the app's window also switches to the Search tab."""
+        self.search_shown += 1
+
+
+def _window(qtbot: QtBot) -> _Host:
+    window = _Host()
     qtbot.addWidget(window)
     return window
 
 
-def _tray(window: QMainWindow, catalog: Catalog | None = None) -> DesktopTray:
+def _tray(window: _Host, catalog: Catalog | None = None) -> DesktopTray:
     return DesktopTray(window, FakeShell(), catalog or english_catalog())
 
 
@@ -146,6 +158,15 @@ def test_show_window_brings_a_hidden_window_forward(qtbot: QtBot, no_system_tray
     tray.show_window()
 
     assert window.isVisible()
+
+
+def test_show_window_shows_the_search_tab(qtbot: QtBot, no_system_tray: None) -> None:
+    window = _window(qtbot)
+    tray = _tray(window)
+
+    tray.show_window()
+
+    assert window.search_shown == 1
 
 
 def test_the_native_filter_hands_windows_messages_to_the_registrar() -> None:

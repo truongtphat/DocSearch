@@ -14,7 +14,7 @@ from typing import Any, Protocol
 
 from PySide6.QtCore import QAbstractNativeEventFilter, QEvent, QObject, QTimer
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMainWindow, QMenu, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QStatusBar, QSystemTrayIcon
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.icons import state_icons
@@ -53,6 +53,50 @@ class NativeHotkeyFilter(QAbstractNativeEventFilter):
         return self._registrar.handle(int(message)), 0
 
 
+class TrayWindow(Protocol):
+    """What the tray does to the main window; ``MainWindow`` in the app, a host in the tests."""
+
+    def show_search(self) -> None:
+        """Show the Search tab with the cursor in the search box."""
+        ...
+
+    def isMinimized(self) -> bool:  # noqa: N802 - Qt name
+        """True when the window is minimised."""
+        ...
+
+    def showNormal(self) -> None:  # noqa: N802 - Qt name
+        """Restore a minimised window."""
+        ...
+
+    def show(self) -> None:
+        """Show the window."""
+        ...
+
+    def raise_(self) -> None:
+        """Bring the window to the front."""
+        ...
+
+    def activateWindow(self) -> None:  # noqa: N802 - Qt name
+        """Give the window the focus."""
+        ...
+
+    def statusBar(self) -> QStatusBar:  # noqa: N802 - Qt name
+        """The status bar, where the hotkey message is shown."""
+        ...
+
+    def hide(self) -> None:
+        """Hide the window (close to tray)."""
+        ...
+
+    def close(self) -> bool:
+        """Close the window."""
+        ...
+
+    def installEventFilter(self, arg: QObject, /) -> None:  # noqa: N802 - Qt name
+        """Watch the window's events (close to tray)."""
+        ...
+
+
 class TrayShell(Protocol):
     """What the tray does to the indexer; ``ShellViewModel`` in the app."""
 
@@ -83,13 +127,13 @@ class DesktopTray(QObject):
 
     def __init__(
         self,
-        window: QMainWindow,
+        window: TrayWindow,
         shell: TrayShell,
         catalog: Catalog,
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
-        self._window = window
+        self._window: TrayWindow = window
         self._shell = shell
         self._catalog = catalog
         self._quitting = False
@@ -139,11 +183,12 @@ class DesktopTray(QObject):
             self._icon.showMessage(title, body, QSystemTrayIcon.MessageIcon.Information, NOTICE_MS)
 
     def show_window(self) -> None:
-        """Bring the main window forward (tray click, menu, hotkey)."""
+        """Bring the main window forward on the Search tab (tray click, menu, hotkey)."""
         if self._window.isMinimized():
             self._window.showNormal()
         else:
             self._window.show()
+        self._window.show_search()
         self._window.raise_()
         self._window.activateWindow()
 
@@ -156,10 +201,14 @@ class DesktopTray(QObject):
         QApplication.quit()
 
     # --- close to tray -----------------------------------------------------------------------
+    def _is_window(self, obj: object) -> bool:
+        """True for the main window itself (the tray's window is a protocol, not a QObject)."""
+        return obj is self._window
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:  # noqa: N802 - Qt name
         """Closing the window hides it to the tray while the tray exists and no quit is asked."""
         if (
-            watched is self._window
+            self._is_window(watched)
             and event.type() == QEvent.Type.Close
             and self.available
             and not self._quitting
@@ -172,7 +221,7 @@ class DesktopTray(QObject):
     # --- icon and menu -----------------------------------------------------------------------
     def _build_icon(self) -> None:
         self._icons = state_icons()
-        menu = QMenu(self._window)
+        menu = QMenu()
         for name in ("open", "pause", "update"):
             self._actions[name] = menu.addAction("")
         menu.addSeparator()

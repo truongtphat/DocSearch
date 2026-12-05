@@ -67,9 +67,9 @@ def test_selecting_a_result_previews_its_unit(qtbot: QtBot) -> None:
     recorder = RecordingPreview()
     preview = PreviewViewModel(service=recorder, runner=sync_runner)
     window = _window(qtbot, preview)
-    first = window._list_model.index(0, 0)
-    window._list.setCurrentIndex(first)
-    hit = window._list_model.hit_at(0)
+    first = window.search_page._list_model.index(0, 0)
+    window.search_page._list.setCurrentIndex(first)
+    hit = window.search_page._list_model.hit_at(0)
     assert hit is not None
     assert recorder.asked == [(hit.file_path, hit.unit_number)]
     assert preview.file == hit.file_path
@@ -77,6 +77,6 @@ def test_selecting_a_result_previews_its_unit(qtbot: QtBot) -> None:
 
 def test_window_without_a_preview_has_no_preview_pane(qtbot: QtBot) -> None:
     window = _window(qtbot, None)
-    assert window._preview is None
-    window._list.setCurrentIndex(window._list_model.index(0, 0))
-    assert window._list.isVisible()
+    assert window.search_page._preview is None
+    window.search_page._list.setCurrentIndex(window.search_page._list_model.index(0, 0))
+    assert window.search_page._list.isVisible()

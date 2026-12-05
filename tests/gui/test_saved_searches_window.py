@@ -18,7 +18,8 @@ from docsearch.gui.indexer_process import IndexerProcess, ProcessHandle
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.main_window import MODES, MainWindow
+from docsearch.gui.views.filter_bar import MODES
+from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.widgets.saved_searches_panel import SavedSearchesPanel
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
@@ -79,10 +80,10 @@ def test_rerun_fills_the_search_box_mode_and_dates_and_runs_once(qtbot: QtBot) -
 
     saved.rerun(search_id)
 
-    assert window._edit.text() == "tong tien"
-    assert window._mode.currentIndex() == MODES.index(SearchMode.FUZZY)
-    assert window._from.date().toString("yyyy-MM-dd") == "2024-03-01"
-    assert window._to.date() == window._to.minimumDate()
+    assert window.search_page._edit.text() == "tong tien"
+    assert window.search_page.filters._mode.currentIndex() == MODES.index(SearchMode.FUZZY)
+    assert window.search_page.filters._from.date().toString("yyyy-MM-dd") == "2024-03-01"
+    assert window.search_page.filters._to.date() == window.search_page.filters._to.minimumDate()
     assert len(search_service.calls) == calls_before + 1
     assert search.active_request is not None
     assert search.active_request.filters == FILTERS
@@ -94,7 +95,7 @@ def test_typing_after_a_rerun_still_searches_with_the_new_text(qtbot: QtBot) -> 
     saved.refresh()
     saved.rerun(search_id)
 
-    window._run_now()
+    window.search_page._run_now()
 
     assert search_service.calls[-1].text == "tong tien"
 

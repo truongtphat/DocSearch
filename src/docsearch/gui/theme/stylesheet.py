@@ -28,6 +28,7 @@ def build_stylesheet(tokens: Tokens) -> str:
         _field_rules(tokens),
         _view_rules(tokens),
         _tab_and_status_rules(tokens),
+        _top_bar_rules(tokens),
         _scroll_rules(tokens),
     )
     return "\n".join(rules)
@@ -112,6 +113,25 @@ QTabBar::tab:selected {{
     border-bottom: 2px solid {t.primary};
 }}
 QStatusBar {{ background: {t.card}; border-top: 1px solid {t.border}; }}
+"""
+
+
+def _top_bar_rules(t: Tokens) -> str:
+    """The top bar (M8-T04): a white strip; its tab buttons are flat, the current one is marked."""
+    return f"""
+QFrame#TopBar {{ background: {t.card}; border-bottom: 1px solid {t.border}; }}
+QPushButton[tab="true"] {{
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0px;
+    padding: 10px 14px;
+    color: {t.muted};
+}}
+QPushButton[tab="true"][current="true"] {{
+    color: {t.primary};
+    border-bottom: 2px solid {t.primary};
+}}
 """
 
 

@@ -25,7 +25,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
-from docsearch.gui.widgets.activity_window import ActivityWindow
+from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.widgets.problem_list import ProblemListWidget
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.jobs.control import OcrRunState
@@ -250,7 +250,7 @@ def test_req_activity_window_shows_now_queue_and_run_history(qtbot: QtBot) -> No
     shell = _shell(status)
     activity = ActivityViewModel(status, runner=sync_runner)
     problems = ProblemsViewModel(status, runner=sync_runner)
-    window = ActivityWindow(shell, activity, problems, _catalog())
+    window = ActivityPage(shell, activity, problems, _catalog())
     qtbot.addWidget(window)
 
     window.show()
@@ -267,7 +267,7 @@ def test_req_activity_window_reads_history_only_while_visible(qtbot: QtBot) -> N
     shell = _shell(status)
     activity = ActivityViewModel(status, runner=sync_runner)
     problems = ProblemsViewModel(status, runner=sync_runner)
-    window = ActivityWindow(shell, activity, problems, _catalog())
+    window = ActivityPage(shell, activity, problems, _catalog())
     qtbot.addWidget(window)
     reads_before_show = status.run_reads
 

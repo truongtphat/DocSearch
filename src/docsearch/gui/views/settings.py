@@ -13,7 +13,6 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -24,8 +23,6 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QListWidget,
-    QMainWindow,
-    QMenu,
     QMessageBox,
     QPushButton,
     QSpinBox,
@@ -46,7 +43,6 @@ from docsearch.gui.viewmodels.settings_vm import (
 )
 from docsearch.services.maintenance import RebuildEstimate
 
-MENU_KEY = "menu.settings"
 OCR_LABEL_KEYS: dict[OcrMode, str] = {
     OcrMode.INDEX_ONLY: "settings.ocr_index_only",
     OcrMode.INDEX_AND_COPY: "settings.ocr_index_copy",
@@ -331,21 +327,3 @@ class SettingsDialog(QDialog):
             self._show(done_key if ok else failed_key)
 
         return show_result
-
-
-def add_settings_menu(
-    window: QMainWindow, catalog: Catalog, open_settings: Callable[[], None]
-) -> QAction:
-    """Add a Settings menu with one entry that calls ``open_settings``; returns the entry."""
-    menu: QMenu = window.menuBar().addMenu("")
-    action = QAction("", menu)
-    action.triggered.connect(lambda _checked=False: open_settings())
-    menu.addAction(action)
-
-    def apply_texts() -> None:
-        menu.setTitle(catalog.t(MENU_KEY))
-        action.setText(catalog.t("settings.title"))
-
-    catalog.subscribe(apply_texts)
-    apply_texts()
-    return action

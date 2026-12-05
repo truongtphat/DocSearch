@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QDialogButtonBox,
     QFileDialog,
     QLabel,
-    QMainWindow,
     QMessageBox,
     QPushButton,
     QWizard,
@@ -27,7 +26,8 @@ from docsearch.config.settings import Settings
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
-from docsearch.gui.views.settings import SettingsDialog, add_settings_menu
+from docsearch.gui.views.settings import SettingsDialog
+from docsearch.gui.views.top_bar import TopBar
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.services.maintenance import RebuildEstimate
 from tests.gui.search_fakes import english_catalog
@@ -223,15 +223,15 @@ def test_delete_asks_first_and_stops_the_indexer_on_yes(
     assert "never changed or deleted" in answers.questions[0]
 
 
-def test_settings_menu_entry_calls_the_opener(qtbot: QtBot) -> None:
-    window = QMainWindow()
-    qtbot.addWidget(window)
-    opened: list[bool] = []
+def test_settings_button_calls_the_opener(qtbot: QtBot) -> None:
     catalog = english_catalog()
-    action = add_settings_menu(window, catalog, lambda: opened.append(True))
-    action.trigger()
+    top_bar = TopBar(catalog)
+    qtbot.addWidget(top_bar)
+    opened: list[bool] = []
+    top_bar.settings_clicked.connect(lambda: opened.append(True))
+    top_bar.settings_button.click()
     assert opened == [True]
-    assert action.text() == catalog.t("settings.title")
+    assert top_bar.settings_button.text() == catalog.t("menu.settings")
 
 
 def test_wizard_has_two_pages_and_a_start_button(qtbot: QtBot) -> None:

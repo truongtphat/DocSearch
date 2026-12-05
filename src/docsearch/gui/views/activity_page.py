@@ -1,16 +1,16 @@
-"""The activity window (M5-T07): what is read now, the queue, the run history and the problems.
+"""The Activity page (M5-T07, a tab since M8-T04): what is read now, the queue, the runs, problems.
 
-A non-modal dialog opened from the status bar. Only while it is visible does it read the run
-history (on the shell's one-second tick); the problem list reads its page when shown.
+It was the activity dialog opened from the status bar. Now it is a page of the main window's
+stack. Only while it is shown does it read the run history (on the shell's one-second tick); the
+problem list reads its page when shown. Stacked pages get show and hide events as the tab changes.
 """
 
 from __future__ import annotations
 
 from PySide6.QtCore import QTimer
-from PySide6.QtGui import QCloseEvent, QHideEvent, QShowEvent
+from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
-    QDialog,
     QHeaderView,
     QLabel,
     QTableWidget,
@@ -42,7 +42,7 @@ RUN_HEADER_KEYS = (
 )
 
 
-class ActivityWindow(QDialog):
+class ActivityPage(QWidget):
     """Now, queue, run history (first tab) and the problem list (second tab)."""
 
     def __init__(
@@ -54,7 +54,6 @@ class ActivityWindow(QDialog):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
-        self.setModal(False)
         self._shell = shell
         self._activity = activity
         self._catalog = catalog
@@ -101,12 +100,11 @@ class ActivityWindow(QDialog):
         self._timer.stop()
         super().hideEvent(event)
 
-    def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt name
-        """Stop listening to the view models; the window can then be dropped."""
+    def dispose(self) -> None:
+        """Stop listening to the view models; the main window is closing."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
         self._problems.dispose()
-        super().closeEvent(event)
 
     def now_text(self) -> str:
         """The "Now" line as shown."""
@@ -134,7 +132,6 @@ class ActivityWindow(QDialog):
                 self._runs.setItem(row, column, QTableWidgetItem(text))
 
     def _apply_texts(self) -> None:
-        self.setWindowTitle(self._catalog.t("activity.title"))
         self._tabs.setTabText(0, self._catalog.t("activity.tab_now"))
         self._tabs.setTabText(1, self._catalog.t("activity.tab_problems"))
         self._runs.setHorizontalHeaderLabels([self._catalog.t(key) for key in RUN_HEADER_KEYS])

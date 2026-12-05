@@ -14,8 +14,7 @@ from typing import Any
 import pytest
 from openpyxl import load_workbook
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QListView, QMainWindow
+from PySide6.QtWidgets import QListView, QMainWindow, QToolBar
 from pytestqt.qtbot import QtBot
 
 from docsearch.common.errors import DocSearchError
@@ -448,7 +447,7 @@ def test_double_click_on_a_row_opens_it_at_its_page(qtbot: QtBot, rig: Rig, pdf:
     wiring.dispose()
 
 
-def test_export_button_is_on_the_toolbar_with_its_catalog_label(qtbot: QtBot, rig: Rig) -> None:
+def test_export_is_an_action_with_its_catalog_label_and_no_toolbar(qtbot: QtBot, rig: Rig) -> None:
     catalog = load_catalog()
     catalog.set_language("en")
     window = QMainWindow()
@@ -458,7 +457,6 @@ def test_export_button_is_on_the_toolbar_with_its_catalog_label(qtbot: QtBot, ri
     view = QListView(window)
     wiring = ResultActionsView(window, view, model, rig.model, catalog)
 
-    labels = [action.text() for action in window.findChildren(QAction) if action.text()]
-
-    assert "Export to Excel..." in labels
+    assert wiring.export_action.text() == "Export to Excel..."
+    assert window.findChildren(QToolBar) == []
     wiring.dispose()

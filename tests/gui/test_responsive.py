@@ -132,12 +132,12 @@ def _drive_searches(
 ) -> None:
     """Type one query per search, wait for its result, then select a hit to open the preview."""
     for number in range(SEARCHES):
-        window._edit.clear()
-        qtbot.keyClicks(window._edit, f"hop dong {number}")
-        qtbot.keyClick(window._edit, Qt.Key.Key_Return)
+        window.search_page._edit.clear()
+        qtbot.keyClicks(window.search_page._edit, f"hop dong {number}")
+        qtbot.keyClick(window.search_page._edit, Qt.Key.Key_Return)
         qtbot.waitUntil(lambda n=number: len(fake.calls) > n, timeout=SEARCH_TIMEOUT_MS)
         qtbot.waitUntil(lambda: not search.busy and search.total > 0, timeout=SEARCH_TIMEOUT_MS)
-        window._list.setCurrentIndex(window._list_model.index(0, 0))
+        window.search_page._list.setCurrentIndex(window.search_page._list_model.index(0, 0))
         qtbot.wait(250)
 
 

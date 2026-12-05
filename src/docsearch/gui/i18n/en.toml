@@ -34,6 +34,11 @@ name = "English"
 language = "Language"
 settings = "Settings"
 
+[tab]
+overview = "Overview"
+search = "Search"
+activity = "Activity"
+
 [status]
 line = "Files complete: {complete} of {total} | Pages left to read: {pages} | Indexer: {daemon}"
 no_index = "No index yet | Indexer: {daemon}"

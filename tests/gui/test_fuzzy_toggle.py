@@ -14,7 +14,8 @@ from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.main_window import MODES, MainWindow
+from docsearch.gui.views.filter_bar import MODES
+from docsearch.gui.views.main_window import MainWindow
 from docsearch.search.query import FilterSpec, SearchMode
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
@@ -108,14 +109,14 @@ def test_turning_fuzzy_off_keeps_exact_mode() -> None:
 def test_checkbox_toggle_reruns_the_query_with_fuzzy_mode(qtbot: QtBot) -> None:
     service = FakeSearchService()
     window, _search = _window(qtbot, service, english_catalog())
-    window._edit.setText("hop dong")
+    window.search_page._edit.setText("hop dong")
     assert service.calls == []
 
-    window._fuzzy.setChecked(True)
+    window.search_page.filters._fuzzy.setChecked(True)
 
     assert service.calls[-1].mode is SearchMode.FUZZY
     assert service.calls[-1].text == "hop dong"
-    window._fuzzy.setChecked(False)
+    window.search_page.filters._fuzzy.setChecked(False)
     assert service.calls[-1].mode is SearchMode.NORMAL
     assert len(service.calls) == 2
 
@@ -123,22 +124,22 @@ def test_checkbox_toggle_reruns_the_query_with_fuzzy_mode(qtbot: QtBot) -> None:
 def test_checkbox_mirrors_the_view_model_without_starting_a_search(qtbot: QtBot) -> None:
     service = FakeSearchService()
     window, search = _window(qtbot, service, english_catalog())
-    window._edit.setText("hop dong")
+    window.search_page._edit.setText("hop dong")
 
     search.set_fuzzy(True)
 
-    assert window._fuzzy.isChecked() is True
+    assert window.search_page.filters._fuzzy.isChecked() is True
     assert service.calls == []  # showing the state starts no search
 
-    window._mode.setCurrentIndex(MODES.index(SearchMode.EXACT))
+    window.search_page.filters._mode.setCurrentIndex(MODES.index(SearchMode.EXACT))
 
-    assert window._fuzzy.isChecked() is False
+    assert window.search_page.filters._fuzzy.isChecked() is False
 
 
 def test_checkbox_is_unchecked_in_a_new_window(qtbot: QtBot) -> None:
     window, _search = _window(qtbot, FakeSearchService(), english_catalog())
 
-    assert window._fuzzy.isChecked() is False
+    assert window.search_page.filters._fuzzy.isChecked() is False
 
 
 def test_fuzzy_search_is_remembered_with_its_mode() -> None:
@@ -156,14 +157,14 @@ def test_tooltip_and_label_are_shown_in_both_languages(qtbot: QtBot) -> None:
     catalog = english_catalog()
     window, _search = _window(qtbot, FakeSearchService(), catalog)
 
-    assert window._fuzzy.text() == LABEL_EN
-    assert TIP_EN_PART in window._fuzzy.toolTip()
-    assert "near matches" in window._fuzzy.toolTip()
+    assert window.search_page.filters._fuzzy.text() == LABEL_EN
+    assert TIP_EN_PART in window.search_page.filters._fuzzy.toolTip()
+    assert "near matches" in window.search_page.filters._fuzzy.toolTip()
 
     catalog.set_language("vi")
 
-    assert window._fuzzy.text() == LABEL_VI
-    assert window._fuzzy.toolTip().startswith(TIP_VI_START)
+    assert window.search_page.filters._fuzzy.text() == LABEL_VI
+    assert window.search_page.filters._fuzzy.toolTip().startswith(TIP_VI_START)
 
 
 def test_shipped_catalogs_have_the_label_and_tooltip_in_vietnamese_and_english() -> None:
