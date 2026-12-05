@@ -1,0 +1,138 @@
+"""The delegate of the result list (M5-T03; grouped rows since M8-T12).
+
+It paints one row of :class:`ResultListModel`: a hit in the ungrouped list, or a file row and
+its sub-rows in the grouped list (painted by :class:`GroupedRowPainter`). A row whose page is
+still loading is left blank. Every visible text comes from the catalog; colours from the tokens.
+"""
+
+from __future__ import annotations
+
+from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QRect, QSize
+from PySide6.QtGui import QPainter
+from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
+
+from docsearch.domain.models import SearchHit
+from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS, qcolor
+from docsearch.gui.widgets.grouped_delegate import GroupedRowPainter
+from docsearch.gui.widgets.result_list import ResultListModel, RowKind
+from docsearch.gui.widgets.row_paint import (
+    PADDING_X,
+    PADDING_Y,
+    TAG_COLOR,
+    TAG_GAP,
+    RowStyles,
+    TextStyle,
+    draw_badge,
+    draw_line,
+    draw_snippet,
+    draw_text_at,
+    draw_text_left_of,
+    elide,
+    snippet_top,
+    unit_text,
+)
+
+ROW_HEIGHT = 72
+SUB_ROW_HEIGHT = 40
+SELECTION_BAR_PX = 3
+SELECTION_COLOR = qcolor(TOKENS.selection)
+BAR_COLOR = qcolor(TOKENS.primary)
+
+
+class HitDelegate(QStyledItemDelegate):
+    """Paints one row of the result list. Sub-rows are shorter than the other rows."""
+
+    def __init__(
+        self, model: ResultListModel, catalog: Catalog, parent: QObject | None = None
+    ) -> None:
+        super().__init__(parent)
+        self._model = model
+        self._catalog = catalog
+        self._grouped = GroupedRowPainter(catalog)
+
+    def sizeHint(  # noqa: N802 - Qt name
+        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
+    ) -> QSize:
+        """Sub-rows are shorter than the other rows. Loads no page."""
+        kind = self._model.kind_at(index.row())
+        height = SUB_ROW_HEIGHT if kind is RowKind.SUB else ROW_HEIGHT
+        return QSize(option.rect.width(), height)
+
+    def paint(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        """Draw one row; a row whose page is still loading is left blank."""
+        painter.save()
+        try:
+            self._paint_row(painter, option, index)
+        finally:
+            painter.restore()
+
+    def _paint_row(
+        self,
+        painter: QPainter,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> None:
+        rect = option.rect
+        if bool(option.state & QStyle.StateFlag.State_Selected):
+            painter.fillRect(rect, SELECTION_COLOR)
+            painter.fillRect(
+                QRect(rect.left(), rect.top(), SELECTION_BAR_PX, rect.height()), BAR_COLOR
+            )
+        entry = self._model.entry_at(index.row())
+        if entry is None or entry.hit is None:
+            return
+        painter.setClipRect(rect)
+        styles = RowStyles.of(option.font)
+        if entry.kind is RowKind.SUB:
+            self._grouped.paint_sub(painter, styles, rect, entry.hit)
+        elif entry.kind is RowKind.FILE and entry.group is not None:
+            self._grouped.paint_file(
+                painter, styles, rect, entry.hit, entry.group, expanded=entry.expanded
+            )
+        else:
+            self._paint_hit(painter, styles, rect, entry.hit)
+
+    def _paint_hit(self, painter: QPainter, styles: RowStyles, rect: QRect, hit: SearchHit) -> None:
+        """A flat row: badge, name with the OCR tag, folder and unit, snippet."""
+        left = draw_badge(painter, styles, rect, hit.kind, self._catalog)
+        area = QRect(
+            left,
+            rect.top() + PADDING_Y,
+            rect.right() - PADDING_X - left,
+            rect.height() - 2 * PADDING_Y,
+        )
+        self._draw_title(painter, styles, area, hit)
+        draw_line(painter, styles.muted, area, 1, self._folder_and_unit(hit))
+        draw_snippet(
+            painter,
+            styles,
+            hit,
+            x=area.left(),
+            y=snippet_top(styles, area),
+            right=area.right(),
+        )
+
+    def _folder_and_unit(self, hit: SearchHit) -> str:
+        unit = unit_text(self._catalog, hit)
+        return self._catalog.t("row.folder_unit", folder=str(hit.file_path.parent), unit=unit)
+
+    def _draw_title(
+        self, painter: QPainter, styles: RowStyles, area: QRect, hit: SearchHit
+    ) -> None:
+        """The file name in bold; the OCR tag, when there is one, right-aligned on the same line."""
+        bold = styles.bold
+        tag = self._catalog.t("bucket.ocr_pending") if hit.needs_ocr else ""
+        right = area.right()
+        if tag:
+            right = draw_text_left_of(
+                painter, TextStyle(bold.font, TAG_COLOR), right, area.top(), tag
+            )
+            right -= TAG_GAP
+        name = elide(bold.font, hit.file_path.name, right - area.left())
+        draw_text_at(painter, bold, area.left(), area.top(), name)

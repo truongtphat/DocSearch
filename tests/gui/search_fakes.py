@@ -11,12 +11,12 @@ from pathlib import Path
 from typing import Any
 
 from docsearch.domain.enums import FileKind, FileState, TextSource
-from docsearch.domain.models import CorpusCounts, SearchHit
+from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
 from docsearch.domain.status import OcrProgress, StatusReport
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.viewmodels.result_model import PAGE_SIZE
 from docsearch.search.query import FilterSpec, SearchMode
-from docsearch.services.search import SearchResult
+from docsearch.services.search import FileSearchResult, SearchResult
 
 FICTIONAL_FOLDER = Path("Contracts")
 
@@ -48,8 +48,26 @@ def make_hit(number: int, *, needs_ocr: bool = False) -> SearchHit:
     )
 
 
+def make_group(number: int, *, needs_ocr: bool = False) -> FileGroup:
+    """A file group of one hit: the fictional file of :func:`make_hit` with ``number``."""
+    hit = make_hit(number, needs_ocr=needs_ocr)
+    return FileGroup(
+        file_path=hit.file_path,
+        kind=hit.kind,
+        needs_ocr=needs_ocr,
+        hit_count=1,
+        units=(number,),
+        best=hit,
+        hits=(hit,),
+        score=hit.score,
+    )
+
+
 class FakeSearchService:
-    """Serves ``total`` hits in pages and records every call. ``error`` is raised instead."""
+    """Serves ``total`` hits (or files) in pages and records every call. ``error`` is raised.
+
+    ``calls`` holds the ungrouped searches, ``file_calls`` the grouped ones (M8-T12).
+    """
 
     def __init__(
         self, total: int = 3, *, error: Exception | None = None, needs_ocr: bool = False
@@ -58,6 +76,7 @@ class FakeSearchService:
         self.error = error
         self.needs_ocr = needs_ocr
         self.calls: list[SearchCall] = []
+        self.file_calls: list[SearchCall] = []
 
     def search(
         self,
@@ -79,6 +98,33 @@ class FakeSearchService:
         )
         return SearchResult(
             hits=hits, total=self.total, page=page, page_size=page_size, elapsed=0.02
+        )
+
+    def search_files(
+        self,
+        text: str,
+        *,
+        mode: SearchMode = SearchMode.NORMAL,
+        filters: FilterSpec | None = None,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ) -> FileSearchResult:
+        """One page of file groups, one hit each; records the call first."""
+        self.file_calls.append(SearchCall(text, mode, filters, page, page_size))
+        if self.error is not None:
+            raise self.error
+        first = (page - 1) * page_size
+        count = max(0, min(page_size, self.total - first))
+        groups = tuple(
+            make_group(first + offset + 1, needs_ocr=self.needs_ocr) for offset in range(count)
+        )
+        return FileSearchResult(
+            groups=groups,
+            total_files=self.total,
+            total_hits=self.total,
+            page=page,
+            page_size=page_size,
+            elapsed=0.02,
         )
 
     def corpus_counts(self) -> CorpusCounts:

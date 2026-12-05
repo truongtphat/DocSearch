@@ -23,7 +23,8 @@ from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.preview_split import split_cards
 from docsearch.gui.widgets.card import Card
-from docsearch.gui.widgets.result_list import ROW_HEIGHT, badge_for
+from docsearch.gui.widgets.result_delegate import ROW_HEIGHT
+from docsearch.gui.widgets.row_paint import badge_for
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
 from tests.gui.search_fakes import (
@@ -32,6 +33,7 @@ from tests.gui.search_fakes import (
     english_catalog,
     sync_runner,
 )
+from tests.gui.test_dialog_look import themed  # noqa: F401 - pytest fixture: the real theme
 from tests.gui.test_preview_pane import RecordingPreview
 from tests.gui.test_saved_searches_vm import FakeSavedService
 
@@ -54,9 +56,10 @@ def _no_launch(args: object) -> None:
     raise AssertionError(f"the search window must not start the indexer: {args!r}")
 
 
-def _full_window(qtbot: QtBot) -> tuple[MainWindow, FakeSearchService]:
+def _full_window(qtbot: QtBot, language: str = "en") -> tuple[MainWindow, FakeSearchService]:
     """A window whose search page has all four cards: saved searches and preview included."""
     catalog = english_catalog()
+    catalog.set_language(language)
     service = FakeSearchService()
     saved_service = FakeSavedService()
     search = SearchViewModel(
@@ -215,3 +218,16 @@ def test_cards_split_without_saved_or_preview_keeps_only_the_results(qtbot: QtBo
     qtbot.addWidget(splitter)
 
     assert splitter.count() == 1
+
+
+SCREEN_WIDTH_PX = 1280  # the smallest screen the staff laptops use (1366x768, less the frame)
+
+
+@pytest.mark.usefixtures("themed")
+@pytest.mark.parametrize("language", ["vi", "en"])
+def test_main_window_fits_a_1280_px_screen_with_the_theme(qtbot: QtBot, language: str) -> None:
+    """Every filter control is on the screen at 1280 px: the window's minimum width fits it."""
+    window, _service = _full_window(qtbot, language)
+
+    assert window.minimumSizeHint().width() <= SCREEN_WIDTH_PX
+    assert window.search_page.filters.minimumSizeHint().width() <= SCREEN_WIDTH_PX

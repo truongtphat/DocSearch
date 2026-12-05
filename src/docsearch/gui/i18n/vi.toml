@@ -122,6 +122,7 @@ folder_choose = "Chọn..."
 folder_clear = "Xóa"
 folder_dialog = "Chọn thư mục cần tìm"
 types = "Loại tệp"
+group_by_file = "Gộp theo tệp"
 
 [fuzzy]
 label = "Cho phép sai khác nhỏ về chính tả"
@@ -163,12 +164,23 @@ prev = "Kết quả trước"
 [row]
 unit = "{label} {number}"
 folder_unit = "{folder} · {unit}"
+match_one = "1 kết quả"
+matches = "{count} kết quả"
+more_units = ", … (+{count})"
+units_list = "{label} {numbers}"
+separator = " · "
 
 [search]
 placeholder = "Nhập từ cần tìm"
 button = "Tìm"
+found_files = "{files} tệp, {pages} trang"
 
 [unit]
+page = "trang"
+section = "phần"
+sheet = "trang tính"
+
+[unit_plural]
 page = "trang"
 section = "phần"
 sheet = "trang tính"

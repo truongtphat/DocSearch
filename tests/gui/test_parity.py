@@ -28,7 +28,7 @@ from docsearch.cli.output import ExitCode
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind
-from docsearch.domain.models import SearchHit
+from docsearch.domain.models import FileGroup, SearchHit
 from docsearch.gui.viewmodels.background import run_now
 from docsearch.gui.viewmodels.result_model import ResultModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
@@ -152,8 +152,8 @@ def world(_indexed: World, monkeypatch: pytest.MonkeyPatch) -> World:
     return _indexed
 
 
-def _cli_args(root: Path, case: ParityCase) -> list[str]:
-    args = ["--json", "search", "--no-group", case.text]
+def _cli_args(root: Path, case: ParityCase, *, grouped: bool = False) -> list[str]:
+    args = ["--json", "search", "--group" if grouped else "--no-group", case.text]
     if case.mode is SearchMode.EXACT:
         args.append("--exact")
     if case.mode is SearchMode.FUZZY:
@@ -169,18 +169,27 @@ def _pair(path: str | Path, unit_number: int) -> Pair:
     return (str(Path(path)), unit_number)
 
 
-def cli_outcome(runner: CliRunner, root: Path, case: ParityCase) -> Outcome:
-    """Run ``search --json`` page by page (the CLI page size) until the first hits are read."""
+def cli_outcome(
+    runner: CliRunner, root: Path, case: ParityCase, *, grouped: bool = False
+) -> Outcome:
+    """Run ``search --json`` page by page (the CLI page size) until the first rows are read.
+
+    Ungrouped, the rows are hits: ``(file, page)``. Grouped, the rows are files: ``(file, best
+    page)``; ``total`` is then the number of files.
+    """
     pairs: list[Pair] = []
     total = 0
     page = 1
     while True:
-        result = runner.invoke(app, [*_cli_args(root, case), "--page", str(page)])
+        result = runner.invoke(app, [*_cli_args(root, case, grouped=grouped), "--page", str(page)])
         assert result.exit_code == ExitCode.OK, case.case_id
         payload = json.loads(result.stdout)
-        total = int(payload["total"])
-        pairs.extend(_pair(item["path"], item["unit_number"]) for item in payload["hits"])
-        if not payload["hits"] or len(pairs) >= min(total, COMPARED_HITS):
+        rows = payload["files"] if grouped else payload["hits"]
+        total = int(payload["total_files"] if grouped else payload["total"])
+        for item in rows:
+            unit = item["best_unit"] if grouped else item["unit_number"]
+            pairs.append(_pair(item["path"], unit))
+        if not rows or len(pairs) >= min(total, COMPARED_HITS):
             break
         page += 1
     return Outcome(total=total, pairs=tuple(pairs[:COMPARED_HITS]))
@@ -196,7 +205,18 @@ def _hit_at(results: ResultModel, row: int) -> SearchHit:
     return hit
 
 
-def view_model_outcome(service: SearchService, root: Path, case: ParityCase) -> Outcome:
+def _best_at(files: ResultModel[FileGroup], row: int) -> SearchHit:
+    """The best hit of the file on ``row`` (a grouped list row); loads the page if needed."""
+    group = files.hit_at(row)
+    if group is None:
+        group = files.hit_at(row)
+    assert group is not None
+    return group.best
+
+
+def view_model_outcome(
+    service: SearchService, root: Path, case: ParityCase, *, grouped: bool = False
+) -> Outcome:
     """Run the case through the search view model and read its result list."""
     model = SearchViewModel(
         service=service,
@@ -204,6 +224,7 @@ def view_model_outcome(service: SearchService, root: Path, case: ParityCase) -> 
         index_exists=default_index_exists,
         catalog=english_catalog(),
         runner=run_now,
+        grouped=grouped,
     )
     model.set_query(case.text)
     model.set_mode(case.mode)
@@ -212,6 +233,11 @@ def view_model_outcome(service: SearchService, root: Path, case: ParityCase) -> 
     model.run()
     assert model.error is None, case.case_id
     rows = min(model.total, COMPARED_HITS)
+    if grouped:
+        best = (_best_at(model.files, row) for row in range(rows))
+        return Outcome(
+            total=model.total, pairs=tuple(_pair(hit.file_path, hit.unit_number) for hit in best)
+        )
     pairs = tuple(
         _pair(hit.file_path, hit.unit_number)
         for hit in (_hit_at(model.results, row) for row in range(rows))
@@ -233,6 +259,25 @@ def test_every_golden_query_gives_the_same_ordered_hits_in_cli_and_app(world: Wo
 
 
 FUZZY_MIN_CASES = 3
+
+
+def test_every_golden_query_gives_the_same_grouped_files_in_cli_and_app(world: World) -> None:
+    """Grouped (the default): one row per file, in the same order, with the same totals."""
+    runner = CliRunner()
+    service = SearchService(Settings())
+    mismatches = [
+        case.case_id
+        for case in world.cases
+        if cli_outcome(runner, world.root, case, grouped=True)
+        != view_model_outcome(service, world.root, case, grouped=True)
+    ]
+    assert mismatches == [], f"{len(mismatches)} of {len(world.cases)} grouped cases differ"
+    grouped_with_hits = [
+        case
+        for case in world.cases
+        if view_model_outcome(service, world.root, case, grouped=True).total > 0
+    ]
+    assert len(grouped_with_hits) >= FUZZY_MIN_CASES
 
 
 def test_fuzzy_queries_give_the_same_ordered_hits_in_cli_and_app(world: World) -> None:

@@ -122,6 +122,7 @@ folder_choose = "Choose..."
 folder_clear = "Clear"
 folder_dialog = "Choose a folder to search in"
 types = "File type"
+group_by_file = "Group by file"
 
 [fuzzy]
 label = "Allow small spelling differences"
@@ -163,15 +164,26 @@ prev = "Previous match"
 [row]
 unit = "{label} {number}"
 folder_unit = "{folder} · {unit}"
+match_one = "1 match"
+matches = "{count} matches"
+more_units = ", … (+{count})"
+units_list = "{label} {numbers}"
+separator = " · "
 
 [search]
 placeholder = "Type words to search"
 button = "Search"
+found_files = "{files} files, {pages} pages"
 
 [unit]
 page = "page"
 section = "section"
 sheet = "sheet"
+
+[unit_plural]
+page = "pages"
+section = "sections"
+sheet = "sheets"
 
 [saved]
 title = "Searches"

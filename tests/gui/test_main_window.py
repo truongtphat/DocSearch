@@ -17,7 +17,8 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.filter_bar import MODES
 from docsearch.gui.views.main_window import MainWindow
-from docsearch.gui.widgets.result_list import ROW_HEIGHT, TAG_COLOR
+from docsearch.gui.widgets.result_delegate import ROW_HEIGHT
+from docsearch.gui.widgets.row_paint import TAG_COLOR
 from docsearch.search.query import QueryError, SearchMode
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService

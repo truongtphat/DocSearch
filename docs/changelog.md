@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T12 Grouped result list in the Search tab
+- What: the Search tab lists each matching file once (badge, name, number of matches, folder and matching pages, best snippet); a click on the arrow (or Right/Left) shows or hides its matches, and each match opens its own page in the preview. A "Group by file" box switches to the old one-row-per-page list and is remembered (`group_by_file` in the config). The filter row now uses two lines so the window fits a 1280 px wide screen.
+- Files: `config/{settings,loader}.py`, `gui/container.py`, `gui/viewmodels/{search_vm,result_model,grouped_rows}.py`, `gui/views/{filter_bar,search_page}.py`, `gui/widgets/{result_list,result_list_view,result_delegate,grouped_delegate,row_paint}.py`, `gui/i18n/{en,vi}.toml`, tests in `tests/gui/`.
+- Decisions: D-066.
+
 ## 2026-12-06 · M8-T17 Fix order-dependent (flaky) tests
 - What: found why the main test run failed now and then: Qt tests outside the GUI step left work on Qt's thread pool that later wrote into other tests' data folders. All `tests/gui` tests now run in the GUI step, and a guard fails any test that leaves threads, processes or Qt work running. Main suite green 5 runs in a row.
 - Files: `tests/conftest.py`, `tests/gui/conftest.py`, `docs/dev-guide.md`.

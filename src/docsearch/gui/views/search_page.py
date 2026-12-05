@@ -40,7 +40,9 @@ from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.summary_banner import SummaryBanner
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.preview import PreviewWidget
-from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
+from docsearch.gui.widgets.result_delegate import HitDelegate
+from docsearch.gui.widgets.result_list import ResultListModel
+from docsearch.gui.widgets.result_list_view import ResultListView
 
 SEARCH_BOX_MIN_HEIGHT_PX = 36
 
@@ -72,10 +74,14 @@ class SearchPage(QWidget):
         if summary is not None:
             self._summary_banner = SummaryBanner(summary, catalog, self)
         self._build_widgets()
-        self._list_model = ResultListModel(search.results, self)
+        self._list_model = ResultListModel(
+            search.results, self, files=search.files, shows_groups=lambda: search.showing_groups
+        )
         self._list.setModel(self._list_model)
         self._list.setItemDelegate(HitDelegate(self._list_model, catalog, self))
         self._list.selectionModel().currentChanged.connect(self._on_current_changed)
+        self._list_model.modelReset.connect(self._sync_row_sizes)
+        self._sync_row_sizes()
         if actions is not None:
             self._result_actions = ResultActionsView(
                 host, self._list, self._list_model, actions, catalog
@@ -107,13 +113,20 @@ class SearchPage(QWidget):
         self._message.setProperty("role", "muted")
         self._results_title = QLabel(self)
         self._results_title.setProperty("role", "title")
-        self._list = QListView(self)
+        self._list = ResultListView(self, self._toggle_row)
         self._list.setFrameShape(QFrame.Shape.NoFrame)
-        self._list.setUniformItemSizes(True)
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
         self._preview: PreviewWidget | None = None
         if self._preview_vm is not None:
             self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
+
+    def _sync_row_sizes(self) -> None:
+        """Rows of one size give the fast layout; grouped rows differ in height (sub-rows)."""
+        self._list.setUniformItemSizes(not self._list_model.grouped)
+
+    def _toggle_row(self, row: int, expanded: bool | None) -> bool:
+        """Expand, collapse or toggle the file row ``row`` (arrow, Right, Left, Enter)."""
+        return self._list_model.set_expanded(row, expanded)
 
     def _trailing_actions(self) -> list[QAction]:
         """Export and Save, when the app offers them, for the right end of the filter row."""
@@ -267,6 +280,12 @@ class SearchPage(QWidget):
             return ""
         if self._search.total == 0:
             return self._catalog.t("results.none")
+        if self._search.showing_groups:
+            return self._catalog.t(
+                "search.found_files",
+                files=f"{self._search.total:,}",
+                pages=f"{self._search.total_hits:,}",
+            )
         return self._catalog.t(
             "results.summary",
             total=f"{self._search.total:,}",

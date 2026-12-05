@@ -7,7 +7,7 @@ looking at it: when no index file exists, the daemon is reported as stopped.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from docsearch.common.errors import ConfigError
@@ -92,6 +92,17 @@ def config_saver(config_file: Path | None) -> Callable[[Settings], None]:
     return save
 
 
+def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
+    """Stores the "Group by file" choice of the search tab; every other setting is kept."""
+    load = config_loader(config_file)
+    save = config_saver(config_file)
+
+    def remember(enabled: bool) -> None:
+        save(replace(load(), group_by_file=enabled))
+
+    return remember
+
+
 def config_loader(config_file: Path | None) -> Callable[[], Settings]:
     """Reads the settings from ``config_file`` (default: the app config file) on each call."""
 
@@ -118,7 +129,12 @@ def build_gui_container(
     saved_service = SavedSearchService()
     # The banner reads the shell's one report per second, not the index again (M5-T07).
     search = build_search_view_model(
-        container.search, CachedStatus(shell), catalog, recent=saved_service
+        container.search,
+        CachedStatus(shell),
+        catalog,
+        recent=saved_service,
+        grouped=settings.group_by_file,
+        remember_grouped=group_preference_saver(config_file),
     )
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     actions = build_actions_view_model(container, search)
@@ -214,10 +230,13 @@ def build_search_view_model(
     catalog: Catalog,
     *,
     recent: RecentRecorder | None = None,
+    grouped: bool = False,
+    remember_grouped: Callable[[bool], None] | None = None,
 ) -> SearchViewModel:
     """The search window's view model: searches run on the thread pool, never the UI thread.
 
-    ``recent`` stores each finished search as a recent one (M5-T06).
+    ``recent`` stores each finished search as a recent one (M5-T06). ``grouped`` is the saved
+    "Group by file" choice; ``remember_grouped`` stores a change of it (M8-T12).
     """
     return SearchViewModel(
         service=service,
@@ -226,6 +245,8 @@ def build_search_view_model(
         catalog=catalog,
         runner=PoolRunner(),
         recent=recent,
+        grouped=grouped,
+        remember_grouped=remember_grouped,
     )
 
 

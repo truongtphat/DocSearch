@@ -1,6 +1,7 @@
-"""Lazy paging of search hits for the result list (M5-T03). No Qt here.
+"""Lazy paging of search results for the result list (M5-T03, generic since M8-T12). No Qt here.
 
-The list knows the total number of hits from the first page. A row whose page is not loaded
+``ResultModel[T]`` pages hits (``SearchHit``) or file groups (``FileGroup``) with the same code.
+The list knows the total number of items from the first page. A row whose page is not loaded
 returns ``None`` from :meth:`ResultModel.hit_at` and asks for the page once through the
 ``request`` callback. The callback runs the search off the UI thread and hands the page back
 with :meth:`ResultModel.supply`. A page that belongs to a superseded search is ignored, because
@@ -14,7 +15,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from docsearch.common.observable import Observable
-from docsearch.domain.models import SearchHit
 
 PAGE_SIZE = 100
 MAX_CACHED_PAGES = 20
@@ -30,8 +30,8 @@ class ResultChange:
     rows: range
 
 
-class ResultModel:
-    """Total hit count, loaded pages and the requests still to send."""
+class ResultModel[T]:
+    """Total item count, loaded pages and the requests still to send."""
 
     def __init__(self, request: PageRequest, page_size: int = PAGE_SIZE) -> None:
         if page_size < 1:
@@ -40,7 +40,7 @@ class ResultModel:
         self._page_size = page_size
         self._total = 0
         self._generation = 0
-        self._pages: OrderedDict[int, tuple[SearchHit, ...]] = OrderedDict()
+        self._pages: OrderedDict[int, tuple[T, ...]] = OrderedDict()
         self._requested: set[int] = set()
         self._changed: Observable[ResultChange] = Observable()
 
@@ -78,8 +78,8 @@ class ResultModel:
         """Rows in the list. Asking for it never loads a page."""
         return self._total
 
-    def hit_at(self, row: int) -> SearchHit | None:
-        """The hit on ``row``, or ``None`` when its page is not loaded (the page is requested)."""
+    def hit_at(self, row: int) -> T | None:
+        """The item on ``row``, or ``None`` when its page is not loaded (the page is requested)."""
         if not 0 <= row < self._total:
             return None
         index_page, offset = divmod(row, self._page_size)
@@ -91,7 +91,7 @@ class ResultModel:
         self._pages.move_to_end(page)
         return hits[offset] if offset < len(hits) else None
 
-    def supply(self, generation: int, page: int, hits: Sequence[SearchHit]) -> bool:
+    def supply(self, generation: int, page: int, hits: Sequence[T]) -> bool:
         """Store a loaded page. Returns False (and stores nothing) for a superseded generation."""
         if generation != self._generation:
             return False

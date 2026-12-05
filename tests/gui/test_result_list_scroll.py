@@ -10,7 +10,8 @@ from PySide6.QtWidgets import QListView
 from pytestqt.qtbot import QtBot
 
 from docsearch.gui.viewmodels.result_model import MAX_CACHED_PAGES, PAGE_SIZE, ResultModel
-from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
+from docsearch.gui.widgets.result_delegate import HitDelegate
+from docsearch.gui.widgets.result_list import ResultListModel
 from tests.gui.search_fakes import english_catalog, make_hit
 
 pytestmark = pytest.mark.gui
