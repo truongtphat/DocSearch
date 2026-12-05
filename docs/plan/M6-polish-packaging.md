@@ -69,12 +69,12 @@
   - **Done when:** built exe runs `--help`, `search`, GUI on a machine without Python.
   - **Result:** 2026-12-05 – 2026-12-05 – PyInstaller onedir build (DocSearch.exe + docsearch-cli.exe, Tesseract + vie/eng bundled, licences), build.ps1 smoke checks pass, 470 MB; D-058; real no-Python machine left for the gate.
 
-- [ ] **M6-T10 · Installer**
+- [x] **M6-T10 · Installer**
   - **Files:** `build/installer.iss` (Inno Setup)
   - **Depends on:** M6-T09
   - **Do:** shortcuts, tray autostart option, outbound-block firewall rule (`netsh advfirewall`), scheduled task, uninstall asks whether to delete index and copies.
   - **Done when:** install/uninstall tested on a clean VM.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – installer script + driver + 21 static tests, app gets --tray (start hidden); NOT compiled (no Inno Setup here) and not clean-VM tested – pending owner/gate.
 
 - [ ] **M6-T11 · Gate: fresh machine, offline**
   - **Depends on:** M6-T01 … M6-T10

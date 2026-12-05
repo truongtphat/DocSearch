@@ -38,6 +38,8 @@ from docsearch.services.status import default_index_exists
 ENV_CONFIG = "DOCSEARCH_CONFIG"
 # Hidden flag of the packaged app: build the main window offscreen and exit (M6-T09).
 SMOKE_FLAG = "--smoke"
+# Flag of the sign-in autostart entry: start in the tray, window hidden (M6-T10).
+TRAY_FLAG = "--tray"
 QT_PLATFORM_ENV = "QT_QPA_PLATFORM"
 SMOKE_PLATFORM = "offscreen"
 SMOKE_POOL_WAIT_MS = 10_000
@@ -115,6 +117,11 @@ def _nothing() -> None:
     """The problems hook of the smoke window: there is no tray."""
 
 
+def start_hidden(argv: list[str], tray_available: bool) -> bool:
+    """True when the window stays hidden at start: ``--tray`` was given and a tray icon exists."""
+    return TRAY_FLAG in argv and tray_available
+
+
 def main() -> int:
     """Run the desktop app until its last window closes. Returns the process exit code."""
     if SMOKE_FLAG in sys.argv[1:]:
@@ -150,7 +157,8 @@ def main() -> int:
     registrar = default_registrar()
     tray.install_hotkey(registrar, app)
     app.aboutToQuit.connect(registrar.unregister)
-    window.show()
+    if not start_hidden(sys.argv[1:], tray.available):
+        window.show()
     gui.shell.start_indexer()
     try:
         return app.exec()

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T10 Installer
+- What: `build/installer.iss` (Inno Setup, per-user) and `scripts/installer.ps1`: Start-menu and optional desktop shortcuts; option "Start DocSearch in the tray when I sign in" (sign-in entry runs `DocSearch.exe --tray`; the app now starts with its window hidden when `--tray` is given and a tray icon exists); option for the nightly check (same task name and command as the app's own scheduler); outbound-block firewall rules for both programs (the only step that asks for administrator rights; if declined the install still works and the last page says the rules were not added); uninstall removes shortcuts, sign-in entry, scheduled task and rules, then asks "Also delete your search index and searchable copies?" (default No, keeps `config.toml`, never touches the original files). Licence and notices ship in the install folder.
+- Files: `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py` (21 static checks), `gui/app.py` (`--tray`), `tests/gui/test_smoke_flag.py`.
+- NOT done: the installer is not compiled (Inno Setup 6 is not installed on this machine) and not tested on a clean VM; the [Code] section (Pascal) and the firewall elevation have never run. Pending the owner / gate.
+- Open: SumatraPDF update check still not turned off (requirement); installer-created nightly task and `nightly_enabled` in `config.toml` can disagree until settings are saved; uninstall only finds the default data folder; installer is English only; the licence page shows the MIT `LICENSE` while D-009 mentions AGPL terms for the distributed program, check wording at the gate.
+
 ## 2026-12-05 · M6-T09 PyInstaller build
 - What: `scripts/build.ps1` builds `dist/DocSearch/` (GUI `DocSearch.exe`, command line `docsearch-cli.exe`) with Tesseract, Vietnamese and English OCR data, translations, migrations and the licence texts, then smoke-tests it with the venv off PATH: `--help`, `search --help`, bundled Tesseract lists vie and eng, index and search of a tiny generated PDF, GUI `--smoke` exits 0. Size 470 MB. A frozen build now starts the indexer and nightly task through the CLI program; the OCR language-data folder follows `tessdata_model` (D-041 done).
 - Files: `build/`, `scripts/build.ps1`, `scripts/gen_notices.py`, `THIRD_PARTY_NOTICES.md`, `licenses/`, `common/paths.py`, OCR wiring, `gui/app.py` (`--smoke`), tests.

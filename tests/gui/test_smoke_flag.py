@@ -11,7 +11,15 @@ from pathlib import Path
 
 import pytest
 
-from docsearch.gui.app import EXIT_CONFIG, EXIT_OK, SMOKE_FLAG, main, run_smoke
+from docsearch.gui.app import (
+    EXIT_CONFIG,
+    EXIT_OK,
+    SMOKE_FLAG,
+    TRAY_FLAG,
+    main,
+    run_smoke,
+    start_hidden,
+)
 
 
 def test_smoke_builds_the_main_window_and_returns_ok() -> None:
@@ -31,3 +39,9 @@ def test_smoke_with_an_unreadable_config_returns_the_config_code(tmp_path: Path)
     broken.write_text("this is = = not toml\n", encoding="utf-8")
 
     assert run_smoke(broken) == EXIT_CONFIG
+
+
+def test_tray_flag_hides_the_window_only_when_a_tray_exists() -> None:
+    assert start_hidden([TRAY_FLAG], True) is True
+    assert start_hidden([TRAY_FLAG], False) is False
+    assert start_hidden([], True) is False
