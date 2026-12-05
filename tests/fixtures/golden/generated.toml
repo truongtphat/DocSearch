@@ -1,0 +1,70 @@
+# Golden list for the generated .xlsx set (M7-T01). All names and figures are fictional.
+# Files and units come from docsearch_testkit.xlsx_gen (seed 1); format: schema.md.
+# Page numbers are sheet units: one unit per visible sheet, longer sheets split in order.
+
+[[query]]
+id = "vi-noaccent-001"
+query = "so quy thang ba"
+tags = ["no_accents", "phrase"]
+author = "generated"
+options = { type = "xlsx" }
+expect = [ { file = "01_so_quy.xlsx", page = 1 } ]
+
+[[query]]
+id = "vi-accent-002"
+query = "Sổ quỹ tháng ba"
+tags = ["accents", "phrase"]
+author = "generated"
+options = { type = "xlsx" }
+expect = [ { file = "01_so_quy.xlsx", page = 1 } ]
+
+[[query]]
+id = "vi-noaccent-003"
+query = "kho binh duong"
+tags = ["no_accents", "word"]
+author = "generated"
+expect = [ { file = "02_danh_sach_dai.xlsx", page = 1 } ]
+
+[[query]]
+id = "num-whole-004"
+query = "1250000"
+tags = ["number"]
+author = "generated"
+expect = [ { file = "01_so_quy.xlsx", page = 1 } ]
+
+[[query]]
+id = "date-dmy-005"
+query = "05/03/2024"
+tags = ["date"]
+author = "generated"
+expect = [ { file = "01_so_quy.xlsx", page = 1 }, { file = "01_so_quy.xlsx", page = 2 } ]
+
+[[query]]
+id = "time-hms-006"
+query = "09:30:15"
+tags = ["word"]
+author = "generated"
+expect = [ { file = "01_so_quy.xlsx", page = 2 } ]
+
+[[query]]
+id = "long-row-007"
+query = "Dòng 300"
+tags = ["number", "phrase"]
+author = "generated"
+expect = [ { file = "02_danh_sach_dai.xlsx", page = 7 } ]
+
+[[query]]
+id = "neg-hidden-008"
+query = "bí mật ẩn một"
+tags = ["negative"]
+author = "generated"
+expect = []
+must_not = [ { file = "01_so_quy.xlsx" } ]
+
+[[query]]
+id = "neg-veryhidden-009"
+query = "bí mật ẩn hai"
+tags = ["negative"]
+author = "generated"
+expect = []
+must_not = [ { file = "01_so_quy.xlsx" } ]

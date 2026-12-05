@@ -6,12 +6,12 @@
 
 ## Tasks
 
-- [ ] **M7-T01 · .xlsx extractor**
+- [x] **M7-T01 · .xlsx extractor**
   - **Files:** `src/docsearch/extractors/xlsx.py`, `tests/extractors/test_xlsx.py`
   - **Depends on:** M6-T11
   - **Do:** skill `docsearch-extractor`. openpyxl `read_only=True`, stream rows; unit = sheet (split large sheets into row blocks); numbers/dates through finance normalizer.
   - **Done when:** extractor tests and golden queries pass.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – xlsx extractor (visible sheets, split long, DD/MM/YYYY dates), registered with one line, *.xlsx in default globs, 9 golden queries pass; services/index/search untouched; D-059.
 
 - [ ] **M7-T03 · Additional document / UI language (when requested)**
   - **Files:** `src/docsearch/text/languages/<code>/`, tessdata for the language, `gui/i18n/<code>.toml`, tests, golden queries

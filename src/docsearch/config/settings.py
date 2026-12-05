@@ -55,7 +55,7 @@ class Settings:
     """Every user-configurable value."""
 
     roots: tuple[Path, ...] = ()
-    include_globs: tuple[str, ...] = ("*.pdf", "*.docx", "*.doc")
+    include_globs: tuple[str, ...] = ("*.pdf", "*.docx", "*.doc", "*.xlsx")
     exclude_globs: tuple[str, ...] = ()
     excluded_folders: tuple[str, ...] = ("$RECYCLE.BIN", "System Volume Information")
     workers: int = 2

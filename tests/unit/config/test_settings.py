@@ -22,7 +22,7 @@ def test_defaults_are_valid() -> None:
 
     assert settings == Settings()
     assert settings.roots == ()
-    assert settings.include_globs == ("*.pdf", "*.docx", "*.doc")
+    assert settings.include_globs == ("*.pdf", "*.docx", "*.doc", "*.xlsx")
     assert settings.ocr_mode is OcrMode.INDEX_ONLY
     assert settings.workers == 2
     assert settings.ocr_dpi == 300

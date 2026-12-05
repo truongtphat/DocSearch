@@ -212,9 +212,9 @@ def test_builtin_registry_picks_up_a_plugin_without_core_changes(
     assert registry.resolve(Path("plugin.pdf"), FileKind.PDF) is fake
 
 
-def test_builtin_registry_holds_pdf_docx_and_doc_until_other_file_types_are_added() -> None:
+def test_builtin_registry_holds_pdf_docx_doc_and_xlsx() -> None:
     registry = builtin_registry()
 
-    assert registry.kinds() == (FileKind.PDF, FileKind.DOCX, FileKind.DOC)
+    assert registry.kinds() == (FileKind.PDF, FileKind.DOCX, FileKind.DOC, FileKind.XLSX)
     with pytest.raises(UnsupportedFileError):
-        registry.resolve(Path("sheet.xlsx"), FileKind.XLSX)
+        registry.resolve(Path("notes.bin"), FileKind.UNKNOWN)

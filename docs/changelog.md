@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M7-T01 .xlsx extractor
+- What: Excel workbooks are now indexed and searchable: one unit per visible sheet (long sheets split), dates as DD/MM/YYYY, cached formula results, memory-safe streaming (60,000-row sheet under 50 MB growth). `*.xlsx` joins the default file types. Corrupt files raise the usual typed error; nothing in `services/`, `index/` or `search/` changed.
+- Files: `extractors/xlsx.py`, `extractors/__init__.py` (one line), `config/settings.py` (default globs), `docsearch_testkit/xlsx_gen.py`, `tests/extractors/test_xlsx.py`, `tests/integration/test_xlsx_search.py`, `tests/fixtures/golden/generated.toml` (9 golden queries, recall 1.0).
+- Decisions: D-059.
+
 ## 2026-12-05 · M6-T11 Gate: polish and packaging (passed with gaps)
 - What: M6 gate passed except two items that need the owner: the installer has not been compiled and tried on a clean 8 GB Windows PC with the network disconnected, and no firewall-log review was done. check, windows, slow and ocr suites pass (one OCR throughput test misses its 60 s window on this machine today, also on the M5 commit, so not a regression; window stall stays under 35 ms). README status and roadmap updated.
 - Release notes (M6): automatic check at start, folder watcher, nightly task with a "Last night" banner, optional auto-pause on battery or busy CPU, spelling-tolerance checkbox, `accuracy-report` command, private data folder and fuller "Delete index", one-folder Windows build with licence notices, installer script (tray autostart option, outbound firewall rules, clean uninstall).

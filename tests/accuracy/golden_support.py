@@ -29,7 +29,7 @@ from tests.completeness_support import file_completeness
 REAL_ENV = "DOCSEARCH_REAL_DATA"
 REAL_GOLDEN = "golden.toml"
 REAL_REPORT_DIR = Path(__file__).resolve().parents[2] / "reports" / "real"
-INDEXED_SUFFIXES = ("*.pdf", "*.docx", "*.doc")
+INDEXED_SUFFIXES = ("*.pdf", "*.docx", "*.doc", "*.xlsx")
 
 __all__ = ["Harness", "all_hits", "build_harness", "make_searcher"]
 
