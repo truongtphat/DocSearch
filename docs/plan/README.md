@@ -16,7 +16,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Done (2026-12-05), usability session pending | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Done (2026-12-05), clean-VM test pending | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
 | M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05) | .xlsx plugin added without touching core |
-| M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Not started | Every screen themed; Overview numbers equal `docsearch status`; CLI parity and responsiveness kept |
+| M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | In progress | Every screen themed; Overview numbers equal `docsearch status`; results grouped by file (CLI = GUI); Word layout preview with original untouched; user guide (VI + EN); CLI parity and responsiveness kept |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 

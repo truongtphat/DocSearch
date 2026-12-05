@@ -1,8 +1,8 @@
 # M8 – UI refresh
 
-**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066). Word files are previewed with their original layout (D-067).
-**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); a synthetic `.docx` previews as a layout page with highlights (Word present) and as text when Word is missing; offscreen screenshots of every tab on a synthetic index reviewed; `scripts/check.ps1` passes.
-**Status:** Not started
+**Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066). Word files are previewed with their original layout (D-067). Staff get a step-by-step user guide in Vietnamese and English.
+**Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); a synthetic `.docx` previews as a layout page with highlights (Word present) and as text when Word is missing; offscreen screenshots of every tab on a synthetic index reviewed; the user guide (VI + EN) covers every tab and is linked from the README and the app; `scripts/check.ps1` passes.
+**Status:** In progress
 
 ## Design (D-065)
 
@@ -118,9 +118,16 @@
   - **Done when:** service tests with fake converter and fake PDF previewer (hit, miss → one conversion, stale → reconversion, failure → text + note, page mapping incl. not-found → page 1, `.xlsx` unchanged); view-model test of the preparing state; original file bytes and mtime unchanged after preview (test); `windows`-marked end-to-end test with real Word when present.
   - **Result:**
 
+- [ ] **M8-T15 · User guide for staff (Vietnamese and English)**
+  - **Files:** `docs/user-guide.vi.md`, `docs/user-guide.md`, `docs/img/gui/*.png` (synthetic only, D-055 allowlist), `build/docsearch.spec` (bundle the guides), `README.md`, `src/docsearch/gui/views/top_bar.py` (help link), i18n, tests
+  - **Depends on:** M8-T08, M8-T12, M8-T14
+  - **Do:** a plain-language guide for finance staff, Vietnamese first and an English twin with the same sections: install and first-run wizard, choosing folders, searching (Enter, filters, exact / spelling-tolerant), results grouped by file, the preview (original layout for Word, highlights, next/previous match, "Preparing original layout…"), open / show in folder / print / copy / export to Excel, saved searches, Overview and Activity tabs, scanned files and "Not fully read yet", tray icon and Ctrl+Alt+F, pausing indexing, common problems and what to do, privacy (offline, originals never changed). Screenshots only from the M8-T08 harness on a synthetic index (fictional names). The top bar gets a "Help" (?) button that opens the guide in the UI language (installed next to the app). README links the guide.
+  - **Done when:** both files have the same headings (test); every screenshot link resolves and is under 1 MB; hygiene test passes; help button opens the right language (test with fake opener); guide wording reviewed by the owner.
+  - **Result:**
+
 - [ ] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T14
+  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T15
   - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
   - **Result:**
