@@ -113,6 +113,11 @@ tip = "Also finds words with a small typing or spelling difference. Results can 
 doc = "Word (.doc)"
 docx = "Word"
 pdf = "PDF"
+badge_doc = "Word"
+badge_docx = "Word"
+badge_pdf = "PDF"
+badge_unknown = "?"
+badge_xlsx = "Excel"
 
 [mode]
 exact = "Exact accents"
@@ -122,11 +127,13 @@ normal = "Normal"
 
 [results]
 busy = "Searching..."
+title = "Results"
 none = "No matches."
 summary = "Found {total} results in {seconds} s"
 
 [preview]
 busy = "Loading the page..."
+title = "Preview"
 empty = "Select a result to see the page here."
 next = "Next match"
 position = "Page {unit} of {units}, match {match} of {matches}"
@@ -135,9 +142,11 @@ prev = "Previous match"
 
 [row]
 unit = "{label} {number}"
+folder_unit = "{folder} · {unit}"
 
 [search]
 placeholder = "Type words to search"
+button = "Search"
 
 [unit]
 page = "page"

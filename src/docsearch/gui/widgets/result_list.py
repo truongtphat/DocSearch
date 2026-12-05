@@ -2,9 +2,10 @@
 
 The model reports ``ResultModel.total`` rows at once, so the scroll bar is right from the start.
 Pages load when a row is painted (``hit_at``), never all at once. Rows have one fixed height
-(``setUniformItemSizes`` on the view). The delegate draws the file name, the folder, the unit,
-the snippet with the matched words in bold, and a "Not fully read yet" tag for files that still
-wait for OCR. No web view is used.
+(``setUniformItemSizes`` on the view). The delegate draws a file-type badge, the file name, a
+"Not fully read yet" tag for files that still wait for OCR, the folder and unit in muted text,
+and the snippet with the matched words in bold. Colours come from the design tokens (M8-T05).
+No web view is used.
 """
 
 from __future__ import annotations
@@ -23,15 +24,41 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter
 from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
+from docsearch.domain.enums import FileKind
 from docsearch.domain.models import SearchHit
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.viewmodels.result_model import ResultChange, ResultModel
 
-ROW_HEIGHT = 64
-PADDING = 8
+ROW_HEIGHT = 72
+PADDING_X = 8
+PADDING_Y = 6
+BADGE_WIDTH = 36
+BADGE_HEIGHT = 20
+BADGE_RADIUS = 4
+BADGE_GAP = 12
+TAG_GAP = 8
+SELECTION_BAR_PX = 3
 TAG_COLOR = qcolor(TOKENS.warning)
 FOLDER_COLOR = qcolor(TOKENS.muted)
+TEXT_COLOR = qcolor(TOKENS.text)
+SELECTION_COLOR = qcolor(TOKENS.selection)
+BAR_COLOR = qcolor(TOKENS.primary)
+BADGE_INK = qcolor(TOKENS.primary_text)
+
+# Catalog key of the badge text and the token colour of its background, per file kind.
+_BADGES: dict[FileKind, tuple[str, str]] = {
+    FileKind.PDF: ("kind.badge_pdf", TOKENS.badge_pdf),
+    FileKind.DOCX: ("kind.badge_docx", TOKENS.badge_word),
+    FileKind.DOC: ("kind.badge_doc", TOKENS.badge_word),
+    FileKind.XLSX: ("kind.badge_xlsx", TOKENS.badge_excel),
+    FileKind.UNKNOWN: ("kind.badge_unknown", TOKENS.badge_other),
+}
+
+
+def badge_for(kind: FileKind) -> tuple[str, str]:
+    """The catalog key of the badge text and the token colour (``#RRGGBB``) for ``kind``."""
+    return _BADGES[kind]
 
 
 class ResultListModel(QAbstractListModel):
@@ -118,52 +145,96 @@ class HitDelegate(QStyledItemDelegate):
         index: QModelIndex | QPersistentModelIndex,
     ) -> None:
         rect = option.rect
-        selected = bool(option.state & QStyle.StateFlag.State_Selected)
-        if selected:
-            painter.fillRect(rect, option.palette.highlight())
+        if bool(option.state & QStyle.StateFlag.State_Selected):
+            painter.fillRect(rect, SELECTION_COLOR)
+            painter.fillRect(
+                QRect(rect.left(), rect.top(), SELECTION_BAR_PX, rect.height()), BAR_COLOR
+            )
         hit = self._model.hit_at(index.row())
         if hit is None:
             return
         painter.setClipRect(rect)
-        ink = (option.palette.highlightedText() if selected else option.palette.text()).color()
-        inner = rect.adjusted(PADDING, PADDING // 2, -PADDING, -PADDING // 2)
-        base = _Style(option.font, ink)
-        self._draw_title(painter, base, inner, hit)
-        self._draw_text(
-            painter, _Style(option.font, FOLDER_COLOR), inner, 1, str(hit.file_path.parent)
+        styles = _RowStyles.of(option.font)
+        left = self._draw_badge(painter, styles, rect, hit.kind)
+        area = QRect(
+            left,
+            rect.top() + PADDING_Y,
+            rect.right() - PADDING_X - left,
+            rect.height() - 2 * PADDING_Y,
         )
-        self._draw_snippet(painter, base, inner, hit)
+        self._draw_title(painter, styles, area, hit)
+        self._draw_text(painter, styles.muted, area, 1, self._folder_and_unit(hit))
+        self._draw_snippet(painter, styles, area, hit)
 
-    def _draw_title(self, painter: QPainter, base: _Style, inner: QRect, hit: SearchHit) -> None:
-        bold = base.with_bold(True)
+    def _draw_badge(
+        self, painter: QPainter, styles: _RowStyles, rect: QRect, kind: FileKind
+    ) -> int:
+        """The rounded file-type badge on the left; returns the x where the text starts."""
+        key, colour = badge_for(kind)
+        box = QRect(
+            rect.left() + PADDING_X,
+            rect.top() + (rect.height() - BADGE_HEIGHT) // 2,
+            BADGE_WIDTH,
+            BADGE_HEIGHT,
+        )
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(qcolor(colour))
+        painter.drawRoundedRect(box, BADGE_RADIUS, BADGE_RADIUS)
+        painter.setFont(styles.bold.font)
+        painter.setPen(BADGE_INK)
+        painter.drawText(box, Qt.AlignmentFlag.AlignCenter, self._catalog.t(key))
+        return box.right() + BADGE_GAP
+
+    def _folder_and_unit(self, hit: SearchHit) -> str:
         unit = self._catalog.t(
             "row.unit", label=self._catalog.t(f"unit.{hit.unit_label}"), number=hit.unit_number
         )
-        self._draw_text(painter, bold, inner, 0, f"{hit.file_path.name}   {unit}")
-        if hit.needs_ocr:
-            tag = self._catalog.t("bucket.ocr_pending")
-            width = QFontMetrics(bold.font).horizontalAdvance(tag)
+        return self._catalog.t("row.folder_unit", folder=str(hit.file_path.parent), unit=unit)
+
+    def _draw_title(
+        self, painter: QPainter, styles: _RowStyles, area: QRect, hit: SearchHit
+    ) -> None:
+        """The file name in bold; the OCR tag, when there is one, right-aligned on the same line."""
+        bold = styles.bold
+        metrics = QFontMetrics(bold.font)
+        tag = self._catalog.t("bucket.ocr_pending") if hit.needs_ocr else ""
+        tag_room = metrics.horizontalAdvance(tag) + TAG_GAP if tag else 0
+        name = metrics.elidedText(
+            hit.file_path.name, Qt.TextElideMode.ElideRight, max(0, area.width() - tag_room)
+        )
+        self._draw_at(painter, bold, area.left(), area.top(), name)
+        if tag:
+            width = metrics.horizontalAdvance(tag)
             self._draw_at(
-                painter, _Style(bold.font, TAG_COLOR), inner.right() - width, inner.top(), tag
+                painter, _Style(bold.font, TAG_COLOR), area.right() - width, area.top(), tag
             )
 
-    def _draw_snippet(self, painter: QPainter, base: _Style, inner: QRect, hit: SearchHit) -> None:
-        plain = base.with_bold(False)
-        bold = base.with_bold(True)
-        x = inner.left()
-        y = inner.top() + 2 * _line_height(base.font)
-        cursor = 0
-        for start, end in sorted(hit.highlights):
-            x = self._draw_at(painter, plain, x, y, hit.snippet[cursor:start])
-            x = self._draw_at(painter, bold, x, y, hit.snippet[start:end])
-            cursor = end
-        self._draw_at(painter, plain, x, y, hit.snippet[cursor:])
+    def _draw_snippet(
+        self, painter: QPainter, styles: _RowStyles, area: QRect, hit: SearchHit
+    ) -> None:
+        """The snippet on line 3, matched words in bold; the last piece is elided at the edge."""
+        y = area.top() + 2 * _line_height(styles.plain.font)
+        x = area.left()
+        for piece, matched in _snippet_pieces(hit):
+            style = styles.bold if matched else styles.plain
+            room = area.right() - x
+            if room <= 0:
+                return
+            metrics = QFontMetrics(style.font)
+            if metrics.horizontalAdvance(piece) > room:
+                shown = metrics.elidedText(piece, Qt.TextElideMode.ElideRight, room)
+                self._draw_at(painter, style, x, y, shown)
+                return
+            x = self._draw_at(painter, style, x, y, piece)
 
     def _draw_text(
-        self, painter: QPainter, style: _Style, inner: QRect, line: int, text: str
+        self, painter: QPainter, style: _Style, area: QRect, line: int, text: str
     ) -> None:
-        y = inner.top() + line * _line_height(style.font)
-        self._draw_at(painter, style, inner.left(), y, text)
+        """One line of plain text in ``area``, elided at its right edge."""
+        y = area.top() + line * _line_height(style.font)
+        text = QFontMetrics(style.font).elidedText(text, Qt.TextElideMode.ElideRight, area.width())
+        self._draw_at(painter, style, area.left(), y, text)
 
     def _draw_at(self, painter: QPainter, style: _Style, x: int, y: int, text: str) -> int:
         """Draw ``text`` with its top at ``y``; returns the x where the next text starts."""
@@ -172,6 +243,18 @@ class HitDelegate(QStyledItemDelegate):
         painter.setPen(style.color)
         painter.drawText(x, y + metrics.ascent(), text)
         return x + metrics.horizontalAdvance(text)
+
+
+def _snippet_pieces(hit: SearchHit) -> list[tuple[str, bool]]:
+    """The snippet cut at its highlights: ``(text, is_matched)`` pieces in reading order."""
+    pieces: list[tuple[str, bool]] = []
+    cursor = 0
+    for start, end in sorted(hit.highlights):
+        pieces.append((hit.snippet[cursor:start], False))
+        pieces.append((hit.snippet[start:end], True))
+        cursor = end
+    pieces.append((hit.snippet[cursor:], False))
+    return pieces
 
 
 class _Style(NamedTuple):
@@ -185,6 +268,20 @@ class _Style(NamedTuple):
         chosen = QFont(self.font)
         chosen.setBold(bold)
         return _Style(chosen, self.color)
+
+
+class _RowStyles(NamedTuple):
+    """The three text styles of a row; their fonts are built once per paint call."""
+
+    plain: _Style
+    bold: _Style
+    muted: _Style
+
+    @staticmethod
+    def of(font: QFont) -> _RowStyles:
+        """The styles for a row drawn in ``font``."""
+        plain = _Style(font, TEXT_COLOR).with_bold(False)
+        return _RowStyles(plain, plain.with_bold(True), _Style(font, FOLDER_COLOR))
 
 
 def _line_height(font: QFont) -> int:

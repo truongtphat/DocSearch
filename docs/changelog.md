@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T05 Search tab as cards
+- What: the Search tab is laid out as white cards: a search card with a blue Search button and the filters, then saved searches (collapsible), results and preview side by side. Result rows show a coloured file-type badge, the name in bold, folder and page in grey, and the snippet with matches in bold; long text is cut with "…". Search still runs only on Enter or the button.
+- Files: `gui/views/{search_page,filter_bar,preview_split}.py`, `gui/widgets/{result_list,saved_searches_panel}.py`, `gui/theme/{tokens,stylesheet}.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_search_page_look.py`.
+
 ## 2026-12-05 · M8-T04 App shell: top bar and tabs
 - What: the main window has a top bar (app name, Search / Activity tabs, settings, language) instead of the menu bar and toolbar. Search is the default tab; the activity window is now the Activity tab; export and save are buttons on the search page; the tray and Ctrl+Alt+F bring up the Search tab.
 - Files: `gui/views/{top_bar,search_page,filter_bar,activity_page,main_window,result_actions_view,saved_searches_view,settings}.py`, `gui/widgets/activity_window.py` (removed, moved to `activity_page.py`), `gui/app.py`, `gui/tray.py`, `gui/theme/stylesheet.py`, `gui/i18n/{en,vi}.toml`, `scripts/make_gui_screenshots.py`, `tests/gui/test_app_shell.py` and lookup updates in nine gui tests.

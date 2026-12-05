@@ -42,6 +42,10 @@ class Tokens:
     tray_working: str = "#2B6FD6"
     tray_paused: str = "#8A8F98"
     tray_problem: str = "#D64545"
+    badge_pdf: str = "#E5484D"
+    badge_word: str = "#2B6FD6"
+    badge_excel: str = "#22B573"
+    badge_other: str = "#8A8F98"
     highlight_rgba: tuple[int, int, int, int] = (255, 220, 0, 110)
     current_rgba: tuple[int, int, int, int] = (255, 140, 0, 160)
     radius: int = 8

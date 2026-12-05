@@ -48,6 +48,13 @@ def _qdate_to_day(value: QDate) -> date:
     return date(value.year(), value.month(), value.day())
 
 
+def _muted_label(parent: QWidget) -> QLabel:
+    """A label of the filter row; the stylesheet draws it in the muted colour (M8-T05)."""
+    label = QLabel(parent)
+    label.setProperty("role", "muted")
+    return label
+
+
 def _tool_button(parent: QWidget, action: QAction) -> QToolButton:
     button = QToolButton(parent)
     button.setDefaultAction(action)
@@ -83,16 +90,16 @@ class FilterBar(QWidget):
         self._word = QCheckBox(self)
         self._pdf.toggled.connect(self._on_types_changed)
         self._word.toggled.connect(self._on_types_changed)
-        self._folder_label = QLabel(self)
+        self._folder_label = _muted_label(self)
         self._folder_button = QPushButton(self)
         self._folder_button.clicked.connect(self._choose_folder)
         self._folder_clear = QPushButton(self)
         self._folder_clear.clicked.connect(self._clear_folder)
-        self._from_label = QLabel(self)
+        self._from_label = _muted_label(self)
         self._from = self._date_box()
-        self._to_label = QLabel(self)
+        self._to_label = _muted_label(self)
         self._to = self._date_box()
-        self._mode_label = QLabel(self)
+        self._mode_label = _muted_label(self)
         self._mode = QComboBox(self)
         for _mode in MODES:
             self._mode.addItem("")
@@ -102,6 +109,7 @@ class FilterBar(QWidget):
 
     def _build_row(self, trailing: Sequence[QAction]) -> None:
         row = QHBoxLayout(self)
+        row.setContentsMargins(0, 0, 0, 0)
         for widget in (
             self._pdf,
             self._word,

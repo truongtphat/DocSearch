@@ -113,6 +113,11 @@ tip = "Cũng tìm các từ có khác biệt nhỏ về cách gõ hoặc chính 
 doc = "Word (.doc)"
 docx = "Word"
 pdf = "PDF"
+badge_doc = "Word"
+badge_docx = "Word"
+badge_pdf = "PDF"
+badge_unknown = "?"
+badge_xlsx = "Excel"
 
 [mode]
 exact = "Giữ nguyên dấu"
@@ -122,11 +127,13 @@ normal = "Thông thường"
 
 [results]
 busy = "Đang tìm..."
+title = "Kết quả"
 none = "Không có kết quả."
 summary = "Tìm thấy {total} kết quả trong {seconds} s"
 
 [preview]
 busy = "Đang tải trang..."
+title = "Xem trước"
 empty = "Chọn một kết quả để xem trang tại đây."
 next = "Kết quả kế tiếp"
 position = "Trang {unit} trên {units}, kết quả {match} trên {matches}"
@@ -135,9 +142,11 @@ prev = "Kết quả trước"
 
 [row]
 unit = "{label} {number}"
+folder_unit = "{folder} · {unit}"
 
 [search]
 placeholder = "Nhập từ cần tìm"
+button = "Tìm"
 
 [unit]
 page = "trang"

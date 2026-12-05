@@ -30,6 +30,7 @@ def build_stylesheet(tokens: Tokens) -> str:
         _tab_and_status_rules(tokens),
         _top_bar_rules(tokens),
         _scroll_rules(tokens),
+        _search_rules(tokens),
     )
     return "\n".join(rules)
 
@@ -131,6 +132,23 @@ QPushButton[tab="true"] {{
 QPushButton[tab="true"][current="true"] {{
     color: {t.primary};
     border-bottom: 2px solid {t.primary};
+}}
+"""
+
+
+def _search_rules(t: Tokens) -> str:
+    """The search page (M8-T05): a large search box, thin splitter handles, bare lists in cards."""
+    return f"""
+QLineEdit[role="search"] {{
+    font-size: {t.font_size_pt + 2}pt;
+    border-radius: {t.radius}px;
+    padding: 6px 12px;
+}}
+QSplitter::handle {{ background: transparent; width: 8px; height: 8px; }}
+QFrame[card="true"] QAbstractItemView {{
+    background: {t.card};
+    border: none;
+    border-radius: 0px;
 }}
 """
 

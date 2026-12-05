@@ -55,12 +55,12 @@
   - **Done when:** tab switching tests; every former menu action still reachable (test); tray/hotkey tests pass; M5 responsiveness tests pass.
   - **Result:** 2026-12-05 – 2026-12-05 – `TopBar` (app name, tab buttons, settings, language) over a `QStackedWidget`; `SearchPage` (+ `FilterBar` split out to stay < 300 lines), `ActivityPage` replaces `widgets/activity_window.py`; menu bar and toolbar gone, export/save are search-page buttons; `MainWindow.add_page(..., first=True)` ready for the Overview; tray takes a `TrayWindow` protocol and shows the Search tab. Catalog key `saved.title` is now unused (dock gone). The slow+ocr scenario `test_scenario_b_real_ocr_run_never_stalls_the_window` times out on this machine (66–67 of 76 pages in 60 s) on this commit and on the base commit, so the cause is machine timing; recheck at the gate.
 
-- [ ] **M8-T05 · Search tab as cards**
+- [x] **M8-T05 · Search tab as cards**
   - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/views/preview_split.py`, `src/docsearch/gui/widgets/result_list.py`, tests
   - **Depends on:** M8-T03, M8-T04
   - **Do:** search card (box + Search button + compact filter row), results card and preview card side by side, saved searches as a collapsible left panel (no dock); result rows with a file-type badge, bold file name, muted folder/page, highlighted snippet (delegate paints with tokens). Behaviour unchanged (Enter searches, D-062).
   - **Done when:** existing search/preview/action/saved-search tests pass (updated only for widget lookup); 10k results still scroll smoothly; parity test passes.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – search card (box, primary Search button, `FilterBar`), cards row via `split_cards` (saved 220 px collapsible / results / preview, stretch 0/2/3); result rows 72 px with file-type badge (new `badge_*` tokens, `kind.badge_*` keys), bold name + OCR tag, muted folder · unit, elided snippet with bold matches, selection fill + 3 px primary bar. The result count is in the results card title; the incomplete-index banner sits under the search card. Responsiveness OCR scenario passed on rerun (timing-sensitive, see M8-T04).
 
 - [ ] **M8-T06 · Overview tab**
   - **Files:** `src/docsearch/gui/viewmodels/overview_vm.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/container.py`, i18n, tests

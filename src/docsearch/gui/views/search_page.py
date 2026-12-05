@@ -1,12 +1,13 @@
-"""The search page of the main window (M5-T03, a page of the stack since M8-T04).
+"""The search page of the main window (M5-T03; cards since M8-T05).
 
-It holds the search box, the filter row (:class:`FilterBar`), the summary banner, the result list
-with the preview beside it, and the saved-searches panel on the left. Export and Save are tool
-buttons at the right end of the filter row.
+Top to bottom: a search card (the search box, the Search button and the filter row), the summary
+banner and the index banner, then three cards side by side in a splitter: saved searches
+(collapsible), results (the count on the right of the title) and preview. Export and Save are
+tool buttons at the right end of the filter row.
 
-Typing never starts a search (a code or phrase is often typed in pieces); Enter searches and Down
-moves into the result list (D-062). Every visible text comes from the catalog. The page only
-draws the view models' state and forwards user actions.
+Typing never starts a search (a code or phrase is often typed in pieces); Enter and the Search
+button search, and Down moves into the result list (D-062). Every visible text comes from the
+catalog. The page only draws the view models' state and forwards user actions.
 """
 
 from __future__ import annotations
@@ -14,10 +15,13 @@ from __future__ import annotations
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt
 from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtWidgets import (
+    QFrame,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
     QListView,
     QMainWindow,
+    QPushButton,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -30,19 +34,19 @@ from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.filter_bar import FilterBar
-from docsearch.gui.views.preview_split import split_results_and_preview
+from docsearch.gui.views.preview_split import split_cards
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.summary_banner import SummaryBanner
+from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
 
-SAVED_STRETCH = 1
-RESULTS_STRETCH = 4
+SEARCH_BOX_MIN_HEIGHT_PX = 36
 
 
 class SearchPage(QWidget):
-    """Search box, filter row, banner, result list with preview, saved searches."""
+    """Search card, banner, then the saved searches, results and preview cards."""
 
     def __init__(
         self,
@@ -63,6 +67,8 @@ class SearchPage(QWidget):
         self._summary_banner: SummaryBanner | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
+        self._saved_card: Card | None = None
+        self._preview_card: Card | None = None
         if summary is not None:
             self._summary_banner = SummaryBanner(summary, catalog, self)
         self._build_widgets()
@@ -86,13 +92,23 @@ class SearchPage(QWidget):
     # --- building --------------------------------------------------------------------------
     def _build_widgets(self) -> None:
         self._edit = QLineEdit(self)
+        self._edit.setProperty("role", "search")
+        self._edit.setMinimumHeight(SEARCH_BOX_MIN_HEIGHT_PX)
         self._edit.textChanged.connect(self._on_text_changed)
         self._edit.returnPressed.connect(self._run_now)
         self._edit.installEventFilter(self)
+        self._run_button = QPushButton(self)
+        self._run_button.setProperty("primary", True)
+        self._run_button.clicked.connect(lambda _checked=False: self._run_now())
         self._banner = QLabel(self)
         self._banner.setWordWrap(True)
+        self._banner.setProperty("role", "muted")
         self._message = QLabel(self)
+        self._message.setProperty("role", "muted")
+        self._results_title = QLabel(self)
+        self._results_title.setProperty("role", "title")
         self._list = QListView(self)
+        self._list.setFrameShape(QFrame.Shape.NoFrame)
         self._list.setUniformItemSizes(True)
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
         self._preview: PreviewWidget | None = None
@@ -110,31 +126,52 @@ class SearchPage(QWidget):
 
     def _build_layout(self) -> None:
         column = QVBoxLayout(self)
-        column.addWidget(self._edit)
-        column.addWidget(self.filters)
+        column.addWidget(self._search_card())
         if self._summary_banner is not None:
             column.addWidget(self._summary_banner)
         column.addWidget(self._banner)
-        column.addWidget(self._message)
-        column.addWidget(self._body(), 1)
+        column.addWidget(self._cards_row(), 1)
 
-    def _body(self) -> QWidget:
-        """The results (with the preview beside them); the saved panel on their left if any."""
-        results = self._results_area()
+    def _search_card(self) -> Card:
+        """Row 1: the search box and the primary button. Row 2: the filter row."""
+        card = Card("", self)
+        row = QHBoxLayout()
+        row.addWidget(self._edit, 1)
+        row.addWidget(self._run_button)
+        card.body().addLayout(row)
+        card.body().addWidget(self.filters)
+        return card
+
+    def _cards_row(self) -> QSplitter:
+        """Saved searches (if the app has them), results, and the preview (if it has one)."""
+        saved = self._saved_card_widget()
+        preview = self._preview_card_widget()
+        return split_cards(saved, self._results_card(), preview)
+
+    def _saved_card_widget(self) -> Card | None:
         if self._saved_view is None:
-            return results
-        splitter = QSplitter(Qt.Orientation.Horizontal)
-        splitter.addWidget(self._saved_view.panel)
-        splitter.addWidget(results)
-        splitter.setStretchFactor(0, SAVED_STRETCH)
-        splitter.setStretchFactor(1, RESULTS_STRETCH)
-        return splitter
+            return None
+        self._saved_card = Card("", self)
+        self._saved_card.body().addWidget(self._saved_view.panel, 1)
+        return self._saved_card
 
-    def _results_area(self) -> QWidget:
-        """The result list, with the preview beside it when the app has one (M5-T04)."""
+    def _results_card(self) -> Card:
+        """The results title, the count on its right, then the list (no frame of its own)."""
+        card = Card("", self)
+        head = QHBoxLayout()
+        head.addWidget(self._results_title)
+        head.addStretch(1)
+        head.addWidget(self._message)
+        card.body().addLayout(head)
+        card.body().addWidget(self._list, 1)
+        return card
+
+    def _preview_card_widget(self) -> Card | None:
         if self._preview is None:
-            return self._list
-        return split_results_and_preview(self._list, self._preview)
+            return None
+        self._preview_card = Card("", self)
+        self._preview_card.body().addWidget(self._preview, 1)
+        return self._preview_card
 
     def dispose(self) -> None:
         """Stop listening to the view models and release the parts (the window is closing)."""
@@ -158,6 +195,12 @@ class SearchPage(QWidget):
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self._edit.setPlaceholderText(self._catalog.t("search.placeholder"))
+        self._run_button.setText(self._catalog.t("search.button"))
+        self._results_title.setText(self._catalog.t("results.title"))
+        if self._saved_card is not None:
+            self._saved_card.set_title(self._catalog.t("saved.title"))
+        if self._preview_card is not None:
+            self._preview_card.set_title(self._catalog.t("preview.title"))
         self._list.viewport().update()
         self._redraw()
 

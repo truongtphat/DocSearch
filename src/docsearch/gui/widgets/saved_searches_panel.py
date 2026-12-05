@@ -13,6 +13,7 @@ from functools import partial
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
+    QFrame,
     QInputDialog,
     QLabel,
     QListWidget,
@@ -49,7 +50,9 @@ class SavedSearchesPanel(QWidget):
         self._tabs.addTab(self._saved_list, "")
         self._message = QLabel(self)
         self._message.setWordWrap(True)
+        self._message.setProperty("role", "muted")
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._tabs, 1)
         layout.addWidget(self._message)
         self._tabs.currentChanged.connect(lambda _index: self._redraw())
@@ -65,6 +68,7 @@ class SavedSearchesPanel(QWidget):
     # --- building --------------------------------------------------------------------------
     def _list_widget(self) -> QListWidget:
         widget = QListWidget(self)
+        widget.setFrameShape(QFrame.Shape.NoFrame)
         widget.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         widget.customContextMenuRequested.connect(partial(self._show_menu, widget))
         widget.itemActivated.connect(self._on_activated)
