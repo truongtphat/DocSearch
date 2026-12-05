@@ -60,8 +60,8 @@ class CopyService:
 
         Only the scanned pages of this file are OCR'd, whatever the mode is. A file without
         scanned pages gets a copy of its pages as they are. Raises ``CopyError`` when the file
-        is not indexed or its OCR did not finish (for example, its root is offline), and
-        ``OcrError`` when the source cannot be opened.
+        is not indexed, its OCR did not finish (for example, its root is offline) or the copy
+        was not built (pass 2 only logs that), and ``OcrError`` when the source cannot be opened.
         """
         record = self._read(file_id)
         if record is None:
@@ -75,7 +75,10 @@ class CopyService:
             after = self._read(file_id)
             if after is None or after.state not in FINISHED_STATES:
                 raise CopyError("OCR of the file did not finish; no copy was built")
-        return self._store.copy_path(record.hash)
+        copy = self._store.copy_path(record.hash)
+        if not copy.is_file():
+            raise CopyError("the searchable copy was not built", path=record.path)
+        return copy
 
     def remove_for(self, content_hash: str) -> bool:
         """Delete the copy with ``content_hash``; True when one was deleted."""

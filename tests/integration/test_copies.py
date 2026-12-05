@@ -203,6 +203,25 @@ def test_failed_assembly_leaves_no_copy_and_no_tmp_file(tmp_path: Path) -> None:
     assert not setup.copy_of_record().with_suffix(".tmp").exists()
 
 
+def test_ensure_copy_raises_when_the_copy_was_not_built(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Pass 2 only logs a failed assembly; the action must not report a copy that is not there.
+    setup = Setup(tmp_path, OcrMode.ON_DEMAND)
+    setup.write_source([TEXT_PAGE, None])
+    setup.indexing.run(RunKind.MANUAL)
+
+    def fail(record: FileRecord) -> None:
+        raise CopyError("assembly failed", path=record.path)
+
+    monkeypatch.setattr(setup.store, "assemble", fail)
+
+    with pytest.raises(CopyError):
+        setup.copies.ensure_copy(record_id(setup.record()))
+
+    assert not setup.copy_of_record().exists()
+
+
 def test_ensure_copy_of_an_unknown_file_raises(tmp_path: Path) -> None:
     setup = Setup(tmp_path, OcrMode.ON_DEMAND)
     setup.write_source([TEXT_PAGE, None])

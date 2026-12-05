@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · Fix: "Show in folder" and "Make searchable copy"
+- What: Explorer now selects the file. Before, it opened Documents when the path had a space or a comma ("Show in folder"), and always after a searchable copy was made. A copy that pass 2 could not build is now reported as an error instead of a success.
+- Files: `platform/opener.py`, `services/copies.py`, `tests/unit/platform/test_opener.py`, `tests/unit/platform/test_reveal_and_print.py`, `tests/integration/test_copies.py`.
+- Decisions: D-063.
+
 ## 2026-12-05 · Search on Enter
 - What: the window searches when Enter is pressed, no longer while typing. Filters and match mode still re-run at once.
 - Files: `gui/views/main_window.py`, `tests/gui/test_main_window.py`, `tests/gui/test_responsive.py`, `requirements/DocSearch.md`, `README.md`.

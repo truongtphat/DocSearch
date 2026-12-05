@@ -378,3 +378,9 @@ Template:
 - **Context:** a document number such as a contract code is typed in pieces. The 250 ms search while typing ran on every pause and showed results for half a code.
 - **Decision:** typing only updates the query text. Enter in the search box starts the search. Changing a filter, the match mode or the spelling-tolerance checkbox still re-runs the current query at once. `DEBOUNCE_MS` and its timer are removed.
 - **Consequences:** the command line and the window still give identical results. `requirements/DocSearch.md` and the README say "when Enter is pressed".
+
+## D-063 · Explorer is started with a ready command line (show in folder)
+- **Date:** 2026-12-05 · **Status:** Accepted (bug fix; corrects the quoting rule in the M5-T05 brief)
+- **Context:** "Show in folder" passed `["explorer", "/select,<path>"]` and the searchable-copy reveal passed `["explorer", '/select,"<path>"']` to `subprocess`. `list2cmdline` wraps the argument in quotes when it has a space and escapes inner quotes as `\"`. Explorer reads its own command line, not by C runtime rules, so it opened Documents (checked on Windows 11: a space or a comma broke the first form; the second form never worked).
+- **Decision:** `platform/opener.explorer_select_command(path)` builds `explorer /select,"<absolute path>"` and `WindowsOpener` starts it as one string through an injected `start_command` (`subprocess.Popen(str)`, passed to Windows unchanged, no shell). `show_in_folder` and `reveal` share it. `CopyService.ensure_copy` raises `CopyError` when the copy file is missing after pass 2, because pass 2 only logs a failed assembly.
+- **Consequences:** a Windows path cannot contain `"`, so quoting the path is enough. Unit tests check the command string only; no Explorer window is opened by the test suite.

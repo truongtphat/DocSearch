@@ -23,6 +23,7 @@ class Recorder:
     def __init__(self) -> None:
         self.argv: list[list[str]] = []
         self.started: list[str] = []
+        self.commands: list[str] = []
 
     def run(self, argv: Sequence[str]) -> None:
         self.argv.append(list(argv))
@@ -30,12 +31,16 @@ class Recorder:
     def start_file(self, path: str) -> None:
         self.started.append(path)
 
+    def start_command(self, command: str) -> None:
+        self.commands.append(command)
+
 
 def _opener(recorder: Recorder, viewer: Path | None) -> WindowsOpener:
     return WindowsOpener(
         run=recorder.run,
         start_file=recorder.start_file,
         find_viewer=lambda: viewer,
+        start_command=recorder.start_command,
     )
 
 
@@ -88,7 +93,8 @@ def test_show_in_folder_selects_the_file(tmp_path: Path) -> None:
 
     _opener(recorder, None).show_in_folder(target)
 
-    assert recorder.argv == [["explorer", f"/select,{target}"]]
+    assert recorder.commands == [f'explorer /select,"{target}"']
+    assert recorder.argv == []
 
 
 def test_find_sumatra_prefers_path(tmp_path: Path) -> None:

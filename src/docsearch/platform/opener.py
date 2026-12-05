@@ -26,6 +26,7 @@ VIEWER_EXPLORER = "explorer"
 
 Runner = Callable[[Sequence[str]], None]
 StartFile = Callable[[str], None]
+StartCommand = Callable[[str], None]
 ViewerLocator = Callable[[], Path | None]
 EXPLORER = "explorer"
 
@@ -58,13 +59,16 @@ class FileShell(Protocol):
         ...
 
 
-def explorer_select_argv(path: Path) -> list[str]:
-    """The argument list that makes Explorer select ``path``, quoted for paths with spaces.
+def explorer_select_command(path: Path) -> str:
+    """The command line that makes Explorer select ``path``: ``explorer /select,"<path>"``.
 
-    Explorer wants the path itself in double quotes after ``/select,``. The argument list is
-    passed to ``subprocess`` as it is, so the quotes are escaped on the command line for us.
+    Explorer reads its own command line and does not follow the C runtime quoting rules. An
+    argument list is joined by ``subprocess.list2cmdline``, which wraps ``/select,<path>`` in
+    quotes when the path has a space and escapes inner quotes as ``\\"``; Explorer then opens
+    Documents instead. So the command line is built here and must be started as one string.
+    Only the path is quoted, which also covers commas (Explorer's argument separator).
     """
-    return [EXPLORER, f'/select,"{path}"']
+    return f'{EXPLORER} /select,"{path.absolute()}"'
 
 
 def find_sumatra(
@@ -90,6 +94,11 @@ def _spawn(argv: Sequence[str]) -> None:
     subprocess.Popen(list(argv), close_fds=True)
 
 
+def _spawn_command(command: str) -> None:
+    """Start a program from a ready command line, passed to Windows unchanged (never a shell)."""
+    subprocess.Popen(command, close_fds=True)
+
+
 class WindowsOpener:
     """Opens documents with the injected runner, shell start and viewer locator."""
 
@@ -99,9 +108,11 @@ class WindowsOpener:
         run: Runner,
         start_file: StartFile,
         find_viewer: ViewerLocator,
+        start_command: StartCommand,
         start_print: StartFile | None = None,
     ) -> None:
         self._run = run
+        self._start_command = start_command
         self._start_file = start_file
         self._find_viewer = find_viewer
         self._start_print = start_print
@@ -116,12 +127,12 @@ class WindowsOpener:
         return VIEWER_DEFAULT
 
     def show_in_folder(self, path: Path) -> None:
-        """Open Explorer with ``path`` selected."""
-        self._run([EXPLORER, f"/select,{path}"])
+        """Open Explorer with ``path`` selected (``explorer_select_command``)."""
+        self._start_command(explorer_select_command(path))
 
     def reveal(self, path: Path) -> None:
-        """Open Explorer with ``path`` selected, the path quoted (``explorer_select_argv``)."""
-        self._run(explorer_select_argv(path))
+        """Open Explorer with ``path`` selected; the same as :meth:`show_in_folder`."""
+        self.show_in_folder(path)
 
     def print_file(self, path: Path) -> None:
         """Print ``path`` with the shell's print verb (``os.startfile(path, "print")``)."""
@@ -140,5 +151,6 @@ def default_opener() -> WindowsOpener:
         run=_spawn,
         start_file=os.startfile,
         find_viewer=find_sumatra,
+        start_command=_spawn_command,
         start_print=_shell_print,
     )

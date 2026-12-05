@@ -15,7 +15,7 @@ from docsearch.platform.opener import (
     EXPLORER,
     PrintUnavailableError,
     WindowsOpener,
-    explorer_select_argv,
+    explorer_select_command,
 )
 
 
@@ -25,12 +25,16 @@ class Recorder:
     def __init__(self) -> None:
         self.argv: list[list[str]] = []
         self.printed: list[str] = []
+        self.commands: list[str] = []
 
     def run(self, argv: Sequence[str]) -> None:
         self.argv.append(list(argv))
 
     def start_file(self, path: str) -> None:
         del path
+
+    def start_command(self, command: str) -> None:
+        self.commands.append(command)
 
     def print_file(self, path: str) -> None:
         self.printed.append(path)
@@ -41,27 +45,41 @@ def _opener(recorder: Recorder, *, printing: bool = True) -> WindowsOpener:
         run=recorder.run,
         start_file=recorder.start_file,
         find_viewer=lambda: None,
+        start_command=recorder.start_command,
         start_print=recorder.print_file if printing else None,
     )
 
 
 @pytest.mark.windows
-def test_explorer_argument_quotes_a_path_with_spaces_and_diacritics() -> None:
-    target = Path("D:/Ho so") / "Hợp đồng thuê nhà.pdf"
+def test_explorer_command_quotes_only_the_path() -> None:
+    # Explorer does not read C runtime quoting: the whole "/select,..." in quotes or an
+    # escaped \" makes it open Documents. Only the path may be quoted.
+    target = Path("D:/Ho so, 2026") / "Hợp đồng thuê nhà.pdf"
 
-    argv = explorer_select_argv(target)
+    command = explorer_select_command(target)
 
-    assert argv == [EXPLORER, f'/select,"{target}"']
+    assert command == f'{EXPLORER} /select,"{target}"'
+    assert '\\"' not in command
 
 
 @pytest.mark.windows
-def test_reveal_passes_the_quoted_argument_as_a_list() -> None:
+def test_reveal_starts_the_command_line_as_one_string() -> None:
     recorder = Recorder()
     target = Path("D:/Ho so") / "Bao cao 2026.docx"
 
     _opener(recorder).reveal(target)
 
-    assert recorder.argv == [[EXPLORER, f'/select,"{target}"']]
+    assert recorder.commands == [f'{EXPLORER} /select,"{target}"']
+    assert recorder.argv == []
+
+
+@pytest.mark.windows
+def test_a_relative_path_is_made_absolute() -> None:
+    recorder = Recorder()
+
+    _opener(recorder).show_in_folder(Path("x.pdf"))
+
+    assert recorder.commands == [f'{EXPLORER} /select,"{Path("x.pdf").absolute()}"']
 
 
 def test_print_file_uses_the_print_shell_call() -> None:
