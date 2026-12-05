@@ -20,9 +20,22 @@
   - **Done when:** no file in `services/`, `index/`, `search/` changed; golden queries for the language pass; UI key-parity test passes.
   - **Result:** _–_
 
-- [ ] **M7-T02 · Format backlog review**
+- [x] **M7-T02 · Format backlog review**
   - **Files:** `docs/roadmap.md`, `docs/plan/M7-later.md`
   - **Depends on:** M7-T01
   - **Do:** list candidate formats (e.g. .xls, .txt, .rtf, images) with demand from users; add tasks as needed.
   - **Done when:** backlog recorded here.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – backlog recorded in M7-later.md (.xls, .csv/.txt, .rtf, images; e-invoice XML is 2.0); no core gap found in M7-T01.
+
+## Format backlog (M7-T02, 2026-12-05)
+
+No usage numbers for other formats exist yet (the owner survey counted PDF and Word only), so nothing below is scheduled; each item becomes a task when the owner asks for it. M7-T01 showed no gap in the plugin design: a new format needed one module, one registration line, a test-data generator and a default file-type entry; `services/`, `index/` and `search/` did not change.
+
+| Candidate | Work needed | Notes |
+| --- | --- | --- |
+| `.xls` (old Excel) | extractor through Excel/LibreOffice conversion like `.doc` (reuse the `platform/` converters) | likely common in old finance folders; ask the owner how many |
+| `.csv`, `.txt` | small plain-text extractor; one unit per block of lines; encoding detection (UTF-8, UTF-16, legacy Vietnamese code pages) | cheap; the legacy-font converters apply |
+| `.rtf` | extractor through Word/LibreOffice conversion | rare |
+| images (`.jpg`, `.png` phone photos) | route through the OCR pipeline as one-page scans | needs new sniff kinds; photos need deskew and perspective work (M3 preprocess) |
+| `.xml` e-invoices | exact field reader | belongs to the 2.0 finance milestone, not M7 |
+| password-protected files | none; stays a reported failure | |

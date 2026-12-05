@@ -11,7 +11,7 @@ Finance and admin teams keep years of contracts, invoices and reports in deeply 
 
 ## Planned features
 
-- **Search inside files:** text PDFs, scanned PDFs (OCR), `.docx`, `.doc`; `.xlsx` later.
+- **Search inside files:** text PDFs, scanned PDFs (OCR), `.docx`, `.doc`, `.xlsx`; other formats on request.
 - **Vietnamese-aware:** typing `hop dong` finds `hợp đồng`; results keep the original accents. Old VNI/TCVN3 fonts are converted.
 - **Finance-friendly:** `1500000`, `1.500.000` and `1,500,000` find each other; so do `15/03/2024` and `2024-03-15`; invoice numbers and tax codes match with or without spaces.
 - **Results you can trust:** file, page, highlighted snippet, and a warning when a scan was hard to read. Opens the file at the matching page.
