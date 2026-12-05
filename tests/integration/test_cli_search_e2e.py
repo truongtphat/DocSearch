@@ -54,7 +54,7 @@ def docs(tmp_path: Path) -> Path:
 
 def test_index_search_open_round_trip(runner: CliRunner, docs: Path, opener: FakeOpener) -> None:
     indexed = runner.invoke(app, ["--json", "index", str(docs)])
-    searched = runner.invoke(app, ["--json", "search", PHRASE])
+    searched = runner.invoke(app, ["--json", "search", "--no-group", PHRASE])
     opened = runner.invoke(app, ["open", "1"])
 
     assert indexed.exit_code == ExitCode.OK
@@ -76,7 +76,7 @@ def test_index_search_open_round_trip(runner: CliRunner, docs: Path, opener: Fak
 def test_text_output_of_a_real_search(runner: CliRunner, docs: Path) -> None:
     runner.invoke(app, ["index", str(docs)])
 
-    result = runner.invoke(app, ["search", PHRASE])
+    result = runner.invoke(app, ["search", "--no-group", PHRASE])
 
     assert result.exit_code == ExitCode.OK
     assert re.search(
@@ -91,7 +91,7 @@ def test_text_output_of_a_real_search(runner: CliRunner, docs: Path) -> None:
 
 def test_moved_file_gives_the_index_hint(runner: CliRunner, docs: Path, opener: FakeOpener) -> None:
     runner.invoke(app, ["index", str(docs)])
-    searched = json.loads(runner.invoke(app, ["--json", "search", PHRASE]).stdout)
+    searched = json.loads(runner.invoke(app, ["--json", "search", "--no-group", PHRASE]).stdout)
     target = Path(searched["hits"][0]["path"])
     target.rename(target.with_name("ben kia.pdf"))
 

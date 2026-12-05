@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T11 Search results grouped by file (service + CLI)
+- What: `docsearch search` now lists each matching file once, with its matching pages ("pages 3, 7, 12"), ranked by its best page (exact matches before OCR-typo matches). `--no-group` gives the old one-entry-per-page list; `--json` has one entry per file; `docsearch open N` opens file N at its best page.
+- Files: `domain/models.py`, `search/{engine,file_groups}.py`, `index/search_queries.py`, `services/search.py`, `cli/commands/{search_cmd,search_print}.py`, new tests in `tests/unit/{index,search,services}/` and `tests/integration/test_cli_search_grouped.py`; existing per-page tests now pass `--no-group`.
+- Decisions: D-066.
+
 ## 2026-12-06 · M8-T16 Visual fixes from the screenshot review
 - What: the app now uses one Qt style and a light colour set from the theme, so it looks the same in Windows light and dark mode (no dark page, preview or settings areas). Check boxes have a clear box and fill blue when ticked. Settings opens at least 560 px wide and the wizard 640 px, so no field is cut off.
 - Files: `gui/theme/{__init__,tokens,stylesheet}.py`, `gui/views/{settings,wizard}.py`, `gui/widgets/preview.py`, `tests/gui/test_theme.py`, `tests/gui/test_dialog_look.py`.

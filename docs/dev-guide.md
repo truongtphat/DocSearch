@@ -110,8 +110,11 @@ No problems found.
 - `docsearch index [ROOT ...]` brings the index in line with the folders (new, changed, touched,
   deleted, moved and failed files). Without arguments it uses the `roots` in the config. Exit 2
   when no root is given, 3 for a bad config.
-- `docsearch search "words" [--folder DIR] [--type pdf|docx|doc] [--exact] [--page N]` prints
-  numbered hits with a highlighted snippet. Words match without accents unless `--exact`.
+- `docsearch search "words" [--folder DIR] [--type pdf|docx|doc] [--exact] [--page N]
+  [--group|--no-group]` prints numbered results with a highlighted snippet. By default
+  (`--group`) there is one entry per file, with its matching pages listed; `--no-group` prints one
+  entry per page. `docsearch open N` opens file N at its best page in grouped mode. Words match
+  without accents unless `--exact`.
   `--fuzzy` also finds words with OCR typos: a word of four or more letters matches a page word
   one letter off (two letters off for eight or more letters); exact hits are listed first.
   Words under four letters and phrases match exactly. `--json` prints the hits as data.
@@ -138,10 +141,10 @@ No problems found.
   workers, the pages stay queued, and the run prints `OCR is paused - run docsearch resume`
   on stderr. The next `docsearch index` after `resume` OCRs them.
 
-Sample from a generated set (synthetic names; paths shortened):
+Sample from a generated set (synthetic names; paths shortened; per-page view, `--no-group`):
 
 ```
-> docsearch search "bang chu cai" --page 1
+> docsearch search "bang chu cai" --no-group --page 1
 Found 16 results in 0.00 s  (searched 6 files, 16 pages)
 
  1. D:\Demo\2021\Hoa don\Hoa don 01.pdf   page 3

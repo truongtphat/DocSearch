@@ -90,6 +90,13 @@
   - **Done when:** tests for palette roles and dialog minimum width; `gui_shots.py` screenshots (vi and en) show no dark area and no clipped field (orchestrator review).
   - **Result:** 2026-12-06 – 2026-12-06 – `apply_theme` sets Fusion then `build_palette(tokens)` (Window/Base/Text/Button/Highlight/… from tokens, disabled text muted); QSS for check-box/radio indicators and page backgrounds; preview `PageView` background = page; Settings min 560×520, wizard min 640×480 (tokens), no horizontal scroll in settings. Screenshots (vi, en) reviewed: no dark area, boxes visible, no clipping. Test fixtures restore style only when its name changed (re-setting the same style crashed Qt).
 
+- [ ] **M8-T17 · Fix order-dependent (flaky) tests**
+  - **Files:** `tests/conftest.py`, leaking test modules (fixtures/teardown only), the source file owning a thread that is not joined (if any)
+  - **Depends on:** M8-T11
+  - **Do:** reproduce the intermittent failures of `test_maintenance::test_delete_removes_index_and_copies` and `test_status_cmd::test_status_without_index_is_friendly_and_exits_zero`; add an autouse guard that fails a test leaving threads/child processes running; fix every leak at its root (no retries, skips or weakened assertions).
+  - **Done when:** main pytest suite green 5 runs in a row; gui suite and `check.ps1` pass; guard in place.
+  - **Result:**
+
 - [ ] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
   - **Depends on:** M8-T05, M8-T06, M8-T07, M8-T11 … M8-T14
@@ -97,12 +104,12 @@
   - **Done when:** docs match the code.
   - **Result:**
 
-- [ ] **M8-T11 · Search results grouped by file (service + CLI)**
+- [x] **M8-T11 · Search results grouped by file (service + CLI)**
   - **Files:** `src/docsearch/domain/models.py`, `src/docsearch/search/{engine,file_groups}.py`, `src/docsearch/index/` match store (file-level count/fetch), `src/docsearch/services/search.py`, `src/docsearch/cli/commands/search_cmd.py`, `src/docsearch/services/opening.py` (only if `remember` needs groups), tests
   - **Depends on:** M7-T02
   - **Do:** D-066. `FileGroup` (frozen: file path, kind, `needs_ocr`, `hit_count`, `units` in order, `hits` ≤ `MAX_HITS_PER_FILE`=20 in unit order) and `FileSearchResult` (groups, `total_files`, `total_hits`, page, page_size, elapsed). Engine counts and pages matching **files** in SQL (rank = best hit: exact tier before fuzzy, then BM25), then fetches the best units of the files on the page only. `SearchService.search_files(...)` mirrors `search()` arguments; `search()` unchanged (accuracy, export keep it). CLI groups by default: `Found 9 files (23 pages) in …`, one numbered entry per file with `pages 25, 27` and an indented snippet per hit; `--no-group` = old output; `docsearch open N` opens file N at its best unit; `--json` carries `files` when grouped.
   - **Done when:** engine tests (ranking, paging over files, fuzzy tier, cap of 20, `hit_count`/`units` exact), service test on a synthetic index (every page hit of `search()` appears in exactly one group), CLI table/JSON/`--no-group`/`open N` tests; memory bounded by page size.
-  - **Result:**
+  - **Result:** 2026-12-06 – 2026-12-06 – `SearchService.search_files` → `FileGroup`s (file, best hit, up to 20 hits, unit numbers, hit count), paged over files; `search/file_groups.py` (`run_file_search`: exact-tier files by best bm25 rank in SQL, then fuzzy-only files; fuzzy pages of exact files join their group); new store methods in `index/search_queries.py` (`WITH … AS MATERIALIZED` needed for bm25 under an aggregate); CLI grouped by default (`--group/--no-group`, JSON one entry per file, `open N` = best unit of file N); printing split into `search_print.py`. Existing per-page CLI tests pass `--no-group`. Review: `engine._fuzzy_ids` made public as `fuzzy_page_ids` (orchestrator). `domain/models.py` is 372 lines (318 before).
 
 - [ ] **M8-T12 · Grouped result list in the Search tab**
   - **Files:** `src/docsearch/gui/viewmodels/{search_vm,result_model}.py`, `src/docsearch/gui/widgets/result_list.py`, `src/docsearch/gui/views/search_page.py`, i18n, tests
@@ -134,7 +141,7 @@
 
 - [ ] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T16
+  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T17
   - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
   - **Result:**

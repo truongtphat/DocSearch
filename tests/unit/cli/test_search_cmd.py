@@ -40,7 +40,7 @@ def test_help_lists_the_options(runner: CliRunner) -> None:
 def test_text_output_follows_the_requirements_example(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop dong"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     assert result.exit_code == ExitCode.OK
     assert result.stderr == ""
@@ -57,7 +57,7 @@ def test_text_output_follows_the_requirements_example(runner: CliRunner) -> None
 def test_ocr_tag_only_on_ocr_hits(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop dong"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     text_line = next(line for line in result.stdout.splitlines() if "HD_thue_nha_Q7" in line)
     assert "OCR" not in text_line
@@ -67,7 +67,7 @@ def test_ocr_tag_only_on_ocr_hits(runner: CliRunner) -> None:
 def test_snippet_is_highlighted_and_wrapped_in_ellipses(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop dong"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     snippet_lines = [line for line in result.stdout.splitlines() if line.startswith("    ...")]
     assert snippet_lines
@@ -78,7 +78,7 @@ def test_snippet_is_highlighted_and_wrapped_in_ellipses(runner: CliRunner) -> No
 def test_json_output_is_structured_and_pure(runner: CliRunner) -> None:
     folder = seed_default_index()
 
-    result = runner.invoke(app, ["--json", "search", "hop dong"])
+    result = runner.invoke(app, ["--json", "search", "--no-group", "hop dong"])
 
     assert result.exit_code == ExitCode.OK
     assert result.stderr == ""
@@ -98,7 +98,9 @@ def test_json_output_is_structured_and_pure(runner: CliRunner) -> None:
 def test_folder_filter_limits_hits(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["--json", "search", "hop dong", "--folder", "D:\\Tai lieu\\2023"])
+    result = runner.invoke(
+        app, ["--json", "search", "--no-group", "hop dong", "--folder", "D:\\Tai lieu\\2023"]
+    )
 
     payload = json.loads(result.stdout)
     assert [hit["path"] for hit in payload["hits"]] == ["D:\\Tai lieu\\2023\\Mau_hop_dong.docx"]
@@ -107,14 +109,14 @@ def test_folder_filter_limits_hits(runner: CliRunner) -> None:
 def test_type_filter_limits_hits(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["--json", "search", "hop dong", "--type", "docx"])
+    result = runner.invoke(app, ["--json", "search", "--no-group", "hop dong", "--type", "docx"])
 
     payload = json.loads(result.stdout)
     assert [hit["kind"] for hit in payload["hits"]] == [FileKind.DOCX.value]
 
 
 def test_unknown_type_is_a_usage_error(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["search", "hop dong", "--type", "xlsx"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong", "--type", "xlsx"])
 
     assert result.exit_code == ExitCode.USAGE
     assert "--type must be one of" in result.stderr
@@ -123,8 +125,8 @@ def test_unknown_type_is_a_usage_error(runner: CliRunner) -> None:
 def test_exact_mode_keeps_accents(runner: CliRunner) -> None:
     seed_default_index()
 
-    with_accents = runner.invoke(app, ["--json", "search", "hợp đồng", "--exact"])
-    without_accents = runner.invoke(app, ["--json", "search", "hop dong", "--exact"])
+    with_accents = runner.invoke(app, ["--json", "search", "--no-group", "hợp đồng", "--exact"])
+    without_accents = runner.invoke(app, ["--json", "search", "--no-group", "hop dong", "--exact"])
 
     assert json.loads(with_accents.stdout)["total"] == 2
     unaccented = json.loads(without_accents.stdout)["hits"]
@@ -134,7 +136,7 @@ def test_exact_mode_keeps_accents(runner: CliRunner) -> None:
 def test_no_match_prints_a_short_message(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "khong co tu nay"])
+    result = runner.invoke(app, ["search", "--no-group", "khong co tu nay"])
 
     assert result.exit_code == ExitCode.OK
     assert "Found 0 results" in result.stdout
@@ -144,14 +146,14 @@ def test_no_match_prints_a_short_message(runner: CliRunner) -> None:
 def test_fuzzy_flag_finds_a_word_with_an_ocr_typo(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop donh", "--fuzzy"])
+    result = runner.invoke(app, ["search", "--no-group", "hop donh", "--fuzzy"])
 
     assert result.exit_code == ExitCode.OK
     assert "scan_hop_dong.pdf" in result.stdout
 
 
 def test_exact_and_fuzzy_together_is_a_usage_error(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["search", "hop dong", "--exact", "--fuzzy"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong", "--exact", "--fuzzy"])
 
     assert result.exit_code == ExitCode.USAGE
     assert "not both" in result.stderr
@@ -160,14 +162,14 @@ def test_exact_and_fuzzy_together_is_a_usage_error(runner: CliRunner) -> None:
 def test_empty_query_is_a_usage_error(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "   "])
+    result = runner.invoke(app, ["search", "--no-group", "   "])
 
     assert result.exit_code == ExitCode.USAGE
     assert "nothing to search for" in result.stderr
 
 
 def test_page_zero_is_rejected_by_the_parser(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["search", "hop dong", "--page", "0"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong", "--page", "0"])
 
     assert result.exit_code == ExitCode.USAGE
 
@@ -176,8 +178,8 @@ def test_paging_shows_more_and_second_page(runner: CliRunner) -> None:
     pages = [make_page(number, f"hop dong so {number}") for number in range(1, 13)]
     seed_default_index(pages=pages)
 
-    first = runner.invoke(app, ["search", "hop dong"])
-    second = runner.invoke(app, ["search", "hop dong", "--page", "2"])
+    first = runner.invoke(app, ["search", "--no-group", "hop dong"])
+    second = runner.invoke(app, ["search", "--no-group", "hop dong", "--page", "2"])
 
     assert "Showing 1\u201310 of 15.  Open: docsearch open 1   More: --page 2" in first.stdout
     assert "Showing 11\u201315 of 15.  Open: docsearch open 1" in second.stdout
@@ -189,7 +191,7 @@ def test_paging_shows_more_and_second_page(runner: CliRunner) -> None:
 def test_page_beyond_the_end_says_so(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["search", "hop dong", "--page", "5"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong", "--page", "5"])
 
     assert result.exit_code == ExitCode.OK
     assert "No results on this page." in result.stdout
@@ -198,7 +200,7 @@ def test_page_beyond_the_end_says_so(runner: CliRunner) -> None:
 def test_search_saves_last_results_without_snippet_text(runner: CliRunner) -> None:
     seed_default_index()
 
-    runner.invoke(app, ["search", "hop dong"])
+    runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     saved = (app_data_dir() / CACHE_FILE_NAME).read_text(encoding="utf-8")
     assert "HD_thue_nha_Q7" in saved
@@ -207,7 +209,7 @@ def test_search_saves_last_results_without_snippet_text(runner: CliRunner) -> No
 
 
 def test_empty_index_gives_zero_results(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["search", "hop dong"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     assert result.exit_code == ExitCode.OK
     assert "Found 0 results" in result.stdout
@@ -219,7 +221,7 @@ def test_unreadable_index_is_reported(runner: CliRunner) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "index.db").write_bytes(b"not a database at all")
 
-    result = runner.invoke(app, ["search", "hop dong"])
+    result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
     assert result.exit_code == ExitCode.FAILURE
     assert result.stderr.startswith("error: ")
@@ -249,7 +251,7 @@ def test_snippet_markup_skips_bad_highlight_ranges() -> None:
 def test_snippet_carries_the_matching_text(runner: CliRunner) -> None:
     seed_default_index()
 
-    result = runner.invoke(app, ["--json", "search", "hop dong"])
+    result = runner.invoke(app, ["--json", "search", "--no-group", "hop dong"])
 
     payload = json.loads(result.stdout)
     snippets = [hit["snippet"] for hit in payload["hits"]]
@@ -270,7 +272,7 @@ def test_rows_added_to_the_index_show_in_counts_and_hits(runner: CliRunner) -> N
     finally:
         conn.close()
 
-    result = runner.invoke(app, ["--json", "search", "hop dong"])
+    result = runner.invoke(app, ["--json", "search", "--no-group", "hop dong"])
 
     payload = json.loads(result.stdout)
     assert payload["searched_files"] == 4

@@ -1,0 +1,187 @@
+"""Printing for ``docsearch search`` in grouped form, one entry per file (M8-T11).
+
+``search_cmd`` decides which view to show. This module renders the grouped view and holds the
+text helpers both views share: the console, the OCR tag and the highlighted snippet. Snippets
+are the only document text printed.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Any
+
+from rich.console import Console
+from rich.markup import escape
+
+from docsearch.domain.enums import TextSource
+from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
+from docsearch.ocr.confidence import ocr_label
+from docsearch.services.search import FileSearchResult
+
+_HIGHLIGHT_OPEN = "[bold yellow]"
+_HIGHLIGHT_CLOSE = "[/bold yellow]"
+_RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
+_ELLIPSIS = chr(0x2026)
+# Unit numbers listed on a group line; the rest are counted as "(+N)".
+MAX_UNITS_LISTED = 10
+
+
+def console() -> Console:
+    """Plain console: no highlighting of its own, no emoji codes, no hard wrapping."""
+    return Console(highlight=False, emoji=False, soft_wrap=True)
+
+
+def ocr_tag(hit: SearchHit) -> str:
+    """``[OCR 91%]`` for text read by OCR; nothing for text taken from the file itself."""
+    if hit.source is not TextSource.OCR:
+        return ""
+    if hit.ocr_confidence is None:
+        return escape("[OCR]")
+    return escape(ocr_label(hit.ocr_confidence))
+
+
+def _single_line(text: str) -> str:
+    """Replace each line break or tab by one space, so highlight offsets stay valid."""
+    return "".join(" " if char.isspace() else char for char in text)
+
+
+def _snippet_markup(snippet: str, highlights: Sequence[tuple[int, int]]) -> str:
+    """The snippet as Rich markup: every text piece escaped, highlighted spans styled."""
+    clean = _single_line(snippet)
+    parts: list[str] = []
+    cursor = 0
+    for start, end in sorted(highlights):
+        if start < cursor or end > len(clean) or start >= end:
+            continue
+        parts.append(escape(clean[cursor:start]))
+        parts.append(_HIGHLIGHT_OPEN + escape(clean[start:end]) + _HIGHLIGHT_CLOSE)
+        cursor = end
+    parts.append(escape(clean[cursor:]))
+    return "".join(parts)
+
+
+def hit_fields(hit: SearchHit) -> dict[str, Any]:
+    """One hit as JSON-ready data, without a number (the per-page list adds one)."""
+    confidence = None if hit.ocr_confidence is None else round(hit.ocr_confidence, 4)
+    return {
+        "path": str(hit.file_path),
+        "kind": str(hit.kind),
+        "unit_label": hit.unit_label,
+        "unit_number": hit.unit_number,
+        "snippet": hit.snippet,
+        "highlights": [[start, end] for start, end in hit.highlights],
+        "source": str(hit.source),
+        "ocr_confidence": confidence,
+        "score": round(hit.score, 6),
+    }
+
+
+def summary_fields(
+    page: int, page_size: int, elapsed: float, counts: CorpusCounts
+) -> dict[str, Any]:
+    """Paging, timing and corpus size of a search, as JSON-ready data (both views)."""
+    return {
+        "page": page,
+        "page_size": page_size,
+        "elapsed_seconds": round(elapsed, 4),
+        "searched_files": counts.files,
+        "searched_pages": counts.pages,
+    }
+
+
+def file_search_to_dict(
+    result: FileSearchResult, counts: CorpusCounts, first: int
+) -> dict[str, Any]:
+    """The grouped search as JSON-ready data: one entry per file, hits inside it."""
+    return {
+        "total_files": result.total_files,
+        "total_hits": result.total_hits,
+        **summary_fields(result.page, result.page_size, result.elapsed, counts),
+        "files": [
+            _file_to_dict(first + offset, group) for offset, group in enumerate(result.groups)
+        ],
+    }
+
+
+def _file_to_dict(number: int, group: FileGroup) -> dict[str, Any]:
+    return {
+        "number": number,
+        "path": str(group.file_path),
+        "kind": str(group.kind),
+        "hit_count": group.hit_count,
+        "units": list(group.units),
+        "best_unit": group.best.unit_number,
+        "hits": [hit_fields(hit) for hit in group.hits],
+    }
+
+
+def print_groups(result: FileSearchResult, counts: CorpusCounts, first: int) -> None:
+    """Print the header, one entry per file on the page, and the footer."""
+    out = console()
+    out.print(_header(result, counts))
+    if not result.groups:
+        out.print("\nNo results on this page." if result.total_files else "\nNo matches.")
+        return
+    out.print()
+    for offset, group in enumerate(result.groups):
+        _print_group(out, first + offset, group)
+        out.print()
+    out.print(_footer(result, first))
+
+
+def _plural(count: int, word: str) -> str:
+    return word if count == 1 else word + "s"
+
+
+def _match_word(count: int) -> str:
+    return "match" if count == 1 else "matches"
+
+
+def _header(result: FileSearchResult, counts: CorpusCounts) -> str:
+    files = f"{result.total_files:,} {_plural(result.total_files, 'file')}"
+    pages = f"{result.total_hits:,} {_plural(result.total_hits, 'page')}"
+    return (
+        f"Found {files} ({pages}) in {result.elapsed:.2f} s  "
+        f"(searched {counts.files:,} files, {counts.pages:,} pages)"
+    )
+
+
+def _print_group(out: Console, number: int, group: FileGroup) -> None:
+    out.print(_group_line(number, group))
+    for hit in group.hits:
+        out.print(f"    {hit.unit_label} {hit.unit_number}  ..." + _hit_snippet(hit) + "...")
+
+
+def _group_line(number: int, group: FileGroup) -> str:
+    """``  1. path   2 matches · pages 25, 27`` plus the OCR tag of the best hit."""
+    matches = f"{group.hit_count} {_match_word(group.hit_count)}"
+    label = group.best.unit_label
+    units = _unit_text(_plural(len(group.units), label), group.units)
+    tag = ocr_tag(group.best)
+    line = f"{number:>2}. {escape(str(group.file_path))}   {matches} · {units}{tag}"
+    return line.rstrip()
+
+
+def _unit_text(label: str, units: Sequence[int]) -> str:
+    """``pages 25, 27`` listing at most ``MAX_UNITS_LISTED`` numbers, then ``… (+N)``."""
+    shown = ", ".join(str(unit) for unit in units[:MAX_UNITS_LISTED])
+    text = f"{label} {shown}"
+    if len(units) > MAX_UNITS_LISTED:
+        text += f", {_ELLIPSIS} (+{len(units) - MAX_UNITS_LISTED})"
+    return text
+
+
+def _hit_snippet(hit: SearchHit) -> str:
+    return _snippet_markup(hit.snippet, hit.highlights)
+
+
+def _footer(result: FileSearchResult, first: int) -> str:
+    last = first + len(result.groups) - 1
+    noun = _plural(result.total_files, "file")
+    text = (
+        f"Showing {first}{_RANGE_DASH}{last} of {result.total_files:,} {noun}.  "
+        "Open: docsearch open 1"
+    )
+    if last < result.total_files:
+        text += f"   More: --page {result.page + 1}"
+    return text

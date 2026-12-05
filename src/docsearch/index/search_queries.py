@@ -13,7 +13,14 @@ from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from docsearch.domain.enums import FileKind, FileState, TextSource
-from docsearch.domain.models import CorpusCounts, FuzzyCandidate, FuzzyTerm, MatchScope, PageMatch
+from docsearch.domain.models import (
+    CorpusCounts,
+    FileRank,
+    FuzzyCandidate,
+    FuzzyTerm,
+    MatchScope,
+    PageMatch,
+)
 from docsearch.index.db import IndexConnection
 
 # FTS table -> bm25 column weights, in the column order of the table (D-030).
@@ -76,6 +83,17 @@ def _match_row(row: tuple[object, ...], score: float) -> PageMatch:
         source=source,
         ocr_confidence=confidence,
         score=score,
+    )
+
+
+def _file_rank(row: tuple[object, ...]) -> FileRank:
+    """A ``fetch_files`` row: file id, best rank, page count, comma-joined unit numbers."""
+    units = sorted(int(part) for part in str(row[3]).split(","))
+    return FileRank(
+        file_id=int(str(row[0])),
+        best_rank=float(str(row[1])),
+        hit_count=int(str(row[2])),
+        units=tuple(units),
     )
 
 
@@ -162,6 +180,105 @@ class SqlMatchStore:
         ).fetchall()
         by_id = {int(str(row[0])): _match_row(row[1:], 0.0) for row in rows}
         return tuple(by_id[page_id] for page_id in page_ids if page_id in by_id)
+
+    def count_files(self, table: str, match: str, scope: MatchScope) -> int:
+        """Number of files with at least one page whose text matches ``match`` in ``scope``."""
+        _check_table(table)
+        scope_sql, scope_params = _scope_sql(scope)
+        sql = (
+            f"SELECT COUNT(DISTINCT pages.file_id) {_FROM.format(table=table)} "
+            f"WHERE {table} MATCH ?{scope_sql}"
+        )
+        row = self._conn.execute(sql, (match, *scope_params)).fetchone()
+        return int(str(row[0]))
+
+    def fetch_files(
+        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+    ) -> tuple[FileRank, ...]:
+        """One page of files, best file first. Ties are broken by file id so paging is stable.
+
+        The rank is computed in the inner query: FTS5 auxiliary functions cannot run inside
+        an aggregate. The matching unit numbers come back as one ``group_concat`` per file.
+        """
+        _check_table(table)
+        scope_sql, scope_params = _scope_sql(scope)
+        # MATERIALIZED stops SQLite from flattening the rank into the aggregate, which it
+        # rejects ("unable to use function bm25 in the requested context").
+        ranked = (
+            f"WITH ranked AS MATERIALIZED (SELECT pages.file_id AS file_id, "
+            f"pages.number AS number, bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank "
+            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_sql}) "
+        )
+        sql = (
+            ranked + "SELECT file_id, MIN(rank), COUNT(*), group_concat(number) "
+            "FROM ranked GROUP BY file_id "
+            "ORDER BY MIN(rank), file_id LIMIT ? OFFSET ?"
+        )
+        rows = self._conn.execute(sql, (match, *scope_params, limit, offset)).fetchall()
+        return tuple(_file_rank(row) for row in rows)
+
+    def fetch_in_files(
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        file_ids: Sequence[int],
+        *,
+        per_file: int,
+    ) -> tuple[tuple[int, PageMatch], ...]:
+        """The best ``per_file`` matching pages of each file, as ``(file id, page)`` pairs.
+
+        Pairs are grouped by file, each file's pages best first (ties by page id). The score is
+        the negated bm25 rank, as in :meth:`fetch`. The rank is a column of the inner query, so
+        the window function only orders plain values.
+        """
+        _check_table(table)
+        if not file_ids:
+            return ()
+        scope_sql, scope_params = _scope_sql(scope)
+        marks = ",".join("?" * len(file_ids))
+        inner = (
+            f"SELECT pages.file_id AS fid, pages.id AS pid, {_SELECT_COLUMNS}, "
+            f"bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank "
+            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_sql} "
+            f"AND pages.file_id IN ({marks})"
+        )
+        sql = (
+            f"WITH ranked AS MATERIALIZED ({inner}) "
+            "SELECT fid, path, kind, number, text_original, text_search, source, ocr_conf, state, "
+            "rank FROM (SELECT *, ROW_NUMBER() OVER "
+            "(PARTITION BY fid ORDER BY rank, pid) AS pos FROM ranked) "
+            "WHERE pos <= ? ORDER BY fid, pos"
+        )
+        params = (match, *scope_params, *file_ids, per_file)
+        rows = self._conn.execute(sql, params).fetchall()
+        return tuple((int(str(row[0])), _match_row(row[1:], -float(str(row[9])))) for row in rows)
+
+    def file_ids_with_match(
+        self, table: str, match: str, scope: MatchScope, file_ids: Sequence[int]
+    ) -> frozenset[int]:
+        """The ids among ``file_ids`` that have at least one page matching ``match``."""
+        _check_table(table)
+        if not file_ids:
+            return frozenset()
+        scope_sql, scope_params = _scope_sql(scope)
+        marks = ",".join("?" * len(file_ids))
+        sql = (
+            f"SELECT DISTINCT pages.file_id {_FROM.format(table=table)} "
+            f"WHERE {table} MATCH ?{scope_sql} AND pages.file_id IN ({marks})"
+        )
+        rows = self._conn.execute(sql, (match, *scope_params, *file_ids)).fetchall()
+        return frozenset(int(str(row[0])) for row in rows)
+
+    def page_locations(self, page_ids: Sequence[int]) -> dict[int, tuple[int, int]]:
+        """Page id -> ``(file id, unit number)`` for the pages with these ids (fuzzy tier)."""
+        if not page_ids:
+            return {}
+        marks = ",".join("?" * len(page_ids))
+        rows = self._conn.execute(
+            f"SELECT id, file_id, number FROM pages WHERE id IN ({marks})", tuple(page_ids)
+        ).fetchall()
+        return {int(str(row[0])): (int(str(row[1])), int(str(row[2]))) for row in rows}
 
     def corpus_counts(self) -> CorpusCounts:
         """Files that are not failures, and the pages stored for all files."""

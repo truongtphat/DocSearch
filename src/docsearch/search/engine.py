@@ -14,7 +14,7 @@ from datetime import date, datetime, time, timedelta
 from typing import Protocol
 
 from docsearch.common.timing import Stopwatch
-from docsearch.domain.models import FuzzyCandidate, FuzzyTerm, MatchScope, PageMatch
+from docsearch.domain.models import FileRank, FuzzyCandidate, FuzzyTerm, MatchScope, PageMatch
 from docsearch.search.fts import MatchPlan
 from docsearch.search.fuzzy import rank_fuzzy
 from docsearch.search.query import FilterSpec, QueryError
@@ -45,6 +45,38 @@ class MatchStore(Protocol):
 
     def fetch_pages(self, page_ids: Sequence[int]) -> tuple[PageMatch, ...]:
         """The pages with these ids, in the same order (M3-T10)."""
+        ...
+
+    def count_files(self, table: str, match: str, scope: MatchScope) -> int:
+        """Number of files with a matching page within ``scope`` (M8-T11)."""
+        ...
+
+    def fetch_files(
+        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+    ) -> tuple[FileRank, ...]:
+        """Files with matching pages, best file first, from ``offset`` (M8-T11)."""
+        ...
+
+    def fetch_in_files(
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        file_ids: Sequence[int],
+        *,
+        per_file: int,
+    ) -> tuple[tuple[int, PageMatch], ...]:
+        """The best ``per_file`` matching pages of each file, as (file id, page) pairs (M8-T11)."""
+        ...
+
+    def file_ids_with_match(
+        self, table: str, match: str, scope: MatchScope, file_ids: Sequence[int]
+    ) -> frozenset[int]:
+        """The ids among ``file_ids`` that have a matching page within ``scope`` (M8-T11)."""
+        ...
+
+    def page_locations(self, page_ids: Sequence[int]) -> dict[int, tuple[int, int]]:
+        """Page id -> (file id, unit number) for these pages (M8-T11)."""
         ...
 
 
@@ -95,7 +127,7 @@ def check_paging(page: int, page_size: int) -> None:
         raise QueryError(f"page size must be between 1 and {MAX_PAGE_SIZE}")
 
 
-def _fuzzy_ids(store: MatchStore, plan: MatchPlan, scope: MatchScope) -> list[int]:
+def fuzzy_page_ids(store: MatchStore, plan: MatchPlan, scope: MatchScope) -> list[int]:
     """Ids of the fuzzy tier, best first. Empty unless some term has candidate trigrams."""
     if not any(term.candidates for term in plan.fuzzy):
         return []
@@ -140,7 +172,7 @@ def run_search(
     offset = (page - 1) * page_size
     with Stopwatch() as clock:
         exact_total = store.count(plan.table, plan.match, scope)
-        fuzzy_ids = _fuzzy_ids(store, plan, scope)
+        fuzzy_ids = fuzzy_page_ids(store, plan, scope)
         total = exact_total + len(fuzzy_ids)
         matches: tuple[PageMatch, ...] = ()
         if total:

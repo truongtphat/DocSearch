@@ -15,11 +15,12 @@ from datetime import date
 
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind, FileState, TextSource
-from docsearch.domain.models import CorpusCounts, PageMatch, SearchHit
+from docsearch.domain.models import CorpusCounts, FileGroup, PageMatch, SearchHit
 from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, check_paging, run_search
-from docsearch.search.fts import build_plan
+from docsearch.search.file_groups import FileMatches, run_file_search
+from docsearch.search.fts import MatchPlan, build_plan
 from docsearch.search.fuzzy import best_page_words
 from docsearch.search.query import (
     FilterSpec,
@@ -65,6 +66,27 @@ class SearchResult:
     elapsed: float
 
 
+@dataclass(frozen=True, slots=True)
+class FileSearchResult:
+    """One page of file groups for a search (M8-T11).
+
+    Attributes:
+        groups: Files on the requested page, in rank order.
+        total_files: Number of files with a match, over all pages.
+        total_hits: Number of matching pages over all pages (the total of ``SearchResult``).
+        page: 1-based page number.
+        page_size: Files per page.
+        elapsed: Seconds the search took (database time).
+    """
+
+    groups: tuple[FileGroup, ...]
+    total_files: int
+    total_hits: int
+    page: int
+    page_size: int
+    elapsed: float
+
+
 class SearchService:
     """Search over the index. One instance serves many searches; each opens its own connection."""
 
@@ -91,14 +113,10 @@ class SearchService:
         page_size: int = DEFAULT_PAGE_SIZE,
     ) -> SearchResult:
         """Run ``text`` as a search. Raises :class:`QueryError` for a bad query or paging."""
-        check_paging(page, page_size)
-        query = self._parser.parse(text, mode=mode, filters=_with_folder_normalized(filters))
-        plan = build_plan(query)
-        conn = self._connect()
-        try:
-            found = run_search(SqlMatchStore(conn), plan, page=page, page_size=page_size)
-        finally:
-            conn.close()
+        query, plan = self._plan_query(text, mode, filters, page, page_size)
+        found = self._with_store(
+            lambda store: run_search(store, plan, page=page, page_size=page_size)
+        )
         words, sequences = split_terms(term.text for term in query.terms)
         hits = tuple(self._hit(match, query, words, sequences) for match in found.matches)
         return SearchResult(
@@ -107,6 +125,74 @@ class SearchService:
             page=found.page,
             page_size=found.page_size,
             elapsed=found.elapsed,
+        )
+
+    def search_files(
+        self,
+        text: str,
+        *,
+        mode: SearchMode = SearchMode.NORMAL,
+        filters: FilterSpec | None = None,
+        page: int = 1,
+        page_size: int = DEFAULT_PAGE_SIZE,
+    ) -> FileSearchResult:
+        """Run ``text`` and group the matches by file (M8-T11). Same rules and errors as search."""
+        query, plan = self._plan_query(text, mode, filters, page, page_size)
+        found = self._with_store(
+            lambda store: run_file_search(store, plan, page=page, page_size=page_size)
+        )
+        words, sequences = split_terms(term.text for term in query.terms)
+        groups = tuple(self._file_group(group, query, words, sequences) for group in found.groups)
+        return FileSearchResult(
+            groups=groups,
+            total_files=found.total_files,
+            total_hits=found.total_hits,
+            page=found.page,
+            page_size=found.page_size,
+            elapsed=found.elapsed,
+        )
+
+    def _plan_query(
+        self,
+        text: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        page: int,
+        page_size: int,
+    ) -> tuple[Query, MatchPlan]:
+        """Check the paging, parse ``text`` and build its match plan. Opens no index."""
+        check_paging(page, page_size)
+        query = self._parser.parse(text, mode=mode, filters=_with_folder_normalized(filters))
+        return query, build_plan(query)
+
+    def _with_store[T](self, run: Callable[[SqlMatchStore], T]) -> T:
+        """Run ``run`` on one connection, closed afterwards."""
+        conn = self._connect()
+        try:
+            return run(SqlMatchStore(conn))
+        finally:
+            conn.close()
+
+    def _file_group(
+        self,
+        group: FileMatches,
+        query: Query,
+        words: frozenset[str],
+        sequences: frozenset[tuple[str, ...]],
+    ) -> FileGroup:
+        """Build the hits of a file. ``group.matches`` is best first; the hits are shown by unit."""
+        ranked = tuple(self._hit(match, query, words, sequences) for match in group.matches)
+        best = ranked[0]
+        hits = tuple(sorted(ranked, key=lambda hit: hit.unit_number))
+        return FileGroup(
+            file_path=best.file_path,
+            kind=best.kind,
+            needs_ocr=best.needs_ocr,
+            hit_count=group.hit_count,
+            units=group.units,
+            best=best,
+            hits=hits,
+            score=best.score,
         )
 
     def corpus_counts(self) -> CorpusCounts:

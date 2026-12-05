@@ -86,7 +86,7 @@ def test_logs_keep_paths_and_reason_codes_but_never_document_text(
     runner: CliRunner, data_dir: Path, docs: Path
 ) -> None:
     indexed = runner.invoke(app, ["--verbose", "--json", "index", str(docs)])
-    searched = runner.invoke(app, ["--verbose", "--json", "search", CANARY])
+    searched = runner.invoke(app, ["--verbose", "--json", "search", "--no-group", CANARY])
 
     assert indexed.exit_code == ExitCode.OK
     assert json.loads(searched.stdout)["total"] >= 1, "the canary must really be indexed"

@@ -153,7 +153,7 @@ def world(_indexed: World, monkeypatch: pytest.MonkeyPatch) -> World:
 
 
 def _cli_args(root: Path, case: ParityCase) -> list[str]:
-    args = ["--json", "search", case.text]
+    args = ["--json", "search", "--no-group", case.text]
     if case.mode is SearchMode.EXACT:
         args.append("--exact")
     if case.mode is SearchMode.FUZZY:

@@ -278,6 +278,60 @@ class PageMatch:
     file_state: FileState = FileState.COMPLETE
 
 
+MAX_HITS_PER_FILE = 20
+"""Most hits kept for one file in a grouped search (M8-T11). The rest are counted, not kept."""
+
+
+@dataclass(frozen=True, slots=True)
+class FileRank:
+    """One file with matching pages, as ranked by the file-level search query (M8-T11).
+
+    Attributes:
+        file_id: Database id of the file.
+        best_rank: Lowest ``bm25`` rank of its matching pages (lower is better in SQLite).
+        hit_count: Number of matching pages of the file.
+        units: Numbers of the matching pages, ascending.
+    """
+
+    file_id: int
+    best_rank: float
+    hit_count: int
+    units: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class FileGroup:
+    """All matches of one file in a grouped search (M8-T11).
+
+    Attributes:
+        file_path: Path of the file.
+        kind: File kind of the file.
+        needs_ocr: True when the file is still waiting for OCR (see ``SearchHit.needs_ocr``).
+        hit_count: Number of matching units of the file (all of them, not only the kept hits).
+        units: Numbers of all matching units, ascending.
+        best: The best-ranked hit of the file; one of ``hits``.
+        hits: Up to ``MAX_HITS_PER_FILE`` hits, in ascending unit order; contains ``best``.
+        score: Score of ``best``; higher is better.
+    """
+
+    file_path: Path
+    kind: FileKind
+    needs_ocr: bool
+    hit_count: int
+    units: tuple[int, ...]
+    best: SearchHit
+    hits: tuple[SearchHit, ...]
+    score: float
+
+    def __post_init__(self) -> None:
+        if not self.hit_count == len(self.units) >= len(self.hits) >= 1:
+            raise ValueError("hit_count must equal len(units), and units must cover hits")
+        if len(self.hits) > MAX_HITS_PER_FILE:
+            raise ValueError(f"a group keeps at most {MAX_HITS_PER_FILE} hits")
+        if self.best not in self.hits:
+            raise ValueError("best must be one of hits")
+
+
 @dataclass(frozen=True, slots=True)
 class CorpusCounts:
     """How much the index holds, for the "searched N files, N pages" line.
