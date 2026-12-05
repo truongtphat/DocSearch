@@ -1,9 +1,10 @@
 """Index maintenance (M5-T08): estimate a rebuild, rebuild the index, delete the index.
 
-Only files inside the app data folder are ever removed. A target outside that folder, or inside
-one of the configured source folders, is refused with ``MaintenanceError`` before anything is
-deleted. The originals are never opened for writing. The caller stops the indexer before a
-rebuild or a delete and starts it again afterwards.
+Only files inside the app data folder are ever removed. "Delete index" removes the index, its
+copies, the caches and the log files; the configuration file is kept. A target outside that
+folder, or inside one of the configured source folders, is refused with ``MaintenanceError``
+before anything is deleted. The originals are never opened for writing. The caller stops the
+indexer before a rebuild or a delete and starts it again afterwards.
 """
 
 from __future__ import annotations
@@ -15,9 +16,15 @@ from pathlib import Path
 from typing import Protocol
 
 from docsearch.common.errors import DocSearchError
-from docsearch.common.paths import DB_FILE_NAME, app_data_dir
+from docsearch.common.paths import (
+    CACHE_DIR_NAME,
+    DB_FILE_NAME,
+    LOGS_DIR_NAME,
+    app_data_dir,
+)
 from docsearch.domain.status import StatusReport
 from docsearch.index.db import IndexConnection
+from docsearch.search.results_cache import CACHE_FILE_NAME
 from docsearch.services.copy_store import COPIES_DIR
 from docsearch.services.indexing import open_default_index
 from docsearch.services.survey import DEFAULT_SEC_PER_PAGE
@@ -50,6 +57,19 @@ class RebuildEstimate:
     def known(self) -> bool:
         """True when a time estimate exists."""
         return self.hours is not None
+
+
+@dataclass(frozen=True, slots=True)
+class DeleteReport:
+    """What "Delete index" removed: counts only, never names.
+
+    Attributes:
+        files: Files removed (index, side files, copies, caches, log files).
+        folders: Folders removed (copies, caches).
+    """
+
+    files: int = 0
+    folders: int = 0
 
 
 class StatusSource(Protocol):
@@ -100,15 +120,31 @@ class MaintenanceService:
     def rebuild_index(self, roots: Sequence[Path]) -> None:
         """Delete the index file and the copies folder, then create an empty index again.
 
-        The configuration file is not touched. The indexer must be stopped by the caller.
+        The configuration file, the caches and the logs are not touched. The indexer must be
+        stopped by the caller.
         """
-        self.delete_index(roots)
+        self._remove_all(self._index_targets(), roots)
         self._connect().close()
 
-    def delete_index(self, roots: Sequence[Path]) -> None:
-        """Delete the index database (with its side files) and the copies folder."""
-        for target in self._targets():
+    def delete_index(self, roots: Sequence[Path]) -> DeleteReport:
+        """Delete the index, its side files, the copies, the caches and the log files.
+
+        The configuration file is kept. Returns the counts of what was removed (no names).
+        """
+        return self._remove_all(self._targets(), roots)
+
+    def _remove_all(self, targets: Sequence[Path], roots: Sequence[Path]) -> DeleteReport:
+        files = folders = 0
+        for target in targets:
+            if not target.exists():
+                continue
+            if target.is_dir() and not target.is_symlink():
+                folders += 1
+                files += count_files(target)
+            else:
+                files += 1
             self.remove_inside_data(target, roots)
+        return DeleteReport(files=files, folders=folders)
 
     def remove_inside_data(self, target: Path, roots: Sequence[Path]) -> None:
         """Delete ``target`` (a file or a folder) if it lies inside the data folder.
@@ -126,11 +162,37 @@ class MaintenanceService:
                 raise MaintenanceError("refused: the path is inside a source folder", path=target)
         _remove(resolved)
 
-    def _targets(self) -> list[Path]:
+    def _index_targets(self) -> list[Path]:
+        """The index database, its side files and the copies folder (what a rebuild removes)."""
         data = self._data_dir()
         index = data / DB_FILE_NAME
         side_files = [index.with_name(index.name + suffix) for suffix in _DB_SIDE_SUFFIXES]
         return [index, *side_files, data / COPIES_DIR]
+
+    def _targets(self) -> list[Path]:
+        """Everything "Delete index" removes: the index targets, caches and log files.
+
+        ``config.toml`` is never listed. The log folder itself stays; only its files go.
+        """
+        data = self._data_dir()
+        return [
+            *self._index_targets(),
+            data / CACHE_DIR_NAME,
+            data / CACHE_FILE_NAME,
+            *_files_in(data / LOGS_DIR_NAME),
+        ]
+
+
+def _files_in(folder: Path) -> list[Path]:
+    """The files directly inside ``folder`` (none when it is missing)."""
+    if not folder.is_dir():
+        return []
+    return sorted(path for path in folder.iterdir() if path.is_file())
+
+
+def count_files(folder: Path) -> int:
+    """Number of regular files under ``folder`` (symlinks are not followed)."""
+    return sum(1 for path in folder.rglob("*") if path.is_file() and not path.is_symlink())
 
 
 def _remove(path: Path) -> None:

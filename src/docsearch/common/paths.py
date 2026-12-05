@@ -14,6 +14,8 @@ ENV_DATA_DIR = "DOCSEARCH_DATA_DIR"
 APP_DIR_NAME = "DocSearch"
 CONFIG_FILE_NAME = "config.toml"
 DB_FILE_NAME = "index.db"
+LOGS_DIR_NAME = "logs"
+CACHE_DIR_NAME = "cache"
 
 
 def _base_dir() -> Path:
@@ -51,9 +53,9 @@ def _subdir(name: str) -> Path:
 
 def logs_dir() -> Path:
     """Return the log directory, creating it if needed."""
-    return _subdir("logs")
+    return _subdir(LOGS_DIR_NAME)
 
 
 def cache_dir() -> Path:
     """Return the cache directory, creating it if needed."""
-    return _subdir("cache")
+    return _subdir(CACHE_DIR_NAME)

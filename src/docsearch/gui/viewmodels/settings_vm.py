@@ -22,7 +22,7 @@ from docsearch.gui.indexer_process import IndexerControl
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.gui.viewmodels.source_folders import SourceFolders, first_overlap
 from docsearch.platform.scheduler import ScheduleError
-from docsearch.services.maintenance import RebuildEstimate
+from docsearch.services.maintenance import DeleteReport, RebuildEstimate
 from docsearch.services.nightly import NightlySchedule, sync_schedule
 
 DPI_RANGE: tuple[int, int] = (150, 400)
@@ -60,8 +60,8 @@ class MaintenanceControl(Protocol):
         """Rebuild the index."""
         ...
 
-    def delete_index(self, roots: tuple[Path, ...]) -> None:
-        """Delete the index."""
+    def delete_index(self, roots: tuple[Path, ...]) -> DeleteReport:
+        """Delete the index and report what was removed (counts only)."""
         ...
 
 

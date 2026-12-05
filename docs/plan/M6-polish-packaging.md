@@ -55,12 +55,12 @@
   - **Done when:** decision logged with numbers.
   - **Result:** 2026-12-05 – 2026-12-05 – dpapi helper + benchmark; decision D-057: keep plain index in 1.0, document BitLocker; numbers logged.
 
-- [ ] **M6-T08 · Privacy hardening**
+- [x] **M6-T08 · Privacy hardening**
   - **Files:** `src/docsearch/common/paths.py`, `tests/test_privacy.py`
   - **Depends on:** M5-T08
   - **Do:** data dir ACL restricted to current user; test that logs never contain indexed text (index a canary word, grep logs); SumatraPDF update check disabled via its settings; "Delete index" works.
   - **Done when:** privacy tests pass.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – data dir ACL restricted, Delete index removes db/copies/caches/logs, canary privacy tests pass; SumatraPDF update check not disabled (no verified option) – open, see changelog.
 
 - [ ] **M6-T09 · PyInstaller build**
   - **Files:** `build/docsearch.spec`, `scripts/build.ps1`

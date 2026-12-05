@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T08 Privacy hardening
+- What: the data folder is restricted to the current Windows user (`icacls`, applied each time the app or CLI starts; a failure is logged as a warning and the app goes on). "Delete index" now removes the database, side files, searchable copies, caches and log files, keeps `config.toml`, and returns counts only. A test indexes canary words (one with Vietnamese diacritics), searches, hits a broken file and reads every log file: the canary never appears, while path and reason-code lines do.
+- Files: `platform/acl.py`, `services/privacy.py`, `services/container.py`, `services/maintenance.py`, `common/paths.py`, settings view model, tests (`tests/test_privacy.py`, `tests/platform/test_acl.py`).
+- Open: SumatraPDF's update check is NOT turned off. No verified offline way to do it was found, and writing another program's settings was not done. Owner/installer task: confirm the setting for the installed version (the requirement says it must be off) and document or set it in M6-T10.
+- Known limit: deleting a log file that is held open by a live file handler fails (only the CLI `--verbose` mode has one).
+
 ## 2026-12-05 · M6-T07 Index encryption: measured and decided
 - What: `platform/dpapi.py` (protect/unprotect with the Windows account key, tested on this PC) and `scripts/bench_encryption.py` (synthetic data, aggregate numbers). Result: whole-file DPAPI costs about 0.19 s at each start and stop on a 2.76 MB index and nothing per search, but its structural risks outweigh that; 1.0 keeps the plain index and documents BitLocker.
 - Measurements: search p50 2.30 ms plain vs 2.17 ms sealed copy; DPAPI 0.067 s per MiB.

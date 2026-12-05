@@ -24,6 +24,7 @@ from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.preview import PreviewService
+from docsearch.services.privacy import secure_data_dir
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
 from docsearch.services.survey import SurveyService
@@ -69,7 +70,12 @@ def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPa
 
 
 def build_container(settings: Settings) -> Container:
-    """Create the container for the given settings. Does no I/O (the index opens per run)."""
+    """Create the container for the given settings.
+
+    The only I/O is restricting the app data folder to the current user (M6-T08); the index
+    opens per run.
+    """
+    secure_data_dir(app_data_dir())
     survey = SurveyService(settings, Walker.from_settings(settings))
     store = CopyStore(app_data_dir)
     ocr = build_ocr_pass(settings, store)
