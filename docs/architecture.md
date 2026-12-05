@@ -59,7 +59,8 @@ src/docsearch/
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
-                 shell_vm.py), views/ (Qt only: shell_window.py), later widgets/, i18n/ (vi, en), resources/
+                 shell_vm.py), views/ (Qt only: shell_window.py), widgets/, theme/ (tokens + QSS, M8), i18n/ (vi, en),
+                 resources/
   __main__.py    `python -m docsearch` = the CLI (the desktop app starts the indexer with it)
 src/docsearch_testkit/   (dev only, never packaged) generators for test sets A and C, fake-scan effects
 tests/
@@ -169,6 +170,7 @@ Rules:
 - **Errors**: `DocSearchError` hierarchy in `common/errors.py`; services convert to `FailureReason` (stable codes; GUI maps codes to plain Vietnamese/English text).
 - **Logging**: stdlib `logging`, rotating file; a filter rejects records carrying document text. Paths + reason codes only.
 - **i18n (UI)**: user-facing GUI strings in `gui/i18n/<lang>.toml` (key-based; `vi` default, `en`); adding a UI language = adding one catalog file. CLI output is English (IT users).
+- **Theme (GUI)**: `gui/theme/` owns every colour, size and font (`Tokens`, Qt-free `build_stylesheet`, `apply_theme`); `tokens.py`/`stylesheet.py` import no Qt. No colour literal elsewhere under `gui/` (test-enforced). Cards are `QFrame` with dynamic property `card=True`, accent buttons `primary=True` (set before showing, or unpolish/polish).
 - **Document languages**: language packs (§8); enabled list in config `languages = ["vi", "en"]`.
 - **Project docs language**: English is the source of truth. Translations may be added later under `docs/i18n/<lang>/` mirroring `docs/`; not planned now.
 - **Offline guarantee**: network-ban import test + socket-blocking pytest fixture for the whole suite.

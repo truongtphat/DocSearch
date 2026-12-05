@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T01 Theme tokens and stylesheet
+- What: one theme module now holds every colour, size and font of the desktop app and builds its stylesheet; the app applies it at start (light grey page, white rounded cards, blue accent). Tray, result-list and preview colours come from it; a test forbids colour literals elsewhere in the GUI.
+- Files: `gui/theme/{__init__,tokens,stylesheet}.py`, `gui/app.py`, `gui/icons.py`, `gui/widgets/result_list.py`, `gui/widgets/preview.py`, `tests/gui/test_theme.py`.
+- Decisions: D-065.
+
 ## 2026-12-05 · Fix: "Show in folder" and "Make searchable copy"
 - What: Explorer now selects the file. Before, it opened Documents when the path had a space or a comma ("Show in folder"), and always after a searchable copy was made. A copy that pass 2 could not build is now reported as an error instead of a success.
 - Files: `platform/opener.py`, `services/copies.py`, `tests/unit/platform/test_opener.py`, `tests/unit/platform/test_reveal_and_print.py`, `tests/integration/test_copies.py`.

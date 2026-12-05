@@ -25,12 +25,13 @@ from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
 from docsearch.domain.models import SearchHit
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.viewmodels.result_model import ResultChange, ResultModel
 
 ROW_HEIGHT = 64
 PADDING = 8
-TAG_COLOR = QColor(176, 96, 0)
-FOLDER_COLOR = QColor(110, 110, 110)
+TAG_COLOR = qcolor(TOKENS.warning)
+FOLDER_COLOR = qcolor(TOKENS.muted)
 
 
 class ResultListModel(QAbstractListModel):

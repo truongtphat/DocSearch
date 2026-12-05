@@ -15,7 +15,6 @@ from collections.abc import Callable
 from PySide6.QtCore import QRectF, Qt
 from PySide6.QtGui import (
     QBrush,
-    QColor,
     QImage,
     QKeySequence,
     QPen,
@@ -43,18 +42,19 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.preview import Highlight
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS, rgba_color
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.services.preview import PagePreview
 
-HIGHLIGHT_RGBA = (255, 220, 0, 110)
-CURRENT_RGBA = (255, 140, 0, 160)
+HIGHLIGHT_RGBA = TOKENS.highlight_rgba
+CURRENT_RGBA = TOKENS.current_rgba
 ZOOM_STEP = 1.15
 PAGE_VIEW = 0
 TEXT_VIEW = 1
 
 
 def _brush(rgba: tuple[int, int, int, int]) -> QBrush:
-    return QBrush(QColor(*rgba))
+    return QBrush(rgba_color(rgba))
 
 
 class PageView(QGraphicsView):

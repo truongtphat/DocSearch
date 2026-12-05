@@ -27,6 +27,7 @@ from docsearch.gui.container import (
     build_settings_view_model,
     build_tray_view_model,
 )
+from docsearch.gui.theme import apply_theme
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.main_window import MainWindow
@@ -102,6 +103,7 @@ def run_smoke(config_file: Path | None = None) -> int:
         sys.stderr.write(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
+    apply_theme(app)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     window = _make_window(gui, on_problems_opened=_nothing)
     window.show()
@@ -133,6 +135,7 @@ def main() -> int:
         sys.stderr.write(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
+    apply_theme(app)
     indexer = build_indexer()
     gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
     _run_first_run_wizard(settings, gui)

@@ -1,0 +1,130 @@
+"""Qt stylesheet (QSS) built from the design tokens (M8-T01, D-065). No Qt import here.
+
+QSS has no variables, so every rule is an f-string over one :class:`Tokens` value. Only colours
+come from tokens by name; the small sizes of controls (6 px corners, 8 px scroll bars) are fixed
+here.
+
+Cards are ``QFrame`` widgets with the dynamic property ``card`` set to ``True``; buttons with
+``primary`` set to ``True`` are the accent buttons. A dynamic property selector is only checked
+again after the widget is polished, so later tasks set the property before the widget is shown
+(or call ``style().unpolish`` and ``style().polish`` after changing it).
+"""
+
+from __future__ import annotations
+
+from docsearch.gui.theme.tokens import Tokens
+
+CONTROL_RADIUS_PX = 6
+SCROLL_WIDTH_PX = 8
+
+
+def build_stylesheet(tokens: Tokens) -> str:
+    """The application stylesheet for ``tokens``; every colour in it is a token value."""
+    rules = (
+        _base_rules(tokens),
+        _card_rules(tokens),
+        _label_rules(tokens),
+        _button_rules(tokens),
+        _field_rules(tokens),
+        _view_rules(tokens),
+        _tab_and_status_rules(tokens),
+        _scroll_rules(tokens),
+    )
+    return "\n".join(rules)
+
+
+def _base_rules(t: Tokens) -> str:
+    return f"""
+QMainWindow, QDialog {{ background: {t.page}; }}
+QWidget {{ color: {t.text}; font-family: "{t.font_family}"; font-size: {t.font_size_pt}pt; }}
+"""
+
+
+def _card_rules(t: Tokens) -> str:
+    return f"""
+QFrame[card="true"] {{
+    background: {t.card};
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+}}
+"""
+
+
+def _label_rules(t: Tokens) -> str:
+    return f"""
+QLabel[role="title"] {{ font-weight: 600; font-size: {t.title_size_pt}pt; }}
+QLabel[role="muted"] {{ color: {t.muted}; }}
+"""
+
+
+def _button_rules(t: Tokens) -> str:
+    return f"""
+QPushButton {{
+    background: {t.card};
+    border: 1px solid {t.border};
+    border-radius: {CONTROL_RADIUS_PX}px;
+    padding: 6px 12px;
+}}
+QPushButton:hover {{ border: 1px solid {t.primary}; }}
+QPushButton[primary="true"] {{
+    background: {t.primary};
+    color: {t.primary_text};
+    border: 1px solid {t.primary};
+}}
+QPushButton[primary="true"]:hover {{ background: {t.primary_hover}; }}
+"""
+
+
+def _field_rules(t: Tokens) -> str:
+    return f"""
+QLineEdit, QComboBox, QDateEdit {{
+    background: {t.card};
+    border: 1px solid {t.border};
+    border-radius: {CONTROL_RADIUS_PX}px;
+    padding: 6px 8px;
+}}
+QLineEdit:focus, QComboBox:focus, QDateEdit:focus {{ border: 1px solid {t.primary}; }}
+"""
+
+
+def _view_rules(t: Tokens) -> str:
+    return f"""
+QListView, QTableWidget, QPlainTextEdit {{
+    background: {t.card};
+    border: 1px solid {t.border};
+    border-radius: {t.radius}px;
+    selection-background-color: {t.selection};
+    selection-color: {t.text};
+}}
+"""
+
+
+def _tab_and_status_rules(t: Tokens) -> str:
+    return f"""
+QTabBar::tab {{
+    background: transparent;
+    border: none;
+    padding: 8px 14px;
+    color: {t.muted};
+}}
+QTabBar::tab:selected {{
+    color: {t.primary};
+    border-bottom: 2px solid {t.primary};
+}}
+QStatusBar {{ background: {t.card}; border-top: 1px solid {t.border}; }}
+"""
+
+
+def _scroll_rules(t: Tokens) -> str:
+    return f"""
+QScrollBar:vertical {{ background: transparent; width: {SCROLL_WIDTH_PX}px; margin: 0; }}
+QScrollBar:horizontal {{ background: transparent; height: {SCROLL_WIDTH_PX}px; margin: 0; }}
+QScrollBar::handle {{
+    background: {t.border};
+    border-radius: 4px;
+    min-height: 24px;
+    min-width: 24px;
+}}
+QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
+QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+"""

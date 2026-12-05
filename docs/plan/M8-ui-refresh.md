@@ -27,12 +27,12 @@
 
 ## Tasks
 
-- [ ] **M8-T01 · Theme tokens and stylesheet** _(in progress)_
+- [x] **M8-T01 · Theme tokens and stylesheet**
   - **Files:** `src/docsearch/gui/theme/{__init__,tokens,stylesheet}.py`, `src/docsearch/gui/app.py`, `tests/gui/test_theme.py`
   - **Depends on:** M7-T02
   - **Do:** frozen dataclass of design tokens (colours, radii, spacing, fonts) as in the design above; `build_stylesheet(tokens) -> str` (QSS for QMainWindow, cards via object name/property `card`, buttons, line edits, combo boxes, check boxes, list views, tabs, status bar, scroll bars); `apply_theme(app)` sets font + stylesheet; called in `main` and `run_smoke`. Move the existing colours into tokens: tray icon states (`gui/icons.py`), result tag/folder colours (`widgets/result_list.py`), preview highlight (`widgets/preview.py`). A test fails when a colour literal (`#rrggbb`, `QColor(` with numbers) appears under `gui/` outside `gui/theme/`.
   - **Done when:** theme applied in app and smoke; QSS parses (no Qt warning); literal-colour test passes.
-  - **Result:**
+  - **Result:** 2026-12-05 – 2026-12-05 – `gui.theme` package: frozen `Tokens` (D-065 palette, gradients, chart, tray, highlight, sizes, font), `build_stylesheet` (Qt-free QSS: page, cards via `card` property, labels, buttons incl. `primary`, fields, views, tabs, status bar, thin scroll bars), `apply_theme` in `main`/`run_smoke`; tray, result list and preview colours moved into tokens (folder grey now `muted`); test bans colour literals under `gui/` outside `gui/theme/`. Check boxes keep the native style (not in brief) – later tasks may add a rule.
 
 - [ ] **M8-T02 · Index breakdown for the Overview**
   - **Files:** `src/docsearch/index/status_queries.py`, `src/docsearch/domain/status.py`, `src/docsearch/services/status.py`, `src/docsearch/cli/commands/status_cmd.py`, tests

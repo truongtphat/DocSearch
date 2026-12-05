@@ -6,17 +6,18 @@ Needs a ``QGuiApplication``; call :func:`state_icons` after the application exis
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import QIcon, QPainter, QPixmap
 
+from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.viewmodels.tray_vm import TrayState
 
 ICON_SIZE = 32
 MARGIN = 4
 COLOURS: dict[TrayState, str] = {
-    TrayState.IDLE: "#2e9e44",
-    TrayState.WORKING: "#2b6fd6",
-    TrayState.PAUSED: "#8a8f98",
-    TrayState.PROBLEM: "#d64545",
+    TrayState.IDLE: TOKENS.tray_idle,
+    TrayState.WORKING: TOKENS.tray_working,
+    TrayState.PAUSED: TOKENS.tray_paused,
+    TrayState.PROBLEM: TOKENS.tray_problem,
 }
 
 
@@ -28,7 +29,7 @@ def state_icon(state: TrayState) -> QIcon:
     try:
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(COLOURS[state]))
+        painter.setBrush(qcolor(COLOURS[state]))
         side = ICON_SIZE - 2 * MARGIN
         painter.drawEllipse(MARGIN, MARGIN, side, side)
     finally:
