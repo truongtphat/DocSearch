@@ -12,6 +12,7 @@ from docsearch.text.snippet import (
     build_snippet,
     find_spans,
     query_words,
+    split_terms,
 )
 
 PACKS = languages.builtin_registry().enabled(("vi", "en"))
@@ -118,3 +119,17 @@ def test_empty_original_gives_empty_snippet() -> None:
     snippet = build_snippet("", "", query_words(["hop"]))
     assert snippet.text == ""
     assert snippet.highlights == ()
+
+
+def test_code_is_marked_as_one_span_not_as_pieces() -> None:
+    text = "So 01 va 09 la so. Ma HĐ.01.IB2500199354.09.270625 hop le."
+    words, sequences = split_terms(["hd.01.ib2500199354.09.270625"])
+    assert words == frozenset()
+    snippet = build_snippet(text, _search_form(text), words, sequences=sequences)
+    assert [snippet.text[a:b] for a, b in snippet.highlights] == ["HĐ.01.IB2500199354.09.270625"]
+
+
+def test_phrase_is_marked_only_where_its_words_are_together() -> None:
+    text = "hop va dong. hop dong moi"
+    words, sequences = split_terms(["hop dong"])
+    assert find_spans(text, words, sequences) == [(13, 21)]

@@ -43,13 +43,43 @@ def query_words(terms: Iterable[str]) -> frozenset[str]:
     return frozenset(match.group(0) for term in terms for match in _WORD.finditer(term))
 
 
-def find_spans(search_text: str, words: Collection[str]) -> list[tuple[int, int]]:
-    """Spans of whole words of ``search_text`` that are in ``words``, in text order."""
-    return [
-        (match.start(), match.end())
-        for match in _WORD.finditer(search_text)
-        if match.group(0) in words
-    ]
+def split_terms(terms: Iterable[str]) -> tuple[frozenset[str], frozenset[tuple[str, ...]]]:
+    """Split search terms into single words and word sequences.
+
+    A term of one word (``thue``) is a plain word. A term of several words (a phrase such as
+    ``hop dong``, or a code such as ``hd.01.ib2500199354``) is a sequence: it is marked only
+    where all its words follow each other, never as separate words (D-061).
+    """
+    words: set[str] = set()
+    sequences: set[tuple[str, ...]] = set()
+    for term in terms:
+        parts = tuple(match.group(0) for match in _WORD.finditer(term))
+        if len(parts) == 1:
+            words.add(parts[0])
+        elif parts:
+            sequences.add(parts)
+    return frozenset(words), frozenset(sequences)
+
+
+def find_spans(
+    search_text: str,
+    words: Collection[str],
+    sequences: Collection[tuple[str, ...]] = (),
+) -> list[tuple[int, int]]:
+    """Spans of ``search_text`` to mark, in text order.
+
+    Each whole word in ``words`` is a span. Each run of consecutive words equal to a sequence is
+    one span from its first word to its last (the separators between them are inside it).
+    """
+    found = list(_WORD.finditer(search_text))
+    texts = [match.group(0) for match in found]
+    spans = {(m.start(), m.end()) for m in found if m.group(0) in words}
+    for sequence in sequences:
+        size = len(sequence)
+        for index in range(len(texts) - size + 1):
+            if tuple(texts[index : index + size]) == sequence:
+                spans.add((found[index].start(), found[index + size - 1].end()))
+    return sorted(spans)
 
 
 def _single_line(text: str) -> str:
@@ -96,6 +126,7 @@ def build_snippet(
     search_text: str,
     words: Collection[str],
     *,
+    sequences: Collection[tuple[str, ...]] = (),
     width: int = SNIPPET_WIDTH,
 ) -> Snippet:
     """Snippet of ``original`` around the first match of ``words``, with all its matches marked.
@@ -106,7 +137,7 @@ def build_snippet(
     text = to_nfc(original)
     if len(text) != len(search_text):
         return Snippet(text=_single_line(text[:width]), highlights=())
-    spans = find_spans(search_text, words)
+    spans = find_spans(search_text, words, sequences)
     start, end = _window(text, spans, width)
     highlights = tuple(
         (span_start - start, span_end - start)

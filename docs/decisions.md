@@ -366,3 +366,9 @@ Template:
 - **Context:** M7-T03 (an additional document or UI language) was planned "when requested". No language has been requested, and an open task blocks the milestone push checks.
 - **Decision:** remove M7-T03 from the M7 task list and keep the work in the M7 format backlog. When the owner asks for a language, add a task with the next free ID and a full brief. The M7 gate (xlsx plugin, core untouched) is unchanged and passed.
 - **Consequences:** the task ID M7-T03 is not reused.
+
+## D-061 · Multi-word terms are highlighted as one sequence (search snippets)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** a code such as `AB.01.XY123.09` is one search term, and the index already matches it as a phrase. The snippet code split every term into words and marked each word wherever it stood on the page, so a search for one document number marked every `01` and `09`, and centred the snippet on the first of them.
+- **Decision:** `text/snippet.split_terms` gives single words and word sequences. A term of one word is marked wherever it appears; a term of several words (a quoted phrase or a code with separators) is marked only where all its words follow each other, as one span. `find_spans` and `build_snippet` take the sequences as an optional argument.
+- **Consequences:** matching is unchanged (separators are still ignored, so the same words with spaces also match). The page-image preview (`services/preview.py`) still marks the pieces of a phrase separately; changing it is a separate task.

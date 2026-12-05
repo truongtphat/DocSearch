@@ -33,7 +33,7 @@ from docsearch.text import languages
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages.base import LanguagePack
 from docsearch.text.normalize import Normalizer, to_nfc
-from docsearch.text.snippet import build_snippet, query_words
+from docsearch.text.snippet import build_snippet, split_terms
 
 # Label shown for one unit of each file kind (extractors declare the same labels).
 UNIT_LABELS: dict[FileKind, str] = {
@@ -99,8 +99,8 @@ class SearchService:
             found = run_search(SqlMatchStore(conn), plan, page=page, page_size=page_size)
         finally:
             conn.close()
-        words = query_words(term.text for term in query.terms)
-        hits = tuple(self._hit(match, query, words) for match in found.matches)
+        words, sequences = split_terms(term.text for term in query.terms)
+        hits = tuple(self._hit(match, query, words, sequences) for match in found.matches)
         return SearchResult(
             hits=hits,
             total=found.total,
@@ -117,9 +117,20 @@ class SearchService:
         finally:
             conn.close()
 
-    def _hit(self, match: PageMatch, query: Query, words: frozenset[str]) -> SearchHit:
+    def _hit(
+        self,
+        match: PageMatch,
+        query: Query,
+        words: frozenset[str],
+        sequences: frozenset[tuple[str, ...]],
+    ) -> SearchHit:
         hit_words = _highlight_words(match, query, words)
-        snippet = build_snippet(match.text_original, self._search_form(match, query), hit_words)
+        snippet = build_snippet(
+            match.text_original,
+            self._search_form(match, query),
+            hit_words,
+            sequences=sequences,
+        )
         is_ocr = match.source is TextSource.OCR
         return SearchHit(
             file_path=match.file_path,

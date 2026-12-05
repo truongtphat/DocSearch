@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · Fix: exact search for document numbers
+- What: searching a code such as a contract number no longer highlights its pieces all over the page. The code (or a quoted phrase) is marked once, where its words appear together, and the snippet starts there.
+- Files: `text/snippet.py`, `services/search.py`, `tests/unit/text/test_snippet.py`.
+- Decisions: D-061.
+
 ## 2026-12-05 · M7 gate: later formats (passed)
 - What: M7 gate passed. `.xlsx` was added as a plugin with no change in `services/`, `index/` or `search/`; check passes (one earlier full run had 2 failures that did not repeat and were not reproduced in two reruns, most likely timing under load). Format backlog recorded (`.xls`, `.csv`/`.txt`, `.rtf`, images; e-invoice XML belongs to 2.0). README now lists Excel files as searchable. The extra-language task (M7-T03) moved to the backlog (D-060).
 
