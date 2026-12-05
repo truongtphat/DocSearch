@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M8-T08 GUI screenshot harness (new skill `docsearch-gui-screenshot`)
+- What: one command builds a fictional index, opens the desktop app on it without showing a window and saves a PNG of every tab and dialog to `reports/screens/` (git-ignored), in Vietnamese or English. Used for every UI review. `skill_lint` now honours the documented "requires venv" exemption (network imports stay banned).
+- Files: `.claude/skills/docsearch-gui-screenshot/{SKILL.md,scripts/gui_shots.py,tests/test_gui_shots.py}`, `.claude/skills/docsearch-skill-authoring/{scripts/skill_lint.py,tests/test_skill_lint.py}`, `.gitignore`, `CLAUDE.md`, `docs/dev-guide.md`.
+- Decisions: first screenshot review found dark areas in Windows dark mode, faint check boxes and a clipped Settings dialog → D-068, task M8-T16.
+
 ## 2026-12-05 · M8-T07 Dialogs in the new style
 - What: Settings, the first-run wizard, the Activity tab, the problems list, the status bar and the "index incomplete" banner use the new look: grouped cards (Settings: Folders, Schedule, Scanned files, Other), blue main buttons (OK, Next, Finish, Retry all), quiet grey table headers and status text, and a highlighted notice banner.
 - Files: `gui/views/{settings,wizard,activity_page,summary_banner}.py`, `gui/widgets/{problem_list,status_bar}.py`, `gui/theme/stylesheet.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_dialog_look.py`.

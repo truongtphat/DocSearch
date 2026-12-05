@@ -23,6 +23,7 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 | `.venv\Scripts\python -m pytest -m slow` | Performance / large tests |
 | `.venv\Scripts\python -m pytest -m real_data` | Tests on the owner's real samples (not in the repo) |
 | `.venv\Scripts\python -m ruff format src tests` | Format code |
+| `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/gui_shots.py --out reports/screens` | Screenshots of every tab and dialog on a synthetic index (git-ignored `reports/screens/`); see the skill |
 
 **Build.** `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` builds the one-folder package in `dist/DocSearch/` (needs the `build` extra and a local Tesseract), prints a size report and runs the smoke checks. Output (`dist/`, `build/work/`) is git-ignored.
 

@@ -95,6 +95,22 @@ def test_non_stdlib_import_is_reported(tmp_path: Path) -> None:
     assert "non-stdlib import 'typer'" in lint_text(root)
 
 
+def test_project_import_allowed_when_skill_says_requires_venv(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    skill = root / ".claude/skills/docsearch-demo"
+    put(skill / "SKILL.md", GOOD_SKILL.format(name="docsearch-demo") + "\nRequires venv.\n")
+    put(skill / "scripts/demo_tool.py", "import typer\n")
+    assert "non-stdlib import 'typer'" not in lint_text(root)
+
+
+def test_network_import_still_reported_when_skill_says_requires_venv(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    skill = root / ".claude/skills/docsearch-demo"
+    put(skill / "SKILL.md", GOOD_SKILL.format(name="docsearch-demo") + "\nRequires venv.\n")
+    put(skill / "scripts/demo_tool.py", "import socket\n")
+    assert "network module import 'socket'" in lint_text(root)
+
+
 def test_duplicate_script_name_across_skills(tmp_path: Path) -> None:
     root = make_root(tmp_path)
     make_skill(root, "docsearch-other")

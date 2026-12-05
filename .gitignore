@@ -256,3 +256,5 @@ build/out/
 
 # GUI stall measurement written by tests/gui/test_responsive.py (aggregate numbers, regenerated)
 reports/gui_stall.txt
+# GUI screenshots from the synthetic index (skill docsearch-gui-screenshot)
+reports/screens/

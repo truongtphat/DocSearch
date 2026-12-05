@@ -51,6 +51,11 @@ def read_text(path: Path) -> str:
     return path.read_bytes().decode("utf-8")
 
 
+# A SKILL.md containing this phrase (any case) may import project packages: its scripts run with
+# the project venv instead of the bare interpreter (see docsearch-skill-authoring).
+VENV_MARKER = "requires venv"
+
+
 def frontmatter(text: str) -> dict[str, str] | None:
     """Simple `key: value` pairs between two --- lines; None when missing or unterminated."""
     lines = text.split("\n")
@@ -100,7 +105,8 @@ def check_links(skill: Path, root: Path) -> list[str]:
     return problems
 
 
-def import_problems(script: Path, root: Path) -> list[str]:
+def import_problems(script: Path, root: Path, needs_venv: bool = False) -> list[str]:
+    """Network imports are never allowed. Other third-party imports need ``needs_venv``."""
     tree = ast.parse(read_text(script), filename=str(script))
     problems: list[str] = []
     for node in ast.walk(tree):
@@ -108,7 +114,7 @@ def import_problems(script: Path, root: Path) -> list[str]:
             top = module.split(".", maxsplit=1)[0]
             if top in NETWORK_MODULES:
                 problems.append(f"{rel(script, root)}: network module import '{module}'")
-            elif top not in sys.stdlib_module_names:
+            elif top not in sys.stdlib_module_names and not needs_venv:
                 problems.append(f"{rel(script, root)}: non-stdlib import '{module}'")
     return problems
 
@@ -127,11 +133,13 @@ def scripts_of(skill: Path) -> list[Path]:
 
 def check_scripts(skill: Path, root: Path) -> list[str]:
     problems: list[str] = []
+    skill_md = skill / "SKILL.md"
+    needs_venv = skill_md.is_file() and VENV_MARKER in read_text(skill_md).lower()
     for script in scripts_of(skill):
         test = skill / "tests" / f"test_{script.stem}.py"
         if not test.is_file():
             problems.append(f"{rel(script, root)}: no test {rel(test, root)}")
-        problems.extend(import_problems(script, root))
+        problems.extend(import_problems(script, root, needs_venv=needs_venv))
     return problems
 
 

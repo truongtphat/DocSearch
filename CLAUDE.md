@@ -89,6 +89,7 @@ Project skills live in [.claude/skills/](.claude/skills/). Use them:
 | `docsearch-record-change` | Recording a decision / requirement change across docs |
 | `docsearch-milestone-gate` | Verifying a milestone gate and closing the milestone |
 | `docsearch-skill-authoring` | Creating or updating a skill and its harness scripts |
+| `docsearch-gui-screenshot` | Screenshots of every GUI tab and dialog on a synthetic index, for UI review (needs the venv) |
 
 ### Skill policy (owner requirement – D-012)
 

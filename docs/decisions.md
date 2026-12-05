@@ -411,3 +411,9 @@ Template:
   - **Pages:** results and next/previous match keep using index units (sections). A section is shown as the layout page that holds its first match: the n-th occurrence of the first matched word in the file's units is mapped to the n-th occurrence on the layout pages (first page when not found); the pane shows the layout page ("page 7 of 12").
   - Built as M8-T13 (Word PDF export + cache) and M8-T14 (preview service + GUI).
 - **Consequences:** the first preview of a Word file takes a few seconds (Word start-up); later ones are instant until the file changes. A file changed without a new size or modified time keeps its old rendering (same rule as the indexer). Page breaks follow this PC's fonts and printer. The cache holds document content, so it stays in the protected data folder (same ACL as the index), never in the repo. The original file is only read.
+
+## D-068 · The theme sets a light palette and one Qt style, whatever the Windows colour mode
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** the first screenshot review (M8-T08 harness) showed dark areas on a PC in Windows dark mode: page backgrounds, the preview area, scroll-area insides and list frames take the system palette wherever the stylesheet sets no colour. Check boxes were barely visible and the Settings dialog opened at 328 px wide, cutting off its fields.
+- **Decision:** `apply_theme` sets the `Fusion` style and a `QPalette` built from the tokens (window = page, base = card, text, button, highlight = selection, …), so every widget has a light colour even where QSS is silent; QSS adds check-box and radio indicators. Dialogs get a token-based minimum size. Fixes are task M8-T16; the screenshot harness is the check.
+- **Consequences:** the app looks the same in Windows light and dark mode (a dark theme is a later, token-only change). Fusion replaces the native Windows style for controls; the look is defined by the theme.

@@ -76,11 +76,18 @@
   - **Done when:** existing dialog tests pass; literal-colour test passes; screenshots reviewed.
   - **Result:** 2026-12-05 – 2026-12-05 – Settings groups in cards (Folders, Schedule, Other / Scanned files, Other) inside scroll areas, OK primary; wizard pages in one card, Next/Finish primary; Activity Now/Queue/history and problem list in cards, Retry all primary, frameless tables; status line `role=muted`, flat Details; banner `role=notice`; QSS for notice and muted bold table headers. `settings.py` is 375 lines (329 before; split it when it is next touched).
 
-- [ ] **M8-T08 · GUI screenshot harness (skill)**
+- [x] **M8-T08 · GUI screenshot harness (skill)**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/{SKILL.md,scripts/gui_shots.py,tests/test_gui_shots.py}`, `CLAUDE.md`
   - **Depends on:** M8-T06
   - **Do:** skill + script that builds a synthetic index in a temp folder (testkit generators, no real data), opens the app with that config, renders every tab and dialog with `QWidget.grab()` (Windows platform, window not shown, so fonts render) and writes PNGs to `reports/screens/` (git-ignored). Needs the venv (stated in SKILL.md).
   - **Done when:** script tests pass; PNGs produced for every tab; skill registered in CLAUDE.md and the changelog.
+  - **Result:** 2026-12-05 – 2026-12-05 – skill `docsearch-gui-screenshot` (`gui_shots.py`, requires venv): synthetic corpus (testkit) + one in-process indexing pass + queued OCR pages + one corrupt PDF, app rendered with `WA_DontShowOnScreen`, PNGs `<lang>-{overview,search,activity,settings,wizard}.png` in `reports/screens/`; work folder inside the output folder (no user name in paths), removed unless `--keep`; exit 1 on a blank grab. `skill_lint` implements the "requires venv" exemption. Window minimum width is ~1332 px. First review → D-068 / M8-T16.
+
+- [ ] **M8-T16 · Visual fixes from the screenshot review**
+  - **Files:** `src/docsearch/gui/theme/{__init__,tokens,stylesheet}.py`, `src/docsearch/gui/views/{settings,overview_page,search_page}.py`, `src/docsearch/gui/views/wizard.py`, `tests/gui/test_theme.py`, `tests/gui/test_dialog_look.py`
+  - **Depends on:** M8-T08
+  - **Do:** (D-068) `apply_theme` sets the Fusion style and a light `QPalette` from tokens; QSS for check-box/radio indicators and for page backgrounds (stacked pages, scroll-area viewports); no black frame on the saved-searches list; preview empty area uses the page colour; Settings and wizard get a minimum size from tokens so no field is cut off.
+  - **Done when:** tests for palette roles and dialog minimum width; `gui_shots.py` screenshots (vi and en) show no dark area and no clipped field (orchestrator review).
   - **Result:**
 
 - [ ] **M8-T09 · Docs and README**
@@ -127,7 +134,7 @@
 
 - [ ] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T15
+  - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T16
   - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
   - **Result:**
