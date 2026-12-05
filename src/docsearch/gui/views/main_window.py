@@ -2,9 +2,9 @@
 
 The morning summary banner (M5-T09) sits above the results and is shown once per dismissal.
 
-The window only draws the view models' state and forwards user actions. Typing starts a search
-after ``DEBOUNCE_MS`` without a keystroke (one search per pause, not per key); Enter searches at
-once and Down moves into the result list. Every visible text comes from the UI text catalog.
+The window only draws the view models' state and forwards user actions. Typing never starts a
+search (a code or phrase is often typed in pieces); Enter searches and Down moves into the
+result list (D-062). Every visible text comes from the UI text catalog.
 The status bar carries the background line (``StatusBar``, M5-T07) and the file count. The
 activity window opens from its Details button.
 """
@@ -56,8 +56,6 @@ from docsearch.gui.widgets.result_list import HitDelegate, ResultListModel
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.search.query import SearchMode
 
-# The search starts this long after the last keystroke (the view owns the debounce).
-DEBOUNCE_MS = 250
 # File counts and the "index incomplete" banner are read this often, off the UI thread.
 SUMMARY_MS = 5000
 # Match modes in the order of the mode box; the box stores the position, not the mode.
@@ -106,10 +104,6 @@ class MainWindow(QMainWindow):
         self._activity_window: ActivityWindow | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
-        self._debounce = QTimer(self)
-        self._debounce.setSingleShot(True)
-        self._debounce.setInterval(DEBOUNCE_MS)
-        self._debounce.timeout.connect(self._run_now)
         if summary is not None:
             self._summary_banner = SummaryBanner(summary, catalog, self)
         self._build_widgets()
@@ -263,10 +257,8 @@ class MainWindow(QMainWindow):
 
     def _on_text_changed(self, text: str) -> None:
         self._search.set_query(text)
-        self._debounce.start()
 
     def _run_now(self) -> None:
-        self._debounce.stop()
         self._search.run()
 
     def _on_types_changed(self) -> None:

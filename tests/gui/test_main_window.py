@@ -15,7 +15,7 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.main_window import DEBOUNCE_MS, MODES, MainWindow
+from docsearch.gui.views.main_window import MODES, MainWindow
 from docsearch.gui.widgets.result_list import ROW_HEIGHT, TAG_COLOR
 from docsearch.search.query import QueryError, SearchMode
 from docsearch.services.daemon import DaemonState
@@ -61,26 +61,15 @@ def _window(
     return window, fake, search
 
 
-def test_typing_starts_one_search_after_the_pause_not_one_per_key(qtbot: QtBot) -> None:
+def test_typing_does_not_search_until_enter(qtbot: QtBot) -> None:
     window, service, _search = _window(qtbot)
 
     qtbot.keyClicks(window._edit, "hop dong")
-
-    assert service.calls == []  # still inside the debounce window
-    qtbot.waitUntil(lambda: len(service.calls) >= 1, timeout=DEBOUNCE_MS * 20)
-    qtbot.wait(DEBOUNCE_MS * 2)
-    assert [call.text for call in service.calls] == ["hop dong"]
-
-
-def test_enter_searches_at_once_and_cancels_the_pending_search(qtbot: QtBot) -> None:
-    window, service, _search = _window(qtbot)
-    qtbot.keyClicks(window._edit, "abc")
+    qtbot.wait(300)
+    assert service.calls == []
 
     qtbot.keyClick(window._edit, Qt.Key.Key_Return)
-    assert len(service.calls) == 1
-    qtbot.wait(DEBOUNCE_MS * 2)
-
-    assert len(service.calls) == 1
+    assert [call.text for call in service.calls] == ["hop dong"]
 
 
 def test_mode_choice_runs_the_search_with_that_mode(qtbot: QtBot) -> None:

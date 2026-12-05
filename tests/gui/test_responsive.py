@@ -2,7 +2,7 @@
 
 Scenario A (marker ``gui``, always runs): the main window with fake services. The status
 snapshot takes 30 ms and each search takes 80 ms, both in the service call. Twenty searches are
-typed (debounced), a result is selected each time so the preview opens, and the status poll
+typed (Enter pressed), a result is selected each time so the preview opens, and the status poll
 ticks once a second. The stall probe must stay under the limit, which shows that the slow calls
 run off the UI thread.
 
@@ -26,6 +26,7 @@ from typing import NoReturn
 
 import pytest
 from PIL import Image
+from PySide6.QtCore import Qt
 from pytestqt.qtbot import QtBot
 
 from docsearch.common.paths import ENV_DATA_DIR
@@ -38,7 +39,7 @@ from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.result_model import PAGE_SIZE
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
-from docsearch.gui.views.main_window import DEBOUNCE_MS, MainWindow
+from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.workers import PoolRunner
 from docsearch.ocr.base import OcrSettings
 from docsearch.ocr.tesseract_engine import tessdata_folder
@@ -133,10 +134,11 @@ def _drive_searches(
     for number in range(SEARCHES):
         window._edit.clear()
         qtbot.keyClicks(window._edit, f"hop dong {number}")
+        qtbot.keyClick(window._edit, Qt.Key.Key_Return)
         qtbot.waitUntil(lambda n=number: len(fake.calls) > n, timeout=SEARCH_TIMEOUT_MS)
         qtbot.waitUntil(lambda: not search.busy and search.total > 0, timeout=SEARCH_TIMEOUT_MS)
         window._list.setCurrentIndex(window._list_model.index(0, 0))
-        qtbot.wait(DEBOUNCE_MS)
+        qtbot.wait(250)
 
 
 def _scenario_a(qtbot: QtBot) -> float:

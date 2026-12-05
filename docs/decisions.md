@@ -372,3 +372,9 @@ Template:
 - **Context:** a code such as `AB.01.XY123.09` is one search term, and the index already matches it as a phrase. The snippet code split every term into words and marked each word wherever it stood on the page, so a search for one document number marked every `01` and `09`, and centred the snippet on the first of them.
 - **Decision:** `text/snippet.split_terms` gives single words and word sequences. A term of one word is marked wherever it appears; a term of several words (a quoted phrase or a code with separators) is marked only where all its words follow each other, as one span. `find_spans` and `build_snippet` take the sequences as an optional argument.
 - **Consequences:** matching is unchanged (separators are still ignored, so the same words with spaces also match). The preview (`services/preview.py`) follows the same rule for text units and for page images: the query text is split into pieces at spaces, text in double quotes is one phrase, and a run of word boxes is marked only when its words equal the sequence (even across boxes).
+
+## D-062 · The desktop app searches on Enter, not while typing
+- **Date:** 2026-12-05 · **Status:** Accepted (owner request; replaces the "results as you type" part of M5-T03)
+- **Context:** a document number such as a contract code is typed in pieces. The 250 ms search while typing ran on every pause and showed results for half a code.
+- **Decision:** typing only updates the query text. Enter in the search box starts the search. Changing a filter, the match mode or the spelling-tolerance checkbox still re-runs the current query at once. `DEBOUNCE_MS` and its timer are removed.
+- **Consequences:** the command line and the window still give identical results. `requirements/DocSearch.md` and the README say "when Enter is pressed".

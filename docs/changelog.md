@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · Search on Enter
+- What: the window searches when Enter is pressed, no longer while typing. Filters and match mode still re-run at once.
+- Files: `gui/views/main_window.py`, `tests/gui/test_main_window.py`, `tests/gui/test_responsive.py`, `requirements/DocSearch.md`, `README.md`.
+- Decisions: D-062.
+
 ## 2026-12-05 · Fix: exact search for document numbers
 - What: searching a code such as a contract number no longer highlights its pieces all over the page. The code (or a quoted phrase) is marked once, where its words appear together, and the snippet starts there.
 - Files: `text/snippet.py`, `services/search.py`, `services/preview.py` (the preview follows the same rule), `tests/unit/text/test_snippet.py`, `tests/unit/test_preview_service.py`.

@@ -117,7 +117,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 
 **Desktop app (PySide6)**
 
-- Search box with results as you type; filters for type, folder, exact and fuzzy.
+- Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy.
 - Result list on the left, preview of the matching text on the right.
 - Double-click opens the file at the matching page (SumatraPDF `-page N` if installed, else the default viewer).
 - Buttons: Open at page, Show in folder, Make searchable copy.
