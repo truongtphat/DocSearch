@@ -42,7 +42,7 @@ An installer script and a packaged build (no Python needed) exist; the installer
 | M4 | Word files | Done (2026-12-04) |
 | M5 | Desktop app | Done (2026-12-05), usability session pending |
 | M6 | Polish and Windows installer | Done (2026-12-05), clean-machine test pending |
-| M7 | More formats and languages | Not started |
+| M7 | More formats and languages | Done (2026-12-05); further languages on request |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
 - **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.

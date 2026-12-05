@@ -28,5 +28,7 @@ Contract: `src/docsearch/extractors/base.py` (see architecture §3).
 6. **Golden queries** – add queries for the format to `tests/fixtures/golden/generated.toml`.
 7. **Docs** – architecture §2 package map + §7 if anything new; changelog; decision if unit definition is non-obvious (e.g. how sections are split).
 
+8. **Existing tests** – tests that assume the old set of kinds or default file types (registry `kinds()`, `Settings` default globs, `INDEXED_SUFFIXES` in `tests/accuracy/golden_support.py`) must be updated in the same change; report each.
+
 ## Check
 `git diff --stat` should show only: the new module, the registration line, enums/sniff (if new kind), testkit, tests, docs.

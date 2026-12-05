@@ -2,7 +2,7 @@
 
 **Goal:** prove the plugin design by adding new formats without touching core code.
 **Gate:** .xlsx plugin added; no file in `services/`, `index/` or `search/` changed except registration.
-**Status:** Not started
+**Status:** Done (2026-12-05); M7-T03 stays open until the owner asks for a language
 
 ## Tasks
 
@@ -39,3 +39,15 @@ No usage numbers for other formats exist yet (the owner survey counted PDF and W
 | images (`.jpg`, `.png` phone photos) | route through the OCR pipeline as one-page scans | needs new sniff kinds; photos need deskew and perspective work (M3 preprocess) |
 | `.xml` e-invoices | exact field reader | belongs to the 2.0 finance milestone, not M7 |
 | password-protected files | none; stays a reported failure | |
+
+## Gate result (2026-12-05)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| `.xlsx` plugin added | `extractors/xlsx.py`, 35 extractor tests, 4 integration tests, 9 golden queries at recall 1.0 and page accuracy 1.0 | yes |
+| No file in `services/`, `index/`, `search/` changed except registration | `git diff --stat` of those folders over M7-T01 is empty; the only core edits are the registration line in `extractors/__init__.py` and the default file types in `config/settings.py` | yes |
+| `scripts/check.ps1` | CHECK OK | yes |
+| Backlog recorded (M7-T02) | see "Format backlog" above | yes |
+| M7-T03 (extra language) | deliberately not started: runs only when the owner asks | open by design |
+
+Retrospective: the first implementer dispatch stalled for 10 minutes without output and was re-dispatched with a "work in small steps" note; nothing to script. Skills still match the code; `docsearch-extractor` matched what M7-T01 needed (it did not mention that existing registry/default-glob tests must be updated, added to its notes below).

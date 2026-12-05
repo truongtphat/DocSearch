@@ -15,7 +15,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M4 | Word files | [M4-word-files.md](M4-word-files.md) | Done (2026-12-04) | Extractor tests pass on real .docx and .doc |
 | M5 | Desktop app | [M5-desktop-app.md](M5-desktop-app.md) | Done (2026-12-05), usability session pending | Same results as CLI; responsive during OCR; 3 staff pass 5 tasks |
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Done (2026-12-05), clean-VM test pending | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
-| M7 | Later formats | [M7-later.md](M7-later.md) | Not started | .xlsx plugin added without touching core |
+| M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05); extra language on request | .xlsx plugin added without touching core |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
