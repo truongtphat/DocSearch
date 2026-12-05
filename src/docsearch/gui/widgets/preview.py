@@ -42,7 +42,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.preview import Highlight
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.theme import TOKENS, rgba_color
+from docsearch.gui.theme import TOKENS, qcolor, rgba_color
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.services.preview import PagePreview
 
@@ -64,6 +64,7 @@ class PageView(QGraphicsView):
         super().__init__(scene, parent)
         self._fit = True
         self._image_width = 0.0
+        self.setBackgroundBrush(qcolor(TOKENS.page))
 
     def show_width(self, width: float) -> None:
         """Remember the page width and fit it to the viewport."""

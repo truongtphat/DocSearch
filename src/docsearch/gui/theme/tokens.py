@@ -55,6 +55,10 @@ class Tokens:
     font_size_pt: int = 10
     title_size_pt: int = 11
     tile_number_size_pt: int = 22
+    dialog_min_width: int = 560
+    dialog_min_height: int = 520
+    wizard_min_width: int = 640
+    wizard_min_height: int = 480
 
 
 TOKENS = Tokens()

@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QDialogButtonBox,
@@ -25,7 +25,7 @@ from pytestqt.qtbot import QtBot
 
 from docsearch.config.settings import Settings
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.theme import apply_theme
+from docsearch.gui.theme import TOKENS, apply_theme, build_stylesheet
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
@@ -48,15 +48,21 @@ STYLESHEET_WARNING = "Could not parse"
 
 @pytest.fixture
 def themed() -> Iterator[QApplication]:
-    """The application with the real theme; its font and stylesheet are put back after the test."""
+    """The application with the real theme; its style, palette, font and stylesheet are restored."""
     app = QApplication.instance()
     assert isinstance(app, QApplication)
     font = QFont(app.font())
     sheet = app.styleSheet()
+    style = app.style().name()
+    palette = QPalette(app.palette())
     apply_theme(app)
     yield app
-    app.setFont(font)
     app.setStyleSheet(sheet)
+    # Setting a style replaces the style object; live widgets then crash, so set it only on change.
+    if app.style().name() != style:
+        app.setStyle(style)
+    app.setPalette(palette)
+    app.setFont(font)
 
 
 @contextmanager
@@ -140,6 +146,30 @@ def test_settings_ok_button_is_primary(qtbot: QtBot, themed: QApplication) -> No
     assert ok is not None and cancel is not None
     assert ok.property("primary") is True
     assert cancel.property("primary") is not True
+
+
+def test_settings_dialog_is_wide_enough(qtbot: QtBot, themed: QApplication) -> None:
+    dialog = _settings_dialog(qtbot)
+
+    assert dialog.minimumWidth() >= TOKENS.dialog_min_width
+    dialog.show()
+    themed.processEvents()
+    assert dialog.width() >= 560
+
+
+def test_wizard_is_wide_enough(qtbot: QtBot, themed: QApplication) -> None:
+    wizard = _wizard(qtbot)
+
+    assert wizard.minimumWidth() >= TOKENS.wizard_min_width
+    wizard.show()
+    themed.processEvents()
+    assert wizard.width() >= 640
+
+
+def test_checkbox_indicator_rule_present() -> None:
+    sheet = build_stylesheet(TOKENS)
+    assert "QCheckBox::indicator" in sheet
+    assert ":checked" in sheet
 
 
 def test_wizard_pages_sit_in_one_card_each(qtbot: QtBot, themed: QApplication) -> None:

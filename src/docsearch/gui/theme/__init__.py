@@ -8,7 +8,7 @@ build a ``QColor`` from token values. Nothing outside ``gui/theme/`` may write a
 
 from __future__ import annotations
 
-from PySide6.QtGui import QColor, QFont
+from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
 from docsearch.gui.theme.stylesheet import build_stylesheet
@@ -19,16 +19,63 @@ __all__ = [
     "Gradient",
     "Tokens",
     "apply_theme",
+    "build_palette",
     "build_stylesheet",
     "qcolor",
     "rgba_color",
 ]
 
 
+FUSION_STYLE = "Fusion"
+
+
 def apply_theme(app: QApplication, tokens: Tokens = TOKENS) -> None:
-    """Set the app font and the stylesheet built from ``tokens``."""
+    """Set the Fusion style, the token palette, the app font and the stylesheet from ``tokens``.
+
+    The style comes first: setting a style resets the palette, and the stylesheet paints over both.
+    With the palette set, Windows dark mode does not leave dark areas where no colour is set.
+    """
+    app.setStyle(FUSION_STYLE)
+    app.setPalette(build_palette(tokens))
     app.setFont(QFont(tokens.font_family, tokens.font_size_pt))
     app.setStyleSheet(build_stylesheet(tokens))
+
+
+def build_palette(tokens: Tokens = TOKENS) -> QPalette:
+    """A palette whose roles are the token colours, in every colour group."""
+    palette = QPalette()
+    roles = _palette_roles(tokens)
+    for role, value in roles.items():
+        palette.setColor(QPalette.ColorGroup.All, role, qcolor(value))
+    disabled = {
+        QPalette.ColorRole.WindowText: tokens.muted,
+        QPalette.ColorRole.Text: tokens.muted,
+        QPalette.ColorRole.ButtonText: tokens.muted,
+    }
+    for role, value in disabled.items():
+        palette.setColor(QPalette.ColorGroup.Disabled, role, qcolor(value))
+    return palette
+
+
+def _palette_roles(tokens: Tokens) -> dict[QPalette.ColorRole, str]:
+    """The role-to-token mapping of the palette (every group gets the same colours)."""
+    role = QPalette.ColorRole
+    return {
+        role.Window: tokens.page,
+        role.WindowText: tokens.text,
+        role.Base: tokens.card,
+        role.AlternateBase: tokens.page,
+        role.Text: tokens.text,
+        role.PlaceholderText: tokens.muted,
+        role.Button: tokens.card,
+        role.ButtonText: tokens.text,
+        role.Highlight: tokens.selection,
+        role.HighlightedText: tokens.text,
+        role.ToolTipBase: tokens.card,
+        role.ToolTipText: tokens.text,
+        role.Link: tokens.primary,
+        role.BrightText: tokens.danger,
+    }
 
 
 def qcolor(value: str) -> QColor:

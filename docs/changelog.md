@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T16 Visual fixes from the screenshot review
+- What: the app now uses one Qt style and a light colour set from the theme, so it looks the same in Windows light and dark mode (no dark page, preview or settings areas). Check boxes have a clear box and fill blue when ticked. Settings opens at least 560 px wide and the wizard 640 px, so no field is cut off.
+- Files: `gui/theme/{__init__,tokens,stylesheet}.py`, `gui/views/{settings,wizard}.py`, `gui/widgets/preview.py`, `tests/gui/test_theme.py`, `tests/gui/test_dialog_look.py`.
+- Decisions: D-068.
+
 ## 2026-12-05 · M8-T08 GUI screenshot harness (new skill `docsearch-gui-screenshot`)
 - What: one command builds a fictional index, opens the desktop app on it without showing a window and saves a PNG of every tab and dialog to `reports/screens/` (git-ignored), in Vietnamese or English. Used for every UI review. `skill_lint` now honours the documented "requires venv" exemption (network imports stay banned).
 - Files: `.claude/skills/docsearch-gui-screenshot/{SKILL.md,scripts/gui_shots.py,tests/test_gui_shots.py}`, `.claude/skills/docsearch-skill-authoring/{scripts/skill_lint.py,tests/test_skill_lint.py}`, `.gitignore`, `CLAUDE.md`, `docs/dev-guide.md`.

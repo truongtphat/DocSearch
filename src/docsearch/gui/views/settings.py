@@ -35,6 +35,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.settings_vm import (
     AUTO_PAUSE_CPU_MAX,
     AUTO_PAUSE_CPU_MIN,
@@ -65,6 +66,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self._vm = vm
         self._catalog = catalog
+        self.setMinimumSize(TOKENS.dialog_min_width, TOKENS.dialog_min_height)
         self._tabs = QTabWidget(self)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
@@ -230,6 +232,7 @@ class SettingsDialog(QDialog):
         scroll = QScrollArea(self)
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(body)
         return scroll
 

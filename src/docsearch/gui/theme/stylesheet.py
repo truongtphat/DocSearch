@@ -16,6 +16,9 @@ from docsearch.gui.theme.tokens import Tokens
 
 CONTROL_RADIUS_PX = 6
 SCROLL_WIDTH_PX = 8
+CHECK_RADIUS_PX = 3
+RADIO_RADIUS_PX = 8
+CHECK_SIZE_PX = 16
 
 
 def build_stylesheet(tokens: Tokens) -> str:
@@ -32,6 +35,8 @@ def build_stylesheet(tokens: Tokens) -> str:
         _scroll_rules(tokens),
         _search_rules(tokens),
         _dialog_rules(tokens),
+        _page_rules(tokens),
+        _check_rules(tokens),
     )
     return "\n".join(rules)
 
@@ -187,4 +192,34 @@ QScrollBar::handle {{
 }}
 QScrollBar::add-line, QScrollBar::sub-line {{ width: 0; height: 0; }}
 QScrollBar::add-page, QScrollBar::sub-page {{ background: transparent; }}
+"""
+
+
+def _page_rules(t: Tokens) -> str:
+    """Every page, stack and scroll area paints the page colour, so no default dark fill shows."""
+    return f"""
+QStackedWidget > QWidget, QScrollArea, QScrollArea > QWidget > QWidget {{ background: {t.page}; }}
+"""
+
+
+def _check_rules(t: Tokens) -> str:
+    """Check boxes and radio buttons: a visible outlined box, filled with the accent when on."""
+    return f"""
+QCheckBox::indicator, QRadioButton::indicator {{
+    width: {CHECK_SIZE_PX}px;
+    height: {CHECK_SIZE_PX}px;
+    border: 1px solid {t.muted};
+    background: {t.card};
+}}
+QCheckBox::indicator {{ border-radius: {CHECK_RADIUS_PX}px; }}
+QRadioButton::indicator {{ border-radius: {RADIO_RADIUS_PX}px; }}
+QCheckBox::indicator:hover, QRadioButton::indicator:hover {{ border-color: {t.primary}; }}
+QCheckBox::indicator:checked, QRadioButton::indicator:checked {{
+    background: {t.primary};
+    border-color: {t.primary};
+}}
+QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{
+    background: {t.page};
+    border-color: {t.border};
+}}
 """

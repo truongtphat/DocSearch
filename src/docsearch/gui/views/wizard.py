@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
 from docsearch.gui.widgets.card import Card
 
@@ -130,6 +131,7 @@ class FirstRunWizard(QWizard):
         super().__init__(parent)
         self._vm = vm
         self._catalog = catalog
+        self.setMinimumSize(TOKENS.wizard_min_width, TOKENS.wizard_min_height)
         self._folders_page = _FoldersPage(vm, catalog, self)
         self.addPage(self._folders_page)
         self._start_page = _StartPage(catalog, self)

@@ -14,12 +14,20 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QtMsgType, qInstallMessageHandler
-from PySide6.QtGui import QFont
+from PySide6.QtGui import QFont, QPalette
 from PySide6.QtWidgets import QApplication, QFrame, QLineEdit, QPushButton
 from pytestqt.qtbot import QtBot
 
 from docsearch.gui import icons
-from docsearch.gui.theme import TOKENS, Gradient, Tokens, apply_theme, build_stylesheet, qcolor
+from docsearch.gui.theme import (
+    TOKENS,
+    Gradient,
+    Tokens,
+    apply_theme,
+    build_palette,
+    build_stylesheet,
+    qcolor,
+)
 from docsearch.gui.viewmodels.tray_vm import TrayState
 
 HEX_COLOUR = re.compile(r"#[0-9A-Fa-f]{6}\b")
@@ -63,14 +71,46 @@ def _colour_literal_hits(root: Path) -> list[str]:
 
 @pytest.fixture
 def app_style(qtbot: QtBot) -> Iterator[QApplication]:
-    """The shared application; its font and stylesheet are put back after the test."""
+    """The shared application; its style, palette, font and sheet are put back after the test."""
     app = QApplication.instance()
     assert isinstance(app, QApplication)
     font = QFont(app.font())
     sheet = app.styleSheet()
+    style = app.style().name()
+    palette = QPalette(app.palette())
     yield app
-    app.setFont(font)
     app.setStyleSheet(sheet)
+    # Setting a style replaces the style object; live widgets then crash, so set it only on change.
+    if app.style().name() != style:
+        app.setStyle(style)
+    app.setPalette(palette)
+    app.setFont(font)
+
+
+@pytest.mark.gui
+def test_palette_roles_come_from_tokens(qtbot: QtBot, app_style: QApplication) -> None:
+    apply_theme(app_style)
+    palette = app_style.palette()
+    assert palette.color(QPalette.ColorRole.Window) == qcolor(TOKENS.page)
+    assert palette.color(QPalette.ColorRole.Base) == qcolor(TOKENS.card)
+    assert palette.color(QPalette.ColorRole.Text) == qcolor(TOKENS.text)
+    assert palette.color(QPalette.ColorRole.Highlight) == qcolor(TOKENS.selection)
+    assert palette.color(QPalette.ColorRole.Button) == qcolor(TOKENS.card)
+
+
+def test_build_palette_disabled_text_is_muted() -> None:
+    palette = build_palette(TOKENS)
+    disabled = palette.color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText)
+    assert disabled == qcolor(TOKENS.muted)
+
+
+@pytest.mark.gui
+def test_apply_theme_uses_fusion(qtbot: QtBot, app_style: QApplication) -> None:
+    apply_theme(app_style)
+    # With a stylesheet set, Qt answers style() with its own wrapper whose name is empty, so the
+    # base style is read with the sheet cleared (the palette and the sheet are set again after).
+    app_style.setStyleSheet("")
+    assert app_style.style().name().lower() == "fusion"
 
 
 def test_stylesheet_uses_only_token_colours() -> None:

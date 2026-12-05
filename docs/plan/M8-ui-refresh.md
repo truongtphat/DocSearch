@@ -83,12 +83,12 @@
   - **Done when:** script tests pass; PNGs produced for every tab; skill registered in CLAUDE.md and the changelog.
   - **Result:** 2026-12-05 – 2026-12-05 – skill `docsearch-gui-screenshot` (`gui_shots.py`, requires venv): synthetic corpus (testkit) + one in-process indexing pass + queued OCR pages + one corrupt PDF, app rendered with `WA_DontShowOnScreen`, PNGs `<lang>-{overview,search,activity,settings,wizard}.png` in `reports/screens/`; work folder inside the output folder (no user name in paths), removed unless `--keep`; exit 1 on a blank grab. `skill_lint` implements the "requires venv" exemption. Window minimum width is ~1332 px. First review → D-068 / M8-T16.
 
-- [ ] **M8-T16 · Visual fixes from the screenshot review**
+- [x] **M8-T16 · Visual fixes from the screenshot review**
   - **Files:** `src/docsearch/gui/theme/{__init__,tokens,stylesheet}.py`, `src/docsearch/gui/views/{settings,overview_page,search_page}.py`, `src/docsearch/gui/views/wizard.py`, `tests/gui/test_theme.py`, `tests/gui/test_dialog_look.py`
   - **Depends on:** M8-T08
   - **Do:** (D-068) `apply_theme` sets the Fusion style and a light `QPalette` from tokens; QSS for check-box/radio indicators and for page backgrounds (stacked pages, scroll-area viewports); no black frame on the saved-searches list; preview empty area uses the page colour; Settings and wizard get a minimum size from tokens so no field is cut off.
   - **Done when:** tests for palette roles and dialog minimum width; `gui_shots.py` screenshots (vi and en) show no dark area and no clipped field (orchestrator review).
-  - **Result:**
+  - **Result:** 2026-12-06 – 2026-12-06 – `apply_theme` sets Fusion then `build_palette(tokens)` (Window/Base/Text/Button/Highlight/… from tokens, disabled text muted); QSS for check-box/radio indicators and page backgrounds; preview `PageView` background = page; Settings min 560×520, wizard min 640×480 (tokens), no horizontal scroll in settings. Screenshots (vi, en) reviewed: no dark area, boxes visible, no clipping. Test fixtures restore style only when its name changed (re-setting the same style crashed Qt).
 
 - [ ] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
