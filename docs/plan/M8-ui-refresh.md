@@ -35,10 +35,10 @@
   - **Result:**
 
 - [ ] **M8-T02 · Index breakdown for the Overview**
-  - **Files:** `src/docsearch/index/repositories.py`, `src/docsearch/domain/status.py`, `src/docsearch/services/status.py`, `src/docsearch/cli/commands/status_cmd.py`, tests
+  - **Files:** `src/docsearch/index/status_queries.py`, `src/docsearch/domain/status.py`, `src/docsearch/services/status.py`, `src/docsearch/cli/commands/status_cmd.py`, tests
   - **Depends on:** M7-T02
-  - **Do:** `FileRepository.count_by_kind()` (SQL in `index/`), `IndexBreakdown` frozen dataclass (files by kind, files by state, pages, OCR pages waiting, problems by reason), `StatusService.breakdown()`. `docsearch status` prints the files-by-type line, so CLI and GUI show the same numbers.
-  - **Done when:** service and repository tests; CLI status shows the type counts; parity test.
+  - **Do:** `StatusReport` gains `files_by_kind` (indexed, non-failed files per `FileKind`, every kind present) and `pages` (stored pages/sections/sheets); SQL in `index/status_queries.py`; `StatusService.snapshot()` fills them. `docsearch status` prints a "Type / Files" table and the page count, and `--json` carries both, so CLI and GUI show the same numbers.
+  - **Done when:** query, service and CLI tests (table + JSON); `pages` equals `SearchService` corpus pages on the same index.
   - **Result:**
 
 - [ ] **M8-T03 · Chart and tile widgets**
@@ -49,14 +49,14 @@
   - **Result:**
 
 - [ ] **M8-T04 · App shell: top bar and tabs**
-  - **Files:** `src/docsearch/gui/views/{app_shell,top_bar}.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/app.py`, `src/docsearch/gui/views/settings.py`, `src/docsearch/gui/widgets/language_menu.py`, i18n, tests
+  - **Files:** `src/docsearch/gui/views/{top_bar,search_page,activity_page}.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/views/{result_actions_view,saved_searches_view}.py`, `src/docsearch/gui/tray.py`, `src/docsearch/gui/app.py`, `src/docsearch/gui/views/settings.py`, `src/docsearch/gui/widgets/language_menu.py`, i18n, tests
   - **Depends on:** M8-T01
-  - **Do:** top bar (app name, tab buttons Overview / Search / Activity, settings gear, language button) over a `QStackedWidget`. Search is the default tab and keeps focus in the search box. Menu bar and toolbar removed; their actions (settings, language, export) are reachable from the top bar / search tab. Ctrl+Alt+F hotkey and tray still bring up the Search tab. Activity window content becomes the Activity tab (runs + problems).
+  - **Do:** move the search UI unchanged into `SearchPage`; top bar (app name, tab buttons Overview / Search / Activity, settings gear, language button) over a `QStackedWidget`; saved searches and export leave the dock/toolbars. Search is the default tab and keeps focus in the search box. Menu bar and toolbar removed; their actions (settings, language, export) are reachable from the top bar / search tab. Ctrl+Alt+F hotkey and tray still bring up the Search tab. Activity window content becomes the Activity tab (runs + problems).
   - **Done when:** tab switching tests; every former menu action still reachable (test); tray/hotkey tests pass; M5 responsiveness tests pass.
   - **Result:**
 
 - [ ] **M8-T05 · Search tab as cards**
-  - **Files:** `src/docsearch/gui/views/main_window.py` (split into `search_page.py` if it passes 300 lines), `src/docsearch/gui/views/saved_searches_view.py`, `src/docsearch/gui/widgets/result_list.py`, tests
+  - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/views/preview_split.py`, `src/docsearch/gui/widgets/result_list.py`, tests
   - **Depends on:** M8-T03, M8-T04
   - **Do:** search card (box + Search button + compact filter row), results card and preview card side by side, saved searches as a collapsible left panel (no dock); result rows with a file-type badge, bold file name, muted folder/page, highlighted snippet (delegate paints with tokens). Behaviour unchanged (Enter searches, D-062).
   - **Done when:** existing search/preview/action/saved-search tests pass (updated only for widget lookup); 10k results still scroll smoothly; parity test passes.
@@ -65,7 +65,7 @@
 - [ ] **M8-T06 · Overview tab**
   - **Files:** `src/docsearch/gui/viewmodels/overview_vm.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/container.py`, i18n, tests
   - **Depends on:** M8-T02, M8-T03, M8-T04
-  - **Do:** view model reads `StatusService.breakdown()` off the UI thread (PoolRunner) every 5 s while the tab is visible; page shows 4 tiles (files indexed, pages, pages waiting for OCR, problems), donut "files by type", donut "files by state", bars "problems by reason" (plain-language reasons from the catalog). Clicking the Problems tile opens the Activity tab. Empty index → friendly empty state pointing to Settings.
+  - **Do:** view model maps the status report the shell already polls each second (no extra index reads), recomputed only while the tab is visible; page shows 4 tiles (files indexed, pages, pages waiting for OCR, problems), donut "files by type", donut "files by state", bars "problems by reason" (plain-language reasons from the catalog). Clicking the Problems tile opens the Activity tab. Empty index → friendly empty state pointing to Settings.
   - **Done when:** view-model tests with a fake service; numbers equal `docsearch status` on a synthetic index; no refresh while hidden.
   - **Result:**
 
