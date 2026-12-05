@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T06 `accuracy-report` command
+- What: `docsearch accuracy-report GOLDEN.toml [--out DIR] [--json]` runs a golden list against the live index on the user's PC and writes `accuracy.json` and `accuracy.md` (default folder `reports/real` when present, else the app data `reports` folder). Console shows target verdicts, counts and failed query ids only, never snippets. Exit 0 targets met, 1 missed, 2 invalid golden file (names the field), 3 config/index error.
+- Files: `services/accuracy.py` (the golden-to-search mapping moved here from the tests), `cli/commands/accuracy_cmd.py`, `cli/app.py`, tests.
+- Limits: the completeness (silent-skip) target is not evaluated on the live index yet; only the three search targets. The folder of the golden file is the set root.
+
 ## 2026-12-05 · M6-T05 Fuzzy toggle in GUI
 - What: the search box has a checkbox "allow small spelling differences" with a plain-language tooltip (vi + en). It switches the search to fuzzy mode and re-runs the query; it stays in step with the existing Match box. Per session only; a fuzzy search is remembered with its mode in recent/saved searches.
 - Files: `gui/viewmodels/search_vm.py`, `gui/views/main_window.py`, i18n, `tests/gui/test_fuzzy_toggle.py`, `tests/gui/test_parity.py`.

@@ -15,15 +15,13 @@ from pathlib import Path
 
 import pytest
 
-from docsearch.accuracy.golden import GoldenQuery, Location, QueryOptions
+from docsearch.accuracy.golden import GoldenQuery
 from docsearch.accuracy.metrics import Completeness
 from docsearch.accuracy.runner import SearchFn, SearchRun
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import RunKind
-from docsearch.domain.models import SearchHit
 from docsearch.index.migrate import open_migrated_index
-from docsearch.search.engine import MAX_PAGE_SIZE
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.services.accuracy import all_hits, make_searcher
 from docsearch.services.indexing import IndexingService
 from docsearch.services.search import SearchService
 from tests.completeness_support import file_completeness
@@ -32,6 +30,8 @@ REAL_ENV = "DOCSEARCH_REAL_DATA"
 REAL_GOLDEN = "golden.toml"
 REAL_REPORT_DIR = Path(__file__).resolve().parents[2] / "reports" / "real"
 INDEXED_SUFFIXES = ("*.pdf", "*.docx", "*.doc")
+
+__all__ = ["Harness", "all_hits", "build_harness", "make_searcher"]
 
 
 @dataclass(frozen=True)
@@ -50,52 +50,6 @@ def index_folder(root: Path, db: Path) -> None:
     """Index ``root`` into ``db`` with the real indexing service (pass 1)."""
     service = IndexingService(Settings(roots=(root,)), connect=lambda: open_migrated_index(db))
     service.run(RunKind.MANUAL)
-
-
-def make_searcher(service: SearchService, root: Path) -> SearchFn:
-    """Adapt ``SearchService`` to the harness: options become modes and filters, hits become
-    locations relative to the set root (``/`` separators)."""
-
-    def search(text: str, options: QueryOptions) -> list[Location]:
-        hits = all_hits(service, text, _mode(options), _filters(options, root))
-        return [_location(hit, root) for hit in hits]
-
-    return search
-
-
-def all_hits(
-    service: SearchService, text: str, mode: SearchMode, filters: FilterSpec | None
-) -> list[SearchHit]:
-    """Every hit of a search, walking the result pages until ``total`` is reached."""
-    hits: list[SearchHit] = []
-    page = 1
-    while True:
-        result = service.search(
-            text, mode=mode, filters=filters, page=page, page_size=MAX_PAGE_SIZE
-        )
-        hits.extend(result.hits)
-        if not result.hits or len(hits) >= result.total:
-            return hits
-        page += 1
-
-
-def _mode(options: QueryOptions) -> SearchMode:
-    if options.fuzzy:
-        return SearchMode.FUZZY
-    return SearchMode.EXACT if options.exact else SearchMode.NORMAL
-
-
-def _filters(options: QueryOptions, root: Path) -> FilterSpec | None:
-    kinds = (options.kind.value,) if options.kind is not None else ()
-    folder = str(root / options.folder) if options.folder else None
-    if not kinds and folder is None:
-        return None
-    return FilterSpec(folder=folder, kinds=kinds)
-
-
-def _location(hit: SearchHit, root: Path) -> Location:
-    relative = Path(hit.file_path).relative_to(root).as_posix()
-    return Location(file=relative, page=hit.unit_number)
 
 
 def list_files(root: Path) -> tuple[str, ...]:

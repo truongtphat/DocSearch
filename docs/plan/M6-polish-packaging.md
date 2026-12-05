@@ -41,12 +41,12 @@
   - **Done when:** parity test covers fuzzy queries.
   - **Result:** 2026-12-05 – 2026-12-05 – fuzzy checkbox + tooltip (vi/en) beside the Match box; parity covers 10 fuzzy queries incl. dropped diacritics.
 
-- [ ] **M6-T06 · `accuracy-report` command**
+- [x] **M6-T06 · `accuracy-report` command**
   - **Files:** `src/docsearch/services/accuracy.py`, `src/docsearch/cli/commands/accuracy_cmd.py`
   - **Depends on:** M0-T10, M2-T10
   - **Do:** run a golden list file against the live index on the user's PC; write report; never print document text beyond snippets.
   - **Done when:** CLI test with generated golden list.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – accuracy-report command (services/accuracy.py + CLI), exit codes 0/1/2/3, no snippets on console; completeness target not yet on live index.
 
 - [ ] **M6-T07 · DPAPI index encryption – measure and decide**
   - **Files:** `src/docsearch/platform/dpapi.py`, `docs/decisions.md`

@@ -15,6 +15,7 @@ from typing import Annotated
 import typer
 
 from docsearch.cli.commands import (
+    accuracy_cmd,
     config_cmd,
     control_cmd,
     index_cmd,
@@ -33,6 +34,7 @@ app = typer.Typer(name="docsearch", no_args_is_help=True, add_completion=False)
 
 _COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (
     config_cmd.register,
+    accuracy_cmd.register,
     survey_cmd.register,
     index_cmd.register,
     search_cmd.register,
