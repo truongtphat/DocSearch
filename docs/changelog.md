@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-05 · M6-T07 Index encryption: measured and decided
+- What: `platform/dpapi.py` (protect/unprotect with the Windows account key, tested on this PC) and `scripts/bench_encryption.py` (synthetic data, aggregate numbers). Result: whole-file DPAPI costs about 0.19 s at each start and stop on a 2.76 MB index and nothing per search, but its structural risks outweigh that; 1.0 keeps the plain index and documents BitLocker.
+- Measurements: search p50 2.30 ms plain vs 2.17 ms sealed copy; DPAPI 0.067 s per MiB.
+- Decisions: D-057.
+
 ## 2026-12-05 · M6-T06 `accuracy-report` command
 - What: `docsearch accuracy-report GOLDEN.toml [--out DIR] [--json]` runs a golden list against the live index on the user's PC and writes `accuracy.json` and `accuracy.md` (default folder `reports/real` when present, else the app data `reports` folder). Console shows target verdicts, counts and failed query ids only, never snippets. Exit 0 targets met, 1 missed, 2 invalid golden file (names the field), 3 config/index error.
 - Files: `services/accuracy.py` (the golden-to-search mapping moved here from the tests), `cli/commands/accuracy_cmd.py`, `cli/app.py`, tests.

@@ -48,12 +48,12 @@
   - **Done when:** CLI test with generated golden list.
   - **Result:** 2026-12-05 – 2026-12-05 – accuracy-report command (services/accuracy.py + CLI), exit codes 0/1/2/3, no snippets on console; completeness target not yet on live index.
 
-- [ ] **M6-T07 · DPAPI index encryption – measure and decide**
+- [x] **M6-T07 · DPAPI index encryption – measure and decide**
   - **Files:** `src/docsearch/platform/dpapi.py`, `docs/decisions.md`
   - **Depends on:** M2-T10
   - **Do:** prototype the options (e.g. SQLCipher-style page encryption with a DPAPI-protected key vs encrypted file at rest); measure search speed and indexing cost; recommend default.
   - **Done when:** decision logged with numbers.
-  - **Result:** _–_
+  - **Result:** 2026-12-05 – 2026-12-05 – dpapi helper + benchmark; decision D-057: keep plain index in 1.0, document BitLocker; numbers logged.
 
 - [ ] **M6-T08 · Privacy hardening**
   - **Files:** `src/docsearch/common/paths.py`, `tests/test_privacy.py`
