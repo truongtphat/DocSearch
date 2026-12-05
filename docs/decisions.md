@@ -360,3 +360,9 @@ Template:
 - **Context:** M7 proves the plugin design with `.xlsx`. The gate is that no file in `services/`, `index/` or `search/` changes.
 - **Decision:** `XlsxExtractor` reads visible sheets only, one unit per sheet (a sheet over 4,000 characters is split at row boundaries with the same helper as Word), non-empty cells joined by tabs, the sheet title as the first line. Cached formula results are read (`data_only`); a formula without a cached value is skipped. Dates are written `DD/MM/YYYY` (plus `HH:MM` when not midnight), whole numbers without `.0`, error cells skipped. One sheet is read up to 200,000 non-empty cells (warning with reason code `sheet_truncated`). `*.xlsx` is added to the default `include_globs`, so existing installs with a saved config keep their own list until they add it.
 - **Consequences:** a text cell that is exactly an error literal such as `#N/A` is skipped too. Password-protected workbooks are already classed `FAKE_EXTENSION` by sniffing. The gate check held: the diff of `services/`, `index/`, `search/` is empty.
+
+## D-060 · Extra languages leave M7 and wait in the backlog (M7 gate)
+- **Date:** 2026-12-05 · **Status:** Accepted
+- **Context:** M7-T03 (an additional document or UI language) was planned "when requested". No language has been requested, and an open task blocks the milestone push checks.
+- **Decision:** remove M7-T03 from the M7 task list and keep the work in the M7 format backlog. When the owner asks for a language, add a task with the next free ID and a full brief. The M7 gate (xlsx plugin, core untouched) is unchanged and passed.
+- **Consequences:** the task ID M7-T03 is not reused.

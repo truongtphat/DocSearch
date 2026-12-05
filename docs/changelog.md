@@ -13,7 +13,7 @@ One entry per completed task (newest on top). Format:
 ---
 
 ## 2026-12-05 · M7 gate: later formats (passed)
-- What: M7 gate passed. `.xlsx` was added as a plugin with no change in `services/`, `index/` or `search/`; check passes (one earlier full run had 2 failures that did not repeat and were not reproduced in two reruns, most likely timing under load). Format backlog recorded (`.xls`, `.csv`/`.txt`, `.rtf`, images; e-invoice XML belongs to 2.0). README now lists Excel files as searchable. The extra-language task (M7-T03) stays open until the owner asks.
+- What: M7 gate passed. `.xlsx` was added as a plugin with no change in `services/`, `index/` or `search/`; check passes (one earlier full run had 2 failures that did not repeat and were not reproduced in two reruns, most likely timing under load). Format backlog recorded (`.xls`, `.csv`/`.txt`, `.rtf`, images; e-invoice XML belongs to 2.0). README now lists Excel files as searchable. The extra-language task (M7-T03) moved to the backlog (D-060).
 
 ## 2026-12-05 · M7-T01 .xlsx extractor
 - What: Excel workbooks are now indexed and searchable: one unit per visible sheet (long sheets split), dates as DD/MM/YYYY, cached formula results, memory-safe streaming (60,000-row sheet under 50 MB growth). `*.xlsx` joins the default file types. Corrupt files raise the usual typed error; nothing in `services/`, `index/` or `search/` changed.
