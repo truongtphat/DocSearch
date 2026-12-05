@@ -13,6 +13,7 @@ its unit numbers are the ones a search reports. Originals are only read. Never l
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -28,7 +29,7 @@ from docsearch.ocr.base import OcrSettings, WordBoxEngine
 from docsearch.scanning.sniff import sniff
 from docsearch.services.indexing import open_default_index
 from docsearch.text.normalize import Normalizer, to_nfc
-from docsearch.text.snippet import find_spans, query_words
+from docsearch.text.snippet import find_spans, marked_indexes, split_terms, split_words
 
 PREVIEW_WIDTH_PX = 900
 # Pages whose OCR word boxes are kept: the last few pages the user looked at.
@@ -128,14 +129,16 @@ class PreviewService:
     def matches_in_file(self, file_path: Path, words: Sequence[str]) -> tuple[int, ...]:
         """Unit numbers of the file whose stored text has a match for ``words``, ascending."""
         wanted = self._wanted(words)
-        if not wanted:
+        if not wanted.words and not wanted.sequences:
             return ()
         conn = self._connect()
         try:
             forms = page_search_forms(conn, file_path)
         finally:
             conn.close()
-        return tuple(number for number, form in forms if find_spans(form, wanted))
+        return tuple(
+            number for number, form in forms if find_spans(form, wanted.words, wanted.sequences)
+        )
 
     # --- page images --------------------------------------------------------------------------
     def _page_preview(
@@ -143,17 +146,18 @@ class PreviewService:
         previewer: PagePreviewer,
         path: Path,
         unit_number: int,
-        wanted: frozenset[str],
+        wanted: _Wanted,
         width_px: int,
     ) -> PagePreview:
         count = previewer.page_count(path)
         _check_unit(unit_number, count, path)
         render = previewer.render(path, unit_number, width_px)
         boxes = render.words or self._scanned_boxes(path, unit_number)
+        marked = self._marked_boxes(boxes, wanted)
         highlights = tuple(
             self._highlight(box, render.width_pt, render.height_pt)
-            for box in boxes
-            if self._is_match(box.text, wanted)
+            for index, box in enumerate(boxes)
+            if index in marked
         )
         return PagePreview(
             image_png=render.png,
@@ -181,8 +185,17 @@ class PreviewService:
         settings = self._ocr_settings
         return (str(path), stat.st_mtime_ns, stat.st_size, unit_number, _settings_key(settings))
 
-    def _is_match(self, text: str, wanted: frozenset[str]) -> bool:
-        return bool(find_spans(self._normalizer.normalize_for_search(text), wanted))
+    def _marked_boxes(self, boxes: Sequence[WordBox], wanted: _Wanted) -> set[int]:
+        """Indexes of the boxes to highlight. A phrase or code is marked only where its words
+        follow each other, even across boxes (D-061)."""
+        tokens: list[str] = []
+        owner: list[int] = []
+        for index, box in enumerate(boxes):
+            for token in split_words(self._normalizer.normalize_for_search(box.text)):
+                tokens.append(token)
+                owner.append(index)
+        marked = marked_indexes(tokens, wanted.words, wanted.sequences)
+        return {owner[position] for position in marked}
 
     @staticmethod
     def _highlight(box: WordBox, width_pt: float, height_pt: float) -> Highlight:
@@ -195,7 +208,7 @@ class PreviewService:
 
     # --- text units ---------------------------------------------------------------------------
     def _text_preview(
-        self, kind: FileKind, path: Path, unit_number: int, wanted: frozenset[str]
+        self, kind: FileKind, path: Path, unit_number: int, wanted: _Wanted
     ) -> PagePreview:
         try:
             extractor = self._extractors.resolve(path, kind)
@@ -210,7 +223,9 @@ class PreviewService:
         if found is None:
             raise PreviewError("no such unit in the file", path=path)
         text = to_nfc(found)
-        spans = find_spans(self._normalizer.normalize_for_search(text), wanted)
+        spans = find_spans(
+            self._normalizer.normalize_for_search(text), wanted.words, wanted.sequences
+        )
         return PagePreview(
             image_png=None,
             text=text,
@@ -221,9 +236,27 @@ class PreviewService:
         )
 
     # --- words --------------------------------------------------------------------------------
-    def _wanted(self, words: Sequence[str]) -> frozenset[str]:
-        """The query words in search form, as the index stores them."""
-        return query_words(self._normalizer.normalize_for_search(word) for word in words)
+    def _wanted(self, words: Sequence[str]) -> _Wanted:
+        """The query in search form, as the index stores it. Text in double quotes is one
+        phrase; a word with separators (a code) is one sequence."""
+        terms = [
+            self._normalizer.normalize_for_search(match.group(1) or match.group(2) or "")
+            for text in words
+            for match in _PIECE.finditer(text)
+        ]
+        single, sequences = split_terms(terms)
+        return _Wanted(single, sequences)
+
+
+_PIECE = re.compile(r'"([^"]*)"?|([^\s"]+)')
+
+
+@dataclass(frozen=True)
+class _Wanted:
+    """What to mark: single words, and word sequences that must appear together."""
+
+    words: frozenset[str]
+    sequences: frozenset[tuple[str, ...]]
 
 
 def _check_present(path: Path) -> None:

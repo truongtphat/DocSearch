@@ -11,7 +11,7 @@ Pure functions, no I/O. Never log the text passed in.
 from __future__ import annotations
 
 import re
-from collections.abc import Collection, Iterable
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass
 
 from docsearch.text.normalize import to_nfc
@@ -59,6 +59,26 @@ def split_terms(terms: Iterable[str]) -> tuple[frozenset[str], frozenset[tuple[s
         elif parts:
             sequences.add(parts)
     return frozenset(words), frozenset(sequences)
+
+
+def split_words(search_text: str) -> list[str]:
+    """The whole words of a text in its search form, in order."""
+    return [match.group(0) for match in _WORD.finditer(search_text)]
+
+
+def marked_indexes(
+    tokens: Sequence[str],
+    words: Collection[str],
+    sequences: Collection[tuple[str, ...]] = (),
+) -> set[int]:
+    """Indexes of ``tokens`` to mark: each word in ``words`` and each run equal to a sequence."""
+    marked = {index for index, token in enumerate(tokens) if token in words}
+    for sequence in sequences:
+        size = len(sequence)
+        for index in range(len(tokens) - size + 1):
+            if tuple(tokens[index : index + size]) == sequence:
+                marked.update(range(index, index + size))
+    return marked
 
 
 def find_spans(

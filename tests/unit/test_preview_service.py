@@ -267,3 +267,22 @@ def test_tesseract_highlight_sits_on_the_scanned_word(tmp_path: Path) -> None:
     centre_y = (highlight.y0 + highlight.y1) / 2
     assert x0 <= centre_x <= x1
     assert y0 <= centre_y <= y1
+
+
+def test_scanned_page_marks_a_code_or_phrase_only_where_its_words_are_together(
+    tmp_path: Path,
+) -> None:
+    pdf = make_scanned_pdf(tmp_path / "scan.pdf", [SCAN_LINES])
+    boxes = (
+        WordBox("01", 10.0, 10.0, 30.0, 20.0),
+        WordBox("HĐ.01.IB2500199354.09.270625", 10.0, 30.0, 200.0, 40.0),
+        WordBox("hop", 10.0, 50.0, 40.0, 60.0),
+        WordBox("va", 45.0, 50.0, 60.0, 60.0),
+        WordBox("hop", 10.0, 70.0, 40.0, 80.0),
+        WordBox("dong", 45.0, 70.0, 80.0, 80.0),
+    )
+    service = _service(tmp_path / "index.db", FakeEngine(boxes))
+    code = service.preview(pdf, 1, ["HĐ.01.IB2500199354.09.270625"])
+    assert code.match_count == 1
+    phrase = service.preview(pdf, 1, ['"hop dong"'])
+    assert phrase.match_count == 2

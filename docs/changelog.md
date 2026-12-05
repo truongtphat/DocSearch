@@ -14,7 +14,7 @@ One entry per completed task (newest on top). Format:
 
 ## 2026-12-05 · Fix: exact search for document numbers
 - What: searching a code such as a contract number no longer highlights its pieces all over the page. The code (or a quoted phrase) is marked once, where its words appear together, and the snippet starts there.
-- Files: `text/snippet.py`, `services/search.py`, `tests/unit/text/test_snippet.py`.
+- Files: `text/snippet.py`, `services/search.py`, `services/preview.py` (the preview follows the same rule), `tests/unit/text/test_snippet.py`, `tests/unit/test_preview_service.py`.
 - Decisions: D-061.
 
 ## 2026-12-05 · M7 gate: later formats (passed)
