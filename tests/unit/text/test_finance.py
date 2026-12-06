@@ -309,3 +309,25 @@ def test_contract_code_label_with_or_without_separator(
 def test_code_label_followed_by_letters_is_not_a_label(vi_first: FinanceTokenizer) -> None:
     # letters glued to the label: no code, and the digits follow a letter so no amount either
     assert vi_first.tokens("HĐX2023") == ()
+
+
+@pytest.mark.parametrize(
+    ("word", "expected"),
+    [
+        ("15/03/2024", ("d20240315",)),
+        ("1.500.000", ("amt1500000",)),
+        ("MST:0109876541", ("0109876541",)),
+        ("2024,", ("amt2024",)),
+        ("HĐ.01.XY1234567890.05.010124", ()),
+        ("ABC.2024", ()),
+        ("ABCD-0109876541", ()),
+    ],
+)
+def test_word_tokens_only_when_the_value_is_the_whole_word(
+    vi_first: FinanceTokenizer, word: str, expected: tuple[str, ...]
+) -> None:
+    assert vi_first.word_tokens(word) == expected
+
+
+def test_word_tokens_do_not_change_index_tokens(vi_first: FinanceTokenizer) -> None:
+    assert vi_first.tokens("ABC.2024") == ("amt2024",)

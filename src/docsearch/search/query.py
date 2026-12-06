@@ -9,7 +9,9 @@ inline filters add to `type` and replace the other fields they set.
 Finance tokens: a single word is expanded with the tokens the finance tokenizer finds in it
 (`15/03/2024` -> `d20240315`, `1.500.000` -> `amt1500000`, and a plain number of 4+ digits such
 as `2024` -> `amt2024`). The index stores the same tokens (D-025), so a word matches either
-its own text or its token. Phrases are never expanded. Pure functions, no I/O.
+its own text or its token. Only a word that is wholly a finance value is expanded (D-071): in
+`HĐ.01.XY1234567890` or `ABC.2024` the value is a fragment and its token would match
+unrelated pages. Phrases are never expanded. Pure functions, no I/O.
 Never log the query text.
 """
 
@@ -201,7 +203,7 @@ class QueryParser:
             return None
         tokens: tuple[str, ...] = ()
         if mode is not SearchMode.EXACT:
-            tokens = tuple(tok for tok in self._finance.tokens(raw) if tok != text)
+            tokens = tuple(tok for tok in self._finance.word_tokens(raw) if tok != text)
         return Term(text=text, tokens=tokens)
 
     def _phrase_term(self, raw: str, mode: SearchMode) -> Term | None:

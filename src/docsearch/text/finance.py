@@ -235,12 +235,29 @@ class FinanceTokenizer:
 
     def tokens(self, text: str) -> tuple[str, ...]:
         """Distinct canonical tokens in order of appearance: dates, codes, then amounts."""
+        found, _rest = self._scan(text)
+        return found
+
+    def word_tokens(self, word: str) -> tuple[str, ...]:
+        """Tokens for one query word, only when they account for the whole word.
+
+        `15/03/2024`, `1.500.000` and `MST:0123456789` give their tokens. A word in which a
+        finance value is only a fragment (`HĐ.01.XY1234567890`, `ABC.2024`) gives none: the
+        fragment's token would be an alternative to the word and match unrelated pages.
+        """
+        found, rest = self._scan(word)
+        if any(ch.isalnum() for ch in rest):
+            return ()
+        return found
+
+    def _scan(self, text: str) -> tuple[tuple[str, ...], str]:
+        """Tokens, and the text left once every finance value in it is masked out."""
         found: list[str] = []
         rest = self._collect_word_dates(to_nfc(text), found)
         rest = self._collect_dates(rest, found)
         rest = self._collect_codes(rest, found)
-        self._collect_amounts(rest, found)
-        return tuple(dict.fromkeys(found))
+        rest = self._collect_amounts(rest, found)
+        return tuple(dict.fromkeys(found)), rest
 
     def extra_tokens(self, text: str) -> str:
         """The tokens as one space-separated string, the form stored in `extra_tokens`."""
@@ -271,7 +288,9 @@ class FinanceTokenizer:
             text = _mask(text, match)
         return text
 
-    def _collect_amounts(self, text: str, found: list[str]) -> None:
+    def _collect_amounts(self, text: str, found: list[str]) -> str:
         for match in self._amounts.finditer(text):
             has_currency = match.groupdict().get("cur") is not None
             _keep(_amount_token(match.group("num"), has_currency, self._rules), found)
+            text = _mask(text, match)
+        return text

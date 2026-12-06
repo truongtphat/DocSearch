@@ -47,7 +47,7 @@ def split_terms(terms: Iterable[str]) -> tuple[frozenset[str], frozenset[tuple[s
     """Split search terms into single words and word sequences.
 
     A term of one word (``thue``) is a plain word. A term of several words (a phrase such as
-    ``hop dong``, or a code such as ``hd.01.ib2500199354``) is a sequence: it is marked only
+    ``hop dong``, or a code such as ``hd.01.xy1234567890``) is a sequence: it is marked only
     where all its words follow each other, never as separate words (D-061).
     """
     words: set[str] = set()

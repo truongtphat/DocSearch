@@ -123,6 +123,28 @@ def test_a_short_number_has_no_token(parser: QueryParser) -> None:
     assert term.tokens == ()
 
 
+@pytest.mark.parametrize(
+    "word",
+    [
+        "HĐ.01.XY1234567890.05.010124",
+        "HĐ.01.XY1234567890.05.010124/ABCD-0109876541",
+        "ABC.2024",
+        "PO-2024-17",
+        "QĐ.12.2025",
+    ],
+)
+def test_a_finance_fragment_inside_a_longer_word_is_not_an_alternative(
+    parser: QueryParser, word: str
+) -> None:
+    (term,) = parser.parse(word).terms
+    assert term.tokens == ()
+
+
+def test_a_labelled_code_word_still_expands(parser: QueryParser) -> None:
+    (term,) = parser.parse("MST:0109876541").terms
+    assert term.tokens == ("0109876541",)
+
+
 def test_phrases_are_never_expanded(parser: QueryParser) -> None:
     (term,) = parser.parse('"2024"').terms
     assert term.phrase
