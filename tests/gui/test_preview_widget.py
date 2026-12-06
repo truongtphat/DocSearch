@@ -7,6 +7,7 @@ so a highlight fraction maps to an exact pixel rectangle. Paths are fictional.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pymupdf
@@ -22,7 +23,7 @@ from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.search_vm import Runner
 from docsearch.gui.widgets.preview import CURRENT_RGBA, HIGHLIGHT_RGBA, PreviewWidget
 from docsearch.services.preview import PagePreview, PreviewMissingError
-from tests.gui.search_fakes import english_catalog, sync_runner
+from tests.gui.search_fakes import DeferredRunner, english_catalog, sync_runner
 
 pytestmark = pytest.mark.gui
 
@@ -71,6 +72,9 @@ class FakeService:
 
     def matches_in_file(self, file_path: Path, words: Sequence[str]) -> tuple[int, ...]:
         return (1,)
+
+    def needs_layout(self, file_path: Path) -> bool:
+        return False
 
 
 def _page(boxes: Sequence[Highlight]) -> PagePreview:
@@ -187,3 +191,42 @@ def test_next_moves_the_current_text_match(qtbot: QtBot) -> None:
     first, second = editor.extraSelections()
     assert first.format.background().color().getRgb() == HIGHLIGHT_RGBA
     assert second.format.background().color().getRgb() == CURRENT_RGBA
+
+
+class _LayoutService(FakeService):
+    """Reports that a Word file has no cached layout yet, so the preparing state is shown."""
+
+    def needs_layout(self, file_path: Path) -> bool:
+        return True
+
+
+def test_layout_page_label_replaces_the_section_label(qtbot: QtBot) -> None:
+    preview = replace(_page([Highlight(0.1, 0.1, 0.4, 0.15)]), layout_page=2, layout_page_count=3)
+    widget, vm = _widget(qtbot, FakeService(preview), english_catalog())
+    vm.show(_hit(), "hop")
+    texts = {label.text() for label in widget.findChildren(QLabel)}
+    assert "Page 2 of 3" in texts
+    assert not any(text.startswith("Page 1 of") for text in texts)
+
+
+def test_layout_note_is_shown_when_word_could_not_lay_the_file_out(qtbot: QtBot) -> None:
+    preview = replace(_page([]), image_png=None, text="synthetic", layout_note=True)
+    widget, vm = _widget(qtbot, FakeService(preview), english_catalog())
+    vm.show(_hit(), "hop")
+    texts = {label.text() for label in widget.findChildren(QLabel)}
+    assert english_catalog().t("preview.layout_unavailable") in texts
+    assert "preview.layout_unavailable" not in texts
+
+
+def test_preparing_message_shows_while_word_makes_the_layout(qtbot: QtBot) -> None:
+    runner = DeferredRunner()
+    vm = PreviewViewModel(service=_LayoutService(_page([])), runner=runner)
+    widget = PreviewWidget(vm, english_catalog())
+    qtbot.addWidget(widget)
+    vm.show(_hit(), "hop")
+    texts = {label.text() for label in widget.findChildren(QLabel)}
+    preparing = english_catalog().t("preview.preparing_layout")
+    assert preparing in texts
+    runner.run_at(0)
+    texts = {label.text() for label in widget.findChildren(QLabel)}
+    assert preparing not in texts

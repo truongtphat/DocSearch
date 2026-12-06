@@ -129,6 +129,9 @@ class PreviewWidget(QWidget):
         self._position = QLabel(self)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
+        self._note = QLabel(self)
+        self._note.setWordWrap(True)
+        self._note.setProperty("role", "muted")
         self._page = PageView(self._scene, self)
         self._text = QPlainTextEdit(self)
         self._text.setReadOnly(True)
@@ -142,6 +145,7 @@ class PreviewWidget(QWidget):
         layout = QVBoxLayout(self)
         layout.addLayout(buttons)
         layout.addWidget(self._message)
+        layout.addWidget(self._note)
         layout.addWidget(self._stack, 1)
         self._shortcuts = [
             _shortcut(QKeySequence(Qt.Key.Key_F3), self, self._vm.next_match),
@@ -168,6 +172,7 @@ class PreviewWidget(QWidget):
         self._redraw_buttons()
         self._position.setText(self._position_text())
         self._message.setText(self._message_text())
+        self._note.setText(self._note_text())
         if current is None:
             self._clear_page()
             return
@@ -190,13 +195,25 @@ class PreviewWidget(QWidget):
     def _position_text(self) -> str:
         if self._vm.current is None:
             return ""
+        layout_page = self._vm.current.layout_page
+        if layout_page is not None:
+            pages = self._vm.current.layout_page_count or layout_page
+            return self._t("preview.layout_page", page=layout_page, pages=pages)
         unit, units = self._vm.position
         match, matches = self._vm.highlight
         if matches == 0:
             return self._t("preview.position_no_match", unit=unit, units=units)
         return self._t("preview.position", unit=unit, units=units, match=match, matches=matches)
 
+    def _note_text(self) -> str:
+        current = self._vm.current
+        if current is not None and current.layout_note:
+            return self._t("preview.layout_unavailable")
+        return ""
+
     def _message_text(self) -> str:
+        if self._vm.preparing:
+            return self._t("preview.preparing_layout")
         if self._vm.busy:
             return self._t("preview.busy")
         if self._vm.error is not None:

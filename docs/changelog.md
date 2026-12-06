@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T14 Original-layout preview for Word files
+- What: Word files (.docx, .doc) are previewed as their real pages (made by Word once, then cached) with the matches highlighted, instead of plain text. The first view of a file shows "Preparing original layout…"; if Word is missing or the file cannot be laid out, the text preview is shown with a short note. Excel files keep the text preview.
+- Files: `services/{preview,preview_layout,preview_words,preview_boxes,preview_result,container}.py` (preview split into small modules), `gui/viewmodels/preview_vm.py`, `gui/widgets/preview.py`, `gui/i18n/{en,vi}.toml`, tests in `tests/unit/`, `tests/gui/`, `tests/windows/test_word_layout_preview.py`; `docsearch-gui-screenshot` `gui_shots.py` now retries removing its work folder (Windows file locks).
+- Decisions: D-067.
+
 ## 2026-12-06 · M8-T13 Word PDF rendering and preview cache
 - What: Word can now turn a document into a PDF (opened read-only, macros off), and a preview cache in the app data folder keeps these PDFs (hashed names, no file names; valid only while the original is unchanged; oldest removed above 500 MB). The indexer drops cached PDFs of changed, moved and deleted files. Used by the original-layout Word preview (next task).
 - Files: `platform/word_com.py`, `services/preview_cache.py`, `services/{indexing,indexing_events,container}.py`, `tests/extractors/test_word_pdf_export.py`, `tests/unit/services/{test_preview_cache,test_indexing_forgets_preview}.py`, `tests/windows/test_word_pdf_real.py`.

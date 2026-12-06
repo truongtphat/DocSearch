@@ -65,6 +65,7 @@ class FakeService:
         self.matches = tuple(matches)
         self.errors: dict[int, Exception] = {}
         self.preview_calls: list[int] = []
+        self.layout = False
 
     def preview(
         self, file_path: Path, unit_number: int, words: Sequence[str], *, width_px: int = 900
@@ -78,6 +79,9 @@ class FakeService:
     def matches_in_file(self, file_path: Path, words: Sequence[str]) -> tuple[int, ...]:
         assert words == (QUERY,)
         return self.matches
+
+    def needs_layout(self, file_path: Path) -> bool:
+        return self.layout
 
 
 def _vm(service: FakeService, runner: Runner = sync_runner) -> PreviewViewModel:
@@ -213,3 +217,39 @@ def test_subscribers_are_told_about_each_change() -> None:
     unsubscribe()
     vm.next_match()
     assert len(seen) == count
+
+
+def test_preparing_state_shows_on_a_layout_cache_miss_until_the_preview_arrives() -> None:
+    service = FakeService({1: 2}, matches=(1,))
+    service.layout = True
+    runner = DeferredRunner()
+    vm = _vm(service, runner)
+    vm.show(_hit(1), QUERY)
+    assert vm.preparing is True
+    assert vm.busy is True
+    runner.run_at(0)
+    assert vm.preparing is False
+    assert vm.busy is False
+    assert vm.current is not None
+
+
+def test_preparing_state_is_not_shown_on_a_layout_cache_hit() -> None:
+    service = FakeService({1: 2}, matches=(1,))
+    vm = _open(service)
+    assert vm.preparing is False
+    assert vm.current is not None
+
+
+def test_stale_result_does_not_clear_the_preparing_state_of_a_newer_request() -> None:
+    service = FakeService({1: 1, 2: 1}, matches=(1, 2))
+    service.layout = True
+    runner = DeferredRunner()
+    vm = _vm(service, runner)
+    vm.show(_hit(1), QUERY)
+    vm.show(_hit(2), QUERY)
+    runner.run_at(0)
+    assert vm.preparing is True
+    assert vm.current is None
+    runner.run_at(0)
+    assert vm.preparing is False
+    assert vm.current is not None

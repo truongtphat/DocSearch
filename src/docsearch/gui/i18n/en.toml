@@ -154,6 +154,9 @@ summary = "Found {total} results in {seconds} s"
 
 [preview]
 busy = "Loading the page..."
+preparing_layout = "Preparing original layout…"
+layout_page = "Page {page} of {pages}"
+layout_unavailable = "Showing text only – Word could not open this file."
 title = "Preview"
 empty = "Select a result to see the page here."
 next = "Next match"

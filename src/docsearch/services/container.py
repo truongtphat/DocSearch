@@ -16,6 +16,7 @@ from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
 from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
+from docsearch.platform.word_com import WordConverter
 from docsearch.scanning.walker import Walker
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
@@ -25,6 +26,7 @@ from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.preview import PreviewService
 from docsearch.services.preview_cache import CACHE_FOLDER, PreviewCache
+from docsearch.services.preview_layout import WordLayout
 from docsearch.services.privacy import secure_data_dir
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -118,4 +120,5 @@ def build_preview_service(settings: Settings) -> PreviewService:
             dpi=settings.ocr_dpi,
             tessdata_dir=default_tessdata_dir(settings.tessdata_model),
         ),
+        word_layout=WordLayout(preview_cache(), WordConverter()),
     )

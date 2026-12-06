@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +76,35 @@ def test_is_blank_false_when_one_pixel_differs(x: int, y: int) -> None:
 
 def test_is_blank_true_for_empty_image() -> None:
     assert gui_shots.is_blank(QImage()) is True
+
+
+def test_remove_work_retries_until_the_folder_is_gone(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "work-x"
+    (work / "held").mkdir(parents=True)
+    calls: list[Path] = []
+    real_rmtree = shutil.rmtree
+
+    def locked_once(path: Path, ignore_errors: bool = False) -> None:
+        calls.append(path)
+        if len(calls) > 1:  # the first attempt finds a file still held open
+            real_rmtree(path, ignore_errors=ignore_errors)
+
+    monkeypatch.setattr(shutil, "rmtree", locked_once)
+    assert gui_shots.remove_work(work, attempts=3, pause_s=0) is True
+    assert not work.exists()
+    assert len(calls) == 2
+
+
+def test_remove_work_reports_a_folder_that_stays(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    work = tmp_path / "work-y"
+    work.mkdir()
+    monkeypatch.setattr(shutil, "rmtree", lambda path, ignore_errors=False: None)
+    assert gui_shots.remove_work(work, attempts=2, pause_s=0) is False
+    assert work.exists()
 
 
 def test_end_to_end_writes_every_screen_and_none_is_blank(tmp_path: Path) -> None:

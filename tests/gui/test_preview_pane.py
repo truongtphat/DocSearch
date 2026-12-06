@@ -39,6 +39,9 @@ class RecordingPreview:
     def matches_in_file(self, file_path: Path, words: Sequence[str]) -> tuple[int, ...]:
         return ()
 
+    def needs_layout(self, file_path: Path) -> bool:
+        return False
+
 
 def _window(qtbot: QtBot, preview: PreviewViewModel | None) -> MainWindow:
     catalog = english_catalog()

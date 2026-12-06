@@ -154,6 +154,9 @@ summary = "Tìm thấy {total} kết quả trong {seconds} s"
 
 [preview]
 busy = "Đang tải trang..."
+preparing_layout = "Đang chuẩn bị bản xem đúng định dạng…"
+layout_page = "Trang {page}/{pages}"
+layout_unavailable = "Chỉ hiển thị văn bản – Word không mở được tệp này."
 title = "Xem trước"
 empty = "Chọn một kết quả để xem trang tại đây."
 next = "Kết quả kế tiếp"

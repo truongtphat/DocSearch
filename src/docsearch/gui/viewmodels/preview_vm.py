@@ -40,6 +40,10 @@ class PreviewBackend(Protocol):
         """Unit numbers of the file with a match, ascending."""
         ...
 
+    def needs_layout(self, file_path: Path) -> bool:
+        """True when a Word file must first be laid out by Word (no cached PDF yet)."""
+        ...
+
 
 @dataclass(frozen=True, slots=True)
 class _Plan:
@@ -77,6 +81,7 @@ class PreviewViewModel:
         self._highlight = 0
         self._generation = 0
         self._busy = False
+        self._preparing = False
         self._error: str | None = None
         self._changed: Observable[None] = Observable()
 
@@ -114,6 +119,11 @@ class PreviewViewModel:
     def busy(self) -> bool:
         """True while a unit is being loaded."""
         return self._busy
+
+    @property
+    def preparing(self) -> bool:
+        """True while Word makes the original-layout PDF of a Word file (a cache miss)."""
+        return self._preparing
 
     @property
     def error(self) -> str | None:
@@ -182,6 +192,7 @@ class PreviewViewModel:
         generation = self._generation
         words = (self._query,)
         self._busy = True
+        self._preparing = self._service.needs_layout(path)
         self._error = None
         self._changed.notify(None)
         self._runner(
@@ -204,6 +215,7 @@ class PreviewViewModel:
         if generation != self._generation:
             return
         self._busy = False
+        self._preparing = False
         if loaded.error is not None or loaded.preview is None:
             self._current = None
             self._error = loaded.error

@@ -122,6 +122,9 @@ class FastPreview:
     def matches_in_file(self, file_path: Path, words: Sequence[str]) -> tuple[int, ...]:
         return (1,)
 
+    def needs_layout(self, file_path: Path) -> bool:
+        return False
+
 
 def _no_launch(args: Sequence[str]) -> NoReturn:
     raise AssertionError(f"scenario A must not start the indexer: {tuple(args)!r}")

@@ -8,6 +8,8 @@ the language data is missing).
 
 from __future__ import annotations
 
+import hashlib
+import os
 import re
 from collections.abc import Iterator
 from pathlib import Path
@@ -16,7 +18,7 @@ from typing import Any
 import pymupdf
 import pytest
 
-from docsearch.common.errors import DocSearchError
+from docsearch.common.errors import DocSearchError, EncryptedFileError
 from docsearch.domain.enums import FileKind
 from docsearch.domain.preview import WordBox
 from docsearch.extractors import builtin_previewers, builtin_registry
@@ -24,10 +26,14 @@ from docsearch.extractors.docx import DocxExtractor
 from docsearch.index.migrate import open_migrated_index
 from docsearch.ocr.base import OcrError, OcrSettings
 from docsearch.ocr.tesseract_engine import TesseractEngine
+from docsearch.platform.office_convert import ConversionError
 from docsearch.services.preview import PreviewError, PreviewMissingError, PreviewService
+from docsearch.services.preview_cache import PreviewCache
+from docsearch.services.preview_layout import WordLayout
 from docsearch.text import languages
 from docsearch.text.normalize import Normalizer, to_nfc
 from docsearch_testkit.docx_gen import generate_docx_set
+from docsearch_testkit.xlsx_gen import generate_xlsx_set
 from tests.preview_fixtures import make_scanned_pdf, make_text_pdf
 from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
 
@@ -286,3 +292,162 @@ def test_scanned_page_marks_a_code_or_phrase_only_where_its_words_are_together(
     assert code.match_count == 1
     phrase = service.preview(pdf, 1, ['"hop dong"'])
     assert phrase.match_count == 2
+
+
+# --- Word files in their original layout (M8-T14) ---------------------------------------------
+# The index units are sections; the layout PDF has its own pages. Unit 3 is the second
+# occurrence of the word "hop" in the file, so it is on layout page 3 (not on page 2).
+WORD_UNITS = ["hop dong mot", "khong co tu", "hop dong hai"]
+LAYOUT_PAGES = [["Hợp đồng số một"], ["trang hai"], ["Hợp đồng số hai"]]
+SOURCE_MTIME_NS = 1_700_000_000_000_000_000
+
+
+class LayoutMaker:
+    """A PDF maker that writes the prepared pages and counts its calls."""
+
+    def __init__(
+        self,
+        pages: list[list[str]],
+        *,
+        error: Exception | None = None,
+        available: bool = True,
+    ) -> None:
+        self.pages = pages
+        self.error = error
+        self.available = available
+        self.calls = 0
+
+    def is_available(self) -> bool:
+        return self.available
+
+    def convert_to_pdf(self, source: Path, target: Path) -> None:
+        self.calls += 1
+        if self.error is not None:
+            raise self.error
+        make_text_pdf(target, self.pages)
+
+
+def _layout_service(db: Path, cache: Path, maker: LayoutMaker) -> PreviewService:
+    return PreviewService(
+        extractors=builtin_registry(),
+        previewers=builtin_previewers(),
+        normalizer=NORMALIZER,
+        connect=lambda: open_migrated_index(db),
+        word_layout=WordLayout(PreviewCache(cache), maker),
+    )
+
+
+@pytest.fixture
+def word_file(tmp_path: Path) -> Iterator[tuple[Path, Path]]:
+    """A synthetic .docx indexed as three sections. Yields ``(docx, index db)``."""
+    path = generate_docx_set(tmp_path / "docx", count=1)[0]
+    conn = open_index(tmp_path)
+    add_file(
+        conn,
+        path,
+        kind=FileKind.DOCX,
+        mtime_ns=local_ns(2024, 2, 1),
+        pages=[make_page(number, text) for number, text in enumerate(WORD_UNITS, 1)],
+    )
+    conn.close()
+    yield path, tmp_path / "index.db"
+
+
+def _set_mtime(path: Path, mtime_ns: int) -> None:
+    os.utime(path, ns=(mtime_ns, mtime_ns))
+
+
+def test_word_file_is_shown_on_its_layout_page_with_highlights(
+    word_file: tuple[Path, Path], tmp_path: Path
+) -> None:
+    path, db = word_file
+    maker = LayoutMaker(LAYOUT_PAGES)
+    preview = _layout_service(db, tmp_path / "cache", maker).preview(path, 3, ["hop"])
+    assert preview.layout_page == 3
+    assert preview.layout_page_count == len(LAYOUT_PAGES)
+    assert preview.unit_count == len(WORD_UNITS)
+    assert preview.image_png is not None
+    assert preview.image_png.startswith(PNG_SIGNATURE)
+    assert preview.text is None
+    assert preview.layout_note is False
+    assert len(preview.highlights) >= 1
+    assert preview.match_count == len(preview.highlights)
+
+
+def test_second_preview_uses_the_cache_and_does_not_convert_again(
+    word_file: tuple[Path, Path], tmp_path: Path
+) -> None:
+    path, db = word_file
+    maker = LayoutMaker(LAYOUT_PAGES)
+    service = _layout_service(db, tmp_path / "cache", maker)
+    service.preview(path, 3, ["hop"])
+    second = service.preview(path, 3, ["hop"])
+    assert maker.calls == 1
+    assert second.layout_page == 3
+
+
+def test_needs_layout_is_true_before_the_first_preview_and_false_after(
+    word_file: tuple[Path, Path], tmp_path: Path
+) -> None:
+    path, db = word_file
+    service = _layout_service(db, tmp_path / "cache", LayoutMaker(LAYOUT_PAGES))
+    assert service.needs_layout(path) is True
+    service.preview(path, 1, ["hop"])
+    assert service.needs_layout(path) is False
+
+
+def test_changed_original_is_converted_again(word_file: tuple[Path, Path], tmp_path: Path) -> None:
+    path, db = word_file
+    _set_mtime(path, SOURCE_MTIME_NS)
+    maker = LayoutMaker(LAYOUT_PAGES)
+    service = _layout_service(db, tmp_path / "cache", maker)
+    service.preview(path, 1, ["hop"])
+    _set_mtime(path, SOURCE_MTIME_NS + 10_000_000_000)
+    assert service.needs_layout(path) is True
+    service.preview(path, 1, ["hop"])
+    assert maker.calls == 2
+
+
+@pytest.mark.parametrize(
+    "maker",
+    [
+        LayoutMaker(LAYOUT_PAGES, error=ConversionError("Word could not convert the file")),
+        LayoutMaker(LAYOUT_PAGES, error=EncryptedFileError("file is password-protected")),
+        LayoutMaker(LAYOUT_PAGES, available=False),
+    ],
+    ids=["conversion-failed", "password", "word-missing"],
+)
+def test_word_failure_shows_the_text_preview_with_a_note(
+    word_file: tuple[Path, Path], tmp_path: Path, maker: LayoutMaker
+) -> None:
+    path, db = word_file
+    units = list(DocxExtractor().iter_pages(path))
+    preview = _layout_service(db, tmp_path / "cache", maker).preview(path, units[0].number, [])
+    assert preview.layout_note is True
+    assert preview.layout_page is None
+    assert preview.image_png is None
+    assert preview.text is not None
+    assert preview.unit_count == len(units)
+
+
+def test_spreadsheet_keeps_the_text_preview_and_never_calls_word(tmp_path: Path) -> None:
+    path = generate_xlsx_set(tmp_path / "xlsx", seed=1)[0]
+    maker = LayoutMaker(LAYOUT_PAGES)
+    service = _layout_service(tmp_path / "index.db", tmp_path / "cache", maker)
+    preview = service.preview(path, 1, ["hop"])
+    assert preview.image_png is None
+    assert preview.text is not None
+    assert preview.layout_note is False
+    assert service.needs_layout(path) is False
+    assert maker.calls == 0
+
+
+def test_previews_never_change_the_original(word_file: tuple[Path, Path], tmp_path: Path) -> None:
+    path, db = word_file
+    _set_mtime(path, SOURCE_MTIME_NS)
+    before = (hashlib.sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
+    service = _layout_service(db, tmp_path / "cache", LayoutMaker(LAYOUT_PAGES))
+    service.preview(path, 3, ["hop"])
+    service.preview(path, 1, ["hop"])
+    after = (hashlib.sha256(path.read_bytes()).hexdigest(), path.stat().st_mtime_ns)
+    assert after == before

@@ -77,6 +77,8 @@ SETTLE_MS = 10_000
 TIMER_WAIT_S = 2.0  # longer than the shell status poll (1 s), so the first poll has run
 TICK_S = 0.05
 MIN_WORD_CHARS = 4
+REMOVE_ATTEMPTS = 10
+REMOVE_PAUSE_S = 0.3
 EXIT_OK = 0
 EXIT_FAIL = 1
 EXIT_USAGE = 2
@@ -292,6 +294,20 @@ def _capture_wizard(
     return ok
 
 
+def remove_work(
+    work: Path, attempts: int = REMOVE_ATTEMPTS, pause_s: float = REMOVE_PAUSE_S
+) -> bool:
+    """Delete the work folder, retrying while Windows still holds a file in it (a closing
+    database, a virus scan). Returns False when it is still there after the last attempt."""
+    for attempt in range(attempts):
+        shutil.rmtree(work, ignore_errors=True)
+        if not work.exists():
+            return True
+        if attempt + 1 < attempts:
+            time.sleep(pause_s)
+    return False
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the tool; returns the process exit code."""
     args = build_parser().parse_args(argv)
@@ -306,8 +322,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         sys.stderr.write(f"screenshot run failed: {exc}\n")
         return EXIT_FAIL
     finally:
-        if not args.keep:
-            shutil.rmtree(work, ignore_errors=True)  # best effort: Windows may still hold a file
+        if not args.keep and not remove_work(work):
+            sys.stderr.write(f"warning: could not remove the work folder {work.name}\n")
 
 
 if __name__ == "__main__":
