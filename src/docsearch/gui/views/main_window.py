@@ -62,6 +62,7 @@ class MainWindow(QMainWindow):
         summary: SummaryViewModel | None = None,
         overview: OverviewViewModel | None = None,
         on_problems_opened: Callable[[], None] | None = None,
+        on_help: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -76,6 +77,8 @@ class MainWindow(QMainWindow):
         self._stack = QStackedWidget(self)
         self.top_bar = TopBar(catalog, self)
         self.top_bar.tab_chosen.connect(self.show_tab)
+        if on_help is not None:
+            self.top_bar.help_clicked.connect(on_help)
         self.search_page = SearchPage(
             search,
             catalog,

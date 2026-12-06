@@ -80,6 +80,14 @@ class OpenService:
         viewer = self._opener.open_at_page(path, page)
         return OpenedFile(path=path, page=page, viewer=viewer)
 
+    def read_text(self, path: Path) -> str:
+        """The UTF-8 text of ``path``, for a file the app shows itself (the user guide).
+
+        Raises :class:`FileMovedError` when the file is gone and ``OSError`` when it cannot be read.
+        """
+        self.require_file(path)
+        return path.read_text(encoding="utf-8")
+
     def require_file(self, path: Path) -> None:
         """Raise :class:`FileMovedError` unless ``path`` is still a file."""
         if not path.is_file():

@@ -90,3 +90,19 @@ def logs_dir() -> Path:
 def cache_dir() -> Path:
     """Return the cache directory, creating it if needed."""
     return _subdir(CACHE_DIR_NAME)
+
+
+DOCS_DIR_NAME = "docs"
+
+
+def docs_dir() -> Path:
+    """Folder of the user guide and its pictures (M8-T15).
+
+    In a packaged build the guide sits in the bundle folder (``sys._MEIPASS``, next to the
+    program files); from the source tree it is the repository's ``docs`` folder.
+    """
+    if is_frozen():
+        bundle = getattr(sys, "_MEIPASS", None)
+        base = Path(bundle) if bundle else Path(sys.executable).parent
+        return base / DOCS_DIR_NAME
+    return Path(__file__).resolve().parents[3] / DOCS_DIR_NAME

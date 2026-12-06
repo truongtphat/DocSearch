@@ -43,6 +43,15 @@ Showing 1–2 of 2 files.  Open: docsearch open 1
 
 Each file is listed once. `--no-group` prints one entry per page instead. The terminal shows the matching words in bold; the brackets above stand for that.
 
+## User guide
+
+A plain-language guide for everyday use, with screenshots from sample data:
+
+- [Hướng dẫn sử dụng (tiếng Việt)](docs/user-guide.vi.md)
+- [User guide (English)](docs/user-guide.md)
+
+In the app, the **?** button in the top bar opens the guide in the language you are using.
+
 ## Requirements (planned)
 
 - Windows 10 or 11, 8 GB RAM

@@ -1,0 +1,139 @@
+# DocSearch user guide
+
+DocSearch helps you find text in the PDF, Word and Excel files that are stored in the folders you choose. Everything runs on your own computer and needs no network. DocSearch never changes, moves or deletes your original files.
+
+This guide opens in a window inside DocSearch. To open it again, click the **?** button in the top right corner of the main window.
+
+The pictures in this guide were taken from sample data.
+
+## 1. Install and first run
+
+The first time you open DocSearch, the **Set up DocSearch** window appears.
+
+1. Click **Add folder...** and choose a folder that holds your documents.
+2. Repeat step 1 to add more folders.
+3. If you added a folder by mistake, select it and click **Remove folder**.
+4. Click **Next >** to go to the next page.
+5. On the last page, click **Start reading**.
+
+DocSearch reads the folders in the background. You can search while it works.
+
+To change the folders later, click **Settings** in the top bar and use the **Folders to search** section with the **Add...** and **Remove** buttons. The **Language** menu in the top bar switches between Vietnamese and English.
+
+## 2. Searching
+
+![The search box and the filters](img/gui/guide-search-en.png)
+
+1. Select the **Search** tab in the top bar.
+2. Type the words to find in the box that shows the hint **Type words to search**.
+3. Press Enter or click **Search**.
+
+The filters are below the search box. When you change a filter, DocSearch searches again at once with the words in the box.
+
+- **PDF** and **Word**: search only the ticked file types. If neither is ticked, DocSearch searches every type. Word covers both .doc and .docx files.
+- **Folder**: click **Choose...** to search in one folder only. Click **Clear** to search in all folders.
+- **From** and **To**: search only in files changed within these dates.
+- **Match**:
+  - **Normal**: you do not need the exact accents. Typing "cong" also finds "Công".
+  - **Exact accents**: finds only the accents you typed.
+  - **Include OCR typos**: also finds words that were read wrongly when a paper was scanned.
+- **Allow small spelling differences**: tick it to also find words that differ slightly in spelling or typing. Results can include near matches.
+
+## 3. Results by file
+
+Results are listed by file. Each row shows the file type (PDF, Word or Excel), the file name, the number of matches, the folder and the pages with matches, for example "pages 1, 2, 3". Above the list, the **Results** line shows how many files and pages were found.
+
+1. Click the small arrow on the right of a file to show its list of pages.
+2. Click a page to preview it (see section 4).
+3. Untick **Group by file** if you want one row per page instead of one row per file.
+
+## 4. Preview
+
+When you select a result, the **Preview** pane shows the page with the matches. Each word found is highlighted.
+
+1. Click **Next match** or **Previous match** to move to another match.
+2. The line above the page says where you are, for example "Page 3 of 12, match 2 of 5".
+3. Hold **Ctrl** and scroll the mouse wheel to zoom in or out.
+
+Word files are shown in their original layout, with tables, pictures and fonts as they look when you open them in Word. While the layout is being prepared, the pane shows **Preparing original layout…**. The first preview of a Word file takes a little longer because Word has to start. Later previews are quicker, unless the file has changed.
+
+If Word cannot open the file, the pane shows only the text of the file, with the note **Showing text only – Word could not open this file.**
+
+## 5. Open and act
+
+- Double-click a result to open the file at its page.
+- Right-click a result to open its menu. The menu has these commands:
+  - **Open at page**: opens the file at the page with the match.
+  - **Show in folder**: opens Windows Explorer with the file selected.
+  - **Copy path**: copies the full path of the file so you can paste it elsewhere.
+  - **Copy text**: copies the text shown in the result.
+  - **Print**: prints the file with the Windows print command.
+  - **Make searchable copy**: for a scanned file, makes a copy with readable text and shows that copy in its folder. The copy is stored in DocSearch's data folder. The original file does not change.
+- To export the results to Excel, search first, then click **Export to Excel...**. Choose where to save the file and its name. If the name already exists, choose another name.
+- A short message at the bottom of the window confirms what was done, for example **Path copied**.
+
+## 6. Saved searches
+
+- Words you searched for recently are listed in the **Recent** tab, in the **Searches** panel on the left of the Search tab.
+- To keep a search, type the words, click **Save search**, give it a name, and find it later in the **Saved** tab.
+- Double-click a row (or select it and press Enter) to run that search again.
+- Right-click a row to **Rename** or **Delete** it. Deleting asks for confirmation and cannot be undone.
+
+## 7. Overview and Activity
+
+**Overview** shows the state of the index:
+
+![Overview tab](img/gui/guide-overview-en.png)
+
+- Four coloured tiles at the top: **Files**, **Pages**, **Pages waiting for OCR** and **Problems to check**.
+- Three charts: **Files by type**, **Files by state** and **Problems by reason**.
+- Click the **Problems to check** tile to open the **Problems** part of the **Activity** tab.
+- If nothing has been indexed yet, this page shows the **Open Settings** button.
+
+**Activity** shows what DocSearch is doing:
+
+![Activity tab](img/gui/guide-activity-en.png)
+
+- The **Background work** section says whether DocSearch is checking folders, which file it is reading, and how many pages are still waiting.
+- The **Now and history** tab has a table of recent updates, with the number of new, changed and deleted files and the errors.
+- The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list.
+- At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
+
+## 8. Scanned files
+
+A scanned file is a PDF made from paper, so its text cannot be read directly. DocSearch must recognise the text on each page (this is called OCR). This runs in the background and can take a while.
+
+- A file that is still being read has the state **Not fully read yet**. Results can miss text on the pages that are not read yet.
+- The line **Reading scanned documents** at the bottom shows how many pages are read and the time left.
+- While some files are not fully read, the window shows the note **Index incomplete**.
+- Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**.
+- In **Settings**, the **Scanned files** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
+
+## 9. Tray and Ctrl+Alt+F
+
+- When you close the window, DocSearch does not quit. It moves to the system tray (the area at the bottom right of the screen, near the clock) and keeps working.
+- Click the DocSearch icon in the tray to open its menu:
+  - **Open DocSearch**: shows the window again.
+  - **Quit**: closes the window; reading continues.
+  - **Quit and stop indexing**: quits and stops reading the documents.
+- Press **Ctrl+Alt+F** to show the window with the cursor in the search box. If another program already uses this shortcut, DocSearch reports it once and keeps working.
+- To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
+- DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
+
+## 10. Common problems
+
+- *The file was moved or deleted.* This message appears when a file is no longer where the index says it is. Click **Update now** so DocSearch updates the index.
+- *Password protected file.* DocSearch cannot read this file. Open it in the program it came from and enter the password there. It stays in the **Problems** part of the **Activity** tab.
+- *No results.* Check the spelling and the accents. Try the **Normal** match, tick **Allow small spelling differences**, and check the file type, folder and date filters. If you see **Index incomplete**, some scanned files may not be read yet.
+- *Word does not open the file for the preview.* Microsoft Word must be installed on the computer. Close any dialogs open in Word and try again. If it still fails, the pane shows only the text of the file.
+- *Damaged, empty, wrong-extension or unsupported files.* These files are listed in the **Problems** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
+- *File in use.* DocSearch tries again later on its own.
+- *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
+
+## 11. Privacy
+
+- DocSearch runs on your computer and needs no network. Documents, search words and results are not sent anywhere.
+- DocSearch only reads your original files. They are never changed, moved or deleted.
+- DocSearch's data is kept in the **DocSearch** folder inside the Windows application data folder (the LOCALAPPDATA environment variable). It holds the search index, the searchable copies, the Word previews and the log.
+- A Word preview is a PDF made by Word and kept in the data folder. The total size is limited to about 500 MB, and the oldest previews are removed first. When an original file changes, its old preview is removed and made again.
+- The data folder holds the text of your documents. Keep it in your own Windows account and do not share it with other people.

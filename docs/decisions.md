@@ -424,3 +424,9 @@ Template:
 - **Decision:** `tests/gui/conftest.py` marks every test in `tests/gui/` as `gui`. An autouse fixture in `tests/conftest.py` waits up to 2 s after each test for threads, child processes and the Qt global pool it started, then fails the test naming what is left. The allow-list of long-lived threads is empty.
 - **Consequences:** a leaking test fails at once and names the culprit instead of breaking a later, unrelated test. Running a `tests/gui` file directly still works; `-m "not gui"` no longer picks up Qt tests.
 
+
+## D-070 · The user guide opens in a Help window inside the app
+- **Date:** 2026-12-06 · **Status:** Accepted
+- **Context:** the M8-T15 brief had the Help (?) button open `user-guide.vi.md` / `user-guide.md` in the default viewer, like a result file. Office PCs usually have no program for `.md`, so staff would get Windows' "How do you want to open this file?" prompt or raw Markdown in Notepad, without the pictures.
+- **Decision:** the guides stay Markdown (one source, readable on GitHub). The Help button opens a small window in the app (`QTextBrowser` with `setMarkdown`, search path = the guide folder so the pictures load), in the UI language. A missing guide shows the usual "moved or deleted" message. Nothing is opened outside the app.
+- **Consequences:** works offline on every PC with no extra program. Qt's Markdown support covers headings, lists, bold, tables and images, which is all the guide uses; keep the guide to that subset.

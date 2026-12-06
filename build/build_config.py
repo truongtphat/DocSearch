@@ -62,6 +62,12 @@ EXCLUDED_DATA_PREFIXES: tuple[str, ...] = (
     "pymupdf4llm",
     "pymupdf_fonts",
 )
+# User guides (docs/user-guide*.md) and their pictures (docs/img/gui/guide-*.png), M8-T15.
+# Both sit in the bundle folder "docs", where gui/help.py looks for them (paths.docs_dir).
+GUIDE_SOURCE = "docs"
+GUIDE_TARGET = "docs"
+GUIDE_IMAGE_SOURCE = "docs/img/gui"
+GUIDE_IMAGE_TARGET = "docs/img/gui"
 # Licence files copied next to the programs by scripts/build.ps1.
 LICENCE_FILES: tuple[str, ...] = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 LICENCE_TEXT_DIR = "licenses"

@@ -57,6 +57,8 @@ class Tokens:
     tile_number_size_pt: int = 22
     dialog_min_width: int = 560
     dialog_min_height: int = 520
+    help_width: int = 720
+    help_height: int = 640
     wizard_min_width: int = 640
     wizard_min_height: int = 480
 

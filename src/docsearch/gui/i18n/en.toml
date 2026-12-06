@@ -34,6 +34,13 @@ name = "English"
 language = "Language"
 settings = "Settings"
 
+[topbar]
+help = "?"
+help_tip = "User guide"
+
+[help]
+title = "User guide"
+
 [tab]
 overview = "Overview"
 search = "Search"

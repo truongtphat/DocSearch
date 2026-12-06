@@ -2,8 +2,9 @@
 
 The bar draws the tabs it is given and reports the id of the tab chosen; it knows no pages (the
 main window switches them). The settings gear reports a click; the language button opens the
-language menu of the catalog. Texts come from the catalog; the look comes from the stylesheet
-(object name ``TopBar``, the ``tab`` and ``current`` properties of the tab buttons).
+language menu of the catalog; the Help (?) button reports a click (M8-T15). Texts come from
+the catalog; the look comes from the stylesheet (object name ``TopBar``, the ``tab`` and
+``current`` properties of the tab buttons).
 """
 
 from __future__ import annotations
@@ -24,6 +25,8 @@ from docsearch.gui.widgets.language_menu import LanguageMenu
 
 SETTINGS_KEY = "menu.settings"
 LANGUAGE_KEY = "menu.language"
+HELP_KEY = "topbar.help"
+HELP_TIP_KEY = "topbar.help_tip"
 
 
 class TopBar(QFrame):
@@ -31,6 +34,7 @@ class TopBar(QFrame):
 
     tab_chosen = Signal(str)
     settings_clicked = Signal()
+    help_clicked = Signal()
 
     def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -50,6 +54,8 @@ class TopBar(QFrame):
         language_menu = QMenu(self.language_button)
         self.language_button.setMenu(language_menu)
         self._language = LanguageMenu(language_menu, catalog)
+        self.help_button = QToolButton(self)
+        self.help_button.clicked.connect(lambda _checked=False: self.help_clicked.emit())
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16, 0, 16, 0)
         layout.addWidget(self._title)
@@ -57,6 +63,7 @@ class TopBar(QFrame):
         layout.addStretch(1)
         layout.addWidget(self.settings_button)
         layout.addWidget(self.language_button)
+        layout.addWidget(self.help_button)
         catalog.subscribe(self.apply_texts)
         self.apply_texts()
 
@@ -96,4 +103,6 @@ class TopBar(QFrame):
             button.setText(self._catalog.t(self._tab_keys[tab_id]))
         self.settings_button.setText(self._catalog.t(SETTINGS_KEY))
         self.language_button.setText(self._catalog.t(LANGUAGE_KEY))
+        self.help_button.setText(self._catalog.t(HELP_KEY))
+        self.help_button.setToolTip(self._catalog.t(HELP_TIP_KEY))
         self._language.apply_texts()

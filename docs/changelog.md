@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T15 User guide for staff (Vietnamese and English) – awaiting owner wording review
+- What: a plain-language user guide in Vietnamese (`docs/user-guide.vi.md`) and English (`docs/user-guide.md`), same 11 sections, button names taken from the app, pictures from the synthetic screenshot run. A Help (?) button in the top bar shows the guide in the UI language in a window inside the app (D-070); the guides and pictures are bundled in the build; README links both.
+- Files: `docs/user-guide*.md`, `docs/img/gui/guide-*.png`, `gui/{help,actions,app}.py`, `gui/views/{help_window,top_bar,main_window}.py`, `gui/theme/tokens.py`, `services/opening.py` (`read_text`), `common/paths.py` (`docs_dir`), i18n, `build/{build_config.py,docsearch.spec}`, tests `tests/unit/test_user_guide.py`, `tests/gui/test_help_button.py`.
+- Decisions: D-070.
+
 ## 2026-12-06 · M8-T09 Docs and README
 - What: README now lists the Overview tab, results grouped by file and the original-layout Word preview, and shows a short command-line example with grouped output. Architecture describes the M8 shell (top bar + Overview/Search/Activity pages), the theme module, painted charts, grouped search and the data folder contents; dev-guide has a "Desktop app look" section (theme tokens, screenshot command, `--group/--no-group`); requirements list the tabs and Overview/`status` parity.
 - Files: `README.md`, `docs/architecture.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`.

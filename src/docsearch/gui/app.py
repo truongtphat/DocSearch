@@ -27,6 +27,7 @@ from docsearch.gui.container import (
     build_settings_view_model,
     build_tray_view_model,
 )
+from docsearch.gui.help import UserGuide
 from docsearch.gui.theme import apply_theme
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
@@ -88,6 +89,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         summary=gui.summary,
         overview=gui.overview,
         on_problems_opened=on_problems_opened,
+        on_help=UserGuide(catalog=gui.catalog, actions=gui.actions).open,
     )
 
 

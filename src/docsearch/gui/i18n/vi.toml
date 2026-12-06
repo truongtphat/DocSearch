@@ -34,6 +34,13 @@ name = "Tiếng Việt"
 language = "Ngôn ngữ"
 settings = "Cài đặt"
 
+[topbar]
+help = "?"
+help_tip = "Hướng dẫn sử dụng"
+
+[help]
+title = "Hướng dẫn sử dụng"
+
 [tab]
 overview = "Tổng quan"
 search = "Tìm kiếm"

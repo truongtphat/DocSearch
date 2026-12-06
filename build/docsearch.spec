@@ -90,6 +90,10 @@ def _datas() -> list[tuple[str, str]]:
         items.append((str(toml), cfg.I18N_TARGET))
     for sql in sorted((ROOT / cfg.MIGRATIONS_SOURCE).glob("*.sql")):
         items.append((str(sql), cfg.MIGRATIONS_TARGET))
+    for guide in sorted((ROOT / cfg.GUIDE_SOURCE).glob("user-guide*.md")):
+        items.append((str(guide), cfg.GUIDE_TARGET))
+    for picture in sorted((ROOT / cfg.GUIDE_IMAGE_SOURCE).glob("guide-*.png")):
+        items.append((str(picture), cfg.GUIDE_IMAGE_TARGET))
     return items
 
 

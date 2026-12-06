@@ -152,6 +152,17 @@ class ActionsViewModel:
         """Open the file at the hit's page in the viewer."""
         self._attempt(ERROR_ACTION, lambda: self._opening.open_file(hit.file_path, hit.unit_number))
 
+    def load_guide(self, path: Path) -> str | None:
+        """The text of the user guide at ``path`` (M8-T15), or ``None`` when it cannot be read.
+
+        A missing guide sets the "moved or deleted" error, like a missing result file; the
+        result views show it.
+        """
+        loaded: list[str] = []
+        if not self._attempt(ERROR_ACTION, lambda: loaded.append(self._opening.read_text(path))):
+            return None
+        return loaded[0]
+
     def show_in_folder(self, hit: SearchHit) -> None:
         """Select the hit's file in Explorer."""
         self._attempt(
