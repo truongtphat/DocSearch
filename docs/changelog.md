@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M8-T10 Gate: UI refresh
+- What: M8 closed. Gate passed: themed screens (vi, en, forced dark scheme, 1280×720) reviewed with the screenshot harness, which now also captures the preview of a PDF and a Word result; Overview = `docsearch status`; grouped/flat CLI parity; Word layout preview cached 0.15 s (first 5.7 s) on page 40 of a 45-page file; three clean full-check runs; slow/OCR/Windows suites pass after fix tasks M8-T18/T19.
+- Files: `docs/plan/M8-ui-refresh.md` (gate result), `docs/plan/README.md`, `README.md`, `.claude/skills/docsearch-gui-screenshot/` (preview screens, `--dark`).
+
 ## 2026-12-07 · M8-T20 A code that contains a number is searched only as itself
 - What: searching for an identifier such as `HĐ.01.XY1234567890.05.010124` no longer also matches every page that contains "01": a query word gets its date/amount/code alternatives only when it is wholly such a value (`15/03/2024`, `1.500.000`, `MST:…` still do). On the owner's samples the reported search went from 39 hits to the 8 pages that really contain the code. Index unchanged, no re-index. Test data replaced with fictional codes.
 - Files: `text/finance.py`, `search/query.py`, `text/snippet.py`, tests in `tests/unit/text/`, `tests/unit/search/test_query.py`, `tests/unit/test_preview_service.py`.

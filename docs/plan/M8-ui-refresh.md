@@ -2,7 +2,7 @@
 
 **Goal:** a calmer, modern desktop app in a dashboard style: a top bar with tabs, a light grey page with white rounded cards, soft colours, and a new **Overview** tab that shows at a glance how much is indexed and what still needs attention. Search stays the main task and keeps every feature it has. Owner request (D-064); the look is DocSearch's own (D-065). Results are grouped by file in the app and the CLI (D-066). Word files are previewed with their original layout (D-067). Staff get a step-by-step user guide in Vietnamese and English.
 **Gate:** every screen uses the theme (no colour or font literal outside `gui/theme/`); the Overview numbers equal `docsearch status` on the same index; the search window still gives the same results as the CLI on the golden list, grouped and ungrouped and stays responsive during OCR (M5 tests pass); a synthetic `.docx` previews as a layout page with highlights (Word present) and as text when Word is missing; offscreen screenshots of every tab on a synthetic index reviewed; the user guide (VI + EN) covers every tab and is linked from the README and the app; `scripts/check.ps1` passes.
-**Status:** In progress
+**Status:** Done (2026-12-07)
 
 ## Design (D-065)
 
@@ -160,12 +160,12 @@
   - **Done when:** unit tests for whole-word vs fragment expansion; index tokens unchanged; hygiene test passes; full checks pass.
   - **Result:** 2026-12-07 – `FinanceTokenizer.word_tokens` + query parser (D-071), made outside the plan during the gate and adopted by the owner; orchestrator review replaced a real-looking contract code and a checksum-valid tax code in test data (also in two older tests) with fictional ones. CHECK OK.
 
-- [ ] **M8-T10 · Gate: UI refresh**
+- [x] **M8-T10 · Gate: UI refresh**
   - **Files:** `docs/plan/M8-ui-refresh.md`, `docs/plan/README.md`, `README.md`
   - **Depends on:** M8-T01 … M8-T09, M8-T11 … M8-T20
   - **Do:** skill `docsearch-milestone-gate`: full `scripts/check.ps1` (gui suite included); Overview vs `docsearch status` on the synthetic index; golden-list parity (grouped and ungrouped); responsiveness tests; screenshot review of every tab; retrospective and skill check.
   - **Done when:** gate table filled and passed.
-  - **Result:**
+  - **Result:** 2026-12-07 – gate passed (table above): screens vi/en/dark/1280 reviewed, Overview = status, parity grouped/flat, Word layout cached 0.15 s, 3 clean check runs, slow suites pass after M8-T18/T19; M8-T20 adopted. Screenshot harness extended (preview screens, --dark).
 
 ## Gate result (2026-12-06)
 
@@ -178,14 +178,14 @@
 | Word layout preview (D-067) | `windows` tests of M8-T13/T14 pass with Word; text-fallback and original-unchanged (hash + mtime) tests pass; Word preview screenshot shows the layout page ("Trang 1/1") with highlights | yes |
 | Responsive during OCR | `tests/gui/test_responsive.py` passes | yes |
 | 10k results scroll smoothly | `tests/gui/test_result_list_scroll.py` passes | yes |
-| Full checks | `scripts/check.ps1` → CHECK OK (main 2623 passed, gui 502 passed) | yes |
+| Full checks | `scripts/check.ps1` → CHECK OK (final run with M8-T18 … T20: main 2642 passed, gui 502 passed) | yes |
 | Preview pane seen | harness extended (gate helper): `<lang>-search-preview-pdf.png` and `-word.png`; reviewed vi and en | yes |
 | Windows dark mode (D-068) | `gui_shots.py --dark` forces Qt's dark colour scheme (stands in for Windows dark mode); all 7 screens identical light theme, no dark area | yes |
 | Word layout preview speed (D-067) | generated 45-page `.docx`, match on page 40: first preview 5.67 s (Word converts), cached 0.15 s / 0.14 s; mapped to layout page 40/45 with 1 highlight | yes (< 1 s cached) |
 | Window fits 1280 px | `test_main_window_fits_a_1280_px_screen_with_the_theme` passes; `gui_shots.py --size 1280x720` reviewed, nothing clipped | yes |
-| Former flakes (D-069) | `scripts/check.ps1` passed 3 runs in a row (main 2623 passed each run); `-m "slow or ocr or windows"`: 84 passed, 2 failed → fix tasks M8-T18 (OCR result re-queued while still on its way: page OCR'd twice) and M8-T19 (scenario B checks the OCR time before the stall) | no – re-run after M8-T18/T19 |
+| Former flakes (D-069) | `scripts/check.ps1` passed 3 runs in a row (main 2623 passed each run); first `-m "slow or ocr or windows"` run: 2 failures → fix tasks M8-T18 (OCR result re-queued while still on its way) and M8-T19 (scenario B timed out on OCR speed before the stall check); after the fixes 86 passed, 3 skipped (LibreOffice absent; Ctrl+Alt+F taken on this PC); scenario B 76/76 pages in 65.1 s, max stall 1.6 ms; OCR memory 12/12 pages, peak 1396 MB | yes |
 | Packaged smoke | `tests/gui/test_smoke_flag.py` passes (in the gui step) | yes |
 
-Follow-ups (not gate criteria): English status line says "1 files are not fully read yet" (plural); `gui_shots.py` grew to ~495 lines – split it when it is next extended.
+Added during the gate: M8-T18, M8-T19 (slow-suite failures) and M8-T20 (identifier search fix made outside the plan, adopted by the owner, D-071). Follow-ups (not gate criteria): `services/ocr_pass.py` is 319 lines – split when next touched; English status line says "1 files are not fully read yet" (plural); `gui_shots.py` grew to ~495 lines – split it when it is next extended.
 
 Retrospective: work that repeated this milestone – screenshot review after each UI task (the harness covered it; now also the preview and dark mode) and orchestrator one-line fixes after review. The Word preview timing was a throw-away script; if layout speed must be re-measured at later gates, turn it into a `docsearch-gui-screenshot` or accuracy-harness script then. Skills checked: `docsearch-gui-screenshot` updated (preview screens, `--dark`, cleanup retries); `docsearch-phase` note – `plan_tool.py mark --done` adds the date itself, so the Result text must not start with one.
