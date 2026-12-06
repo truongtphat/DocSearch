@@ -67,7 +67,10 @@ SEARCHES = 20
 PREVIEW_PIXELS = (200, 260)
 SCAN_DOCUMENTS = 20
 MIN_SCAN_PAGES = 20
-OCR_SECONDS = 60.0
+# Window for the whole OCR run of scenario B (the criterion is the stall, not the speed).
+# Measured full runs of the 76 scanned pages: M5 gate ~57 s; M6 gate 41-43 pages per 60 s;
+# M8 gate 70 of 76 pages per 60 s. 150 s is about twice the slowest full run seen.
+OCR_SECONDS = 150.0
 WAIT_STEP_MS = 50
 SEARCH_TIMEOUT_MS = 5000
 REPORT = Path(__file__).resolve().parents[2] / "reports" / "gui_stall.txt"
@@ -239,9 +242,10 @@ def _scenario_b(qtbot: QtBot, root: Path, monkeypatch: pytest.MonkeyPatch) -> fl
         started = time.monotonic()
         _wait_for_ocr(qtbot, gui.shell, started + OCR_SECONDS)
         ocr = gui.shell.state.status.ocr
+        elapsed = time.monotonic() - started
         print(
-            f"B OCR pages done {ocr.done} of {ocr.total} after "
-            f"{time.monotonic() - started:.1f} s (failed {ocr.failed})"
+            f"B OCR pages done {ocr.done} of {ocr.total} after {elapsed:.1f} s "
+            f"({ocr.done / elapsed:.2f} pages/s, failed {ocr.failed})"
         )
         assert ocr.done > 0, "OCR did not progress"
         assert _ocr_finished(gui.shell.state), "OCR did not finish in time"

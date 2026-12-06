@@ -12,7 +12,7 @@
 - **Fix round:** 0 / 3
 - **Base commit for current task:** 95edf96
 - **Last good commit:** 95edf96
-- **Last committed task:** M8-T18
+- **Last committed task:** M8-T19
 - **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M8-T18.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M8-T18/T19/T20 together)
