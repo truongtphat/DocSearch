@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-06
 - **Milestone:** M8 – UI refresh
-- **Current task:** M8-T14
-- **Stage:** closing
+- **Current task:** none
+- **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M7 (tag M7-done, 2026-12-05)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 92866e4
-- **Last good commit:** 92866e4
-- **Last committed task:** M8-T14
+- **Base commit for current task:** 67d0d86
+- **Last good commit:** 67d0d86
+- **Last committed task:** M8-T09
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M8-T14.md
+- **Progress file:** none
 - **Last check (`scripts/check.ps1`):** CHECK OK (M8-T14 close)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009
-- **Next action:** commit M8-T14
+- **Next action:** next M8 task (M8-T15)
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-06 – M8-T09 closed: docs and README match M8; 2 small README fixes by orchestrator.
+- 2026-12-06 – M8-T14 closed after 1 fix round (preview.py split); gui_shots cleanup flake fixed by orchestrator, CHECK OK.
 - 2026-12-06 – M8-T14 review: behaviour OK, real-Word test passes; fix round 1 for preview.py size; orchestrator fixed gui_shots cleanup flake
 - 2026-12-06 – M8-T13 closed: Word PDF + preview cache; small race fix by orchestrator, CHECK OK.
 - 2026-12-06 – M8-T12 closed after 1 fix round (window width ≤ 1280 px, module split), CHECK OK.
-- 2026-12-06 – M8-T17 closed: flaky tests root-caused (Qt pool leak) and guarded (D-069), CHECK OK.
-- 2026-12-06 – M8-T11 closed: grouped search; small rename by orchestrator; flaky test_maintenance recurred → new task M8-T17.

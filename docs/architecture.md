@@ -17,7 +17,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 
 - A module may import only from its own layer's package or from layers **below** it.
 - Infrastructure packages do not import each other, except: `jobs` → `index` (queue tables), `extractors` → `ocr` is **not** allowed (the service decides when to OCR).
-- `search` does not import `index`: it defines a `MatchStore` protocol and `services/search.py` injects `index/search_queries.py` (`SqlMatchStore`, all search SQL); shared types `MatchScope`/`PageMatch` live in `domain/models.py` (D-031). File-level search (D-066, M8-T11): `search/file_groups.py` (`run_file_search`) pages over files with the same store (`count_files`, `fetch_files`, `fetch_in_files`, `file_ids_with_match`, `page_locations`); `SearchService.search_files` returns `FileGroup`s (best hit + up to 20 hits per file).
+- `search` does not import `index`: it defines a `MatchStore` protocol and `services/search.py` injects `index/search_queries.py` (`SqlMatchStore`, all search SQL); shared types `MatchScope`/`PageMatch` live in `domain/models.py` (D-031). File-level search (D-066, M8-T11): `search/file_groups.py` (`run_file_search`) pages over files with the same store (`count_files`, `fetch_files`, `fetch_in_files`, `file_ids_with_match`, `page_locations`); `SearchService.search_files` returns `FileGroup`s (best hit + up to 20 hits per file). Both interfaces group by default and use this one service call: the CLI (`cli/commands/search_cmd.py`, printing in `search_print.py`) has `--group/--no-group`, and the Search tab shows the same groups as expandable rows (its "Group by file" toggle switches to the flat list).
 - Enforced by `import-linter` contracts in `pyproject.toml`; `scripts/check.ps1` runs them.
 
 ## 2. Package map
@@ -59,8 +59,9 @@ src/docsearch/
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
-                 shell_vm.py), views/ (Qt only: shell_window.py), widgets/, theme/ (tokens + QSS, M8), i18n/ (vi, en),
-                 resources/
+                 shell_vm.py, overview_vm.py, search_vm.py, ...), views/ (Qt only: main_window.py = the shell,
+                 top_bar.py, overview_page.py, search_page.py, activity_page.py, settings.py, ...), widgets/ (cards,
+                 stat tiles, painted charts, result list), theme/ (tokens + QSS, M8), i18n/ (vi, en)
   __main__.py    `python -m docsearch` = the CLI (the desktop app starts the indexer with it)
 src/docsearch_testkit/   (dev only, never packaged) generators for test sets A and C, fake-scan effects
 tests/
@@ -150,6 +151,10 @@ Rules:
 - **CLI**: one process; `index` runs pass 1 in-process, pass 2 via the worker pool.
 - **Desktop** (M5-T01): GUI process + a separate **indexer process** (`docsearch index --daemon`, started with `subprocess.Popen([sys.executable, "-m", "docsearch", "index", "--daemon"])`, no console window, stdio to DEVNULL; not `fork`). They share only `index.db` (WAL allows concurrent read while writing) and the `control` table. No sockets.
   - **Layers**: `gui/app.py` creates the `QApplication` inside `main()` and builds `gui/container.py` (`GuiContainer`: the CLI `Container` + `IndexerProcess` + `ShellViewModel`). `viewmodels/` never import PySide6: they hold services, call `refresh()`, and tell observers through `common/observable.py`. `views/` only draw the view-model state. A `QTimer` in the main window calls `refresh()` once per second.
+  - **Window and pages (M8)**: `views/main_window.py` (`MainWindow`) is the shell: `TopBar` (app name, tab buttons, settings, language) above a `QStackedWidget` of pages. Pages: Overview (`OverviewPage`, added first with `add_page`), Search (`SearchPage`, the start tab; filters in `filter_bar.py`, result list and preview as cards), Activity (`ActivityPage`). The status bar at the bottom shows the background line and the file count. Pages draw view-model state and forward actions.
+  - **Overview data**: `viewmodels/overview_vm.py` `overview_of(report)` is pure (no Qt, no I/O) and gives the same numbers as `docsearch status`. `OverviewViewModel` takes the shell's one-second status read (`ShellSource.state`); it adds no database reads of its own and only reacts while the Overview is visible.
+  - **Charts and tiles**: `widgets/stat_tile.py`, `donut_chart.py` and `bar_chart.py` are painted with `QPainter` (no QtCharts, D-065); their colours and sizes come from `gui/theme/`.
+  - **Theme (M8, D-065, D-068)**: `gui/theme/tokens.py` (frozen `Tokens`), `stylesheet.py` (Qt-free QSS), `apply_theme` in `theme/__init__.py` (Fusion style and a light palette built from the tokens). Results are grouped by file by default (D-066): the Search tab shows one expandable row per file (`widgets/grouped_delegate.py`, `viewmodels/grouped_rows.py`).
   - **Daemon loop** (`services/daemon.py`, `IndexerDaemon`, no Qt): the loop runs pass 1 (`IndexingService.run`) then pass 2 (`OcrPass.run`), then sleeps `idle_seconds` (30 s) in 1-second slices. Before each step it writes `daemon_activity` (`scanning` / `reading` / `idle`). A pass that raises `DocSearchError` is logged by class name, stored in `daemon_error` (class name only; cleared at the start of each cycle) and skipped.
   - **Control keys** (`control` table, read and written through `index/control.py`): `daemon` = `run` (set by the app before it starts the process) | `stop` (requested by the app) | `stopped` (written by the daemon on exit). `daemon_heartbeat` = UTC ISO time, written every second by a heartbeat thread in the daemon (a separate connection), so a long pass does not look dead. `daemon_state()` returns `running` or `idle` while the heartbeat is at most 15 s old, `stopped` otherwise or when `daemon` = `stopped`; `stop` pending still reads as `running` until the loop exits.
   - **Start and stop**: `IndexerProcess.start()` does nothing unless the state is `stopped` and it has no live process of its own; it clears a stale `stop` and launches. `stop()` writes `daemon = stop`, waits up to 10 s for its process to exit (polling), and then calls `terminate()`. Closing the window stops the indexer.
@@ -166,7 +171,7 @@ Rules:
 
 ## 6. Cross-cutting
 
-- **Config**: TOML at `%LOCALAPPDATA%\DocSearch\config.toml`; DB, cache, logs beside it (user profile ACLs).
+- **Config**: TOML at `%LOCALAPPDATA%\DocSearch\config.toml`; DB (`index.db`), `preview-cache/` (Word PDF renderings, D-067), `copies/` (searchable copies), `last_results.json` and logs beside it (user profile ACLs).
 - **Word preview cache** (D-067, M8-T13): `services/preview_cache.py` keeps Word PDF renderings in `<data>/preview-cache/<h[:2]>/<h>.pdf` + `.json` sidecar (size, mtime_ns of the original); `h` = SHA-256 of the normalized path (no file names). Valid only while size and mtime match; atomic writes; LRU cap 500 MB. Rendering: `platform/word_com.py` `convert_to_pdf` (read-only open, macros off, `wdFormatPDF`). The indexer calls `forget` for changed, moved and deleted files; a failure there is logged, never fails indexing. The preview (M8-T14, `services/preview_layout.py`) maps the matched section to the layout page by matching its normalized words against the PDF pages (read lazily, stopping at the hit) and falls back to the text preview with a note when Word fails. The preview service is split into `preview.py` (service), `preview_layout.py` (Word layout + page mapping), `preview_words.py` (query → wanted words, boxes to mark, highlight rectangles), `preview_boxes.py` (OCR word-box LRU) and `preview_result.py` (`PagePreview`).
 - **Errors**: `DocSearchError` hierarchy in `common/errors.py`; services convert to `FailureReason` (stable codes; GUI maps codes to plain Vietnamese/English text).
 - **Logging**: stdlib `logging`, rotating file; a filter rejects records carrying document text. Paths + reason codes only.

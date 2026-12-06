@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-06 · M8-T09 Docs and README
+- What: README now lists the Overview tab, results grouped by file and the original-layout Word preview, and shows a short command-line example with grouped output. Architecture describes the M8 shell (top bar + Overview/Search/Activity pages), the theme module, painted charts, grouped search and the data folder contents; dev-guide has a "Desktop app look" section (theme tokens, screenshot command, `--group/--no-group`); requirements list the tabs and Overview/`status` parity.
+- Files: `README.md`, `docs/architecture.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`.
+- Decisions: D-065, D-066, D-067 (described, unchanged).
+
 ## 2026-12-06 · M8-T14 Original-layout preview for Word files
 - What: Word files (.docx, .doc) are previewed as their real pages (made by Word once, then cached) with the matches highlighted, instead of plain text. The first view of a file shows "Preparing original layout…"; if Word is missing or the file cannot be laid out, the text preview is shown with a short note. Excel files keep the text preview.
 - Files: `services/{preview,preview_layout,preview_words,preview_boxes,preview_result,container}.py` (preview split into small modules), `gui/viewmodels/preview_vm.py`, `gui/widgets/preview.py`, `gui/i18n/{en,vi}.toml`, tests in `tests/unit/`, `tests/gui/`, `tests/windows/test_word_layout_preview.py`; `docsearch-gui-screenshot` `gui_shots.py` now retries removing its work folder (Windows file locks).

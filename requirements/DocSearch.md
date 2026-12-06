@@ -120,7 +120,8 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 **Desktop app (PySide6)**
 
 - Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy.
-- Result list on the left, preview of the matching text on the right. A file with several matches is one expandable row ("2 matches · pages 25, 27"); expanding it shows one sub-row per page.
+- Tabs in a top bar: **Overview** (first), **Search** (the start tab), **Activity**. The Overview tab shows how many documents and pages are indexed, what is still being read, and which files had problems; its numbers match `docsearch status` (the same status report, checked by a test).
+- Result list on the left, preview of the matching text on the right. Results are grouped by file (D-066): a file with several matches is one expandable row ("2 matches · pages 25, 27"); expanding it shows one sub-row per page.
 - Double-click opens the file at the matching page (SumatraPDF `-page N` if installed, else the default viewer).
 - Buttons: Open at page, Show in folder, Make searchable copy.
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.

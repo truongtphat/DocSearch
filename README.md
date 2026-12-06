@@ -15,14 +15,33 @@ Finance and admin teams keep years of contracts, invoices and reports in deeply 
 - **Vietnamese-aware:** typing `hop dong` finds `hợp đồng`; results keep the original accents. Old VNI/TCVN3 fonts are converted.
 - **Finance-friendly:** `1500000`, `1.500.000` and `1,500,000` find each other; so do `15/03/2024` and `2024-03-15`; invoice numbers and tax codes match with or without spaces.
 - **Results you can trust:** file, page, highlighted snippet, and a warning when a scan was hard to read. Opens the file at the matching page.
+- **Results grouped by file:** each file appears once, with how many matches it has and on which pages.
+- **Word files previewed as they look:** Word files are shown with their original layout and the matches highlighted. The first view of a file takes a few seconds while Word prepares it; after that it is instant. Without Microsoft Word, the text is shown instead.
+- **An Overview tab:** shows how many documents and pages are indexed, what is still being read, and which files had problems.
 - **Stays up to date:** only new or changed files are re-read; moved files are never OCR'd twice.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
-- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch) and a command line for IT.
+- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Overview, Search and Activity) and a command line for IT.
 - **Extensible:** file types and languages are plugins.
 
 ## Privacy: 100% offline
 
 DocSearch never connects to the internet: no telemetry, no cloud OCR, no update checks. The index stays in your Windows profile. (A future optional cloud AI connector will be off by default and send only redacted, user-approved text – see the roadmap.) The build fails if any code imports networking modules, and the installer adds a firewall rule blocking outbound connections.
+
+## Command line example
+
+```text
+> docsearch search "payment terms"
+Found 2 files (3 pages) in 0.04 s  (searched 5,000 files, 61,200 pages)
+ 1. Contracts\Supplier A\contract-2024.pdf   2 matches · pages 25, 27
+    page 25  ...payment terms are 30 days after the [invoice] date...
+    page 27  ...late [payment] terms apply from the second reminder...
+ 2. Reports\2023\annual-review.docx   1 match · page 4
+    page 4  ...the [payment] terms table is attached...
+
+Showing 1–2 of 2 files.  Open: docsearch open 1
+```
+
+Each file is listed once. `--no-group` prints one entry per page instead. The terminal shows the matching words in bold; the brackets above stand for that.
 
 ## Requirements (planned)
 

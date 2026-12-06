@@ -97,12 +97,12 @@
   - **Done when:** main pytest suite green 5 runs in a row; gui suite and `check.ps1` pass; guard in place.
   - **Result:** 2026-12-06 – 2026-12-06 – root cause: Qt tests under `tests/gui` without the `gui` marker ran in the main suite; their queued `QThreadPool` work later called `open_default_index()` in other tests' data folders (~2000 opens per run). `tests/gui/conftest.py` marks all of `tests/gui` as `gui`; autouse guard `_no_stray_background_work` in `tests/conftest.py` (threads, child processes, Qt pool; 2 s grace; empty allow-list). No product change needed. Main suite green 5/5 runs, time unchanged (D-069).
 
-- [ ] **M8-T09 · Docs and README**
+- [x] **M8-T09 · Docs and README**
   - **Files:** `docs/architecture.md` §5, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
   - **Depends on:** M8-T05, M8-T06, M8-T07, M8-T11 … M8-T14
   - **Do:** describe the shell, tabs, theme module, Overview grouped results (D-066) and the Word layout preview with its cache (D-067); README feature list mentions the Overview tab, results grouped by file and the original-layout Word preview; README CLI example shows grouped output (no real-data screenshots).
   - **Done when:** docs match the code.
-  - **Result:**
+  - **Result:** 2026-12-06 – 2026-12-06 – architecture (shell, pages, theme, painted charts, grouped search, data folder incl. preview-cache/), README (Overview, grouped results, Word layout preview bullets; grouped CLI example with fictional names), dev-guide 'Desktop app look', requirements (tabs, Overview = status). Review: orchestrator made the CLI example its own README section and used the real en dash.
 
 - [x] **M8-T11 · Search results grouped by file (service + CLI)**
   - **Files:** `src/docsearch/domain/models.py`, `src/docsearch/search/{engine,file_groups}.py`, `src/docsearch/index/` match store (file-level count/fetch), `src/docsearch/services/search.py`, `src/docsearch/cli/commands/search_cmd.py`, `src/docsearch/services/opening.py` (only if `remember` needs groups), tests

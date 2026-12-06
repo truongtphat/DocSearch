@@ -200,6 +200,12 @@ Tests that need real OCR carry the `ocr` marker and skip when Tesseract or the l
 
 Every test under `tests/gui/` gets the `gui` marker automatically (`tests/gui/conftest.py`), so Qt tests run only in the `pytest gui` step of `scripts/check.ps1`. An autouse guard in `tests/conftest.py` fails a test that leaves threads, child processes or queued Qt thread-pool work running after a 2 s grace period: stop or join what a test starts (D-069).
 
+## Desktop app look (M8)
+
+- Colours, sizes, radii and fonts live only in `src/docsearch/gui/theme/` (`tokens.py` holds the frozen `Tokens`; `stylesheet.py` builds the Qt-free stylesheet; `apply_theme` in `theme/__init__.py` applies it). Change a look there, never with a colour literal in `gui/` (`tests/gui/test_theme.py` fails on one).
+- Screenshots of every tab and dialog on a synthetic index: `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/gui_shots.py --out reports/screens` (see the skill's SKILL.md). Output is git-ignored; never commit it if it came from real data.
+- `docsearch search --group` (default) prints one entry per file; `--no-group` prints one entry per page. The desktop Search tab groups the same way, with a "Group by file" toggle.
+
 ## Troubleshooting
 - Python 3.12 is required. If `py -3.12 --version` fails, install it with `winget install Python.Python.3.12`.
 - Always run tools from `.venv`, not the global Python.
