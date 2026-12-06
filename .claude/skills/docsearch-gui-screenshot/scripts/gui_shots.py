@@ -1,4 +1,4 @@
-"""Screenshots of every GUI tab and dialog, on a synthetic index (M8-T08).
+"""Screenshots of every GUI tab and dialog, on a synthetic index (M8-T08, M8-T10).
 
 Needs the project venv (it imports ``docsearch`` and ``docsearch_testkit``)::
 
@@ -7,11 +7,14 @@ Needs the project venv (it imports ``docsearch`` and ``docsearch_testkit``)::
 
 Steps: a temp folder receives a fictional corpus (text PDFs, one scanned PDF, DOCX, XLSX and one
 corrupt file), one indexing pass runs in-process, then the desktop window is built the way the
-app builds it. Every tab, the settings dialog and the first-run wizard are grabbed to PNG files.
+app builds it. Every tab, the settings dialog, the first-run wizard and the preview of a PDF and
+of a Word result are grabbed to PNG files. The results are selected through the result list
+itself, so the preview loads the way it does for a user.
 Widgets are never shown on screen (``WA_DontShowOnScreen``) but use the Windows platform so
-that fonts render. Exit codes: 0 all files written, 1 a grab was blank or the run failed, 2 bad
-arguments. Output lines are ``OK <file> <w>x<h>`` or ``BLANK <file>``; no document text or
-paths are printed.
+that fonts render. ``--dark`` forces the Qt dark colour scheme (it stands in for Windows dark
+mode, D-068) and adds ``-dark`` to every file name. Exit codes: 0 all files written, 1 a grab was
+blank or the run failed, 2 bad arguments. Output lines are ``OK <file> <w>x<h>``, ``BLANK <file>``
+or a failure line; no document text or paths are printed.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ import sys
 import tempfile
 import time
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool
@@ -43,10 +47,13 @@ from docsearch.gui.container import (
     build_settings_view_model,
 )
 from docsearch.gui.theme import apply_theme
+from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
 from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_OVERVIEW, TAB_SEARCH, MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
+from docsearch.gui.widgets.result_list import ResultListModel
+from docsearch.gui.widgets.result_list_view import ResultListView
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.services.indexing import IndexingService, open_default_index
@@ -64,8 +71,14 @@ DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
 TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY)
 DIALOG_IDS = ("settings", "wizard")
+PREVIEW_PDF = "search-preview-pdf"
+PREVIEW_WORD = "search-preview-word"
+SCREENS = (*TAB_IDS, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD)
+DARK_SUFFIX = "-dark"
+PDF_SUFFIX = ".pdf"
+DOCX_SUFFIX = ".docx"
 WORK_PREFIX = "work-"
-DOCUMENT_SUFFIXES = frozenset({".pdf", ".docx", ".xlsx"})
+DOCUMENT_SUFFIXES = frozenset({PDF_SUFFIX, DOCX_SUFFIX, ".xlsx"})
 TEXT_PDF_COUNT = 9
 DOCX_COUNT = 3
 CORPUS_SEED = 4242
@@ -76,12 +89,59 @@ CORRUPT_BYTES = b"This plain text file only has a .pdf name, so it cannot be rea
 SETTLE_MS = 10_000
 TIMER_WAIT_S = 2.0  # longer than the shell status poll (1 s), so the first poll has run
 TICK_S = 0.05
+ROW_WAIT_S = 30.0  # the first result page of a search is quick; this is a safety bound
+PDF_PREVIEW_WAIT_S = 30.0
+# Word may start for the first Word preview (original-layout PDF). A whole run takes about 30 s on
+# the developer PC with Word installed, so 90 s is a wide bound.
+WORD_PREVIEW_WAIT_S = 90.0
 MIN_WORD_CHARS = 4
 REMOVE_ATTEMPTS = 10
 REMOVE_PAUSE_S = 0.3
 EXIT_OK = 0
 EXIT_FAIL = 1
 EXIT_USAGE = 2
+
+
+@dataclass(frozen=True)
+class SampleWords:
+    """Words to search for: one from a text PDF, one from a DOCX (never printed)."""
+
+    pdf: str
+    docx: str
+
+
+@dataclass(frozen=True)
+class ShotSet:
+    """Where the pictures go and how they are named (language and dark colour scheme)."""
+
+    out: Path
+    lang: str
+    dark: bool
+
+    def name(self, screen: str) -> str:
+        """File name of one picture of this run."""
+        return shot_name(self.lang, screen, dark=self.dark)
+
+
+@dataclass(frozen=True)
+class PreviewShot:
+    """One preview picture: the query that finds a file of ``suffix`` and the wait allowed."""
+
+    screen: str
+    query: str
+    suffix: str
+    wait_s: float
+
+
+def shot_name(lang: str, screen: str, *, dark: bool = False) -> str:
+    """``<lang>-<screen>.png``; in dark mode the name gets ``-dark`` before the extension."""
+    suffix = DARK_SUFFIX if dark else ""
+    return f"{lang}-{screen}{suffix}.png"
+
+
+def expected_names(lang: str, *, dark: bool = False) -> tuple[str, ...]:
+    """Every file name one run writes, in the order the run writes them."""
+    return tuple(shot_name(lang, screen, dark=dark) for screen in SCREENS)
 
 
 def parse_size(text: str) -> tuple[int, int]:
@@ -102,6 +162,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--lang", choices=LANGUAGES, default="vi", help="UI language")
     parser.add_argument(
         "--size", type=parse_size, default=DEFAULT_SIZE, help="window size, e.g. 1366x768"
+    )
+    parser.add_argument(
+        "--dark",
+        action="store_true",
+        help="force the Qt dark colour scheme; file names get a -dark suffix",
     )
     parser.add_argument(
         "--keep", action="store_true", help="keep the temp folder with the synthetic data"
@@ -134,34 +199,35 @@ def _copy_group(source: Path, docs: Path, group: str) -> None:
             shutil.copy2(src, dst)
 
 
-def _sample_word(pdf: Path) -> str:
-    """A word of at least four letters from the synthetic text of ``pdf`` (never printed)."""
-    for unit in read_truth(pdf).units:
+def _sample_word(doc: Path) -> str:
+    """A word of at least four letters from the synthetic text of ``doc`` (never printed)."""
+    for unit in read_truth(doc).units:
         for token in unit.text.split():
             if token.isalpha() and len(token) >= MIN_WORD_CHARS:
                 return token
     raise DocSearchError("the synthetic corpus has no searchable word")
 
 
-def build_corpus(work: Path, docs: Path) -> str:
-    """Generate the fictional corpus under ``docs``; return a word to search for."""
+def build_corpus(work: Path, docs: Path) -> SampleWords:
+    """Generate the fictional corpus under ``docs``; return words to search for."""
     text_dir = work / "text"
     text_pdfs = generate_set_a(text_dir, count=TEXT_PDF_COUNT, seed=CORPUS_SEED)
     scan_src = work / "scan_src"
     generate_set_a(scan_src, count=1, seed=SCAN_SEED)
     scan_out = work / "scans"
     generate_scans(scan_src, scan_out, [SCAN_PROFILE], seed=SCAN_SEED)
-    generate_docx_set(work / "word", count=DOCX_COUNT, seed=CORPUS_SEED)
+    word_dir = work / "word"
+    word_docs = generate_docx_set(word_dir, count=DOCX_COUNT, seed=CORPUS_SEED)
     generate_xlsx_set(work / "excel", seed=CORPUS_SEED)
     for group, source in (
         ("text", text_dir),
         ("scanned", scan_out),
-        ("word", work / "word"),
+        ("word", word_dir),
         ("excel", work / "excel"),
     ):
         _copy_group(source, docs, group)
     (docs / CORRUPT_NAME).write_bytes(CORRUPT_BYTES)
-    return _sample_word(text_pdfs[0])
+    return SampleWords(pdf=_sample_word(text_pdfs[0]), docx=_sample_word(word_docs[0]))
 
 
 def queue_scanned_pages() -> int:
@@ -226,33 +292,47 @@ def _quiet_library_logs() -> None:
     logging.getLogger("docsearch").setLevel(logging.CRITICAL)
 
 
-def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path) -> int:
+def _application(dark: bool) -> QApplication:
+    """The one Qt application; in dark mode the colour scheme is forced before any widget."""
+    app = QApplication.instance()
+    if not isinstance(app, QApplication):
+        app = QApplication(sys.argv[:1])
+    if dark:
+        app.styleHints().setColorScheme(Qt.ColorScheme.Dark)
+    return app
+
+
+def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: bool) -> int:
     """Build the corpus, index it, and write every screenshot. Returns the exit code."""
     os.environ[ENV_DATA_DIR] = str(work / "data")
     os.environ[ENV_QT_PLATFORM] = RENDER_PLATFORM
     _quiet_library_logs()
     docs = work / "docs"
-    word = build_corpus(work, docs)
+    words = build_corpus(work, docs)
     settings = Settings(roots=(docs,), ui_language=lang)
     config_file = work / "config.toml"
     write_settings(settings, config_file)
     IndexingService(settings).run(RunKind.MANUAL)
     queue_scanned_pages()
-    app = QApplication.instance()
-    if not isinstance(app, QApplication):
-        app = QApplication(sys.argv[:1])
+    app = _application(dark)
     apply_theme(app)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     gui.catalog.set_language(lang)
     window = _make_window(gui, on_problems_opened=_nothing)
     _prepare(window, size)
     window.show()
-    gui.search.set_query(word)
+    shots = ShotSet(out=out, lang=lang, dark=dark)
+    gui.search.set_query(words.pdf)
     gui.search.run()
     settle(app)
-    results = [_capture_tab(app, window, out, lang, tab) for tab in TAB_IDS]
-    results.append(_capture_settings(app, gui, out, lang))
-    results.append(_capture_wizard(app, gui, settings, out, lang))
+    results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
+    results.append(_capture_settings(app, gui, shots))
+    results.append(_capture_wizard(app, gui, settings, shots))
+    previews = (
+        PreviewShot(PREVIEW_PDF, words.pdf, PDF_SUFFIX, PDF_PREVIEW_WAIT_S),
+        PreviewShot(PREVIEW_WORD, words.docx, DOCX_SUFFIX, WORD_PREVIEW_WAIT_S),
+    )
+    results.extend(_capture_preview(app, window, gui, shots, case) for case in previews)
     window.close()
     app.processEvents()
     return EXIT_OK if all(results) else EXIT_FAIL
@@ -262,36 +342,121 @@ def _nothing() -> None:
     """The problems hook of the screenshot window: there is no tray."""
 
 
-def _capture_tab(app: QApplication, window: MainWindow, out: Path, lang: str, tab: str) -> bool:
+def _capture_tab(app: QApplication, window: MainWindow, shots: ShotSet, tab: str) -> bool:
     """Show one tab of the main window and grab it as ``<lang>-<tab>.png``."""
     window.show_tab(tab)
     app.processEvents()
-    return _save_grab(app, window, out, f"{lang}-{tab}.png")
+    return _save_grab(app, window, shots.out, shots.name(tab))
 
 
-def _capture_settings(app: QApplication, gui: GuiContainer, out: Path, lang: str) -> bool:
+def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
     """Open the settings dialog without modality, grab it as ``<lang>-settings.png``, close it."""
     dialog = SettingsDialog(build_settings_view_model(gui), gui.catalog)
     _prepare(dialog)
     dialog.show()
-    ok = _save_grab(app, dialog, out, f"{lang}-settings.png")
+    ok = _save_grab(app, dialog, shots.out, shots.name("settings"))
     dialog.close()
     app.processEvents()
     return ok
 
 
 def _capture_wizard(
-    app: QApplication, gui: GuiContainer, settings: Settings, out: Path, lang: str
+    app: QApplication, gui: GuiContainer, settings: Settings, shots: ShotSet
 ) -> bool:
     """Show the first-run wizard, grab it as ``<lang>-wizard.png``, close it."""
     vm = WizardViewModel(base=settings, save=gui.save, indexer=gui.indexer)
     wizard = FirstRunWizard(vm, gui.catalog)
     _prepare(wizard)
     wizard.show()
-    ok = _save_grab(app, wizard, out, f"{lang}-wizard.png")
+    ok = _save_grab(app, wizard, shots.out, shots.name("wizard"))
     wizard.close()
     app.processEvents()
     return ok
+
+
+def _capture_preview(
+    app: QApplication, window: MainWindow, gui: GuiContainer, shots: ShotSet, case: PreviewShot
+) -> bool:
+    """Search, select the first result of the wanted kind, wait for its preview, grab the window.
+
+    The selection is the list's own current row, which is what a click or the arrow keys set;
+    the preview view model then loads the unit as it does for a user.
+    """
+    name = shots.name(case.screen)
+    gui.search.set_query(case.query)
+    gui.search.run()
+    settle(app)
+    window.show_tab(TAB_SEARCH)
+    view = _result_view(window)
+    row = _wait_for_row(app, view, case.suffix, ROW_WAIT_S)
+    if row is None:
+        print(f"NO-RESULT {name}")
+        return False
+    view.setCurrentIndex(_result_model(view).index(row, 0))
+    reason = _wait_for_preview(app, gui.preview, case.wait_s)
+    if reason is not None:
+        print(f"PREVIEW-FAILED {name} {reason}")
+        return False
+    return _save_grab(app, window, shots.out, name)
+
+
+def _result_view(window: MainWindow) -> ResultListView:
+    """The result list of the search page of ``window``."""
+    view = window.search_page.findChild(ResultListView)
+    if view is None:
+        raise DocSearchError("the search page has no result list")
+    return view
+
+
+def _result_model(view: ResultListView) -> ResultListModel:
+    """The model behind the result list (the view's own model, not a copy)."""
+    model = view.model()
+    if not isinstance(model, ResultListModel):
+        raise DocSearchError("the result list has no result model")
+    return model
+
+
+def _wait_for_row(
+    app: QApplication, view: ResultListView, suffix: str, timeout_s: float
+) -> int | None:
+    """Row of the first result whose file ends with ``suffix``, or None.
+
+    Rows are read in order; a row whose page is still loading stops the scan, the events are
+    pumped and the scan starts again, until the bound. Returns None when no such row exists.
+    """
+    model = _result_model(view)
+    deadline = time.monotonic() + timeout_s
+    while True:
+        pending = False
+        for row in range(model.rowCount()):
+            hit = model.hit_at(row)
+            if hit is None:
+                pending = True
+                break
+            if hit.file_path.suffix.lower() == suffix:
+                return row
+        if not pending or time.monotonic() >= deadline:
+            return None
+        app.processEvents()
+        time.sleep(TICK_S)
+
+
+def _wait_for_preview(app: QApplication, preview: PreviewViewModel, timeout_s: float) -> str | None:
+    """Pump events until the preview is no longer busy or preparing.
+
+    Returns None when a unit is shown, else the reason (``timeout after N s`` or the catalog key
+    of the error). The text is never a document text.
+    """
+    deadline = time.monotonic() + timeout_s
+    while preview.busy or preview.preparing:
+        if time.monotonic() >= deadline:
+            return f"timeout after {timeout_s:g} s"
+        app.processEvents()
+        time.sleep(TICK_S)
+    app.processEvents()
+    if preview.current is None:
+        return preview.error or "no preview"
+    return None
 
 
 def remove_work(
@@ -317,7 +482,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     # the user's profile folder out of the pictures.
     work = Path(tempfile.mkdtemp(prefix=WORK_PREFIX, dir=out))
     try:
-        return run_shots(out, args.lang, args.size, work)
+        return run_shots(out, args.lang, args.size, work, args.dark)
     except DocSearchError as exc:
         sys.stderr.write(f"screenshot run failed: {exc}\n")
         return EXIT_FAIL

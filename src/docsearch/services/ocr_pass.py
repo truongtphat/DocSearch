@@ -43,6 +43,7 @@ from docsearch.jobs.workers import PoolProgress
 from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
 from docsearch.services.failures import failure_reason_for
 from docsearch.services.indexing_pages import PageBuilder
+from docsearch.services.ocr_grace import wait_for_in_flight
 from docsearch.services.ocr_results import OcrResultWriter, PageCopySink, assemble_copy_quietly
 from docsearch.text.languages.base import LanguagePack
 
@@ -240,6 +241,10 @@ class OcrPass:
             stored += got
             counts = queue.counts()
             if counts.pending + counts.running == 0:
+                if pool.progress().workers_alive > 0:
+                    stored += wait_for_in_flight(
+                        lambda: _take_results(pool, writer), self._sleep, POLL_SECONDS
+                    )
                 if queue.reconcile_lost() == 0:
                     return stored + _take_results(pool, writer)
                 continue

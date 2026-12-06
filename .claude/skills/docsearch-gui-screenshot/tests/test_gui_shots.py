@@ -23,11 +23,24 @@ EXPECTED_FILES = (
     "vi-activity.png",
     "vi-settings.png",
     "vi-wizard.png",
+    "vi-search-preview-pdf.png",
+    "vi-search-preview-word.png",
+)
+EXPECTED_DARK_FILES = (
+    "vi-overview-dark.png",
+    "vi-search-dark.png",
+    "vi-activity-dark.png",
+    "vi-settings-dark.png",
+    "vi-wizard-dark.png",
+    "vi-search-preview-pdf-dark.png",
+    "vi-search-preview-word-dark.png",
 )
 # The tabs follow the requested size; the dialogs keep their own size.
 TAB_SUFFIXES = ("-overview.png", "-search.png", "-activity.png")
 E2E_WIDTH = 800
 E2E_HEIGHT = 600
+# A whole run measured about 30 s (with the two preview screens); 300 s leaves room for a slow
+# disk and for Word starting on the Word preview.
 E2E_TIMEOUT_S = 300
 IMAGE_W = 40
 IMAGE_H = 30
@@ -61,6 +74,29 @@ def test_default_arguments() -> None:
     assert args.size == gui_shots.DEFAULT_SIZE
     assert args.lang == "vi"
     assert args.keep is False
+    assert args.dark is False
+
+
+def test_dark_option_is_a_flag() -> None:
+    args = gui_shots.build_parser().parse_args(["--lang", "en", "--dark"])
+    assert args.dark is True
+    assert args.lang == "en"
+
+
+def test_shot_name_puts_dark_suffix_before_the_extension() -> None:
+    assert gui_shots.shot_name("vi", "overview") == "vi-overview.png"
+    assert gui_shots.shot_name("vi", "overview", dark=True) == "vi-overview-dark.png"
+    assert gui_shots.shot_name("en", "search-preview-word", dark=True) == (
+        "en-search-preview-word-dark.png"
+    )
+
+
+def test_expected_names_for_a_light_run() -> None:
+    assert gui_shots.expected_names("vi") == EXPECTED_FILES
+
+
+def test_expected_names_for_a_dark_run() -> None:
+    assert gui_shots.expected_names("vi", dark=True) == EXPECTED_DARK_FILES
 
 
 def test_is_blank_true_for_one_colour() -> None:

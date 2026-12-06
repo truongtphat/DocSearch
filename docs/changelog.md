@@ -12,7 +12,21 @@ One entry per completed task (newest on top). Format:
 
 ---
 
-## 2026-12-06 · M8-T15 User guide for staff (Vietnamese and English) – awaiting owner wording review
+## 2026-12-07 · M8-T20 A code that contains a number is searched only as itself
+- What: searching for an identifier such as `HĐ.01.XY1234567890.05.010124` no longer also matches every page that contains "01": a query word gets its date/amount/code alternatives only when it is wholly such a value (`15/03/2024`, `1.500.000`, `MST:…` still do). On the owner's samples the reported search went from 39 hits to the 8 pages that really contain the code. Index unchanged, no re-index. Test data replaced with fictional codes.
+- Files: `text/finance.py`, `search/query.py`, `text/snippet.py`, tests in `tests/unit/text/`, `tests/unit/search/test_query.py`, `tests/unit/test_preview_service.py`.
+- Decisions: D-071.
+
+## 2026-12-07 · M8-T19 Responsiveness scenario B: timeout from measurements
+- What: the real-OCR responsiveness test gives the whole OCR run 150 s (measured history in the code) and prints pages per second; the criterion stays a window stall under 100 ms (measured 1.6 ms).
+- Files: `tests/gui/test_responsive.py`.
+
+## 2026-12-07 · M8-T18 OCR pass: no re-queue of a result still on its way
+- What: when the OCR queue looks finished, pass 2 now waits until no result has arrived for 2 s before re-queuing jobs whose result is missing, so a page whose result was still in transit is no longer OCR'd a second time (found by the OCR memory test: 13 pages stored for 12).
+- Files: `services/ocr_pass.py`, `services/ocr_grace.py`, `tests/unit/services/test_ocr_pass_drain.py`.
+- Decisions: D-040 (unchanged for really lost results).
+
+## 2026-12-06 · M8-T15 User guide for staff (Vietnamese and English)
 - What: a plain-language user guide in Vietnamese (`docs/user-guide.vi.md`) and English (`docs/user-guide.md`), same 11 sections, button names taken from the app, pictures from the synthetic screenshot run. A Help (?) button in the top bar shows the guide in the UI language in a window inside the app (D-070); the guides and pictures are bundled in the build; README links both.
 - Files: `docs/user-guide*.md`, `docs/img/gui/guide-*.png`, `gui/{help,actions,app}.py`, `gui/views/{help_window,top_bar,main_window}.py`, `gui/theme/tokens.py`, `services/opening.py` (`read_text`), `common/paths.py` (`docs_dir`), i18n, `build/{build_config.py,docsearch.spec}`, tests `tests/unit/test_user_guide.py`, `tests/gui/test_help_button.py`.
 - Decisions: D-070.
