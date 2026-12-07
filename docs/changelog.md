@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M10-T04 Gate: installer build in CI – M10 done
+- What: M10 closed. On the build PC the fetch script downloaded all seven pinned inputs into an empty folder and verified every hash; a wrong hash stopped it and left no file; `build.ps1` and `installer.ps1` with exactly those inputs gave BUILD OK and INSTALLER OK; a fresh environment from `requirements-dev.lock` imports the app, PySide6 and PyInstaller; workflow tests and `scripts/check.ps1` pass. The first GitHub run starts with the `M10-done` push. Gate report in `docs/plan/M10-ci-installer.md`.
+- Files: `docs/plan/M10-ci-installer.md`, `docs/plan/README.md`, `README.md`.
+- Decisions: D-075.
+
 ## 2026-12-07 · M10-T03 Developer and public docs
 - What: the developer guide has a section "Build inputs and CI (M10)" – the pinned inputs list, fetching them locally, updating an input and its hash, the Python lock, how the GitHub workflow runs and where its artifact is (90 days, not a public release). The build and OCR setup sections point to the fetch script instead of manual downloads; `tessdata_best` stays documented for accuracy experiments. README "For developers" mentions the CI build; no download is promised.
 - Files: `docs/dev-guide.md`, `README.md`.

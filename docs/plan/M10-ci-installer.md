@@ -2,7 +2,7 @@
 
 **Goal:** GitHub builds and compiles `DocSearch-Setup.exe` on its own Windows machines, so the installer no longer depends on one PC. Every build input is downloaded from its official source and refused unless its SHA-256 matches the pinned value. Owner request (D-075).
 **Gate:** `scripts/fetch_build_inputs.ps1` downloads every input of `build/build-inputs.json` into an empty folder and all hashes match (a wrong hash stops it with a clear message and keeps no file); `scripts/build.ps1` and `scripts/installer.ps1` with exactly those inputs print BUILD OK and INSTALLER OK; the workflow tests pass (triggers `M*-done` tags + manual, actions pinned to commit SHAs, read-only token, no secrets, artifact = installer + SHA-256, 90 days); `requirements-dev.lock` installs the exact packages of the build; `scripts/check.ps1` passes. After the `M10-done` push, the first GitHub run is watched and its result reported (a failure becomes a fix task in the next push).
-**Status:** Not started
+**Status:** Done (2026-12-07)
 
 ## Design (D-075)
 
@@ -42,9 +42,23 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** docs match the files; `scripts/check.ps1` passes. → D-075
   - **Result:** 2026-12-07 – dev guide section Build inputs and CI (fetch, update an input, lock, workflow, artifact); build and OCR setup point to the fetch script; README developer line. Orchestrator fixes: Inno Setup winget line, tessdata_best kept for experiments. Review: 1 round. → D-075
 
-- [ ] **M10-T04 · Gate: installer build in CI**
+- [x] **M10-T04 · Gate: installer build in CI**
   - **Files:** `docs/plan/M10-ci-installer.md`, `docs/plan/README.md`, `README.md`
   - **Depends on:** M10-T03
   - **Do:** run the fetch script into an empty folder; build and compile with exactly those inputs; run `docsearch-milestone-gate`; after the push, watch the first GitHub run and record its result.
   - **Done when:** every point of the gate above holds.
-  - **Result:**
+  - **Result:** 2026-12-07 – every local gate point holds (report above): 7/7 inputs verified, wrong hash refused, BUILD OK + INSTALLER OK from fetched inputs, lock venv imports, CHECK OK; first GitHub run follows the push. → D-075
+
+## Gate result (2026-12-07)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| Fetch into an empty folder, all hashes match | `fetch_build_inputs.ps1 -Dest <empty folder>`: 7 of 7 inputs downloaded from their official sources and verified → FETCH OK | yes |
+| Wrong hash stops with a clear message and keeps no file | manifest copy with a wrong hash for one input → `FETCH FAILED at: tessdata-vie (SHA-256 mismatch …)`, exit 1, 0 files left | yes |
+| Build and installer from exactly those inputs | `build.ps1` with the printed arguments (Tesseract 5.4.0.20240606 installed on the build PC) → BUILD OK; `installer.ps1` → INSTALLER OK, `DocSearch-Setup.exe` 135.2 MB + `installer.sha256.txt` | yes |
+| Workflow tests | triggers (`M*-done` tags + manual), read-only token, no secrets, actions pinned to commit SHAs, fetch → build → installer → artifact (installer + SHA-256, 90 days, error when missing): `tests/test_ci_workflow.py` passes | yes |
+| Lock installs the build's packages | fresh venv from `requirements-dev.lock` + `pip install -e . --no-deps` imports docsearch, PySide6 6.12.1, PyInstaller 6.22.3, pymupdf | yes |
+| Full checks | `scripts/check.ps1` → CHECK OK | yes |
+| First GitHub run | starts with the `M10-done` push; result recorded in STATE and reported to the owner | after push |
+
+Retrospective: the build inputs, placed by hand for M9, are now one pinned list and one script, used the same way on GitHub and on a developer PC. Repeated this milestone: computing hashes and checking pinned versions by hand – now covered by `tests/test_build_inputs.py`; no new skill needed. Skills checked: `docsearch-commit` push triggers the workflow through the tag it already creates; the others still match the code.
