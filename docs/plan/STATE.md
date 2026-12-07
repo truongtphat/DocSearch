@@ -13,12 +13,12 @@
 - **Base commit for current task:** b453747
 - **Last good commit:** 6aefd15
 - **Last committed task:** M8-T10
-- **Uncommitted work expected:** plan change D-073 (archive extraction tasks M9-T06…T11), docs only
+- **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M8-T18.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M8-T18/T19/T20 together)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009
-- **Next action:** commit plan change D-073; write M9 briefs (docsearch-phase), T01–T04 then T06–T11, gate T05 last; owner inputs: Inno Setup 6, SumatraPDF 64-bit installer file, 7-Zip console files (docs/plan/README.md)
+- **Next action:** write M9 briefs (docsearch-phase), T01–T04 then T06–T11, gate T05 last; owner inputs: Inno Setup 6, SumatraPDF 64-bit installer file, 7-Zip console files – official 64-bit 7-Zip not installed yet; only a 32-bit copy inside another program exists (docs/plan/README.md)
 
 ## Recent history (last 5, newest first)
 
