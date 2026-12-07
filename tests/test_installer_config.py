@@ -201,6 +201,13 @@ def _section(text: str, header: str) -> str:
     return re.split(r"^\[", body, maxsplit=1, flags=re.MULTILINE)[0]
 
 
+def _constant(text: str, name: str) -> str:
+    """The value of the ``name = '...';`` constant of the [Code] section."""
+    match = re.search(rf"^\s*{name} = '([^']*)';", text, re.MULTILINE)
+    assert match is not None, f"constant {name} is missing"
+    return match.group(1)
+
+
 def _routine(text: str, name: str) -> str:
     """The Pascal function or procedure ``name`` up to its ``end;``."""
     keyword = "function" if f"function {name}" in text else "procedure"
@@ -236,7 +243,21 @@ def test_sumatra_page_is_skipped_when_found_and_ticked_by_default(iss: str) -> N
     init = _routine(iss, "InitializeWizard")
     assert "CreateInputOptionPage(wpSelectTasks" in init
     assert "SumatraPage.Values[0] := True" in init
-    assert "SumatraWasFound" in _function(iss, "ShouldSkipPage")
+    assert "SkipSumatraPage" in _function(iss, "ShouldSkipPage")
+
+
+def test_pdf_viewer_found_checks_user_choice_hkcr_and_open_with(iss: str) -> None:
+    found = _function(iss, "PdfViewerFound")
+    for part in ("PdfUserChoiceKey", "'ProgId'", "HKCR", "'.pdf'", "OpenWithProgids"):
+        assert part in found, f"{part} is missing from PdfViewerFound"
+    assert r"FileExts\.pdf\UserChoice" in _constant(iss, "PdfUserChoiceKey")
+
+
+def test_sumatra_page_is_skipped_when_any_pdf_program_exists(iss: str) -> None:
+    assert "SkipSumatraPage := SumatraFound() or PdfViewerFound();" in _routine(
+        iss, "InitializeWizard"
+    )
+    assert "SumatraWasFound" not in iss
 
 
 def test_sumatra_install_is_silent_and_per_user(iss: str) -> None:

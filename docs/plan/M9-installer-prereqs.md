@@ -118,12 +118,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** guides and README match the app; `scripts/check.ps1` passes (repo hygiene).
   - **Result:** 2026-12-07 – Guide section 8 (archives) + reason table in Common problems (§11), EN + VI with catalog texts in bold; README feature bullet + CLI line; guide test now expects 12 sections. Review: 1 round. → D-073
 
-- [ ] **M9-T12 · Setup offers SumatraPDF only when no PDF program is registered**
+- [x] **M9-T12 · Setup offers SumatraPDF only when no PDF program is registered**
   - **Files:** `build/installer.iss`, `tests/test_installer_config.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
   - **Depends on:** M9-T03
   - **Do:** `[Code]` `PdfViewerFound()`: True when HKCU `Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice` has a non-empty `ProgId`, or HKCR `.pdf` has a non-empty default value, or HKCR `.pdf\OpenWithProgids` has any value. The SumatraPDF page is skipped when `SumatraFound() or PdfViewerFound()` (evaluated once in `InitializeWizard`). Install section of both guides and README requirements: SumatraPDF is offered only on a PC with no PDF program; otherwise DocSearch uses the user's own PDF program.
   - **Done when:** tests assert the three registry checks and the skip condition on the script text; guides and README match; `scripts/check.ps1` passes. → D-074
-  - **Result:**
+  - **Result:** 2026-12-07 – PdfViewerFound (UserChoice ProgId, HKCR .pdf, OpenWithProgids); page skipped when SumatraPDF or any PDF program is found (SkipSumatraPage); guides + README; compiled OK with Inno Setup 6.7.3. Review: 1 round (README offline note restored). → D-074
 
 - [ ] **M9-T13 · Open a PDF at its page in the user's default PDF program**
   - **Files:** `src/docsearch/platform/file_assoc.py` (new), `src/docsearch/platform/opener.py`, `tests/unit/platform/test_file_assoc.py` (new), `tests/unit/platform/test_opener.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`

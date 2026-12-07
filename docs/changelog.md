@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T12 Setup offers SumatraPDF only when no PDF program is registered
+- What: the setup skips the SumatraPDF page when SumatraPDF is found or any program is registered for `.pdf` (the user's choice, the `.pdf` default program, or any "open with" entry – browsers count). On most PCs the page no longer appears. Both user guides and the README say so. Compiled with Inno Setup 6.7.3. Owner request for security (an installed copy has its update check off).
+- Files: `build/installer.iss`, `tests/test_installer_config.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`.
+- Decisions: D-074.
+
 ## 2026-12-07 · M9-T11 User-facing text for archives
 - What: both user guides have a new section 8 "Extract archives (.zip, .7z, .rar)" (where the button is, what the dialog shows, where files go, the guarantees, check for new files afterwards) and a table of the archive reasons with what to do in "Common problems" (now section 11; later sections renumbered). README lists archive extraction as a feature and shows `docsearch extract-archives --dry-run`. The guide test expects 12 sections. Vietnamese wording awaits owner review.
 - Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `tests/unit/test_user_guide.py`.

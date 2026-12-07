@@ -58,7 +58,7 @@ In the app, the **?** button in the top bar opens the guide in the language you 
 ## Requirements (planned)
 
 - Windows 10 or 11, 64-bit, 8 GB RAM
-- Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (to open PDFs at a page – the installer offers to install it for you, from its own copy and only with your approval, without going online)
+- Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (offered by the installer, from its own copy and without going online, only when the PC has no PDF program; otherwise DocSearch uses your own PDF program)
 
 An installer script and a packaged build (no Python needed) exist; the installer has not yet been compiled and tried on a clean PC, so there is no download yet.
 

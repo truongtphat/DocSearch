@@ -11,8 +11,8 @@ The pictures in this guide were taken from sample data.
 ### Installing
 
 1. Run `DocSearch-Setup.exe`. It needs Windows 10 or 11 (64-bit). It needs no administrator rights, except for one optional prompt that adds a firewall rule. If you decline that prompt, the last page says the rule was not added. DocSearch still works.
-2. If SumatraPDF is not on the PC, the setup shows a page titled *Recommended extra: SumatraPDF*, with the box *Install SumatraPDF (free PDF viewer, about 10 MB)* ticked.
-3. Keep the box ticked so that PDF results open at the matching page.
+2. The setup shows a page titled *Recommended extra: SumatraPDF*, with the box *Install SumatraPDF (free PDF viewer, about 10 MB)* ticked, only when the PC has no PDF program at all (not even a browser such as Chrome or Edge) and no SumatraPDF. On most PCs this page does not appear, and DocSearch opens PDFs in the program you already use.
+3. If the page appears, keep the box ticked so that PDF results open at the matching page.
 4. Untick the box to skip SumatraPDF. DocSearch then opens PDFs at page 1 in your usual viewer.
 5. Nothing is downloaded. The copy of SumatraPDF comes with the setup.
 6. If the install of SumatraPDF fails, the last page says so. DocSearch still works and opens PDFs at page 1.
