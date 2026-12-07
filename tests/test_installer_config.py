@@ -188,3 +188,73 @@ def test_driver_writes_size_and_sha256_to_the_git_ignored_dist(ps1: str) -> None
 def test_dist_is_git_ignored() -> None:
     gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8")
     assert re.search(r"^dist/$", gitignore, re.MULTILINE) is not None
+
+
+def _section(text: str, header: str) -> str:
+    """The lines of the ``header`` section of the .iss file, up to the next ``[section]`` line."""
+    body = text.split(header, maxsplit=1)[1]
+    return re.split(r"^\[", body, maxsplit=1, flags=re.MULTILINE)[0]
+
+
+def _routine(text: str, name: str) -> str:
+    """The Pascal function or procedure ``name`` up to its ``end;``."""
+    keyword = "function" if f"function {name}" in text else "procedure"
+    return text.split(f"{keyword} {name}")[1].split("end;", maxsplit=1)[0]
+
+
+def test_setup_refuses_windows_older_than_10(iss: str) -> None:
+    assert "MinVersion=10.0" in _section(iss, "[Setup]")
+
+
+def test_sumatra_installer_is_carried_but_not_installed_with_the_app(iss: str) -> None:
+    files = _section(iss, "[Files]")
+    line = next(row for row in files.splitlines() if "SumatraPDF-install.exe" in row)
+    assert r'Source: "..\dist\prereq\SumatraPDF-install.exe"' in line
+    assert "dontcopy" in line
+    assert "DestDir" not in line
+
+
+def test_sumatra_found_checks_the_same_folders_as_the_app(iss: str) -> None:
+    found = _function(iss, "SumatraFound")
+    for part in (
+        r"{localappdata}\SumatraPDF",
+        "{commonpf64}",
+        "{commonpf32}",
+        "HKCU",
+        "HKLM",
+        "InstallLocation",
+    ):
+        assert part in found, f"{part} is missing from SumatraFound"
+
+
+def test_sumatra_page_is_skipped_when_found_and_ticked_by_default(iss: str) -> None:
+    init = _routine(iss, "InitializeWizard")
+    assert "CreateInputOptionPage(wpSelectTasks" in init
+    assert "SumatraPage.Values[0] := True" in init
+    assert "SumatraWasFound" in _function(iss, "ShouldSkipPage")
+
+
+def test_sumatra_install_is_silent_and_per_user(iss: str) -> None:
+    install = _routine(iss, "InstallSumatra")
+    assert "ExtractTemporaryFile" in install
+    assert "-install -s" in install
+    for body in (install, _routine(iss, "WriteSumatraSettingsIfAbsent")):
+        assert "runas" not in body
+        assert "ShellExec" not in body
+
+
+def test_sumatra_settings_written_only_when_absent(iss: str) -> None:
+    settings = _routine(iss, "WriteSumatraSettingsIfAbsent")
+    assert "if not FileExists" in settings
+    assert "CheckForUpdates = false" in settings
+    assert "SumatraPDF-settings.txt" in settings
+
+
+def test_sumatra_failure_is_reported_on_the_final_page(iss: str) -> None:
+    assert "SumatraNotInstalled" in _routine(iss, "CurPageChanged")
+    assert "SumatraNotInstalled := not InstallSumatra()" in iss
+
+
+def test_driver_requires_the_prereq_file(ps1: str) -> None:
+    assert r'Test-Path -LiteralPath "dist\prereq\SumatraPDF-install.exe"' in ps1
+    assert r"dist\prereq\SumatraPDF-install.exe is missing" in ps1

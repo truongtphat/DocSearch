@@ -49,6 +49,10 @@ if (-not (Test-Path -LiteralPath (Join-Path $appDir "DocSearch.exe"))) {
     Write-Host "INSTALLER FAILED at: app build (dist\DocSearch\DocSearch.exe is missing)"
     exit 1
 }
+if (-not (Test-Path -LiteralPath "dist\prereq\SumatraPDF-install.exe")) {
+    Write-Host "INSTALLER FAILED at: app build (dist\prereq\SumatraPDF-install.exe is missing; run scripts/build.ps1)"
+    exit 1
+}
 
 # 2. Compile. Without Inno Setup the installer is not built; this is reported, never faked.
 Write-Host "== compile"

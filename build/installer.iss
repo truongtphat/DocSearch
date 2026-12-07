@@ -8,6 +8,8 @@
 ; not added.
 ; The nightly task uses the names of platform/scheduler.py (TASK_NAME, "index --scheduled") and the
 ; CLI program of docs/decisions.md D-058 (docsearch-cli.exe).
+; SumatraPDF page (D-072): shown only when SumatraPDF is not on the PC. The copy carried in this setup
+; is extracted to {tmp} and run silently for the current user only when the user approves.
 
 #define MyAppName "DocSearch"
 #define MyAppVersion "0.1.0"
@@ -35,6 +37,7 @@ WizardStyle=modern
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=lowest
+MinVersion=10.0
 UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExe}
 
@@ -48,6 +51,8 @@ Name: "nightly"; Description: "Check for new files every night (at {#NightlyTime
 
 [Files]
 Source: "..\dist\DocSearch\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; SumatraPDF installer (D-072): embedded only, extracted to {tmp} on approval, never copied to {app}.
+Source: "..\dist\prereq\SumatraPDF-install.exe"; Flags: dontcopy
 
 [Icons]
 Name: "{group}\DocSearch"; Filename: "{app}\{#MyAppExe}"
@@ -67,10 +72,17 @@ const
   FirewallGui = '{#FirewallRuleGui}';
   FirewallCli = '{#FirewallRuleCli}';
   ConfigFileName = 'config.toml';
+  SumatraExe = 'SumatraPDF.exe';
+  SumatraInstaller = 'SumatraPDF-install.exe';
+  SumatraUninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\SumatraPDF';
+  SumatraExplanation = 'DocSearch can open a PDF result exactly at the page that matches your search. For that it uses SumatraPDF, a small free PDF viewer that is not on this PC yet. A copy is included in this setup - nothing is downloaded. It is installed for your Windows account only and needs no administrator rights. If you untick this, DocSearch still works and opens PDFs at page 1 in your usual viewer.';
 
 var
   FirewallNotAdded: Boolean;
   NightlyNotCreated: Boolean;
+  SumatraPage: TInputOptionWizardPage;
+  SumatraWasFound: Boolean;
+  SumatraNotInstalled: Boolean;   // approved but the install failed
 
 function AppExe(): String;
 begin
@@ -158,6 +170,59 @@ begin
   end;
 end;
 
+// True when SumatraPDF.exe is in one of the folders the app checks (platform/opener.py find_sumatra),
+// or in the InstallLocation of the SumatraPDF uninstall key (HKCU, then HKLM).
+function SumatraFound(): Boolean;
+var
+  Location: String;
+begin
+  Result := FileExists(ExpandConstant('{localappdata}\SumatraPDF\' + SumatraExe))
+    or FileExists(ExpandConstant('{commonpf64}\SumatraPDF\' + SumatraExe))
+    or FileExists(ExpandConstant('{commonpf32}\SumatraPDF\' + SumatraExe));
+  if (not Result) and RegQueryStringValue(HKCU, SumatraUninstallKey, 'InstallLocation', Location) then
+    Result := FileExists(AddBackslash(Location) + SumatraExe);
+  if (not Result) and RegQueryStringValue(HKLM, SumatraUninstallKey, 'InstallLocation', Location) then
+    Result := FileExists(AddBackslash(Location) + SumatraExe);
+end;
+
+// Turns SumatraPDF's update check off (requirements, Privacy). An existing settings file is never changed.
+procedure WriteSumatraSettingsIfAbsent();
+var
+  Settings: String;
+begin
+  Settings := ExpandConstant('{localappdata}\SumatraPDF\SumatraPDF-settings.txt');
+  if not FileExists(Settings) then
+  begin
+    ForceDirectories(ExtractFileDir(Settings));
+    SaveStringToFile(Settings, 'CheckForUpdates = false' + #13#10, False);
+  end;
+end;
+
+// Extracts the bundled SumatraPDF installer to {tmp} and runs it silently for the current user (no
+// administrator rights). Returns True only when it exited with 0; then the settings are written.
+function InstallSumatra(): Boolean;
+begin
+  ExtractTemporaryFile(SumatraInstaller);
+  Result := RunHidden(ExpandConstant('{tmp}\') + SumatraInstaller, '-install -s') = 0;
+  if Result then
+    WriteSumatraSettingsIfAbsent();
+end;
+
+procedure InitializeWizard();
+begin
+  SumatraWasFound := SumatraFound();
+  SumatraPage := CreateInputOptionPage(wpSelectTasks, 'Recommended extra: SumatraPDF',
+    'Open PDF results at the matching page', SumatraExplanation, False, False);
+  SumatraPage.Add('Install SumatraPDF (free PDF viewer, about 10 MB)');
+  SumatraPage.Values[0] := True;
+end;
+
+// The SumatraPDF page is skipped when SumatraPDF is already on the PC.
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := (SumatraPage <> nil) and (PageID = SumatraPage.ID) and SumatraWasFound;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep <> ssPostInstall then
@@ -166,6 +231,9 @@ begin
   if WizardIsTaskSelected('nightly') then
     NightlyNotCreated := RunHidden(ExpandConstant('{sys}\schtasks.exe'), NightlyParams()) <> 0;
   FirewallNotAdded := not AddFirewallRulesElevated();
+  SumatraNotInstalled := False;
+  if (not SumatraWasFound) and SumatraPage.Values[0] then
+    SumatraNotInstalled := not InstallSumatra();
 end;
 
 procedure CurPageChanged(CurPageID: Integer);
@@ -179,6 +247,8 @@ begin
     Notes := Notes + #13#10 + 'The outbound-block firewall rules were NOT added (administrator approval was not given). Install again and approve the prompt to add them.';
   if NightlyNotCreated then
     Notes := Notes + #13#10 + 'The nightly check task could not be created. It can be set up later in the settings.';
+  if SumatraNotInstalled then
+    Notes := Notes + #13#10 + 'SumatraPDF could not be installed. DocSearch works without it and opens PDFs at page 1 in your usual viewer.';
   if Notes <> '' then
     WizardForm.FinishedLabel.Caption := WizardForm.FinishedLabel.Caption + Notes;
 end;

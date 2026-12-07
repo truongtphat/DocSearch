@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T03 Installer: Windows check and the SumatraPDF approval page
+- What: the setup refuses Windows older than 10 (`MinVersion=10.0`). When SumatraPDF is not found (the app's folders or its uninstall key), a "Recommended extra: SumatraPDF" page after Tasks offers it, ticked by default. On approval the copy inside the setup is extracted to the temp folder and run silently for the current user (`-install -s`, no administrator rights); after a successful install, and only when SumatraPDF has no settings file yet, its update check is turned off. A failed install is noted on the Finished page and never fails the DocSearch install. `scripts/installer.ps1` stops clearly without `dist\prereq\SumatraPDF-install.exe`. Not compiled yet (Inno Setup is an owner input; the M9 gate compiles it).
+- Files: `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py`.
+- Decisions: D-072.
+
 ## 2026-12-07 · M9-T02 The build carries the SumatraPDF installer and its licence
 - What: `scripts/build.ps1` takes SumatraPDF's 64-bit installer as a build input (`-SumatraInstaller`, default under `%LOCALAPPDATA%\DocSearchDev\sumatra\`), fails clearly when it is missing or not a Windows program, never runs it, and copies it to `dist\prereq\` outside the app folder (a check fails the build if any SumatraPDF file ends up inside `dist\DocSearch`). The notices list SumatraPDF (GPL-3.0) with the version from the installer's version resource; `licenses/GPL-3.0.txt` ships with the app. The dev guide says where the installer comes from.
 - Files: `scripts/build.ps1`, `build/build_config.py`, `scripts/gen_notices.py`, `licenses/GPL-3.0.txt`, `THIRD_PARTY_NOTICES.md`, `tests/test_build_config.py`, `docs/dev-guide.md`.

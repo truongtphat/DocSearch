@@ -54,12 +54,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** the build fails clearly without the installer and passes with it; notices list SumatraPDF with its version; tests pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – build.ps1 requires the SumatraPDF installer (missing / not MZ → BUILD FAILED), copies it to dist\prereq, never runs it, fails if any SumatraPDF file is inside the app; notices row + GPL-3.0 text (verbatim, from numpy's bundled licence file); 6 new/extended tests. Real build not run yet (installer file is an owner input). Review: 1 round; orchestrator fixed a stale dev-guide line. → D-072
 
-- [ ] **M9-T03 · Installer: Windows check and the SumatraPDF approval page**
+- [x] **M9-T03 · Installer: Windows check and the SumatraPDF approval page**
   - **Files:** `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py`
   - **Depends on:** M9-T02
   - **Do:** as in the design above: `MinVersion=10.0`; `[Files]` entry for `..\dist\prereq\SumatraPDF-install.exe` with `dontcopy`; `[Code]` `SumatraFound()` (folders + uninstall keys), a page from `CreateInputOptionPage` after the Tasks page, shown only when not found (`ShouldSkipPage`), one checkbox checked by default with a plain explanation; on `ssPostInstall`, when ticked, `ExtractTemporaryFile` + `Exec` with `-install -s`, then the settings file when absent; the Finished page notes a failed install. No URL, no download, no elevation for this step. `installer.ps1` fails clearly when `dist\prereq\SumatraPDF-install.exe` is missing.
   - **Done when:** tests assert each point above on the script text (per-user, silent flags, `dontcopy`, skip when found, settings only when absent, `CheckForUpdates = false`, failure note, no URL or network command, no `runas` for this step); `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-07 – MinVersion=10.0; SumatraPDF page (CreateInputOptionPage after Tasks, ticked, skipped when found via app folders or uninstall key); silent per-user install from {tmp}, settings with CheckForUpdates = false only when absent; failure note; installer.ps1 requires dist\prereq file; 8 new tests (58 pass). Not compiled (no Inno Setup here) – gate compiles. Review: 1 round. → D-072
 
 - [ ] **M9-T04 · User-facing text**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
