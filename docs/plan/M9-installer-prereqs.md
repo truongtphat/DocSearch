@@ -110,9 +110,9 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** view-model tests (plan, cancel, summary), a GUI test that CLI and GUI counts match on the same folder, the new screen in the screenshot harness; Vietnamese text sent to the owner for review; `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – Overview button + ArchivesDialog (plan in background, confirm, progress + Stop, summary, check now) over ArchivesViewModel; CLI/GUI parity test; screenshot harness captures the dialog (reviewed); summary helpers moved to domain/archives.py (no copies). Also changed gui/app.py (dialog opener) and test_overview_page.py (count visible buttons). CHECK OK. Review: 2 rounds (duplicated helpers). Cosmetic: empty space under the dialog card, 0.0 MB for tiny archives. → D-073
 
-- [ ] **M9-T11 · User-facing text for archives**
+- [x] **M9-T11 · User-facing text for archives**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
   - **Depends on:** M9-T10
   - **Do:** user guide (VI + EN): what the action does, where files go, that originals are not changed, what each skip reason means; README features list mentions archive extraction (.zip, .7z, .rar). Vietnamese wording goes to the owner for review.
   - **Done when:** guides and README match the app; `scripts/check.ps1` passes (repo hygiene).
-  - **Result:**
+  - **Result:** 2026-12-07 – Guide section 8 (archives) + reason table in Common problems (§11), EN + VI with catalog texts in bold; README feature bullet + CLI line; guide test now expects 12 sections. Review: 1 round. → D-073

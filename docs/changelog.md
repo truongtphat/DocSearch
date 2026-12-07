@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T11 User-facing text for archives
+- What: both user guides have a new section 8 "Extract archives (.zip, .7z, .rar)" (where the button is, what the dialog shows, where files go, the guarantees, check for new files afterwards) and a table of the archive reasons with what to do in "Common problems" (now section 11; later sections renumbered). README lists archive extraction as a feature and shows `docsearch extract-archives --dry-run`. The guide test expects 12 sections. Vietnamese wording awaits owner review.
+- Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `tests/unit/test_user_guide.py`.
+- Decisions: D-073.
+
 ## 2026-12-07 · M9-T10 Desktop app: "Extract archives…" action
 - What: a "Extract archives…" button on the Overview tab opens a dialog that looks for archives in the background, shows the counts, total size and the promise that nothing is overwritten, extracts after confirmation with progress and a Stop button, and ends with a summary by reason and "Check for new files now". It uses the same `ArchiveService` as the CLI; a test shows both report the same numbers on the same folder. The summary helpers (skipped/failed totals, failed rows, megabytes) moved to `domain/archives.py`, shared by CLI and GUI. The screenshot harness captures the new dialog. Vietnamese texts await owner review.
 - Files: `gui/viewmodels/archives_vm.py`, `gui/views/archives_dialog.py`, `gui/views/overview_page.py`, `gui/views/main_window.py`, `gui/app.py`, `gui/container.py`, `gui/i18n/*.toml`, `domain/archives.py`, `cli/commands/extract_archives_cmd.py`, tests, `.claude/skills/docsearch-gui-screenshot/`.

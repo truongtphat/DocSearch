@@ -110,7 +110,26 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách.
 - Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
 
-## 8. Tệp scan
+## 8. Giải nén tệp nén (.zip, .7z, .rar)
+
+Một số tài liệu nằm bên trong tệp nén (.zip, .7z hoặc .rar). DocSearch có thể giải nén các tệp nén này để tìm được các tài liệu bên trong. DocSearch không tự làm việc này: bạn phải bắt đầu.
+
+1. Chọn tab **Tổng quan** và bấm **Giải nén tệp nén…**.
+2. Hộp thoại tìm tệp nén trong các thư mục của bạn và cho biết mỗi nhóm có bao nhiêu tệp: **Cần giải nén**, **Đã giải nén trước đó**, **Đã có thư mục cùng tên** và **Đã thay đổi sau khi giải nén**. Hộp thoại cũng cho biết tổng dung lượng cần giải nén.
+3. Bấm **Giải nén** để bắt đầu, hoặc bấm **Hủy** để đóng hộp thoại. Bấm **Hủy** không ghi gì vào máy.
+4. Hộp thoại hiện tiến trình: tệp nén đang giải nén và số tệp đã xong. Bấm **Dừng** để kết thúc sớm. Các tệp nén đã giải nén vẫn được giữ lại.
+5. Khi xong, hộp thoại cho biết số tệp nén đã giải nén và đã bỏ qua, cùng lý do của các tệp bị lỗi (xem mục 11). Bấm **Kiểm tra tệp mới ngay** để DocSearch đọc các tài liệu mới và chúng có thể được tìm thấy.
+
+Tệp được ghi ở đâu: mỗi tệp nén được giải nén vào một thư mục mới nằm cạnh nó, cùng tên với tệp nén. Ví dụ, tệp `Hợp đồng 2024.zip` được giải nén vào thư mục mới tên `Hợp đồng 2024` ở cùng vị trí.
+
+Những điều được đảm bảo:
+
+- Không ghi đè tệp nào. Nếu đã có thư mục cùng tên với tệp nén, tệp nén đó bị bỏ qua.
+- Tệp nén gốc không bị thay đổi hay xóa.
+- Tệp nén đã giải nén trước đó sẽ bị bỏ qua ở lần sau, nên chạy lại chỉ giải nén các tệp nén mới.
+- Tệp nén nằm trong tệp nén khác cũng được giải nén, tối đa ba cấp.
+
+## 9. Tệp scan
 
 Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc trực tiếp được. DocSearch phải nhận dạng chữ trên từng trang (gọi là OCR). Việc này chạy nền và có thể mất một lúc.
 
@@ -120,7 +139,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Việc đọc tạm dừng khi bạn bấm **Tạm dừng**. Nó cũng có thể tự tạm dừng khi máy dùng pin hoặc đang bận, nếu bạn bật tùy chọn đó trong **Cài đặt**.
 - Trong **Cài đặt**, mục **Tài liệu scan** có ba lựa chọn: chỉ lập chỉ mục (nhanh nhất), lập chỉ mục và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
 
-## 9. Khay hệ thống và Ctrl+Alt+F
+## 10. Khay hệ thống và Ctrl+Alt+F
 
 - Khi bạn đóng cửa sổ, DocSearch không thoát. Nó thu nhỏ xuống khay hệ thống (góc dưới bên phải màn hình, gần đồng hồ) và tiếp tục làm việc.
 - Bấm biểu tượng DocSearch ở khay để mở menu:
@@ -131,7 +150,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng lập chỉ mục** ở khay.
 - DocSearch có thể hiện thông báo khi cập nhật xong hoặc khi có tệp không đọc được. Bạn tắt thông báo trong **Cài đặt**.
 
-## 10. Khi gặp sự cố
+## 11. Khi gặp sự cố
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
 - *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Hoạt động**, mục **Sự cố**.
@@ -141,7 +160,20 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
 - *Thông báo "Không thực hiện được thao tác này" hoặc "Không in được tệp".* Thao tác bị lỗi. Chi tiết được ghi trong nhật ký. Hãy báo cho người hỗ trợ máy của bạn.
 
-## 11. Riêng tư
+Các tệp nén mà DocSearch không giải nén được được liệt kê với số **Lỗi** trong hộp thoại **Giải nén tệp nén…**, kèm một trong các lý do sau:
+
+| Lý do | Phải làm gì |
+| --- | --- |
+| **Tệp nén có mật khẩu** | DocSearch không mở được tệp này. Hãy mở bằng chương trình giải nén bạn dùng, nhập mật khẩu và giải nén bằng tay. |
+| **Tệp nén bị hỏng** | Yêu cầu người gửi gửi lại một bản mới rồi thử lại. |
+| **Tệp nén chứa đường dẫn tệp không an toàn** | Tệp nén cố ghi tệp ra ngoài thư mục của nó, nên không giải nén gì từ tệp này. Đừng giải nén bằng tay trừ khi bạn tin người gửi. |
+| **Tệp nén quá lớn hoặc đáng ngờ (có thể là bom nén)** | Tệp nén sẽ bung ra lượng dữ liệu vượt xa mức cho phép. Hãy kiểm tra bằng tay trước khi giải nén. |
+| **Thiếu chương trình 7-Zip cần cho tệp nén này** | Chỉ tệp .7z và .rar cần 7-Zip. DocSearch đã có sẵn 7-Zip, nên hãy cài lại DocSearch rồi giải nén lại. |
+| **Đã có thư mục trùng tên với tệp nén** | Đổi tên hoặc chuyển thư mục đã có đi, rồi bấm **Giải nén tệp nén…** lại. |
+| **Tệp nén đã thay đổi sau khi được giải nén** | DocSearch không giải nén lại. Thư mục từ lần giải nén đầu vẫn được giữ nguyên. |
+| **Không đủ dung lượng ổ đĩa trống** | Giải phóng bớt dung lượng ổ đĩa, rồi bấm **Giải nén tệp nén…** lại. |
+
+## 12. Riêng tư
 
 - DocSearch chạy trên máy tính của bạn và không cần mạng. Tài liệu, từ tìm kiếm và kết quả không được gửi đi đâu.
 - DocSearch chỉ đọc tệp gốc. Tệp gốc không bao giờ bị thay đổi, di chuyển hay xóa.

@@ -19,6 +19,7 @@ Finance and admin teams keep years of contracts, invoices and reports in deeply 
 - **Word files previewed as they look:** Word files are shown with their original layout and the matches highlighted. The first view of a file takes a few seconds while Word prepares it; after that it is instant. Without Microsoft Word, the text is shown instead.
 - **An Overview tab:** shows how many documents and pages are indexed, what is still being read, and which files had problems.
 - **Stays up to date:** only new or changed files are re-read; moved files are never OCR'd twice.
+- **Archives:** on request, `.zip`, `.7z` and `.rar` files are extracted into a new folder next to them so the documents inside can be searched; nothing is overwritten and the archives are not changed.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
 - **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Overview, Search and Activity) and a command line for IT.
 - **Extensible:** file types and languages are plugins.
@@ -39,6 +40,8 @@ Found 2 files (3 pages) in 0.04 s  (searched 5,000 files, 61,200 pages)
     page 4  ...the [payment] terms table is attached...
 
 Showing 1–2 of 2 files.  Open: docsearch open 1
+
+> docsearch extract-archives --dry-run   # lists the archives it would extract; writes nothing
 ```
 
 Each file is listed once. `--no-group` prints one entry per page instead. The terminal shows the matching words in bold; the brackets above stand for that.

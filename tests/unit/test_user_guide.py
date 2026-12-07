@@ -70,9 +70,9 @@ def test_both_guides_have_the_same_numbered_sections_in_the_same_order(
     vi_numbers = [number for number, _title in HEADING.findall(guides["vi"])]
     en_numbers = [number for number, _title in HEADING.findall(guides["en"])]
 
-    assert len(vi_numbers) == len(en_numbers) == 11
+    assert len(vi_numbers) == len(en_numbers) == 12
     assert vi_numbers == en_numbers
-    assert vi_numbers == [str(n) for n in range(1, 12)]
+    assert vi_numbers == [str(n) for n in range(1, 13)]
 
 
 def test_both_guides_have_the_same_number_of_second_level_headings(
@@ -81,7 +81,7 @@ def test_both_guides_have_the_same_number_of_second_level_headings(
     vi_count = len(re.findall(r"^## ", guides["vi"], re.MULTILINE))
     en_count = len(re.findall(r"^## ", guides["en"], re.MULTILINE))
 
-    assert vi_count == en_count == 11
+    assert vi_count == en_count == 12
 
 
 @pytest.mark.parametrize("language", ["vi", "en"])

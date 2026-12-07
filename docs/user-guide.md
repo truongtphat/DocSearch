@@ -110,7 +110,26 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list.
 - At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
 
-## 8. Scanned files
+## 8. Extract archives (.zip, .7z, .rar)
+
+Some documents are kept inside an archive file (.zip, .7z or .rar). DocSearch can extract these archives so that the documents inside can be searched. It never does this by itself: you start it.
+
+1. Select the **Overview** tab and click **Extract archives…**.
+2. The dialog looks for archives in your folders and shows how many fall in each group: **To extract**, **Already extracted**, **Folder with the same name exists** and **Changed since extracted**. It also shows the total size to extract.
+3. Click **Extract** to start, or **Cancel** to close the dialog. Cancel writes nothing.
+4. The dialog shows the progress: the archive being extracted and how many are done. Click **Stop** to end early. The archives already extracted stay extracted.
+5. When it finishes, the dialog shows how many archives were extracted and skipped, and the reasons for any that failed (see section 11). Click **Check for new files now** so DocSearch reads the new documents and they can be searched.
+
+Where the files go: each archive is extracted into a new folder next to it, with the archive's name. For example, `Hợp đồng 2024.zip` is extracted into a new folder named `Hợp đồng 2024` in the same place.
+
+What is guaranteed:
+
+- Nothing is overwritten. If a folder with the archive's name already exists, that archive is skipped.
+- The archive itself is not changed or deleted.
+- An archive that was already extracted is skipped the next time, so running it again extracts only new archives.
+- Archives inside archives are extracted too, up to three levels deep.
+
+## 9. Scanned files
 
 A scanned file is a PDF made from paper, so its text cannot be read directly. DocSearch must recognise the text on each page (this is called OCR). This runs in the background and can take a while.
 
@@ -120,7 +139,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**.
 - In **Settings**, the **Scanned files** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
 
-## 9. Tray and Ctrl+Alt+F
+## 10. Tray and Ctrl+Alt+F
 
 - When you close the window, DocSearch does not quit. It moves to the system tray (the area at the bottom right of the screen, near the clock) and keeps working.
 - Click the DocSearch icon in the tray to open its menu:
@@ -131,7 +150,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
 - DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
 
-## 10. Common problems
+## 11. Common problems
 
 - *The file was moved or deleted.* This message appears when a file is no longer where the index says it is. Click **Update now** so DocSearch updates the index.
 - *Password protected file.* DocSearch cannot read this file. Open it in the program it came from and enter the password there. It stays in the **Problems** part of the **Activity** tab.
@@ -141,7 +160,20 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - *File in use.* DocSearch tries again later on its own.
 - *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
 
-## 11. Privacy
+Archives that DocSearch could not extract are listed with the count **Failed** in the **Extract archives…** dialog, with one of these reasons:
+
+| Reason | What to do |
+| --- | --- |
+| **Archive is password protected** | DocSearch cannot open it. Open it in the program you use for archives, enter the password and extract it by hand. |
+| **Archive damaged** | Ask the sender for a new copy and try again. |
+| **Archive contains unsafe file paths** | The archive tries to write files outside its own folder, so nothing is extracted from it. Do not extract it by hand unless you trust the sender. |
+| **Archive too large or suspicious (possible zip bomb)** | The archive would unpack to far more data than allowed. Check it by hand before you extract it. |
+| **The 7-Zip program needed for this archive is missing** | Only .7z and .rar archives need 7-Zip. The installed DocSearch includes 7-Zip, so reinstall DocSearch and extract again. |
+| **A folder with the archive's name already exists** | Rename or move the existing folder, then click **Extract archives…** again. |
+| **Archive changed since it was extracted** | DocSearch does not extract it again. The folder from the first extraction stays where it is. |
+| **Not enough free disk space** | Free some disk space, then click **Extract archives…** again. |
+
+## 12. Privacy
 
 - DocSearch runs on your computer and needs no network. Documents, search words and results are not sent anywhere.
 - DocSearch only reads your original files. They are never changed, moved or deleted.
