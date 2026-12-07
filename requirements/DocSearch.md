@@ -17,6 +17,7 @@ Build DocSearch: a Windows tool that finds words inside 5,000+ PDFs and Word fil
 | OCR output | Hybrid: text always in the database; searchable PDF copies optional |
 | Accuracy | Top priority: measured by tests before and during the build |
 | Originals | Never modified |
+| Archives (.zip, .7z, .rar) | On request only: extracted into a new folder next to each archive, so the files inside get indexed; nothing existing is overwritten, the archive is not changed (D-073) |
 
 ## How it works
 
@@ -77,6 +78,7 @@ Files flow left to right through the core into `index.db`; searches from either 
 | CLI | Typer | Clean commands and help |
 | Desktop | PySide6 (Qt) | Native look, handles long result lists |
 | Open at page | SumatraPDF `-page N`, else default viewer | Jumps to the matching page |
+| Archives | Python `zipfile` for .zip; bundled 7-Zip console (`7z.exe`) for .7z and .rar | Offline, no extra install; 7-Zip also reads RAR |
 | Packaging | PyInstaller | One installer, no Python needed |
 
 ## Vietnamese handling

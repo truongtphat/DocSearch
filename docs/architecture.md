@@ -10,7 +10,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
                    \             /
  Application        services/                              (use cases; the only API for cli/gui)
                  /    |     |     \        \
- Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/
+ Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/
                  \    |     |     /        /
  Core            text/   domain/   config/   common/       (pure, no I/O except common/fs)
 ```
@@ -51,11 +51,15 @@ src/docsearch/
                  control.py (OCR run state: run/paused/stopped over index/control.py)
   platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), priority.py (worker priority, Win32), scheduler.py
                  (Task Scheduler), firewall.py, dpapi.py, notify.py, hotkey.py, power.py
+  archives/      base.py (ArchiveReader protocol + registry), safety.py (member paths, limits, free space),
+                 zip_reader.py (zipfile), sevenzip_reader.py + sevenzip_tool.py (bundled 7z.exe: .7z, .rar),
+                 writer.py (partial folder → rename, never overwrite) – M9, D-073
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON)
   services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,
                  copies.py (searchable copies), daemon.py (indexer loop, control keys, daemon state, M5-T01),
-                 accuracy.py, maintenance.py (rebuild, purge, delete index)
+                 accuracy.py, maintenance.py (rebuild, purge, delete index),
+                 archives.py (find + extract archives next to themselves, on request only; M9, D-073)
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
@@ -131,6 +135,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
+| `archive_extractions` | (planned, migration 0007, M9-T08, D-073) `archive_path (unique), size, mtime_ns, hash, target_path, state (done/failed), reason, extracted_at` – which archives were extracted, so an unchanged one is not extracted again; no marker files in user folders |
 | `saved_searches` | `id, name, kind (saved/recent), query, mode, filters_json, created_at, last_used_at`; index `(kind, last_used_at DESC)`. The query definition only, never results. `kind = recent` rows hold the newest 20 searches that ran (name = query, identical query+mode+filters update `last_used_at`); `kind = saved` rows are named by the user. `filters_json` is a `FilterSpec` as canonical JSON (`index/codec.py`). Migration 0006 (M5-T06); SQL in `index/saved_searches.py`, service in `services/saved_searches.py` |
 
 Migration 0006 (`saved_searches`, M5-T06) is additive: an index at version 5 upgrades in place and keeps its files and pages.
@@ -195,6 +200,7 @@ Rules:
 | --- | --- |
 | A file type | new `extractors/<type>.py` + a line in `builtin_extractors()` + tests (skill `docsearch-extractor`) |
 | An OCR engine / preprocess step | new module in `ocr/` + registration + benchmark row |
+| An archive format | new `archives/<format>_reader.py` + a line in `builtin_archive_readers()` + tests (D-073) |
 | A CLI command | `cli/commands/<name>.py` + service method (skill `docsearch-cli-command`) |
 | A DB change | new migration file + repository method + this doc §4 |
 | A finance pattern | `text/finance.py` rule + unit tests + golden queries |

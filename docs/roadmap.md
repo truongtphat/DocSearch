@@ -23,7 +23,7 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 | Version | Milestones | Theme | Status |
 | --- | --- | --- | --- |
 | **1.0** | M0–M6 | Accurate offline search for PDF and Word, desktop app, installer | In planning |
-| **1.x** | M7–M9 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing | M7, M8 done; M9 planned |
+| **1.x** | M7–M9 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction | M7, M8 done; M9 planned |
 | **2.0** | M10–M11 | From documents to finance data: invoices, contracts, e-invoices, checks | Roadmap |
 | **3.0** | M12–M14 | AI: meaning-based search, a cited local assistant, optional cloud AI behind a privacy gateway | Roadmap |
 | **4.0** | M15–M16 | DocSearch for agents: a safe local tool server (MCP) and a built-in finance agent | Roadmap |
@@ -44,10 +44,11 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **Overview tab:** number tiles (files indexed, pages, pages waiting for OCR, problems) and charts (files by type, files by state, problems by reason), with the same numbers as `docsearch status`.
 - Search keeps every feature; results show a file-type badge, the file name, folder and page, and the highlighted snippet.
 
-## 1.x – Installer prerequisites (M9)
+## 1.x – Installer prerequisites and archive extraction (M9)
 
 - The setup program carries SumatraPDF and, when the PC does not have it, asks the user to approve installing it, so PDFs open at the matching page. Nothing is downloaded; SumatraPDF's update check is turned off (D-072).
 - The setup stops with a clear message on Windows older than 10.
+- **Archives:** on request, DocSearch finds the .zip, .7z and .rar files in your folders and extracts each into a new folder next to it, so the documents inside become searchable. Nothing existing is overwritten and the archive itself is not changed; 7z and RAR use the 7-Zip copy that comes with the app (D-073).
 
 ## 2.0 – From documents to finance data (M10–M11)
 

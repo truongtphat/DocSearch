@@ -1,7 +1,8 @@
-# M9 – Installer prerequisites
+# M9 – Installer prerequisites and archive extraction
 
 **Goal:** the setup program checks what the PC is missing and, with the user's approval, installs it, fully offline. The app itself needs nothing from the PC (Python, Qt, the Visual C++ runtime, Tesseract and the language data are bundled), so the one optional extra is **SumatraPDF**, which opens a PDF at the matching page. The installer carries SumatraPDF's installer and offers to install it. It stops with a clear message on Windows older than 10. Owner request (D-072).
-**Gate:** `DocSearch-Setup.exe` compiles with the SumatraPDF installer inside. On a Windows user account without SumatraPDF: the prerequisites page appears, approval installs SumatraPDF per user with its update check off, and DocSearch opens a PDF result at its page. Declining installs DocSearch without SumatraPDF (default viewer). On an account that already has SumatraPDF, the page does not appear and the existing SumatraPDF settings are not touched. No network access during install. Licence files and notices include SumatraPDF. `scripts/build.ps1` prints BUILD OK and `scripts/check.ps1` passes.
+Second part (owner request, D-073): on request, DocSearch finds the compressed files (.zip, .7z, .rar) in the indexed folders and extracts each into a new folder next to it, so the documents inside become searchable. Nothing existing is overwritten; the archive itself is never changed. 7z and RAR use the 7-Zip console bundled with the app.
+**Gate:** `DocSearch-Setup.exe` compiles with the SumatraPDF installer inside. On a Windows user account without SumatraPDF: the prerequisites page appears, approval installs SumatraPDF per user with its update check off, and DocSearch opens a PDF result at its page. Declining installs DocSearch without SumatraPDF (default viewer). On an account that already has SumatraPDF, the page does not appear and the existing SumatraPDF settings are not touched. No network access during install. Licence files and notices include SumatraPDF. Archives (D-073), on a fictional test folder: `docsearch extract-archives --dry-run` writes nothing; a real run extracts .zip, .7z and .rar (incl. Vietnamese member names and one nested archive) into new folders next to them; a second run extracts nothing; an existing target folder, unsafe paths, an encrypted, a damaged and a zip-bomb archive are each skipped with their reason code and no file written; the archives' hashes are unchanged; the next index run finds the extracted documents; the GUI action gives the same counts as the CLI. The installed app extracts 7z/RAR with its bundled 7-Zip. `scripts/build.ps1` prints BUILD OK and `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-072)
@@ -17,6 +18,25 @@ Welcome → Licence → Folder → Tasks → [Recommended extra: SumatraPDF] →
 - **Install:** `SumatraPDF-install.exe -install -s` (silent, current user, no administrator rights). Exit code checked; failure is reported on the Finished page and never fails the DocSearch install.
 - **Privacy:** after a successful install, and only when `%LOCALAPPDATA%\SumatraPDF\SumatraPDF-settings.txt` does not exist yet, write it with `CheckForUpdates = false` (requirements, "Privacy"). An existing settings file is never changed.
 - **Windows version:** `MinVersion=10.0` (Inno Setup's own message); 32-bit is already refused (`ArchitecturesAllowed=x64compatible`).
+
+## Design: archive extraction (D-073)
+
+```
+docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "Extract archives…" → confirm → progress → summary
+        │
+  services/archives.py  ArchiveService.plan(roots) → ArchivePlan;  .extract(plan, progress) → ArchiveRunSummary
+        │                     │                          │
+  archives/ registry      archives/safety.py         index/ archive_extractions table (what was extracted)
+   zip_reader (zipfile)    paths, limits, disk
+   sevenzip_reader (bundled 7z.exe: .7z, .rar)  →  archives/writer.py (temp folder → rename)
+```
+
+- **Find:** walk the roots with the streaming walker; an archive = magic bytes `PK\x03\x04` without Office parts, `7z\xBC\xAF\x27\x1C`, `Rar!\x1A\x07`. Extension alone is not enough.
+- **Target:** `<folder>\<archive stem>\`. Exists and not made by DocSearch → skip `target_exists`. Extract into `<folder>\.~docsearch-<stem>.partial\`, rename when complete; leftovers removed at the start of a run.
+- **Once:** table `archive_extractions(archive_path, size, mtime_ns, hash, target_path, state, reason, extracted_at)`; unchanged archive already `done` → skipped silently; changed archive → reported `archive_changed`, not re-extracted.
+- **Safety before writing:** list members first; refuse absolute paths, `..`, drive letters, links; limits from settings `[archives]` (`max_members = 20000`, `max_total_bytes = 4 GB`, `max_ratio = 200`, `max_depth = 3`); free space ≥ total + 10 %. Each written file is checked again (size limit while streaming).
+- **Failures:** new `FailureReason` codes `archive_encrypted`, `archive_corrupt`, `archive_unsafe_path`, `archive_too_large`, `archive_tool_missing`, `target_exists`, `archive_changed`, `disk_full`; GUI translations VI + EN.
+- **Privacy:** logs and summaries show paths, counts and reason codes, never file contents.
 
 ## Tasks
 
@@ -50,7 +70,49 @@ Welcome → Licence → Folder → Tasks → [Recommended extra: SumatraPDF] →
 
 - [ ] **M9-T05 · Gate: installer prerequisites**
   - **Files:** `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M9-T04
-  - **Do:** build and compile (`scripts/build.ps1`, `scripts/installer.ps1`); run the setup on a Windows user account without SumatraPDF (approve, then a second run declining after uninstalling SumatraPDF) and on one that has it; record the results (aggregate only); run `docsearch-milestone-gate`.
+  - **Depends on:** M9-T04, M9-T11
+  - **Do:** build and compile (`scripts/build.ps1`, `scripts/installer.ps1`); run the setup on a Windows user account without SumatraPDF (approve, then a second run declining after uninstalling SumatraPDF) and on one that has it; run the archive checks of the gate on a generated folder (CLI and GUI, then with the installed app for 7z/RAR); record the results (aggregate only); run `docsearch-milestone-gate`.
   - **Done when:** every point of the gate above holds.
+  - **Result:**
+
+- [ ] **M9-T06 · Archive readers: protocol, safety checks, ZIP**
+  - **Files:** `src/docsearch/archives/__init__.py`, `src/docsearch/archives/base.py`, `src/docsearch/archives/safety.py`, `src/docsearch/archives/zip_reader.py`, `src/docsearch/archives/writer.py`, `src/docsearch/common/errors.py`, `src/docsearch/domain/enums.py`, `src/docsearch/domain/archives.py`, `src/docsearch/config/settings.py`, `pyproject.toml` (import-linter layer), `src/docsearch_testkit/archives.py`, `tests/unit/archives/`
+  - **Depends on:** M8-T10
+  - **Do:** as in the design above: `ArchiveReader` protocol (`kind`, `sniff(head) -> bool`, `list_members(path) -> Iterator[ArchiveMember]`, `extract(path, dest, limits) -> int`) + `builtin_archive_readers()` registry; frozen `ArchiveMember`/`ArchiveLimits` in `domain/archives.py`; `safety.check_members` (paths, links, counts, size, ratio) and `check_free_space` (injected disk-usage function); `writer.extract_atomically` (partial folder → rename, never overwrite, cleanup on error); ZIP reader with `zipfile` (encrypted → `ArchiveEncryptedError`, bad file → `ArchiveCorruptError`, legacy name decoding cp437 → cp1258/cp1252); new `FailureReason` codes and `[archives]` settings with defaults. Testkit builds fictional archives: normal, Vietnamese names (UTF-8 flag and legacy), nested, `../` and absolute members, encrypted, truncated, bomb (high ratio).
+  - **Done when:** tests cover each safety rule, each failure, nested listing, atomic write (no target folder after a forced error), and that the archive bytes are unchanged; import-linter passes with `docsearch.archives` in the infrastructure layer; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M9-T07 · 7z and RAR through the bundled 7-Zip console**
+  - **Files:** `src/docsearch/archives/sevenzip_reader.py`, `src/docsearch/archives/sevenzip_tool.py`, `scripts/build.ps1`, `build/build_config.py`, `scripts/gen_notices.py`, `licenses/7-Zip-LGPL.txt`, `THIRD_PARTY_NOTICES.md`, `tests/unit/archives/test_sevenzip_reader.py`, `tests/test_build_config.py`, `docs/dev-guide.md`
+  - **Depends on:** M9-T06
+  - **Do:** `sevenzip_tool.find_7z(app_dir, environ)` (bundled `tools\7zip\7z.exe` first, then PATH, then Program Files); the reader lists with `7z l -slt -ba` (parsed into `ArchiveMember`, so safety checks run before writing) and extracts with `7z x -o<partial> -y -bso0 -bsp0 -p-` (no password: encrypted → `ArchiveEncryptedError`), child process with timeout and no window, exit codes mapped to errors; missing tool → `ArchiveToolMissingError`. `build.ps1` gets `-SevenZipDir` (default `%LOCALAPPDATA%\DocSearchDev\7zip\` holding `7z.exe` + `7z.dll`), fails clearly when missing, copies both into `dist\DocSearch\tools\7zip\`; notices gain 7-Zip (LGPL-2.1 + unRAR restriction) with its version from the file resource; bundle-contents check requires both files.
+  - **Done when:** unit tests run on a fake runner (listing parse, exit codes, timeout, encrypted, missing tool); tests marked `sevenzip` extract real fictional .7z and .rar fixtures when 7-Zip is present and skip otherwise; build fails without the files and passes with them; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M9-T08 · Archive service and the extraction table**
+  - **Files:** `src/docsearch/index/migrations/0007_archive_extractions.sql`, `src/docsearch/index/archive_repository.py`, `src/docsearch/services/archives.py`, `src/docsearch/services/container.py`, `tests/unit/services/test_archives_service.py`, `tests/integration/test_archive_extraction.py`, `docs/architecture.md`
+  - **Depends on:** M9-T07
+  - **Do:** migration + repository (`get`, `record`, keyset iteration); `ArchiveService.plan(roots)` streams archives found by the walker + sniffers and returns counts, total size and per-archive action (`extract`, `skip_done`, `skip_target_exists`, `changed`); `extract(plan, progress, cancel)` cleans leftover partial folders, checks free space, extracts one archive at a time (one `UnitOfWork` per archive), queues nested archives up to `max_depth`, maps errors to `FailureReason` and records them; summary = extracted / skipped / failed by reason, files written, bytes. Dry run never writes. Container wiring; architecture §2, §4, §7 updated.
+  - **Done when:** integration test on a generated folder covers every gate case (normal, nested, Vietnamese names, rerun = no-op, target exists, unsafe, encrypted, damaged, bomb, changed archive, disk-full via fake), archive hashes unchanged, and a following index run indexes the extracted documents; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M9-T09 · CLI command `extract-archives`**
+  - **Files:** `src/docsearch/cli/commands/extract_archives.py`, `src/docsearch/cli/app.py`, `tests/unit/cli/test_extract_archives_cmd.py`, `docs/dev-guide.md`
+  - **Depends on:** M9-T08
+  - **Do:** skill `docsearch-cli-command`: `docsearch extract-archives [--dry-run] [--root PATH] [--yes]`; prints the plan (count, size, where), asks to confirm unless `--yes` or `--dry-run`, shows progress, then the summary by reason; exit code 0 when nothing failed, 1 when some archives failed, 2 on bad input. Ends with a hint to run `docsearch index`.
+  - **Done when:** tests cover dry run (no writes), confirm/decline, `--yes`, summary and exit codes over a fake service; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M9-T10 · Desktop app: "Extract archives…" action**
+  - **Files:** `src/docsearch/gui/viewmodels/archives_vm.py`, `src/docsearch/gui/views/archives_dialog.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/i18n/vi.toml`, `src/docsearch/gui/i18n/en.toml`, `tests/gui/test_archives_dialog.py`, `tests/unit/gui/test_archives_vm.py`, `.claude/skills/docsearch-gui-screenshot/` (new screen)
+  - **Depends on:** M9-T09
+  - **Do:** a button on the Overview tab opens a dialog: plan runs in the background (no UI stall), shows count, total size and "files are extracted into a new folder next to each archive; nothing is overwritten", Extract / Cancel; progress with cancel; summary with reasons in plain words (VI + EN) and a "Check for new files now" button that starts the usual index check. Same service calls as the CLI.
+  - **Done when:** view-model tests (plan, cancel, summary), a GUI test that CLI and GUI counts match on the same folder, the new screen in the screenshot harness; Vietnamese text sent to the owner for review; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M9-T11 · User-facing text for archives**
+  - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
+  - **Depends on:** M9-T10
+  - **Do:** user guide (VI + EN): what the action does, where files go, that originals are not changed, what each skip reason means; README features list mentions archive extraction (.zip, .7z, .rar). Vietnamese wording goes to the owner for review.
+  - **Done when:** guides and README match the app; `scripts/check.ps1` passes (repo hygiene).
   - **Result:**
