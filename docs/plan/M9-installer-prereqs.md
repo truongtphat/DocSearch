@@ -47,12 +47,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** tests cover PATH, LOCALAPPDATA, Program Files, Program Files (x86) and none found, with a fake `environ` and temporary folders; `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – find_sumatra checks %LOCALAPPDATA%\SumatraPDF after PATH and before Program Files; 5 new tests (12 in the file). Files: platform/opener.py, tests/unit/platform/test_opener.py. Review: 1 round, manifest line fixed by the orchestrator. → D-072
 
-- [ ] **M9-T02 · The build carries the SumatraPDF installer and its licence**
+- [x] **M9-T02 · The build carries the SumatraPDF installer and its licence**
   - **Files:** `scripts/build.ps1`, `build/build_config.py`, `scripts/gen_notices.py`, `licenses/GPL-3.0.txt`, `THIRD_PARTY_NOTICES.md`, `tests/test_build_config.py` (covers `gen_notices.py` too), `docs/dev-guide.md`
   - **Depends on:** M9-T01
   - **Do:** `build.ps1` gets `-SumatraInstaller <file>` (default `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe`); the precondition step fails the build when it is missing; it is copied to `dist\prereq\SumatraPDF-install.exe` (outside `dist\DocSearch`, so it is not installed as part of the app) and a smoke check runs nothing from it (the file is only checked to exist and to be a PE executable). Its version comes from the file's version resource. `gen_notices.py` gains a SumatraPDF row (GPL-3.0, "installed separately with the user's approval, not modified") and copies `licenses/GPL-3.0.txt`; the bundle-contents check requires it. The dev guide says where the build machine gets the installer (64-bit, official site) and where to put it.
   - **Done when:** the build fails clearly without the installer and passes with it; notices list SumatraPDF with its version; tests pass; `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-07 – build.ps1 requires the SumatraPDF installer (missing / not MZ → BUILD FAILED), copies it to dist\prereq, never runs it, fails if any SumatraPDF file is inside the app; notices row + GPL-3.0 text (verbatim, from numpy's bundled licence file); 6 new/extended tests. Real build not run yet (installer file is an owner input). Review: 1 round; orchestrator fixed a stale dev-guide line. → D-072
 
 - [ ] **M9-T03 · Installer: Windows check and the SumatraPDF approval page**
   - **Files:** `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py`

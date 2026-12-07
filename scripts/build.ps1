@@ -2,11 +2,14 @@
 # (CLI), with the OCR data, the translations and the licence texts. Exit 0 only when the build
 # and every smoke check pass. Usage (from the project root):
 #   powershell -ExecutionPolicy Bypass -File scripts/build.ps1 [-TessdataModel fast|best]
-#       [-TessdataDir <folder>] [-TesseractDir <folder>]
+#       [-TessdataDir <folder>] [-TesseractDir <folder>] [-SumatraInstaller <file>]
+# The SumatraPDF 64-bit installer is copied to dist\prereq (outside the app folder) and offered by
+# the setup (D-072); the build never runs it. See docs/dev-guide.md.
 param(
     [ValidateSet("fast", "best")] [string]$TessdataModel = "fast",
     [string]$TessdataDir = (Join-Path $env:LOCALAPPDATA "DocSearchDev\tessdata_$TessdataModel"),
-    [string]$TesseractDir = "C:\Program Files\Tesseract-OCR"
+    [string]$TesseractDir = "C:\Program Files\Tesseract-OCR",
+    [string]$SumatraInstaller = (Join-Path $env:LOCALAPPDATA "DocSearchDev\sumatra\SumatraPDF-install.exe")
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
@@ -18,10 +21,18 @@ $cli = Join-Path $appDir "docsearch-cli.exe"
 $work = "build\work"
 $smokeRoot = Join-Path $work "smoke"
 $smokeLimitSeconds = 30
+$prereqDir = "dist\prereq"
+$sumatraCopy = Join-Path $prereqDir "SumatraPDF-install.exe"
 
 function Fail-Build([string]$step, [string]$detail) {
     Write-Host "BUILD FAILED at: $step $detail"
     exit 1
+}
+
+# True when the file starts with the two bytes "MZ" (a Windows program). The file is never run.
+function Test-WindowsProgram([string]$path) {
+    $magic = Get-Content -Path $path -Encoding Byte -TotalCount 2
+    return ($magic.Count -eq 2 -and $magic[0] -eq 77 -and $magic[1] -eq 90)
 }
 
 # Runs a program with the venv off PATH and no PYTHONHOME / PYTHONPATH, as on a machine
@@ -64,6 +75,14 @@ if (-not (Test-Path $py)) { Fail-Build "preconditions" "(no .venv; run the setup
 if ($LASTEXITCODE -ne 0) { Fail-Build "preconditions" "(PyInstaller is not installed in .venv)" }
 $tesseractExe = Join-Path $TesseractDir "tesseract.exe"
 if (-not (Test-Path $tesseractExe)) { Fail-Build "preconditions" "(missing $tesseractExe)" }
+if (-not (Test-Path $SumatraInstaller -PathType Leaf)) {
+    Fail-Build "preconditions" "(missing SumatraPDF installer $SumatraInstaller; see docs/dev-guide.md)"
+}
+if (-not (Test-WindowsProgram $SumatraInstaller)) {
+    Fail-Build "preconditions" "($SumatraInstaller is not a Windows program; see docs/dev-guide.md)"
+}
+$sumatraVersion = (Get-Item $SumatraInstaller).VersionInfo.ProductVersion
+if (-not $sumatraVersion) { $sumatraVersion = "unknown" }
 foreach ($name in @("vie.traineddata", "eng.traineddata", "osd.traineddata")) {
     if (-not (Test-Path (Join-Path $TessdataDir $name))) {
         Fail-Build "preconditions" "(missing $name in $TessdataDir)"
@@ -72,7 +91,7 @@ foreach ($name in @("vie.traineddata", "eng.traineddata", "osd.traineddata")) {
 
 # 2. Clean and build
 Write-Host "== clean"
-Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $appDir, $work
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $appDir, $work, $prereqDir
 Write-Host "== pyinstaller ($TessdataModel)"
 $env:DOCSEARCH_TESSDATA_MODEL = $TessdataModel
 $env:DOCSEARCH_TESSDATA_DIR = $TessdataDir
@@ -80,11 +99,14 @@ $env:DOCSEARCH_TESSERACT_DIR = $TesseractDir
 & $py -m PyInstaller --noconfirm --clean --workpath $work --distpath dist build\docsearch.spec
 if ($LASTEXITCODE -ne 0) { Fail-Build "pyinstaller" "(exit $LASTEXITCODE)" }
 if (-not (Test-Path $gui) -or -not (Test-Path $cli)) { Fail-Build "pyinstaller" "(programs missing)" }
+New-Item -ItemType Directory -Force $prereqDir | Out-Null
+Copy-Item $SumatraInstaller $sumatraCopy
 
 # 3. Copy the licence files next to the programs (the notices are generated from the build)
 Write-Host "== licence files"
 & $py scripts/gen_notices.py --out (Join-Path $appDir "THIRD_PARTY_NOTICES.md") `
-    --texts-out (Join-Path $appDir "licenses") --tesseract-exe $tesseractExe
+    --texts-out (Join-Path $appDir "licenses") --tesseract-exe $tesseractExe `
+    --sumatra-version $sumatraVersion
 if ($LASTEXITCODE -ne 0) { Fail-Build "licence files" "(gen_notices exit $LASTEXITCODE)" }
 Copy-Item LICENSE (Join-Path $appDir "LICENSE")
 Copy-Item -Path "licenses\*.txt" -Destination (Join-Path $appDir "licenses")
@@ -105,9 +127,12 @@ $required = @(
 foreach ($item in $required) {
     if (-not (Test-Path (Join-Path $internal $item))) { Fail-Build "bundle contents" "(missing $item)" }
 }
-foreach ($item in @("APACHE-2.0.txt", "AGPL-3.0.txt", "LGPL-3.0.txt")) {
+foreach ($item in @("APACHE-2.0.txt", "AGPL-3.0.txt", "LGPL-3.0.txt", "GPL-3.0.txt")) {
     if (-not (Test-Path (Join-Path $appDir "licenses\$item"))) { Fail-Build "bundle contents" "(missing licences\$item)" }
 }
+if (-not (Test-Path $sumatraCopy -PathType Leaf)) { Fail-Build "bundle contents" "(missing prereq\SumatraPDF-install.exe)" }
+$sumatraInApp = Get-ChildItem -Path $appDir -Recurse -Filter "SumatraPDF*"
+if ($sumatraInApp) { Fail-Build "bundle contents" "(SumatraPDF inside the app folder: $($sumatraInApp.Name -join ', '))" }
 $forbidden = Get-ChildItem -Path $appDir -Recurse -File | Where-Object {
     $_.Name -match "QtWebEngine|testkit|^tests?\b"
 }

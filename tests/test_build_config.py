@@ -22,6 +22,7 @@ SPEC = BUILD_DIR / "docsearch.spec"
 BUILD_SCRIPT = REPO / "scripts" / "build.ps1"
 NOTICES = REPO / "THIRD_PARTY_NOTICES.md"
 GEN_NOTICES = REPO / "scripts" / "gen_notices.py"
+GPL_TEXT = REPO / "licenses" / "GPL-3.0.txt"
 SRC = REPO / "src" / "docsearch"
 
 
@@ -193,6 +194,9 @@ def test_notices_name_the_three_copyleft_and_apache_components() -> None:
     assert "Apache-2.0" in text
     assert "licenses/AGPL-3.0.txt" in text
     assert "source" in text.lower()
+    assert "SumatraPDF" in text
+    assert "GPL-3.0" in text
+    assert "licenses/GPL-3.0.txt" in text
 
 
 def test_gen_notices_renders_rows_and_source_statement(notices: ModuleType) -> None:
@@ -222,3 +226,60 @@ def test_gen_notices_reports_a_missing_package(
     assert rows == []
     assert "tesseract" in missing
     assert "pymupdf" in missing
+
+
+def test_build_script_requires_the_sumatra_installer_and_keeps_it_out_of_the_app() -> None:
+    text = BUILD_SCRIPT.read_text(encoding="utf-8")
+
+    for needle in (
+        "SumatraInstaller",
+        r"DocSearchDev\sumatra\SumatraPDF-install.exe",
+        r"dist\prereq",
+        "--sumatra-version",
+        "GPL-3.0.txt",
+    ):
+        assert needle in text, needle
+    assert "Start-Process $SumatraInstaller" not in text
+    assert "& $SumatraInstaller" not in text
+
+
+def test_build_config_names_the_prereq_folder_outside_the_app(cfg: ModuleType) -> None:
+    assert cfg.PREREQ_DIR == "dist/prereq"
+    assert not cfg.PREREQ_DIR.startswith(f"dist/{cfg.APP_NAME}")
+    assert cfg.SUMATRA_INSTALLER_NAME == "SumatraPDF-install.exe"
+
+
+def test_gen_notices_lists_sumatra_with_its_version(notices: ModuleType) -> None:
+    text = notices.render_notices([(notices.SUMATRA, "3.5.2")], repo_url="")
+
+    assert "SumatraPDF" in text
+    assert "3.5.2" in text
+    assert "GPL-3.0" in text
+    assert "licenses/GPL-3.0.txt" in text
+
+
+def test_gen_notices_reports_a_missing_sumatra_version(
+    notices: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fake_tesseract = tmp_path / "tesseract.exe"
+    fake_tesseract.write_bytes(b"not run")
+    monkeypatch.setattr(notices, "tesseract_version", lambda exe: "tesseract 5.4.0")
+    out = tmp_path / "THIRD_PARTY_NOTICES.md"
+
+    code = notices.main(["--out", str(out), "--tesseract-exe", str(fake_tesseract)])
+
+    assert code == 1
+    assert "sumatrapdf" in capsys.readouterr().err
+    assert not out.exists()
+
+
+def test_gpl_licence_text_is_complete() -> None:
+    text = GPL_TEXT.read_text(encoding="utf-8")
+
+    assert text.lstrip().startswith("GNU GENERAL PUBLIC LICENSE")
+    assert "Version 3, 29 June 2007" in text
+    assert "END OF TERMS AND CONDITIONS" in text
+    assert len(text) > 30_000

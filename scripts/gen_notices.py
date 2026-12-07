@@ -6,9 +6,10 @@ installed packages ship, next to the full texts in ``licenses/``.
 
 Usage (from the project root, with the venv or any Python 3.12):
     python scripts/gen_notices.py --out THIRD_PARTY_NOTICES.md [--texts-out DIR]
-        [--tesseract-exe PATH] [--repo-url URL]
+        [--tesseract-exe PATH] [--sumatra-version VERSION] [--repo-url URL]
 
-Exit codes: 0 written; 1 a required package or the Tesseract program is missing.
+Exit codes: 0 written; 1 a required package, the Tesseract program or the SumatraPDF version
+is missing.
 """
 
 from __future__ import annotations
@@ -93,6 +94,15 @@ TESSDATA = Component(
     "https://github.com/tesseract-ocr/tessdata_fast",
     "APACHE-2.0.txt",
 )
+# SumatraPDF's installer is offered by the setup (D-072); it is not part of the app folder.
+SUMATRA = Component(
+    "SumatraPDF (offered by the setup, installed separately with the user's approval, "
+    "not modified)",
+    None,
+    "GPL-3.0",
+    "https://www.sumatrapdfreader.org",
+    "GPL-3.0.txt",
+)
 
 
 def installed_version(dist: str) -> str:
@@ -147,6 +157,10 @@ def render_notices(
         "Tesseract and the language data are Apache-2.0 and are used unchanged. The Apache-2.0",
         "text is in `licenses/APACHE-2.0.txt`.",
         "",
+        "SumatraPDF is GPL-3.0. The setup carries its unmodified official installer and runs it",
+        "only when the user approves; it is a separate program, not part of DocSearch. The GPL-3.0",
+        "text is in `licenses/GPL-3.0.txt`; its source code is available from its home page.",
+        "",
     ]
     return "\n".join(lines)
 
@@ -176,7 +190,9 @@ def copy_licence_texts(dist: str, out_dir: Path) -> list[Path]:
     return copied
 
 
-def _rows(tesseract_exe: Path | None) -> tuple[list[tuple[Component, str]], list[str]]:
+def _rows(
+    tesseract_exe: Path | None, sumatra_version: str | None = None
+) -> tuple[list[tuple[Component, str]], list[str]]:
     rows: list[tuple[Component, str]] = []
     missing: list[str] = []
     for component in PYTHON_COMPONENTS:
@@ -191,6 +207,10 @@ def _rows(tesseract_exe: Path | None) -> tuple[list[tuple[Component, str]], list
     else:
         rows.append((TESSERACT, tesseract_version(tesseract_exe)))
         rows.append((TESSDATA, "tessdata_fast"))
+    if sumatra_version:
+        rows.append((SUMATRA, sumatra_version))
+    else:
+        missing.append("sumatrapdf")
     return rows, missing
 
 
@@ -199,13 +219,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--out", type=Path, required=True, help="Markdown file to write")
     parser.add_argument("--texts-out", type=Path, help="copy shipped licence files here")
     parser.add_argument("--tesseract-exe", type=Path, help="tesseract.exe (for its version)")
+    parser.add_argument(
+        "--sumatra-version", default=None, help="SumatraPDF version (from its installer)"
+    )
     parser.add_argument("--repo-url", default="", help="public repository URL to name")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    rows, missing = _rows(args.tesseract_exe)
+    rows, missing = _rows(args.tesseract_exe, args.sumatra_version)
     if missing:
         sys.stderr.write(f"missing for the notices: {', '.join(missing)}\n")
         return EXIT_MISSING

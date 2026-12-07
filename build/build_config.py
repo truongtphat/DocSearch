@@ -71,3 +71,6 @@ GUIDE_IMAGE_TARGET = "docs/img/gui"
 # Licence files copied next to the programs by scripts/build.ps1.
 LICENCE_FILES: tuple[str, ...] = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 LICENCE_TEXT_DIR = "licenses"
+# SumatraPDF's own installer (D-072): a build input, offered by the setup, never part of the app.
+PREREQ_DIR = "dist/prereq"
+SUMATRA_INSTALLER_NAME = "SumatraPDF-install.exe"

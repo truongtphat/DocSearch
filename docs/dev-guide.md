@@ -25,7 +25,10 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 | `.venv\Scripts\python -m ruff format src tests` | Format code |
 | `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/gui_shots.py --out reports/screens` | Screenshots of every tab and dialog on a synthetic index (git-ignored `reports/screens/`); see the skill |
 
-**Build.** `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` builds the one-folder package in `dist/DocSearch/` (needs the `build` extra and a local Tesseract), prints a size report and runs the smoke checks. Output (`dist/`, `build/work/`) is git-ignored.
+**Build.** `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` builds the one-folder package in `dist/DocSearch/` (needs the `build` extra and a local Tesseract), prints a size report and runs the smoke checks. Output (`dist/`, `build/work/`) is git-ignored. The build also needs SumatraPDF's 64-bit installer: download it once from the official site
+(sumatrapdfreader.org, "64-bit installer") to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe`
+(or pass `-SumatraInstaller <file>`). The build copies it to `dist\prereq\` and never runs it; the setup
+offers it (D-072), and it stays out of `dist\DocSearch\`.
 
 `check.ps1` stops at the first failing step and prints `CHECK FAILED at: <step>`.
 
@@ -119,7 +122,7 @@ No problems found.
   one letter off (two letters off for eight or more letters); exact hits are listed first.
   Words under four letters and phrases match exactly. `--json` prints the hits as data.
 - `docsearch open N [--folder]` opens hit N of the last search: a PDF opens at its page in
-  SumatraPDF when it is on PATH or in Program Files, otherwise in the default viewer. `--folder`
+  SumatraPDF when it is on PATH, in the per-user folder (%LOCALAPPDATA%) or in Program Files, otherwise in the default viewer. `--folder`
   selects the file in Explorer. A moved or deleted file exits with 1 and asks for `docsearch index`.
 - The last search is kept in `last_results.json` in the app data folder: paths and page numbers
   only, never snippet text.

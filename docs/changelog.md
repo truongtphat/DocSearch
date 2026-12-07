@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T02 The build carries the SumatraPDF installer and its licence
+- What: `scripts/build.ps1` takes SumatraPDF's 64-bit installer as a build input (`-SumatraInstaller`, default under `%LOCALAPPDATA%\DocSearchDev\sumatra\`), fails clearly when it is missing or not a Windows program, never runs it, and copies it to `dist\prereq\` outside the app folder (a check fails the build if any SumatraPDF file ends up inside `dist\DocSearch`). The notices list SumatraPDF (GPL-3.0) with the version from the installer's version resource; `licenses/GPL-3.0.txt` ships with the app. The dev guide says where the installer comes from.
+- Files: `scripts/build.ps1`, `build/build_config.py`, `scripts/gen_notices.py`, `licenses/GPL-3.0.txt`, `THIRD_PARTY_NOTICES.md`, `tests/test_build_config.py`, `docs/dev-guide.md`.
+- Decisions: D-072.
+
 ## 2026-12-07 · M9-T01 The app finds a per-user SumatraPDF
 - What: a PDF result also opens at its page when SumatraPDF is installed for the current user only (`%LOCALAPPDATA%\SumatraPDF`, where its own installer and the M9 setup put it). Search order: PATH, the per-user folder, Program Files, Program Files (x86).
 - Files: `platform/opener.py`, `tests/unit/platform/test_opener.py`.
