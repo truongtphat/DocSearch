@@ -90,6 +90,7 @@ Full roadmap: [docs/roadmap.md](docs/roadmap.md) · Build plan: [docs/plan/READM
 
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Setup and commands: [docs/dev-guide.md](docs/dev-guide.md)
+- Installer build: GitHub Actions builds the installer from pinned, hash-checked inputs ([docs/dev-guide.md](docs/dev-guide.md#build-inputs-and-ci-m10)).
 - Decisions and their reasons: [docs/decisions.md](docs/decisions.md)
 - What changed: [docs/changelog.md](docs/changelog.md)
 - Rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md)

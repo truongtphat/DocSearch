@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M10-T03 Developer and public docs
+- What: the developer guide has a section "Build inputs and CI (M10)" – the pinned inputs list, fetching them locally, updating an input and its hash, the Python lock, how the GitHub workflow runs and where its artifact is (90 days, not a public release). The build and OCR setup sections point to the fetch script instead of manual downloads; `tessdata_best` stays documented for accuracy experiments. README "For developers" mentions the CI build; no download is promised.
+- Files: `docs/dev-guide.md`, `README.md`.
+- Decisions: D-075.
+
 ## 2026-12-07 · M10-T02 The GitHub workflow
 - What: `.github/workflows/installer.yml` builds the app and compiles the installer on a Windows runner when a milestone tag `M*-done` is pushed or "Run workflow" is pressed: Python 3.12 venv from `requirements-dev.lock`, build inputs through `fetch_build_inputs.ps1 -Install`, `build.ps1` with those inputs, `installer.ps1`, then the installer and its SHA-256 as an artifact for 90 days (no public release). Read-only token, no secrets, actions pinned to commit SHAs. Tests check triggers, permissions, pins, step order and the artifact.
 - Files: `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`.

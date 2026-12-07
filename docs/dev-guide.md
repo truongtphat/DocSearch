@@ -25,18 +25,31 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 | `.venv\Scripts\python -m ruff format src tests` | Format code |
 | `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/gui_shots.py --out reports/screens` | Screenshots of every tab and dialog on a synthetic index (git-ignored `reports/screens/`); see the skill |
 
-**Build.** `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` builds the one-folder package in `dist/DocSearch/` (needs the `build` extra and a local Tesseract), prints a size report and runs the smoke checks. Output (`dist/`, `build/work/`) is git-ignored. The build also needs SumatraPDF's 64-bit installer: download it once from the official site
-(sumatrapdfreader.org, "64-bit installer") to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe`
-(or pass `-SumatraInstaller <file>`). The build copies it to `dist\prereq\` and never runs it; the setup
-offers it (D-072), and it stays out of `dist\DocSearch\`.
+**Build.** `powershell -ExecutionPolicy Bypass -File scripts/build.ps1` builds the one-folder package in `dist/DocSearch/` (needs the `build` extra and a local Tesseract), prints a size report and runs the smoke checks. Output (`dist/`, `build/work/`) is git-ignored. Besides Tesseract, the build needs three inputs: SumatraPDF's 64-bit installer, 7-Zip's 64-bit console program (for `.7z` and `.rar` archives, D-073) and the Tesseract language data. Fetch them all with `scripts/fetch_build_inputs.ps1`, described in [Build inputs and CI (M10)](#build-inputs-and-ci-m10); it prints the `build.ps1` arguments to use (`-SumatraInstaller`, `-SevenZipDir`, `-TessdataDir`, and `-TesseractDir` when Tesseract was installed by the script).
+The build copies SumatraPDF to `dist\prereq\` and never runs it; the setup offers it (D-072), and it stays out of `dist\DocSearch\`.
 
-The build also needs 7-Zip's 64-bit console program for `.7z` and `.rar` archives (D-073): install the
-official package once with `winget install --id 7zip.7zip`, then copy `7z.exe`, `7z.dll` and `License.txt`
-from `C:\Program Files\7-Zip\` into `%LOCALAPPDATA%\DocSearchDev\7zip\` (or pass `-SevenZipDir <folder>`).
-The build checks that `7z.exe` is 64-bit, bundles the two programs under `tools\7zip\` and ships the
+The build checks that `7z.exe` is 64-bit, bundles the two 7-Zip programs under `tools\7zip\` and ships the
 licence as `licenses\7-Zip-License.txt`. Tests marked `sevenzip` use the same program and skip without it.
 
 `check.ps1` stops at the first failing step and prints `CHECK FAILED at: <step>`.
+
+## Build inputs and CI (M10)
+
+Every input of the installer build is listed in `build/build-inputs.json` (D-075) with its official URL, version and SHA-256: SumatraPDF, 7-Zip, Tesseract, Inno Setup and the `eng`, `vie` and `osd` language data from the `tessdata_fast` repository of `tesseract-ocr`. Only official sources are allowed.
+
+**Local fetch.** From the project root, into an empty folder outside the repo:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/fetch_build_inputs.ps1 -Dest "$env:LOCALAPPDATA\DocSearchDev\inputs"
+```
+
+Each file is downloaded to `<Dest>\downloads`, its SHA-256 is checked, and only then is it copied or extracted under `<Dest>`. A file with a different hash is deleted and the script stops with `FETCH FAILED at: <input>`. Without `-Install` the script downloads and checks everything but installs nothing: install Tesseract once with `winget install --id UB-Mannheim.TesseractOCR` (see [OCR setup (M3)](#ocr-setup-m3)) and Inno Setup once with `winget install --id JRSoftware.InnoSetup` (a per-user install is found by `scripts/installer.ps1`). With `-Install` the script also runs the Tesseract and Inno Setup installers; that mode is meant for CI runners. The script ends with `FETCH OK` and prints the `build.ps1` arguments.
+
+**Updating an input.** Change `url`, `version` and `sha256` in `build/build-inputs.json` together. Take the new hash with `Get-FileHash -Algorithm SHA256 <file>` on a file downloaded from the official source. Then run `.venv\Scripts\python -m pytest -q tests/test_build_inputs.py`: it checks the manifest and that the pinned SumatraPDF and 7-Zip versions match the third-party notices, so update the notices in the same change when a version changes.
+
+**Python packages.** The workflow installs `requirements-dev.lock`. Regenerate it after changing dependencies, as described in [Setup](#setup).
+
+**CI.** `.github/workflows/installer.yml` (workflow "Installer build") runs when a milestone tag `M*-done` is pushed (`commit_tool.py push` does this) and on request: on GitHub open **Actions → Installer build → Run workflow**. It fetches the inputs with the same script, runs `build.ps1` and `installer.ps1` on a Windows runner and uploads the workflow artifact `DocSearch-Setup-<ref>` (for example `DocSearch-Setup-M10-done`). The artifact holds `DocSearch-Setup.exe` and `installer.sha256.txt` and is kept for 90 days. It is **not** a public release: nothing is published on the Releases page. Only people who can open the repository's Actions tab can download it, from the run's page.
 
 ## Public repo safety
 The repo is public on GitHub; everything committed is visible forever. CLAUDE.md "Public repository" has the full rules. In short:
@@ -204,7 +217,7 @@ Full guide (setup, pipeline, validation, tuning, troubleshooting): [ocr-guide.md
 OCR needs Tesseract and its language data. Developer setup on Windows:
 
 1. `winget install --id UB-Mannheim.TesseractOCR` (installs to `C:\Program Files\Tesseract-OCR`; only `eng` and `osd` come with it).
-2. Download `vie.traineddata`, `eng.traineddata` and `osd.traineddata` from the `tessdata_fast` and `tessdata_best` repositories of `tesseract-ocr` on GitHub into two folders outside the repo, for example `%LOCALAPPDATA%\DocSearchDev\tessdata_fast` and `...\tessdata_best` (no admin rights needed).
+2. Get `vie.traineddata`, `eng.traineddata` and `osd.traineddata` with `scripts/fetch_build_inputs.ps1` (SHA-256 checked, no admin rights needed; see [Build inputs and CI (M10)](#build-inputs-and-ci-m10)). Its `tessdata_fast` folder is the language data folder. For accuracy experiments with the larger models (`scripts/build.ps1 -TessdataModel best`), download the same three files from the `tessdata_best` repository of `tesseract-ocr` into a folder such as `%LOCALAPPDATA%\DocSearchDev\tessdata_best`; they are not pinned because the build uses `tessdata_fast`.
 3. Set `TESSDATA_PREFIX` to the folder to use (user environment variable; open a new terminal afterwards). `tessdata_fast` is the working default until M3-T05 chooses by measurement.
 4. Check: `tesseract --tessdata-dir <folder> --list-langs` lists `eng`, `osd`, `vie`.
 

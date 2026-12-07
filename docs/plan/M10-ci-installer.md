@@ -35,12 +35,12 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** tests parse the YAML and check triggers, pinned SHAs, permissions, no secrets, the build/installer steps and the artifact (paths, 90 days, error when missing); `scripts/check.ps1` passes. → D-075
   - **Result:** 2026-12-07 – installer.yml (M*-done tags + manual; read-only; pinned SHAs; venv from lock → fetch -Install → build → installer → artifact 90 days); 18 workflow tests. Orchestrator fix: stop the Python step at the first failing native command. CHECK OK. Review: 1 round. → D-075
 
-- [ ] **M10-T03 · Developer and public docs**
+- [x] **M10-T03 · Developer and public docs**
   - **Files:** `docs/dev-guide.md`, `README.md`
   - **Depends on:** M10-T02
   - **Do:** dev guide: "Build inputs and CI" (the manifest, the fetch script, how to update an input and its hash, how to run the workflow and download the artifact); the local build section points to the fetch script instead of manual downloads. README "For developers": one line about the CI build; status line unchanged (no download yet).
   - **Done when:** docs match the files; `scripts/check.ps1` passes. → D-075
-  - **Result:**
+  - **Result:** 2026-12-07 – dev guide section Build inputs and CI (fetch, update an input, lock, workflow, artifact); build and OCR setup point to the fetch script; README developer line. Orchestrator fixes: Inno Setup winget line, tessdata_best kept for experiments. Review: 1 round. → D-075
 
 - [ ] **M10-T04 · Gate: installer build in CI**
   - **Files:** `docs/plan/M10-ci-installer.md`, `docs/plan/README.md`, `README.md`
