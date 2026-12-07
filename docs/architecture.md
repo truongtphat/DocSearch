@@ -59,7 +59,10 @@ src/docsearch/
   services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,
                  copies.py (searchable copies), daemon.py (indexer loop, control keys, daemon state, M5-T01),
                  accuracy.py, maintenance.py (rebuild, purge, delete index),
-                 archives.py (find + extract archives next to themselves, on request only; M9, D-073)
+                 archives.py (ArchiveService.plan/extract: archives extracted next to themselves, on request
+                 only; M9, D-073) + archive_plan.py (walk + per-archive action), archive_run.py (one
+                 extraction run: leftovers, free space, atomic write, nested up to max_depth),
+                 archive_errors.py (error → FailureReason)
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
@@ -135,7 +138,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `control` | `key, value` – run flags shared by GUI/CLI and workers; `ocr` = `run \| paused \| stopped` (migration 0003, M3-T07; SQL in `index/control.py`, states in `jobs/control.py`) |
 | `failures` | `file_id/path, reason (FailureReason code), detail, first_seen, last_seen, retry_count` |
 | `runs` | `id, kind (startup/watch/nightly/manual), started, finished, new, changed, deleted, moved, failed` |
-| `archive_extractions` | (planned, migration 0007, M9-T08, D-073) `archive_path (unique), size, mtime_ns, hash, target_path, state (done/failed), reason, extracted_at` – which archives were extracted, so an unchanged one is not extracted again; no marker files in user folders |
+| `archive_extractions` | `archive_path (unique), size, mtime_ns, hash (NULL when failed), target_path, state (done/failed), reason (FailureReason code), files, bytes, updated_at` – which archives were extracted, so an unchanged one is not extracted again; no marker files in user folders. Archive problems are recorded only here, never in `failures`. Migration 0007 (M9-T08, D-073); SQL in `index/archive_repository.py` |
 | `saved_searches` | `id, name, kind (saved/recent), query, mode, filters_json, created_at, last_used_at`; index `(kind, last_used_at DESC)`. The query definition only, never results. `kind = recent` rows hold the newest 20 searches that ran (name = query, identical query+mode+filters update `last_used_at`); `kind = saved` rows are named by the user. `filters_json` is a `FilterSpec` as canonical JSON (`index/codec.py`). Migration 0006 (M5-T06); SQL in `index/saved_searches.py`, service in `services/saved_searches.py` |
 
 Migration 0006 (`saved_searches`, M5-T06) is additive: an index at version 5 upgrades in place and keeps its files and pages.

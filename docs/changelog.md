@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T08 Archive service and the extraction table
+- What: `ArchiveService` (in the container, shared by CLI and GUI) finds `.zip`, `.7z` and `.rar` files under the roots by their magic bytes and plans one action per archive (extract, already extracted, folder with the same name exists, changed since extracted); `plan` writes nothing. `extract` removes leftovers from a crash, checks free space, extracts each archive atomically into a new folder next to it, extracts nested archives up to 3 levels, and records every result in the new `archive_extractions` table (migration 0007), so an unchanged archive is never extracted twice. One failing archive never stops the run; its reason is recorded there, never in the indexing problems. A following index run finds the extracted documents (integration test).
+- Files: `index/migrations/0007_archive_extractions.sql`, `index/archive_repository.py`, `services/archives.py`, `services/archive_plan.py`, `services/archive_run.py`, `services/archive_errors.py`, `services/container.py`, `domain/archives.py`, tests (unit, integration, schema version 6 → 7), `tests/test_architecture.py`, `docs/architecture.md`.
+- Decisions: D-073.
+
 ## 2026-12-07 · Skill fix: commit tool survives a failing hook with Windows console output
 - What: `commit_tool.py task` crashed when the pre-commit hook failed and printed bytes in the Windows ANSI code page, which skipped its undo step and left a ledger entry behind, so a re-run was refused. Git output is now decoded with replacement characters and the ledger/STATE edits are undone on any failure. Found while committing M9-T07 (the hygiene hook rightly flagged a constant named like a password; renamed).
 - Files: `.claude/skills/docsearch-commit/scripts/commit_tool.py`, `.claude/skills/docsearch-commit/tests/test_commit_tool.py`.

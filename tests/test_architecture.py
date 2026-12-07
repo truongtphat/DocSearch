@@ -23,6 +23,7 @@ EXPECTED_PACKAGES = frozenset(
         "jobs",
         "platform",
         "accuracy",
+        "archives",
         "services",
         "cli",
         "gui",

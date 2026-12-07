@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from docsearch.archives import builtin_archive_readers
 from docsearch.common.paths import app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers, builtin_registry
@@ -18,6 +19,7 @@ from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
 from docsearch.platform.word_com import WordConverter
 from docsearch.scanning.walker import Walker
+from docsearch.services.archives import ArchiveService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
@@ -47,6 +49,7 @@ class Container:
     copies: CopyService
     status: StatusService
     preview: PreviewService
+    archives: ArchiveService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -96,6 +99,12 @@ def build_container(settings: Settings) -> Container:
         copies=copies,
         status=StatusService(),
         preview=preview,
+        archives=ArchiveService(
+            settings,
+            registry=builtin_archive_readers(),
+            connect=open_default_index,
+            clock=utc_now,
+        ),
     )
 
 
