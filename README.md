@@ -55,7 +55,7 @@ In the app, the **?** button in the top bar opens the guide in the language you 
 ## Requirements (planned)
 
 - Windows 10 or 11, 8 GB RAM
-- Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (to open PDFs at a page)
+- Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (to open PDFs at a page – the installer will offer to install it for you, from its own copy, without going online)
 
 An installer script and a packaged build (no Python needed) exist; the installer has not yet been compiled and tried on a clean PC, so there is no download yet.
 
@@ -72,6 +72,7 @@ An installer script and a packaged build (no Python needed) exist; the installer
 | M6 | Polish and Windows installer | Done (2026-12-05), clean-machine test pending |
 | M7 | More formats and languages | Done (2026-12-05); further languages on request |
 | M8 | Refreshed desktop app with an Overview tab; results grouped by file; Word files previewed in their original layout; a user guide | Done (2026-12-07) |
+| M9 | Installer that offers to set up what is missing (SumatraPDF), offline | Not started |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
 - **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.

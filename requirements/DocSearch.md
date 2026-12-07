@@ -179,7 +179,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Future exception – optional cloud AI (roadmap M13, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Future exception – optional cloud AI (roadmap M14, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 
@@ -188,6 +188,7 @@ DocSearch never sends anything to the internet: no document text, no file names,
 - The preview uses plain Qt widgets, not a built-in web browser (QtWebEngine), so no web engine is shipped.
 - The installer adds a **Windows Firewall rule that blocks all outbound connections** for DocSearch, as a second guarantee.
 - If SumatraPDF is used to open files, its update check is turned off in its settings.
+- When SumatraPDF is missing, the installer asks the user to approve installing it from a copy inside the setup file (never downloaded) and turns its update check off (D-072).
 
 **Protecting the data on the PC**
 
