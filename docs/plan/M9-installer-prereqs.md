@@ -68,7 +68,7 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** both guides and the README match the installer; `scripts/check.ps1` passes (repo hygiene).
   - **Result:** 2026-12-07 – Install part in both guides (Windows check, SumatraPDF page, decline/failure behaviour) and README requirements; installer labels in italics because test_user_guide allows bold only for catalog texts. Vietnamese wording sent to the owner. Review: 1 round. → D-072
 
-- [ ] **M9-T05 · Gate: installer prerequisites**
+- [ ] **M9-T05 · Gate: installer prerequisites** _(blocked: needs Inno Setup 6, SumatraPDF-install.exe, official 64-bit 7-Zip files and a Windows account without SumatraPDF)_
   - **Files:** `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`
   - **Depends on:** M9-T04, M9-T11
   - **Do:** build and compile (`scripts/build.ps1`, `scripts/installer.ps1`); run the setup on a Windows user account without SumatraPDF (approve, then a second run declining after uninstalling SumatraPDF) and on one that has it; run the archive checks of the gate on a generated folder (CLI and GUI, then with the installed app for 7z/RAR); record the results (aggregate only); run `docsearch-milestone-gate`.
