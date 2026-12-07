@@ -174,6 +174,11 @@ def test_driver_reports_not_compiled_with_its_own_exit_code(ps1: str) -> None:
     assert "$exitNotCompiled = 3" in ps1
 
 
+def test_driver_finds_a_per_user_inno_setup(ps1: str) -> None:
+    # winget installs Inno Setup per user when it is not run as administrator.
+    assert 'Join-Path $env:LOCALAPPDATA "Programs\\Inno Setup 6\\ISCC.exe"' in ps1
+
+
 def test_driver_builds_the_app_when_dist_is_missing(ps1: str) -> None:
     assert "Test-Path -LiteralPath $appDir" in ps1
     assert "build.ps1" in ps1

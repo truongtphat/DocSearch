@@ -244,7 +244,6 @@ def test_7z_and_rar5_archives_extract_through_the_service(tmp_path: Path) -> Non
     source = tmp_path / "source"
     source.mkdir()
     (source / "note.txt").write_text("Ghi chu mau\n", encoding="utf-8")
-    root.mkdir()
     subprocess.run(
         [str(SEVENZIP_PROGRAM), "a", "-t7z", str(root / "pack.7z"), "note.txt"],
         cwd=source,

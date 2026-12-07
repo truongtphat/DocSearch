@@ -77,7 +77,7 @@ Files flow left to right through the core into `index.db`; searches from either 
 | .xlsx (later) | openpyxl read-only | Streams rows |
 | CLI | Typer | Clean commands and help |
 | Desktop | PySide6 (Qt) | Native look, handles long result lists |
-| Open at page | SumatraPDF `-page N`, else default viewer | Jumps to the matching page |
+| Open at page | The user's default PDF program: SumatraPDF `-page N`, a browser `#page=N`, else that program at page 1 (D-074) | Jumps to the matching page |
 | Archives | Python `zipfile` for .zip; bundled 7-Zip console (`7z.exe`) for .7z and .rar | Offline, no extra install; 7-Zip also reads RAR |
 | Packaging | PyInstaller | One installer, no Python needed |
 
@@ -124,7 +124,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy.
 - Tabs in a top bar: **Overview** (first), **Search** (the start tab), **Activity**. The Overview tab shows how many documents and pages are indexed, what is still being read, and which files had problems; its numbers match `docsearch status` (the same status report, checked by a test).
 - Result list on the left, preview of the matching text on the right. Results are grouped by file (D-066): a file with several matches is one expandable row ("2 matches · pages 25, 27"); expanding it shows one sub-row per page.
-- Double-click opens the file at the matching page (SumatraPDF `-page N` if installed, else the default viewer).
+- Double-click opens the file at the matching page in the user's default PDF program (SumatraPDF `-page N`, Chrome/Edge/Firefox/Brave `#page=N`; other programs open page 1).
 - Buttons: Open at page, Show in folder, Make searchable copy.
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.
 - The indexer runs as a separate process so the window never freezes.
@@ -190,7 +190,7 @@ DocSearch never sends anything to the internet: no document text, no file names,
 - The preview uses plain Qt widgets, not a built-in web browser (QtWebEngine), so no web engine is shipped.
 - The installer adds a **Windows Firewall rule that blocks all outbound connections** for DocSearch, as a second guarantee.
 - If SumatraPDF is used to open files, its update check is turned off in its settings.
-- When SumatraPDF is missing, the installer asks the user to approve installing it from a copy inside the setup file (never downloaded) and turns its update check off (D-072).
+- When the PC has no PDF program at all (and no SumatraPDF), the installer asks the user to approve installing SumatraPDF from a copy inside the setup file (never downloaded) and turns its update check off (D-072). When another PDF program is registered, SumatraPDF is not offered (D-074).
 
 **Protecting the data on the PC**
 

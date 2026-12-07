@@ -49,7 +49,7 @@ src/docsearch/
                  engine.py (rank, page, filters), results_cache.py (for `open N`)
   jobs/          queue.py (OCR job table ops, leases), workers.py (process pool, priority, timeouts),
                  control.py (OCR run state: run/paused/stopped over index/control.py)
-  platform/      opener.py (SumatraPDF -page N / default viewer / Explorer select), priority.py (worker priority, Win32), scheduler.py
+  platform/      opener.py (default PDF program at the page: SumatraPDF -page N / browser #page=N / else default viewer; Explorer select), file_assoc.py (default program for a file type, Win32), priority.py (worker priority, Win32), scheduler.py
                  (Task Scheduler), firewall.py, dpapi.py, notify.py, hotkey.py, power.py
   archives/      base.py (ArchiveReader protocol + registry), safety.py (member paths, limits, free space),
                  zip_reader.py (zipfile), sevenzip_reader.py + sevenzip_tool.py (bundled 7z.exe: .7z, .rar),

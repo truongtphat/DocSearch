@@ -2,18 +2,19 @@
 
 **Goal:** the setup program checks what the PC is missing and, with the user's approval, installs it, fully offline. The app itself needs nothing from the PC (Python, Qt, the Visual C++ runtime, Tesseract and the language data are bundled), so the one optional extra is **SumatraPDF**, which opens a PDF at the matching page. The installer carries SumatraPDF's installer and offers to install it. It stops with a clear message on Windows older than 10. Owner request (D-072).
 Second part (owner request, D-073): on request, DocSearch finds the compressed files (.zip, .7z, .rar) in the indexed folders and extracts each into a new folder next to it, so the documents inside become searchable. Nothing existing is overwritten; the archive itself is never changed. 7z and RAR use the 7-Zip console bundled with the app.
-**Gate:** `DocSearch-Setup.exe` compiles with the SumatraPDF installer inside. On a Windows user account without SumatraPDF: the prerequisites page appears, approval installs SumatraPDF per user with its update check off, and DocSearch opens a PDF result at its page. Declining installs DocSearch without SumatraPDF (default viewer). On an account that already has SumatraPDF, the page does not appear and the existing SumatraPDF settings are not touched. No network access during install. Licence files and notices include SumatraPDF. Archives (D-073), on a fictional test folder: `docsearch extract-archives --dry-run` writes nothing; a real run extracts .zip, .7z and .rar (incl. Vietnamese member names and one nested archive) into new folders next to them; a second run extracts nothing; an existing target folder, unsafe paths, an encrypted, a damaged and a zip-bomb archive are each skipped with their reason code and no file written; the archives' hashes are unchanged; the next index run finds the extracted documents; the GUI action gives the same counts as the CLI. The installed app extracts 7z/RAR with its bundled 7-Zip. `scripts/build.ps1` prints BUILD OK and `scripts/check.ps1` passes.
+**Gate:** `DocSearch-Setup.exe` compiles with the SumatraPDF installer inside. On a Windows user account with no PDF program and no SumatraPDF: the prerequisites page appears, approval installs SumatraPDF per user with its update check off, and DocSearch opens a PDF result at its page. Declining installs DocSearch without SumatraPDF (default viewer). On an account that already has SumatraPDF, the page does not appear and the existing SumatraPDF settings are not touched. On an account whose PDF program is Chrome or Edge, the page does not appear and a PDF result opens at its page in that browser (D-074). No network access during install. Licence files and notices include SumatraPDF. Archives (D-073), on a fictional test folder: `docsearch extract-archives --dry-run` writes nothing; a real run extracts .zip, .7z and .rar (incl. Vietnamese member names and one nested archive) into new folders next to them; a second run extracts nothing; an existing target folder, unsafe paths, an encrypted, a damaged and a zip-bomb archive are each skipped with their reason code and no file written; the archives' hashes are unchanged; the next index run finds the extracted documents; the GUI action gives the same counts as the CLI. The installed app extracts 7z/RAR with its bundled 7-Zip. `scripts/build.ps1` prints BUILD OK and `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-072)
 
 ```
 Welcome → Licence → Folder → Tasks → [Recommended extra: SumatraPDF] → Ready → Install → Finished
-                                       shown only when SumatraPDF is not found
+                                       shown only when SumatraPDF is not found and no PDF program is registered (D-074)
                                        ☑ Install SumatraPDF (opens PDFs at the matching page)
 ```
 
 - **Found** = `SumatraPDF.exe` in `%LOCALAPPDATA%\SumatraPDF`, `%ProgramFiles%\SumatraPDF` or `%ProgramFiles(x86)%\SumatraPDF`, or the `InstallLocation` of the `SumatraPDF` uninstall key (HKCU, then HKLM). The app's `find_sumatra` checks the same folders, plus PATH.
+- **Another PDF program (D-074)** = the `.pdf` UserChoice ProgId (HKCU), the `HKCR\.pdf` default value, or any `HKCR\.pdf\OpenWithProgids` entry. When one exists the page is skipped. The app opens PDFs in that program: SumatraPDF `-page N`, Chrome/Edge/Firefox/Brave `file:///…#page=N`, others page 1.
 - **Bundled file:** `SumatraPDF-install.exe` (64-bit installer, a build input like Tesseract; the build machine gets it once, see `docs/dev-guide.md`). It goes into the setup with `dontcopy` and is extracted to `{tmp}` only when the user approves, so it is never left in `{app}`.
 - **Install:** `SumatraPDF-install.exe -install -s` (silent, current user, no administrator rights). Exit code checked; failure is reported on the Finished page and never fails the DocSearch install.
 - **Privacy:** after a successful install, and only when `%LOCALAPPDATA%\SumatraPDF\SumatraPDF-settings.txt` does not exist yet, write it with `CheckForUpdates = false` (requirements, "Privacy"). An existing settings file is never changed.
@@ -68,9 +69,9 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** both guides and the README match the installer; `scripts/check.ps1` passes (repo hygiene).
   - **Result:** 2026-12-07 – Install part in both guides (Windows check, SumatraPDF page, decline/failure behaviour) and README requirements; installer labels in italics because test_user_guide allows bold only for catalog texts. Vietnamese wording sent to the owner. Review: 1 round. → D-072
 
-- [ ] **M9-T05 · Gate: installer prerequisites** _(blocked: needs Inno Setup 6, SumatraPDF-install.exe, official 64-bit 7-Zip files and a Windows account without SumatraPDF)_
+- [ ] **M9-T05 · Gate: installer prerequisites** _(in progress)_
   - **Files:** `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`
-  - **Depends on:** M9-T04, M9-T11
+  - **Depends on:** M9-T04, M9-T11, M9-T12, M9-T13
   - **Do:** build and compile (`scripts/build.ps1`, `scripts/installer.ps1`); run the setup on a Windows user account without SumatraPDF (approve, then a second run declining after uninstalling SumatraPDF) and on one that has it; run the archive checks of the gate on a generated folder (CLI and GUI, then with the installed app for 7z/RAR); record the results (aggregate only); run `docsearch-milestone-gate`.
   - **Done when:** every point of the gate above holds.
   - **Result:**
@@ -116,3 +117,17 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Do:** user guide (VI + EN): what the action does, where files go, that originals are not changed, what each skip reason means; README features list mentions archive extraction (.zip, .7z, .rar). Vietnamese wording goes to the owner for review.
   - **Done when:** guides and README match the app; `scripts/check.ps1` passes (repo hygiene).
   - **Result:** 2026-12-07 – Guide section 8 (archives) + reason table in Common problems (§11), EN + VI with catalog texts in bold; README feature bullet + CLI line; guide test now expects 12 sections. Review: 1 round. → D-073
+
+- [ ] **M9-T12 · Setup offers SumatraPDF only when no PDF program is registered**
+  - **Files:** `build/installer.iss`, `tests/test_installer_config.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
+  - **Depends on:** M9-T03
+  - **Do:** `[Code]` `PdfViewerFound()`: True when HKCU `Software\Microsoft\Windows\CurrentVersion\Explorer\FileExts\.pdf\UserChoice` has a non-empty `ProgId`, or HKCR `.pdf` has a non-empty default value, or HKCR `.pdf\OpenWithProgids` has any value. The SumatraPDF page is skipped when `SumatraFound() or PdfViewerFound()` (evaluated once in `InitializeWizard`). Install section of both guides and README requirements: SumatraPDF is offered only on a PC with no PDF program; otherwise DocSearch uses the user's own PDF program.
+  - **Done when:** tests assert the three registry checks and the skip condition on the script text; guides and README match; `scripts/check.ps1` passes. → D-074
+  - **Result:**
+
+- [ ] **M9-T13 · Open a PDF at its page in the user's default PDF program**
+  - **Files:** `src/docsearch/platform/file_assoc.py` (new), `src/docsearch/platform/opener.py`, `tests/unit/platform/test_file_assoc.py` (new), `tests/unit/platform/test_opener.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`
+  - **Depends on:** M9-T01
+  - **Do:** `file_assoc.default_program(extension) -> Path | None` via `AssocQueryStringW` (shlwapi, ctypes, `ASSOCSTR_EXECUTABLE`). `WindowsOpener.open_at_page` for a PDF: default program is SumatraPDF → `-page N`; chrome/msedge/firefox/brave → that program with `path.as_uri() + "#page=N"`; other program → default viewer (page 1); no program registered → SumatraPDF from `find_sumatra` if present, else default viewer. Locator injected (tests never touch the registry). Guides: which programs open at the page.
+  - **Done when:** unit tests cover each branch (incl. Vietnamese path in the URL); `scripts/check.ps1` passes. → D-074
+  - **Result:**
