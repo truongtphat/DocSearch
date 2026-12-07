@@ -15,13 +15,14 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QThreadPool
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from docsearch.common.errors import ConfigError
 from docsearch.config.loader import load_settings
 from docsearch.config.settings import Settings
 from docsearch.gui.container import (
     GuiContainer,
+    build_archives_view_model,
     build_gui_container,
     build_indexer,
     build_settings_view_model,
@@ -31,6 +32,7 @@ from docsearch.gui.help import UserGuide
 from docsearch.gui.theme import apply_theme
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
+from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
@@ -75,6 +77,12 @@ def _open_settings(window: MainWindow, gui: GuiContainer) -> None:
     SettingsDialog(vm, gui.catalog, window).exec()
 
 
+def _open_archives(parent: QWidget, gui: GuiContainer) -> None:
+    """Show the Extract archives dialog; it plans in the background (M9-T10)."""
+    vm = build_archives_view_model(gui)
+    ArchivesDialog(vm, gui.catalog, parent).exec()
+
+
 def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> MainWindow:
     """The main window wired to the GUI container."""
     return MainWindow(
@@ -90,6 +98,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         overview=gui.overview,
         on_problems_opened=on_problems_opened,
         on_help=UserGuide(catalog=gui.catalog, actions=gui.actions).open,
+        open_archives=lambda parent: _open_archives(parent, gui),
     )
 
 

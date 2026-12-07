@@ -10,6 +10,8 @@ from pathlib import Path
 
 from docsearch.domain.enums import ArchiveKind, FailureReason
 
+BYTES_PER_MB = 1024 * 1024
+
 
 @dataclass(frozen=True, slots=True)
 class ArchiveMember:
@@ -127,3 +129,26 @@ class ArchiveRunSummary:
     nested: int
     too_deep: int
     cancelled: bool
+
+    @property
+    def skipped_total(self) -> int:
+        """Archives not extracted because of an earlier state: done, target exists, changed."""
+        return self.skipped_done + self.skipped_target_exists + self.changed
+
+    @property
+    def failed_total(self) -> int:
+        """Archives that failed, over all reasons."""
+        return sum(count for _, count in self.failed_rows())
+
+    def failed_rows(self) -> tuple[tuple[FailureReason, int], ...]:
+        """One row per reason with a count above zero, in the enum's definition order."""
+        return tuple(
+            (reason, self.failed[reason])
+            for reason in FailureReason
+            if self.failed.get(reason, 0) > 0
+        )
+
+
+def megabytes(size_bytes: int) -> float:
+    """A byte count in megabytes, rounded to one decimal place."""
+    return round(size_bytes / BYTES_PER_MB, 1)

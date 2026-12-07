@@ -23,6 +23,7 @@ EXPECTED_FILES = (
     "vi-activity.png",
     "vi-settings.png",
     "vi-wizard.png",
+    "vi-archives.png",
     "vi-search-preview-pdf.png",
     "vi-search-preview-word.png",
 )
@@ -32,6 +33,7 @@ EXPECTED_DARK_FILES = (
     "vi-activity-dark.png",
     "vi-settings-dark.png",
     "vi-wizard-dark.png",
+    "vi-archives-dark.png",
     "vi-search-preview-pdf-dark.png",
     "vi-search-preview-word-dark.png",
 )

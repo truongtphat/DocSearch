@@ -142,7 +142,8 @@ def test_empty_index_shows_settings_button_and_calls_handler(qtbot: QtBot) -> No
     page.show()
     tile = _tiles(page)["Files"]
     assert not tile.isVisibleTo(page)
-    buttons = page.findChildren(QPushButton)
+    # The Extract archives button lives in the same page but is hidden in the empty state (M9-T10).
+    buttons = [button for button in page.findChildren(QPushButton) if button.isVisibleTo(page)]
     assert [button.text() for button in buttons] == ["Open Settings"]
     buttons[0].click()
     assert calls == [None]

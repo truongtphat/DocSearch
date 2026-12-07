@@ -103,12 +103,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** tests cover dry run (no writes), confirm/decline, `--yes`, summary and exit codes over a fake service; `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – extract-archives command (plan table, confirm/--yes, --dry-run, --json, progress, summary by reason, exit 0/1/2), 14 tests over a fake service; tried end to end by the orchestrator on a generated folder. Note: a failed archive is retried on every run (reported each time). Review: 1 round. → D-073
 
-- [ ] **M9-T10 · Desktop app: "Extract archives…" action**
+- [x] **M9-T10 · Desktop app: "Extract archives…" action**
   - **Files:** `src/docsearch/gui/viewmodels/archives_vm.py`, `src/docsearch/gui/views/archives_dialog.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/container.py`, `src/docsearch/gui/i18n/vi.toml`, `src/docsearch/gui/i18n/en.toml`, `tests/gui/test_archives_dialog.py`, `tests/unit/gui/test_archives_vm.py`, `.claude/skills/docsearch-gui-screenshot/` (new screen)
   - **Depends on:** M9-T09
   - **Do:** a button on the Overview tab opens a dialog: plan runs in the background (no UI stall), shows count, total size and "files are extracted into a new folder next to each archive; nothing is overwritten", Extract / Cancel; progress with cancel; summary with reasons in plain words (VI + EN) and a "Check for new files now" button that starts the usual index check. Same service calls as the CLI.
   - **Done when:** view-model tests (plan, cancel, summary), a GUI test that CLI and GUI counts match on the same folder, the new screen in the screenshot harness; Vietnamese text sent to the owner for review; `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-07 – Overview button + ArchivesDialog (plan in background, confirm, progress + Stop, summary, check now) over ArchivesViewModel; CLI/GUI parity test; screenshot harness captures the dialog (reviewed); summary helpers moved to domain/archives.py (no copies). Also changed gui/app.py (dialog opener) and test_overview_page.py (count visible buttons). CHECK OK. Review: 2 rounds (duplicated helpers). Cosmetic: empty space under the dialog card, 0.0 MB for tiny archives. → D-073
 
 - [ ] **M9-T11 · User-facing text for archives**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`

@@ -63,6 +63,7 @@ class MainWindow(QMainWindow):
         overview: OverviewViewModel | None = None,
         on_problems_opened: Callable[[], None] | None = None,
         on_help: Callable[[], None] | None = None,
+        open_archives: Callable[[QWidget], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -70,6 +71,7 @@ class MainWindow(QMainWindow):
         self._shell = shell
         self._catalog = catalog
         self._on_problems_opened = on_problems_opened
+        self._open_archives = open_archives
         self._activity_page: ActivityPage | None = None
         self._overview_page: OverviewPage | None = None
         self._pages: dict[str, QWidget] = {}
@@ -100,6 +102,7 @@ class MainWindow(QMainWindow):
                 catalog,
                 on_problems=self.open_activity,
                 on_settings=self._request_settings,
+                on_extract_archives=self._show_archives_dialog,
                 parent=self,
             )
             self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page, first=True)
@@ -183,6 +186,11 @@ class MainWindow(QMainWindow):
     def _request_settings(self) -> None:
         """The Overview's Settings button: the same action as the top bar's button."""
         self.top_bar.settings_clicked.emit()
+
+    def _show_archives_dialog(self) -> None:
+        """The Overview's Extract archives button: the window that owns the dialog opens it."""
+        if self._open_archives is not None:
+            self._open_archives(self)
 
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:

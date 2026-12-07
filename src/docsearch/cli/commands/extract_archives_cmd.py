@@ -8,7 +8,7 @@ comes from :class:`~docsearch.domain.archives.ArchivePlan` and
 from __future__ import annotations
 
 import sys
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
 from typing import Annotated, NoReturn
 
@@ -27,8 +27,8 @@ from docsearch.domain.archives import (
     ArchiveProgress,
     ArchiveRunSummary,
     PlanAction,
+    megabytes,
 )
-from docsearch.domain.enums import FailureReason
 
 _NO_ROOTS = "no roots: pass folders or set roots in the config"
 _JSON_NEEDS_YES = "--json cannot ask for confirmation: pass --yes, or use --dry-run"
@@ -45,7 +45,6 @@ _PLAN_FOOTER = (
 _NOTHING = "Nothing to extract."
 _CANCELLED = "Cancelled."
 _INDEX_HINT = "Run `docsearch index` to make the extracted documents searchable."
-_BYTES_PER_MB = 1024 * 1024
 
 
 def register(app: typer.Typer) -> None:
@@ -99,7 +98,7 @@ def extract_archives(
         print_json({"plan": plan_to_dict(plan), "summary": summary_to_dict(summary)})
     else:
         _print_summary(summary)
-    if _failed_total(summary.failed) > 0:
+    if summary.failed_total > 0:
         raise typer.Exit(code=ExitCode.FAILURE)
 
 
@@ -148,7 +147,7 @@ def _print_plan(plan: ArchivePlan) -> None:
     counts = plan.counts_by_action()
     rows = [(_ACTION_LABELS[action], counts[action]) for action in PlanAction]
     print_table(["Action", "Archives"], rows)
-    typer.echo(f"Total size to extract: {_megabytes(plan.total_bytes)} MB")
+    typer.echo(f"Total size to extract: {_mb_text(plan.total_bytes)} MB")
     if plan.unreadable > 0:
         typer.echo(f"Could not be read (skipped): {plan.unreadable}")
     typer.echo(_PLAN_FOOTER)
@@ -158,15 +157,15 @@ def _print_summary(summary: ArchiveRunSummary) -> None:
     rows: list[tuple[str, object]] = [
         ("Extracted", summary.extracted),
         ("Files written", summary.files_written),
-        ("Size written (MB)", _megabytes(summary.bytes_written)),
+        ("Size written (MB)", _mb_text(summary.bytes_written)),
         ("Skipped: already extracted", summary.skipped_done),
         ("Skipped: folder exists", summary.skipped_target_exists),
         ("Skipped: changed since extracted", summary.changed),
         ("Nested archives extracted", summary.nested),
         ("Too deep (not extracted)", summary.too_deep),
-        ("Failed", _failed_total(summary.failed)),
+        ("Failed", summary.failed_total),
     ]
-    rows.extend((f"  {reason.value}", count) for reason, count in _failed_rows(summary.failed))
+    rows.extend((f"  {reason.value}", count) for reason, count in summary.failed_rows())
     print_table(["Result", "Count"], rows)
     typer.echo(_INDEX_HINT)
 
@@ -194,18 +193,10 @@ def summary_to_dict(summary: ArchiveRunSummary) -> dict[str, object]:
         "nested": summary.nested,
         "too_deep": summary.too_deep,
         "cancelled": summary.cancelled,
-        "failed": {reason.value: count for reason, count in _failed_rows(summary.failed)},
+        "failed": {reason.value: count for reason, count in summary.failed_rows()},
     }
 
 
-def _failed_rows(failed: Mapping[FailureReason, int]) -> list[tuple[FailureReason, int]]:
-    """One row per reason code that has a count above zero, in enum order."""
-    return [(reason, failed[reason]) for reason in FailureReason if failed.get(reason, 0) > 0]
-
-
-def _failed_total(failed: Mapping[FailureReason, int]) -> int:
-    return sum(count for _, count in _failed_rows(failed))
-
-
-def _megabytes(size: int) -> str:
-    return f"{size / _BYTES_PER_MB:.1f}"
+def _mb_text(size_bytes: int) -> str:
+    """Megabytes with one decimal place, as the CLI prints them."""
+    return f"{megabytes(size_bytes):.1f}"

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T10 Desktop app: "Extract archives…" action
+- What: a "Extract archives…" button on the Overview tab opens a dialog that looks for archives in the background, shows the counts, total size and the promise that nothing is overwritten, extracts after confirmation with progress and a Stop button, and ends with a summary by reason and "Check for new files now". It uses the same `ArchiveService` as the CLI; a test shows both report the same numbers on the same folder. The summary helpers (skipped/failed totals, failed rows, megabytes) moved to `domain/archives.py`, shared by CLI and GUI. The screenshot harness captures the new dialog. Vietnamese texts await owner review.
+- Files: `gui/viewmodels/archives_vm.py`, `gui/views/archives_dialog.py`, `gui/views/overview_page.py`, `gui/views/main_window.py`, `gui/app.py`, `gui/container.py`, `gui/i18n/*.toml`, `domain/archives.py`, `cli/commands/extract_archives_cmd.py`, tests, `.claude/skills/docsearch-gui-screenshot/`.
+- Decisions: D-073.
+
 ## 2026-12-07 · M9-T09 CLI command `extract-archives`
 - What: `docsearch extract-archives [ROOTS...] [--dry-run] [--yes]` shows the plan (counts by action, total size, where files go), asks to confirm, extracts with a progress line, and prints the result by reason; `--dry-run` writes nothing; `--json` gives the plan and summary. Exit 0 when nothing failed, 1 when an archive failed, 2 on bad input. Tried end to end on a generated folder: a Vietnamese-named ZIP extracted, an unsafe ZIP refused with nothing written, a second run skipped the extracted archive.
 - Files: `cli/commands/extract_archives_cmd.py`, `cli/app.py`, `tests/unit/cli/test_extract_archives_cmd.py`, `docs/dev-guide.md`.

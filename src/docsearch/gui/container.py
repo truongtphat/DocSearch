@@ -18,6 +18,7 @@ from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -173,6 +174,21 @@ def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
         catalog=gui.catalog,
         runner=PoolRunner(),
         schedule=TaskScheduler(),
+    )
+
+
+def build_archives_view_model(gui: GuiContainer) -> ArchivesViewModel:
+    """The Extract archives dialog's view model (M9-T10): the same archive service as the CLI.
+
+    The folders are read from the config file when the dialog plans, so the dialog always uses
+    the folders saved now. Updating the index after extraction goes through the shell.
+    """
+    load = gui.load
+    return ArchivesViewModel(
+        service=gui.container.archives,
+        runner=PoolRunner(),
+        roots=lambda: load().roots,
+        update_now=gui.shell.update_now,
     )
 
 

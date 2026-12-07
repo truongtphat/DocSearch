@@ -42,6 +42,7 @@ from docsearch.domain.enums import FileState, RunKind
 from docsearch.gui.app import _make_window
 from docsearch.gui.container import (
     GuiContainer,
+    build_archives_view_model,
     build_gui_container,
     build_indexer,
     build_settings_view_model,
@@ -49,6 +50,7 @@ from docsearch.gui.container import (
 from docsearch.gui.theme import apply_theme
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
+from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_OVERVIEW, TAB_SEARCH, MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
@@ -57,6 +59,7 @@ from docsearch.gui.widgets.result_list_view import ResultListView
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.services.indexing import IndexingService, open_default_index
+from docsearch_testkit.archives import write_zip
 from docsearch_testkit.docx_gen import generate_docx_set
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
@@ -70,7 +73,7 @@ DEFAULT_OUT = REPO / "reports" / "screens"
 DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
 TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY)
-DIALOG_IDS = ("settings", "wizard")
+DIALOG_IDS = ("settings", "wizard", "archives")
 PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 SCREENS = (*TAB_IDS, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD)
@@ -78,6 +81,9 @@ DARK_SUFFIX = "-dark"
 PDF_SUFFIX = ".pdf"
 DOCX_SUFFIX = ".docx"
 WORK_PREFIX = "work-"
+SAMPLE_ARCHIVE_FOLDER = "archives"
+SAMPLE_ARCHIVE_NAME = "sample-archive.zip"
+SAMPLE_ARCHIVE_TEXT = b"Fictional sample text for the archive screen.\n"
 DOCUMENT_SUFFIXES = frozenset({PDF_SUFFIX, DOCX_SUFFIX, ".xlsx"})
 TEXT_PDF_COUNT = 9
 DOCX_COUNT = 3
@@ -314,6 +320,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     write_settings(settings, config_file)
     IndexingService(settings).run(RunKind.MANUAL)
     queue_scanned_pages()
+    write_sample_archive(docs)
     app = _application(dark)
     apply_theme(app)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
@@ -328,6 +335,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
     results.append(_capture_settings(app, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
+    results.append(_capture_archives(app, gui, shots))
     previews = (
         PreviewShot(PREVIEW_PDF, words.pdf, PDF_SUFFIX, PDF_PREVIEW_WAIT_S),
         PreviewShot(PREVIEW_WORD, words.docx, DOCX_SUFFIX, WORD_PREVIEW_WAIT_S),
@@ -370,6 +378,31 @@ def _capture_wizard(
     wizard.show()
     ok = _save_grab(app, wizard, shots.out, shots.name("wizard"))
     wizard.close()
+    app.processEvents()
+    return ok
+
+
+def write_sample_archive(docs: Path) -> Path:
+    """Put one fictional ZIP next to the corpus, so the Extract archives dialog has a plan.
+
+    Written after indexing: the archive is only planned, never extracted, by the screenshot run.
+    """
+    folder = docs / SAMPLE_ARCHIVE_FOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    return write_zip(folder / SAMPLE_ARCHIVE_NAME, {"readme.txt": SAMPLE_ARCHIVE_TEXT})
+
+
+def _capture_archives(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
+    """Open the Extract archives dialog, wait for the plan, grab it as ``<lang>-archives.png``.
+
+    The dialog stays on its READY page: nothing is extracted.
+    """
+    dialog = ArchivesDialog(build_archives_view_model(gui), gui.catalog)
+    _prepare(dialog)
+    dialog.show()
+    settle(app)
+    ok = _save_grab(app, dialog, shots.out, shots.name("archives"))
+    dialog.close()
     app.processEvents()
     return ok
 

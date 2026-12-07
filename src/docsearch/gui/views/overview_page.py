@@ -42,11 +42,15 @@ class OverviewPage(QWidget):
         *,
         on_problems: Callable[[], None],
         on_settings: Callable[[], None],
+        on_extract_archives: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._vm = vm
         self._catalog = catalog
+        self._on_extract_archives = on_extract_archives
+        self._extract_archives = QPushButton(self)
+        self._extract_archives.clicked.connect(lambda _checked=False: self._extract())
         self._files_tile = StatTile(TOKENS.purple, self)
         self._pages_tile = StatTile(TOKENS.blue, self)
         self._ocr_tile = StatTile(TOKENS.green, self)
@@ -92,6 +96,10 @@ class OverviewPage(QWidget):
         layout = QVBoxLayout(self._rows)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(TOKENS.gap)
+        actions = QHBoxLayout()
+        actions.addStretch(1)
+        actions.addWidget(self._extract_archives, 0, Qt.AlignmentFlag.AlignRight)
+        layout.addLayout(actions)
         tiles = QHBoxLayout()
         tiles.setSpacing(TOKENS.gap)
         for tile in (self._files_tile, self._pages_tile, self._ocr_tile, self._problems_tile):
@@ -124,6 +132,11 @@ class OverviewPage(QWidget):
         """No reading while the tab is hidden."""
         self._vm.set_visible(False)
         super().hideEvent(event)
+
+    def _extract(self) -> None:
+        """The archive button: the main window opens the dialog."""
+        if self._on_extract_archives is not None:
+            self._on_extract_archives()
 
     def dispose(self) -> None:
         """Stop listening to the view model and the catalog; the main window is closing."""
@@ -181,3 +194,4 @@ class OverviewPage(QWidget):
         self._empty.set_title(t("overview.empty_title"))
         self._empty_body.setText(t("overview.empty_body"))
         self._open_settings.setText(t("overview.open_settings"))
+        self._extract_archives.setText(t("overview.extract_archives"))
