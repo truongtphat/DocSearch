@@ -125,9 +125,9 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** tests assert the three registry checks and the skip condition on the script text; guides and README match; `scripts/check.ps1` passes. → D-074
   - **Result:** 2026-12-07 – PdfViewerFound (UserChoice ProgId, HKCR .pdf, OpenWithProgids); page skipped when SumatraPDF or any PDF program is found (SkipSumatraPage); guides + README; compiled OK with Inno Setup 6.7.3. Review: 1 round (README offline note restored). → D-074
 
-- [ ] **M9-T13 · Open a PDF at its page in the user's default PDF program**
+- [x] **M9-T13 · Open a PDF at its page in the user's default PDF program**
   - **Files:** `src/docsearch/platform/file_assoc.py` (new), `src/docsearch/platform/opener.py`, `tests/unit/platform/test_file_assoc.py` (new), `tests/unit/platform/test_opener.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`
   - **Depends on:** M9-T01
   - **Do:** `file_assoc.default_program(extension) -> Path | None` via `AssocQueryStringW` (shlwapi, ctypes, `ASSOCSTR_EXECUTABLE`). `WindowsOpener.open_at_page` for a PDF: default program is SumatraPDF → `-page N`; chrome/msedge/firefox/brave → that program with `path.as_uri() + "#page=N"`; other program → default viewer (page 1); no program registered → SumatraPDF from `find_sumatra` if present, else default viewer. Locator injected (tests never touch the registry). Guides: which programs open at the page.
   - **Done when:** unit tests cover each branch (incl. Vietnamese path in the URL); `scripts/check.ps1` passes. → D-074
-  - **Result:**
+  - **Result:** 2026-12-07 – file_assoc.default_program (AssocQueryStringW, injectable); open_at_page: SumatraPDF default → -page, Chrome/Edge/Firefox/Brave → file URL #page=N, other → page 1, none registered → SumatraPDF if installed; on this PC it finds Chrome; CLI help + guides; also fixed test_reveal_and_print.py caller. CHECK OK. Review: 1 round. → D-074

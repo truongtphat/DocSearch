@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T13 Open a PDF at its page in the user's default PDF program
+- What: a PDF result opens in the program Windows uses for PDFs (new `platform/file_assoc.py`, `AssocQueryStringW`): SumatraPDF gets `-page N`; Chrome, Edge, Firefox and Brave get the file URL with `#page=N`; other programs open the file at page 1. SumatraPDF on disk is used only when no program is registered for PDF. CLI `open` help and both user guides describe it. Owner request for security (use the user's own, self-updating PDF program).
+- Files: `src/docsearch/platform/file_assoc.py`, `src/docsearch/platform/opener.py`, `src/docsearch/cli/commands/open_cmd.py`, `tests/unit/platform/`, `docs/user-guide.md`, `docs/user-guide.vi.md`.
+- Decisions: D-074.
+
 ## 2026-12-07 · M9-T12 Setup offers SumatraPDF only when no PDF program is registered
 - What: the setup skips the SumatraPDF page when SumatraPDF is found or any program is registered for `.pdf` (the user's choice, the `.pdf` default program, or any "open with" entry – browsers count). On most PCs the page no longer appears. Both user guides and the README say so. Compiled with Inno Setup 6.7.3. Owner request for security (an installed copy has its update check off).
 - Files: `build/installer.iss`, `tests/test_installer_config.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`.

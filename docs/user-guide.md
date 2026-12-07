@@ -13,9 +13,9 @@ The pictures in this guide were taken from sample data.
 1. Run `DocSearch-Setup.exe`. It needs Windows 10 or 11 (64-bit). It needs no administrator rights, except for one optional prompt that adds a firewall rule. If you decline that prompt, the last page says the rule was not added. DocSearch still works.
 2. The setup shows a page titled *Recommended extra: SumatraPDF*, with the box *Install SumatraPDF (free PDF viewer, about 10 MB)* ticked, only when the PC has no PDF program at all (not even a browser such as Chrome or Edge) and no SumatraPDF. On most PCs this page does not appear, and DocSearch opens PDFs in the program you already use.
 3. If the page appears, keep the box ticked so that PDF results open at the matching page.
-4. Untick the box to skip SumatraPDF. DocSearch then opens PDFs at page 1 in your usual viewer.
+4. Untick the box to skip SumatraPDF. DocSearch then opens PDFs in your usual PDF program (see section 5).
 5. Nothing is downloaded. The copy of SumatraPDF comes with the setup.
-6. If the install of SumatraPDF fails, the last page says so. DocSearch still works and opens PDFs at page 1.
+6. If the install of SumatraPDF fails, the last page says so. DocSearch still works. A PDF opens at its page in your usual PDF program when it is SumatraPDF, Chrome, Edge, Firefox or Brave; other programs open it at page 1.
 
 ### First run
 
@@ -72,7 +72,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 ## 5. Open and act
 
-- Double-click a result to open the file at its page.
+- Double-click a result to open the file at its page. A PDF opens at the matching page in your usual PDF program when it is SumatraPDF, Chrome, Edge, Firefox or Brave; other programs open it at page 1.
 - Right-click a result to open its menu. The menu has these commands:
   - **Open at page**: opens the file at the page with the match.
   - **Show in folder**: opens Windows Explorer with the file selected.

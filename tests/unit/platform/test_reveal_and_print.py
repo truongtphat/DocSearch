@@ -45,6 +45,7 @@ def _opener(recorder: Recorder, *, printing: bool = True) -> WindowsOpener:
         run=recorder.run,
         start_file=recorder.start_file,
         find_viewer=lambda: None,
+        find_default_pdf=lambda: None,
         start_command=recorder.start_command,
         start_print=recorder.print_file if printing else None,
     )

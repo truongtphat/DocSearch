@@ -1,8 +1,9 @@
 """``docsearch open N``: open hit N of the last search (M2-T11).
 
 The hit comes from the results cache written by ``docsearch search``. A PDF opens at its page in
-SumatraPDF when it is installed, otherwise in the default viewer. ``--folder`` selects the file in
-Explorer instead. A file that has moved or been deleted exits with code 1 and asks for an index run.
+your default PDF program (SumatraPDF or a browser), otherwise the file opens. ``--folder`` selects
+the file in Explorer instead. A file that has moved or been deleted exits with code 1 and asks
+for an index run.
 """
 
 from __future__ import annotations

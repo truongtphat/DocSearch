@@ -1,6 +1,6 @@
-"""Platform opener: SumatraPDF at a page, default viewer, Explorer select (M2-T11).
+"""Platform opener: the default PDF program at a page, SumatraPDF, Explorer select (M2-T11, D-074).
 
-Every process start and shell call is a fake; no viewer ever opens.
+Every process start, shell call and registry query is a fake; no viewer ever opens.
 """
 
 from __future__ import annotations
@@ -8,8 +8,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
+
+from docsearch.platform.file_assoc import default_program
 from docsearch.platform.opener import (
     SUMATRA_EXE,
+    VIEWER_BROWSER,
     VIEWER_DEFAULT,
     VIEWER_SUMATRA,
     WindowsOpener,
@@ -35,11 +39,14 @@ class Recorder:
         self.commands.append(command)
 
 
-def _opener(recorder: Recorder, viewer: Path | None) -> WindowsOpener:
+def _opener(
+    recorder: Recorder, viewer: Path | None, default_pdf: Path | None = None
+) -> WindowsOpener:
     return WindowsOpener(
         run=recorder.run,
         start_file=recorder.start_file,
         find_viewer=lambda: viewer,
+        find_default_pdf=lambda: default_pdf,
         start_command=recorder.start_command,
     )
 
@@ -191,3 +198,128 @@ def test_find_sumatra_returns_none_when_absent(tmp_path: Path) -> None:
     found = find_sumatra(environ=environ, which=_no_path)
 
     assert found is None
+
+
+def test_default_sumatra_opens_the_pdf_at_the_page(tmp_path: Path) -> None:
+    recorder = Recorder()
+    sumatra = tmp_path / "Apps" / SUMATRA_EXE
+    pdf = tmp_path / "Hợp đồng thuê nhà.pdf"
+
+    used = _opener(recorder, None, sumatra).open_at_page(pdf, 7)
+
+    assert used == VIEWER_SUMATRA
+    assert recorder.argv == [[str(sumatra), "-page", "7", str(pdf)]]
+    assert recorder.started == []
+
+
+def test_default_sumatra_name_is_matched_in_any_case(tmp_path: Path) -> None:
+    recorder = Recorder()
+    sumatra = tmp_path / "sumatrapdf.exe"
+    pdf = tmp_path / "x.pdf"
+
+    used = _opener(recorder, None, sumatra).open_at_page(pdf, 4)
+
+    assert used == VIEWER_SUMATRA
+    assert recorder.argv == [[str(sumatra), "-page", "4", str(pdf)]]
+
+
+@pytest.mark.parametrize("program_name", ["chrome.exe", "msedge.exe", "firefox.exe", "brave.exe"])
+def test_default_browser_opens_the_pdf_at_the_page_by_url(
+    tmp_path: Path, program_name: str
+) -> None:
+    recorder = Recorder()
+    browser = tmp_path / "Apps" / program_name
+    pdf = tmp_path / "Hợp đồng 01.pdf"
+    expected_url = pdf.resolve().as_uri() + "#page=3"
+
+    used = _opener(recorder, None, browser).open_at_page(pdf, 3)
+
+    assert used == VIEWER_BROWSER
+    assert recorder.argv == [[str(browser), expected_url]]
+    assert expected_url.startswith("file:///")
+    assert recorder.started == []
+
+
+def test_default_browser_name_is_matched_in_upper_case(tmp_path: Path) -> None:
+    recorder = Recorder()
+    browser = tmp_path / "MSEdge.exe"
+    pdf = tmp_path / "Hop dong 01.pdf"
+    expected_url = pdf.resolve().as_uri() + "#page=5"
+
+    used = _opener(recorder, None, browser).open_at_page(pdf, 5)
+
+    assert used == VIEWER_BROWSER
+    assert recorder.argv == [[str(browser), expected_url]]
+
+
+def test_other_default_program_opens_the_pdf_at_page_one(tmp_path: Path) -> None:
+    recorder = Recorder()
+    reader = tmp_path / "Apps" / "OtherReader.exe"
+    pdf = tmp_path / "a b.pdf"
+
+    used = _opener(recorder, tmp_path / SUMATRA_EXE, reader).open_at_page(pdf, 9)
+
+    assert used == VIEWER_DEFAULT
+    assert recorder.started == [str(pdf)]
+    assert recorder.argv == []
+
+
+def test_no_default_program_uses_sumatra_when_installed(tmp_path: Path) -> None:
+    recorder = Recorder()
+    sumatra = tmp_path / SUMATRA_EXE
+    pdf = tmp_path / "b.pdf"
+
+    used = _opener(recorder, sumatra, None).open_at_page(pdf, 2)
+
+    assert used == VIEWER_SUMATRA
+    assert recorder.argv == [[str(sumatra), "-page", "2", str(pdf)]]
+    assert recorder.started == []
+
+
+def test_no_default_program_and_no_sumatra_uses_the_shell_default(tmp_path: Path) -> None:
+    recorder = Recorder()
+    pdf = tmp_path / "c.pdf"
+
+    used = _opener(recorder, None, None).open_at_page(pdf, 6)
+
+    assert used == VIEWER_DEFAULT
+    assert recorder.started == [str(pdf)]
+    assert recorder.argv == []
+
+
+def test_non_pdf_ignores_the_default_pdf_program(tmp_path: Path) -> None:
+    recorder = Recorder()
+    chrome = tmp_path / "chrome.exe"
+    docx = tmp_path / "Mau.docx"
+
+    used = _opener(recorder, None, chrome).open_at_page(docx, 1)
+
+    assert used == VIEWER_DEFAULT
+    assert recorder.started == [str(docx)]
+    assert recorder.argv == []
+
+
+def test_file_assoc_default_program_is_passed_to_the_opener(tmp_path: Path) -> None:
+    exe = tmp_path / "chrome.exe"
+    exe.write_bytes(b"")
+    queried: list[str] = []
+
+    def query(extension: str) -> str:
+        queried.append(extension)
+        return f'"{exe}"'
+
+    recorder = Recorder()
+    pdf = tmp_path / "d.pdf"
+    opener = WindowsOpener(
+        run=recorder.run,
+        start_file=recorder.start_file,
+        find_viewer=lambda: None,
+        find_default_pdf=lambda: default_program(".pdf", query=query),
+        start_command=recorder.start_command,
+    )
+
+    used = opener.open_at_page(pdf, 1)
+
+    assert queried == [".pdf"]
+    assert used == VIEWER_BROWSER
+    assert recorder.argv == [[str(exe), pdf.resolve().as_uri() + "#page=1"]]
