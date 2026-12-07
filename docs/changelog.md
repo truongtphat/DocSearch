@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T06 Archive readers: protocol, safety checks, ZIP
+- What: new infrastructure package `docsearch.archives`: an `ArchiveReader` protocol and registry, a ZIP reader (stdlib `zipfile`; Office/OpenDocument files are never treated as archives; legacy member names read as UTF-8, else cp1258, then NFC), safety checks that refuse a whole archive before anything is written (paths that leave the folder, drive letters, Windows-forbidden or reserved names, links, duplicate names, encrypted members, more than 20,000 members, 4 GB or a 200:1 ratio), a free-space check, and an atomic writer (hidden partial folder renamed when complete; files created with exclusive mode, so nothing is ever overwritten). Eight new `FailureReason` codes with VI/EN texts. Limits are defaults on `Settings.archives`, not yet settable in `config.toml`.
+- Files: `archives/` (`base.py`, `safety.py`, `writer.py`, `zip_reader.py`), `domain/archives.py`, `domain/enums.py`, `common/errors.py`, `config/settings.py`, `gui/i18n/*.toml`, `pyproject.toml`, `docsearch_testkit/archives.py`, `tests/unit/archives/`, `tests/unit/domain/test_enums.py`.
+- Decisions: D-073.
+
 ## 2026-12-07 · M9-T04 User-facing text for the installer
 - What: the user guide (EN + VI) has an "Installing" part: Windows 10/11 64-bit, no administrator rights except the optional firewall prompt, the SumatraPDF page and what unticking or a failed install means, nothing downloaded. README requirements say 64-bit and that the installer offers SumatraPDF with your approval. Installer labels are in italics (the guide test allows bold only for app screen texts). Vietnamese wording awaits owner review.
 - Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`.

@@ -67,7 +67,7 @@ type = "layers"
 layers = [
   "docsearch.cli | docsearch.gui",
   "docsearch.services",
-  "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy",
+  "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy : docsearch.archives",
   "docsearch.text | docsearch.config",
   "docsearch.domain",
   "docsearch.common",

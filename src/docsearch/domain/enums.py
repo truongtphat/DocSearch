@@ -80,6 +80,14 @@ class RunKind(StrEnum):
     NIGHTLY = "nightly"
 
 
+class ArchiveKind(StrEnum):
+    """Archive format of a file that can be extracted (M9, D-073)."""
+
+    ZIP = "zip"
+    SEVEN_ZIP = "7z"
+    RAR = "rar"
+
+
 class FailureReason(StrEnum):
     """Why a file could not be indexed. Stored in ``failures.reason``.
 
@@ -100,3 +108,11 @@ class FailureReason(StrEnum):
     OCR_FAILED = "ocr_failed"
     CONVERTER_MISSING = "converter_missing"
     INTERNAL_ERROR = "internal_error"
+    ARCHIVE_ENCRYPTED = "archive_encrypted"
+    ARCHIVE_CORRUPT = "archive_corrupt"
+    ARCHIVE_UNSAFE_PATH = "archive_unsafe_path"
+    ARCHIVE_TOO_LARGE = "archive_too_large"
+    ARCHIVE_TOOL_MISSING = "archive_tool_missing"
+    TARGET_EXISTS = "target_exists"
+    ARCHIVE_CHANGED = "archive_changed"
+    DISK_FULL = "disk_full"

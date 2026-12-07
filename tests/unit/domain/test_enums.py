@@ -7,6 +7,7 @@ from enum import StrEnum
 import pytest
 
 from docsearch.domain.enums import (
+    ArchiveKind,
     FailureReason,
     FileKind,
     FileState,
@@ -52,7 +53,16 @@ EXPECTED_CODES: dict[type[StrEnum], dict[str, str]] = {
         "OCR_FAILED": "ocr_failed",
         "CONVERTER_MISSING": "converter_missing",
         "INTERNAL_ERROR": "internal_error",
+        "ARCHIVE_ENCRYPTED": "archive_encrypted",
+        "ARCHIVE_CORRUPT": "archive_corrupt",
+        "ARCHIVE_UNSAFE_PATH": "archive_unsafe_path",
+        "ARCHIVE_TOO_LARGE": "archive_too_large",
+        "ARCHIVE_TOOL_MISSING": "archive_tool_missing",
+        "TARGET_EXISTS": "target_exists",
+        "ARCHIVE_CHANGED": "archive_changed",
+        "DISK_FULL": "disk_full",
     },
+    ArchiveKind: {"ZIP": "zip", "SEVEN_ZIP": "7z", "RAR": "rar"},
 }
 
 

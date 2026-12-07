@@ -10,6 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from docsearch.domain.archives import ArchiveLimits
 from docsearch.domain.enums import OcrMode
 
 # Replaced by the language-pack registry in M2-T03 (architecture section 8).
@@ -83,3 +84,5 @@ class Settings:
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)
+    # Limits for extracting archives (M9-T06, D-073). The config file cannot set them yet.
+    archives: ArchiveLimits = field(default_factory=ArchiveLimits)

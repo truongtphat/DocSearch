@@ -49,3 +49,35 @@ class FileLockedError(DocSearchError):
 
 class RootOfflineError(DocSearchError):
     """A configured source folder is not reachable (drive unplugged, share down)."""
+
+
+class ArchiveError(DocSearchError):
+    """An archive cannot be read or extracted safely."""
+
+
+class ArchiveEncryptedError(ArchiveError):
+    """The archive is password protected."""
+
+
+class ArchiveCorruptError(ArchiveError):
+    """The archive is damaged or uses a form that cannot be read."""
+
+
+class ArchiveUnsafePathError(ArchiveError):
+    """The archive holds a member path, name or link that is unsafe to extract."""
+
+
+class ArchiveTooLargeError(ArchiveError):
+    """The archive exceeds the member, size or compression-ratio limits."""
+
+
+class ArchiveToolMissingError(ArchiveError):
+    """The external tool needed for this archive format is not installed."""
+
+
+class ArchiveTargetExistsError(ArchiveError):
+    """The folder the archive would be extracted into already exists."""
+
+
+class DiskFullError(ArchiveError):
+    """There is not enough free disk space for the extraction."""
