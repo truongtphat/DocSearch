@@ -2,13 +2,15 @@
 # (CLI), with the OCR data, the translations and the licence texts. Exit 0 only when the build
 # and every smoke check pass. Usage (from the project root):
 #   powershell -ExecutionPolicy Bypass -File scripts/build.ps1 [-TessdataModel fast|best]
-#       [-TessdataDir <folder>] [-TesseractDir <folder>] [-SumatraInstaller <file>]
+#       [-TessdataDir <folder>] [-TesseractDir <folder>] [-SevenZipDir <folder>] [-SumatraInstaller <file>]
 # The SumatraPDF 64-bit installer is copied to dist\prereq (outside the app folder) and offered by
-# the setup (D-072); the build never runs it. See docs/dev-guide.md.
+# the setup (D-072); the build never runs it. 7-Zip (7z.exe, 7z.dll, License.txt) is bundled for
+# .7z and .rar archives (D-073). See docs/dev-guide.md.
 param(
     [ValidateSet("fast", "best")] [string]$TessdataModel = "fast",
     [string]$TessdataDir = (Join-Path $env:LOCALAPPDATA "DocSearchDev\tessdata_$TessdataModel"),
     [string]$TesseractDir = "C:\Program Files\Tesseract-OCR",
+    [string]$SevenZipDir = (Join-Path $env:LOCALAPPDATA "DocSearchDev\7zip"),
     [string]$SumatraInstaller = (Join-Path $env:LOCALAPPDATA "DocSearchDev\sumatra\SumatraPDF-install.exe")
 )
 $ErrorActionPreference = "Stop"
@@ -33,6 +35,13 @@ function Fail-Build([string]$step, [string]$detail) {
 function Test-WindowsProgram([string]$path) {
     $magic = Get-Content -Path $path -Encoding Byte -TotalCount 2
     return ($magic.Count -eq 2 -and $magic[0] -eq 77 -and $magic[1] -eq 90)
+}
+
+# True when the Windows program is 64-bit (PE machine type 0x8664). Reads the file, never runs it.
+function Test-X64Program([string]$path) {
+    $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $path).Path)
+    $peOffset = [BitConverter]::ToInt32($bytes, 0x3C)
+    return ([BitConverter]::ToUInt16($bytes, $peOffset + 4) -eq 0x8664)
 }
 
 # Runs a program with the venv off PATH and no PYTHONHOME / PYTHONPATH, as on a machine
@@ -88,6 +97,15 @@ foreach ($name in @("vie.traineddata", "eng.traineddata", "osd.traineddata")) {
         Fail-Build "preconditions" "(missing $name in $TessdataDir)"
     }
 }
+foreach ($name in @("7z.exe", "7z.dll", "License.txt")) {
+    if (-not (Test-Path (Join-Path $SevenZipDir $name) -PathType Leaf)) {
+        Fail-Build "preconditions" "(missing $name in $SevenZipDir; see docs/dev-guide.md)"
+    }
+}
+$sevenZipExe = Join-Path $SevenZipDir "7z.exe"
+if (-not (Test-X64Program $sevenZipExe)) { Fail-Build "preconditions" "(7z.exe is not 64-bit; see docs/dev-guide.md)" }
+$sevenZipVersion = (Get-Item $sevenZipExe).VersionInfo.ProductVersion
+if (-not $sevenZipVersion) { $sevenZipVersion = "unknown" }
 
 # 2. Clean and build
 Write-Host "== clean"
@@ -96,6 +114,7 @@ Write-Host "== pyinstaller ($TessdataModel)"
 $env:DOCSEARCH_TESSDATA_MODEL = $TessdataModel
 $env:DOCSEARCH_TESSDATA_DIR = $TessdataDir
 $env:DOCSEARCH_TESSERACT_DIR = $TesseractDir
+$env:DOCSEARCH_SEVENZIP_DIR = $SevenZipDir
 & $py -m PyInstaller --noconfirm --clean --workpath $work --distpath dist build\docsearch.spec
 if ($LASTEXITCODE -ne 0) { Fail-Build "pyinstaller" "(exit $LASTEXITCODE)" }
 if (-not (Test-Path $gui) -or -not (Test-Path $cli)) { Fail-Build "pyinstaller" "(programs missing)" }
@@ -106,10 +125,12 @@ Copy-Item $SumatraInstaller $sumatraCopy
 Write-Host "== licence files"
 & $py scripts/gen_notices.py --out (Join-Path $appDir "THIRD_PARTY_NOTICES.md") `
     --texts-out (Join-Path $appDir "licenses") --tesseract-exe $tesseractExe `
-    --sumatra-version $sumatraVersion
+    --sumatra-version $sumatraVersion --sevenzip-version $sevenZipVersion
 if ($LASTEXITCODE -ne 0) { Fail-Build "licence files" "(gen_notices exit $LASTEXITCODE)" }
 Copy-Item LICENSE (Join-Path $appDir "LICENSE")
 Copy-Item -Path "licenses\*.txt" -Destination (Join-Path $appDir "licenses")
+New-Item -ItemType Directory -Force (Join-Path $appDir "licenses") | Out-Null
+Copy-Item (Join-Path $SevenZipDir "License.txt") (Join-Path $appDir "licenses\7-Zip-License.txt")
 
 Get-SizeReport
 
@@ -122,12 +143,13 @@ $internal = Join-Path $appDir "_internal\docsearch"
 $required = @(
     "tessdata\fast\vie.traineddata", "tessdata\fast\eng.traineddata",
     "tessdata\fast\osd.traineddata", "tesseract\tesseract.exe", "gui\i18n\en.toml",
-    "gui\i18n\vi.toml", "index\migrations\0001_initial.sql"
+    "gui\i18n\vi.toml", "index\migrations\0001_initial.sql",
+    "tools\7zip\7z.exe", "tools\7zip\7z.dll"
 )
 foreach ($item in $required) {
     if (-not (Test-Path (Join-Path $internal $item))) { Fail-Build "bundle contents" "(missing $item)" }
 }
-foreach ($item in @("APACHE-2.0.txt", "AGPL-3.0.txt", "LGPL-3.0.txt", "GPL-3.0.txt")) {
+foreach ($item in @("APACHE-2.0.txt", "AGPL-3.0.txt", "LGPL-3.0.txt", "GPL-3.0.txt", "7-Zip-License.txt")) {
     if (-not (Test-Path (Join-Path $appDir "licenses\$item"))) { Fail-Build "bundle contents" "(missing licences\$item)" }
 }
 if (-not (Test-Path $sumatraCopy -PathType Leaf)) { Fail-Build "bundle contents" "(missing prereq\SumatraPDF-install.exe)" }
@@ -152,6 +174,14 @@ $result = Invoke-Packaged $bundledTesseract @("--tessdata-dir", $bundledTessdata
 if ($result.Code -ne 0) { Fail-Build "smoke tesseract" "(exit $($result.Code))" }
 if ($result.Text -notmatch "vie" -or $result.Text -notmatch "eng") {
     Fail-Build "smoke tesseract" "(vie or eng language data not listed)"
+}
+
+Write-Host "== smoke: bundled 7-Zip lists the archive formats it needs"
+$bundled7z = Join-Path $internal "tools\7zip\7z.exe"
+$result = Invoke-Packaged $bundled7z @("i")
+if ($result.Code -ne 0) { Fail-Build "smoke 7-zip" "(exit $($result.Code))" }
+if ($result.Text -notmatch "Rar" -or $result.Text -notmatch "7z") {
+    Fail-Build "smoke 7-zip" "(7z or Rar format not listed)"
 }
 
 Write-Host "== smoke: index and search a generated document"

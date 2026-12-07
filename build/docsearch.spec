@@ -3,8 +3,9 @@
 
 Run by scripts/build.ps1 (M6-T09). The script sets three environment variables:
 DOCSEARCH_TESSDATA_MODEL (fast or best), DOCSEARCH_TESSDATA_DIR (the folder with the chosen
-model's language files) and DOCSEARCH_TESSERACT_DIR (Tesseract's program folder). Settings
-shared with the tests live in build/build_config.py.
+model's language files), DOCSEARCH_TESSERACT_DIR (Tesseract's program folder) and
+DOCSEARCH_SEVENZIP_DIR (the 64-bit 7-Zip folder with 7z.exe and 7z.dll). Settings shared with the
+tests live in build/build_config.py.
 """
 
 import os
@@ -80,7 +81,10 @@ def _datas() -> list[tuple[str, str]]:
     model = _model()
     tessdata = _env_folder("DOCSEARCH_TESSDATA_DIR")
     tesseract = _env_folder("DOCSEARCH_TESSERACT_DIR")
+    sevenzip = _env_folder("DOCSEARCH_SEVENZIP_DIR")
     items: list[tuple[str, str]] = []
+    for name in cfg.SEVENZIP_FILES:
+        items.append((_required_file(sevenzip / name), cfg.SEVENZIP_TARGET))
     for name in cfg.TESSDATA_FILES:
         items.append((_required_file(tessdata / name), f"{cfg.TESSDATA_TARGET}/{model}"))
     items.append((_required_file(tesseract / "tesseract.exe"), cfg.TESSERACT_TARGET))

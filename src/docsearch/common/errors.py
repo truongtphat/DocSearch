@@ -75,6 +75,10 @@ class ArchiveToolMissingError(ArchiveError):
     """The external tool needed for this archive format is not installed."""
 
 
+class ArchiveTimeoutError(ArchiveError):
+    """The external archive tool did not finish within its time limit."""
+
+
 class ArchiveTargetExistsError(ArchiveError):
     """The folder the archive would be extracted into already exists."""
 

@@ -74,3 +74,8 @@ LICENCE_TEXT_DIR = "licenses"
 # SumatraPDF's own installer (D-072): a build input, offered by the setup, never part of the app.
 PREREQ_DIR = "dist/prereq"
 SUMATRA_INSTALLER_NAME = "SumatraPDF-install.exe"
+# 7-Zip's console program and its DLL (M9-T07, D-073): bundled under the resource folder so
+# archives.sevenzip_tool.find_7z finds them. The licence is copied next to the programs.
+SEVENZIP_TARGET = f"{RESOURCE_PACKAGE}/tools/7zip"
+SEVENZIP_FILES: tuple[str, ...] = ("7z.exe", "7z.dll")
+SEVENZIP_LICENCE_NAME = "7-Zip-License.txt"

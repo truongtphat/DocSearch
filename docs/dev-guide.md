@@ -30,6 +30,12 @@ The exact versions of the dev environment are recorded in `requirements-dev.lock
 (or pass `-SumatraInstaller <file>`). The build copies it to `dist\prereq\` and never runs it; the setup
 offers it (D-072), and it stays out of `dist\DocSearch\`.
 
+The build also needs 7-Zip's 64-bit console program for `.7z` and `.rar` archives (D-073): install the
+official package once with `winget install --id 7zip.7zip`, then copy `7z.exe`, `7z.dll` and `License.txt`
+from `C:\Program Files\7-Zip\` into `%LOCALAPPDATA%\DocSearchDev\7zip\` (or pass `-SevenZipDir <folder>`).
+The build checks that `7z.exe` is 64-bit, bundles the two programs under `tools\7zip\` and ships the
+licence as `licenses\7-Zip-License.txt`. Tests marked `sevenzip` use the same program and skip without it.
+
 `check.ps1` stops at the first failing step and prints `CHECK FAILED at: <step>`.
 
 ## Public repo safety

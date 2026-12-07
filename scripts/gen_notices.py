@@ -6,10 +6,11 @@ installed packages ship, next to the full texts in ``licenses/``.
 
 Usage (from the project root, with the venv or any Python 3.12):
     python scripts/gen_notices.py --out THIRD_PARTY_NOTICES.md [--texts-out DIR]
-        [--tesseract-exe PATH] [--sumatra-version VERSION] [--repo-url URL]
+        [--tesseract-exe PATH] [--sumatra-version VERSION] [--sevenzip-version VERSION]
+        [--repo-url URL]
 
-Exit codes: 0 written; 1 a required package, the Tesseract program or the SumatraPDF version
-is missing.
+Exit codes: 0 written; 1 a required package, the Tesseract program, the SumatraPDF version or
+the 7-Zip version is missing.
 """
 
 from __future__ import annotations
@@ -94,6 +95,14 @@ TESSDATA = Component(
     "https://github.com/tesseract-ocr/tessdata_fast",
     "APACHE-2.0.txt",
 )
+# 7-Zip is used unchanged as a separate program (D-073) to extract .7z and .rar archives.
+SEVENZIP = Component(
+    "7-Zip (7z.exe and 7z.dll, used to extract .7z and .rar archives)",
+    None,
+    "LGPL-2.1-or-later with the unRAR licence restriction; some parts BSD-3-Clause",
+    "https://www.7-zip.org",
+    "7-Zip-License.txt",
+)
 # SumatraPDF's installer is offered by the setup (D-072); it is not part of the app folder.
 SUMATRA = Component(
     "SumatraPDF (offered by the setup, installed separately with the user's approval, "
@@ -161,6 +170,10 @@ def render_notices(
         "only when the user approves; it is a separate program, not part of DocSearch. The GPL-3.0",
         "text is in `licenses/GPL-3.0.txt`; its source code is available from its home page.",
         "",
+        "7-Zip is used unchanged as a separate program. Its licence, including the unRAR",
+        "restriction (the RAR code may not be used to create RAR archives), is in",
+        "`licenses/7-Zip-License.txt`; source code is available from its home page.",
+        "",
     ]
     return "\n".join(lines)
 
@@ -191,7 +204,9 @@ def copy_licence_texts(dist: str, out_dir: Path) -> list[Path]:
 
 
 def _rows(
-    tesseract_exe: Path | None, sumatra_version: str | None = None
+    tesseract_exe: Path | None,
+    sumatra_version: str | None = None,
+    sevenzip_version: str | None = None,
 ) -> tuple[list[tuple[Component, str]], list[str]]:
     rows: list[tuple[Component, str]] = []
     missing: list[str] = []
@@ -207,6 +222,10 @@ def _rows(
     else:
         rows.append((TESSERACT, tesseract_version(tesseract_exe)))
         rows.append((TESSDATA, "tessdata_fast"))
+    if sevenzip_version:
+        rows.append((SEVENZIP, sevenzip_version))
+    else:
+        missing.append("7-zip")
     if sumatra_version:
         rows.append((SUMATRA, sumatra_version))
     else:
@@ -222,13 +241,14 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--sumatra-version", default=None, help="SumatraPDF version (from its installer)"
     )
+    parser.add_argument("--sevenzip-version", default=None, help="7-Zip version (from its 7z.exe)")
     parser.add_argument("--repo-url", default="", help="public repository URL to name")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    rows, missing = _rows(args.tesseract_exe, args.sumatra_version)
+    rows, missing = _rows(args.tesseract_exe, args.sumatra_version, args.sevenzip_version)
     if missing:
         sys.stderr.write(f"missing for the notices: {', '.join(missing)}\n")
         return EXIT_MISSING

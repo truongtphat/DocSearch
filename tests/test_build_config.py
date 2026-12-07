@@ -283,3 +283,66 @@ def test_gpl_licence_text_is_complete() -> None:
     assert "Version 3, 29 June 2007" in text
     assert "END OF TERMS AND CONDITIONS" in text
     assert len(text) > 30_000
+
+
+def test_build_script_requires_the_sevenzip_files_and_checks_64_bit() -> None:
+    text = BUILD_SCRIPT.read_text(encoding="utf-8")
+
+    for needle in (
+        "SevenZipDir",
+        r"DocSearchDev\7zip",
+        "DOCSEARCH_SEVENZIP_DIR",
+        "7z.dll",
+        "License.txt",
+        "0x8664",
+        "7z.exe is not 64-bit",
+        "--sevenzip-version",
+        "7-Zip-License.txt",
+        "tools\\7zip\\7z.exe",
+    ):
+        assert needle in text, needle
+    assert '"i"' in text
+    assert "(missing $name in $SevenZipDir" in text
+
+
+def test_build_config_bundles_7zip_under_the_resource_package(cfg: ModuleType) -> None:
+    assert f"{PACKAGE_NAME}/tools/7zip" == cfg.SEVENZIP_TARGET
+    assert cfg.SEVENZIP_FILES == ("7z.exe", "7z.dll")
+    assert cfg.SEVENZIP_LICENCE_NAME == "7-Zip-License.txt"
+
+
+def test_spec_bundles_both_sevenzip_files_from_the_environment() -> None:
+    text = SPEC.read_text(encoding="utf-8")
+
+    assert "DOCSEARCH_SEVENZIP_DIR" in text
+    assert "cfg.SEVENZIP_FILES" in text
+    assert "cfg.SEVENZIP_TARGET" in text
+
+
+def test_gen_notices_renders_the_sevenzip_row_and_its_licence(notices: ModuleType) -> None:
+    text = notices.render_notices([(notices.SEVENZIP, "24.09")], repo_url="")
+
+    assert "| 7-Zip (7z.exe and 7z.dll, used to extract .7z and .rar archives) | 24.09 |" in text
+    assert "licenses/7-Zip-License.txt" in text
+    assert "unRAR" in text
+    assert "LGPL-2.1-or-later" in text
+
+
+def test_gen_notices_reports_a_missing_sevenzip_version(
+    notices: ModuleType,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    fake_tesseract = tmp_path / "tesseract.exe"
+    fake_tesseract.write_bytes(b"not run")
+    monkeypatch.setattr(notices, "tesseract_version", lambda exe: "tesseract 5.4.0")
+    out = tmp_path / "THIRD_PARTY_NOTICES.md"
+
+    code = notices.main(
+        ["--out", str(out), "--tesseract-exe", str(fake_tesseract), "--sumatra-version", "3.5.2"]
+    )
+
+    assert code == 1
+    assert "7-zip" in capsys.readouterr().err
+    assert not out.exists()
