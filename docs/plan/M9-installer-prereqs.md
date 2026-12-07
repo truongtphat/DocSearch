@@ -96,12 +96,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** integration test on a generated folder covers every gate case (normal, nested, Vietnamese names, rerun = no-op, target exists, unsafe, encrypted, damaged, bomb, changed archive, disk-full via fake), archive hashes unchanged, and a following index run indexes the extracted documents; `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – ArchiveService plan/extract (split into archives, archive_plan, archive_run, archive_errors), archive_extractions table (migration 0007) + repository, container wiring; integration test covers every gate case incl. index-after-extract; schema-version tests 6 → 7 (also test_trigram_migration). Orchestrator added archives to tests/test_architecture.py (missed at T06 review) and updated architecture.md. CHECK OK. Review: 1 round. → D-073
 
-- [ ] **M9-T09 · CLI command `extract-archives`**
+- [x] **M9-T09 · CLI command `extract-archives`**
   - **Files:** `src/docsearch/cli/commands/extract_archives_cmd.py`, `src/docsearch/cli/app.py`, `tests/unit/cli/test_extract_archives_cmd.py`, `docs/dev-guide.md`
   - **Depends on:** M9-T08
   - **Do:** skill `docsearch-cli-command`: `docsearch extract-archives [--dry-run] [--root PATH] [--yes]`; prints the plan (count, size, where), asks to confirm unless `--yes` or `--dry-run`, shows progress, then the summary by reason; exit code 0 when nothing failed, 1 when some archives failed, 2 on bad input. Ends with a hint to run `docsearch index`.
   - **Done when:** tests cover dry run (no writes), confirm/decline, `--yes`, summary and exit codes over a fake service; `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-07 – extract-archives command (plan table, confirm/--yes, --dry-run, --json, progress, summary by reason, exit 0/1/2), 14 tests over a fake service; tried end to end by the orchestrator on a generated folder. Note: a failed archive is retried on every run (reported each time). Review: 1 round. → D-073
 
 - [ ] **M9-T10 · Desktop app: "Extract archives…" action**
   - **Files:** `src/docsearch/gui/viewmodels/archives_vm.py`, `src/docsearch/gui/views/archives_dialog.py`, `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/container.py`, `src/docsearch/gui/i18n/vi.toml`, `src/docsearch/gui/i18n/en.toml`, `tests/gui/test_archives_dialog.py`, `tests/unit/gui/test_archives_vm.py`, `.claude/skills/docsearch-gui-screenshot/` (new screen)

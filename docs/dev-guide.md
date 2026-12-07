@@ -119,6 +119,9 @@ No problems found.
 - `docsearch index [ROOT ...]` brings the index in line with the folders (new, changed, touched,
   deleted, moved and failed files). Without arguments it uses the `roots` in the config. Exit 2
   when no root is given, 3 for a bad config.
+- `docsearch extract-archives [ROOT ...] [--dry-run] [--yes]` shows which ZIP, 7z and RAR archives
+  would be extracted into new folders next to them, asks for confirmation, then extracts and prints
+  a summary by reason (D-073). `--dry-run` only lists the targets; `--json` needs `--yes` or `--dry-run`.
 - `docsearch search "words" [--folder DIR] [--type pdf|docx|doc] [--exact] [--page N]
   [--group|--no-group]` prints numbered results with a highlighted snippet. By default
   (`--group`) there is one entry per file, with its matching pages listed; `--no-group` prints one

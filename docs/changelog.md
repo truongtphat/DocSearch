@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T09 CLI command `extract-archives`
+- What: `docsearch extract-archives [ROOTS...] [--dry-run] [--yes]` shows the plan (counts by action, total size, where files go), asks to confirm, extracts with a progress line, and prints the result by reason; `--dry-run` writes nothing; `--json` gives the plan and summary. Exit 0 when nothing failed, 1 when an archive failed, 2 on bad input. Tried end to end on a generated folder: a Vietnamese-named ZIP extracted, an unsafe ZIP refused with nothing written, a second run skipped the extracted archive.
+- Files: `cli/commands/extract_archives_cmd.py`, `cli/app.py`, `tests/unit/cli/test_extract_archives_cmd.py`, `docs/dev-guide.md`.
+- Decisions: D-073.
+
 ## 2026-12-07 · M9-T08 Archive service and the extraction table
 - What: `ArchiveService` (in the container, shared by CLI and GUI) finds `.zip`, `.7z` and `.rar` files under the roots by their magic bytes and plans one action per archive (extract, already extracted, folder with the same name exists, changed since extracted); `plan` writes nothing. `extract` removes leftovers from a crash, checks free space, extracts each archive atomically into a new folder next to it, extracts nested archives up to 3 levels, and records every result in the new `archive_extractions` table (migration 0007), so an unchanged archive is never extracted twice. One failing archive never stops the run; its reason is recorded there, never in the indexing problems. A following index run finds the extracted documents (integration test).
 - Files: `index/migrations/0007_archive_extractions.sql`, `index/archive_repository.py`, `services/archives.py`, `services/archive_plan.py`, `services/archive_run.py`, `services/archive_errors.py`, `services/container.py`, `domain/archives.py`, tests (unit, integration, schema version 6 → 7), `tests/test_architecture.py`, `docs/architecture.md`.
