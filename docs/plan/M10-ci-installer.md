@@ -49,6 +49,13 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** every point of the gate above holds.
   - **Result:** 2026-12-07 – every local gate point holds (report above): 7/7 inputs verified, wrong hash refused, BUILD OK + INSTALLER OK from fetched inputs, lock venv imports, CHECK OK; first GitHub run follows the push. → D-075
 
+- [x] **M10-T05 · Fix the first GitHub run (Tesseract install, readable failures)**
+  - **Files:** `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`
+  - **Depends on:** M10-T04
+  - **Do:** the first run (tag `M10-done`) stopped at `FETCH FAILED at: tesseract (tesseract.exe not found in D:\a\_temp\inputs\tesseract after install)`: the installer ignored `/D` or finished in a second process. Wait up to 2 minutes for `tesseract.exe` in the target, Program Files or the registered `InstallDir`, check it reports the pinned version, copy it into the target. Report every failure as a workflow annotation (readable without signing in), turn any unexpected error into `FETCH FAILED`, retry downloads 3 times, print a line per input.
+  - **Done when:** tests cover each point; the find/version/copy logic works against the Tesseract installed on the build PC; `scripts/check.ps1` passes; the next GitHub run passes. → D-075
+  - **Result:** 2026-12-07 – Tesseract found in target, Program Files or registered InstallDir (waits 2 min), pinned version checked, copied into place; failures as workflow annotations; unexpected errors reported; 3 download attempts; progress lines; 3 new tests; CHECK OK. GitHub re-run follows the owner-approved push. → D-075
+
 ## Gate result (2026-12-07)
 
 | Criterion | Measured | Pass |

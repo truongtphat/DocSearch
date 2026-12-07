@@ -127,7 +127,8 @@ def test_script_deletes_a_mismatched_download_and_exits_1(fetch_text: str) -> No
     branch = fetch_text[mismatch : fetch_text.index("Move-Item -LiteralPath $part")]
     assert "Remove-Item -LiteralPath $part" in branch
     assert "SHA-256 mismatch" in branch
-    assert "exit 1" in fetch_text[fetch_text.index("function Fail-Fetch") :][:200]
+    fail_fetch = fetch_text[fetch_text.index("function Fail-Fetch") :]
+    assert "exit 1" in fail_fetch[: fail_fetch.index("\n}")]
 
 
 def test_script_has_no_secrets_or_code_evaluation(fetch_text: str) -> None:
@@ -156,3 +157,30 @@ def test_lock_has_no_editable_or_local_lines() -> None:
 @pytest.mark.parametrize("script", OFFLINE_SCRIPTS, ids=lambda path: path.name)
 def test_build_and_installer_scripts_stay_offline(script: Path) -> None:
     assert "Invoke-WebRequest" not in script.read_text(encoding="utf-8")
+
+
+def test_failures_are_reported_as_workflow_annotations(fetch_text: str) -> None:
+    # The first GitHub run failed without a readable reason; it must show on the run page.
+    assert '$env:GITHUB_ACTIONS -eq "true"' in fetch_text
+    assert "::error title=FETCH FAILED::" in fetch_text
+    assert 'Fail-Fetch "unexpected"' in fetch_text[fetch_text.index("trap {") :]
+
+
+def test_downloads_are_retried(fetch_text: str) -> None:
+    assert "$downloadAttempts = 3" in fetch_text
+    assert "download failed after $downloadAttempts attempts" in fetch_text
+
+
+def test_tesseract_is_found_where_the_installer_put_it_and_version_checked(
+    fetch_text: str,
+) -> None:
+    # On GitHub the installer ignored /D (M10 first run): look in Program Files and the registry,
+    # check the pinned version, then copy into the target folder.
+    finder = fetch_text[fetch_text.index("function Find-InstalledTesseract") :]
+    assert '"Tesseract-OCR"' in finder
+    assert r"HKLM:\SOFTWARE\Tesseract-OCR" in finder
+    assert "InstallDir" in finder
+    install = fetch_text[fetch_text.index("function Install-Tesseract") :]
+    assert "Find-InstalledTesseract $dir" in install
+    assert '-notlike "*$($entry.version)*"' in install
+    assert "Copy-Item -Path (Join-Path $found" in install

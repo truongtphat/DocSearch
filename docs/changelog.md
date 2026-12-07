@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M10-T05 Fix the first GitHub run (Tesseract install, readable failures)
+- What: the first GitHub installer build stopped because the Tesseract installer did not put `tesseract.exe` in the requested folder. The fetch script now waits for it in the requested folder, Program Files or the folder Tesseract registers, checks it is the pinned version and copies it into place. Every failure is shown as a workflow annotation (readable on the run page without signing in), an unexpected error is reported with its message, downloads are retried three times, and each input gets a progress line. Pushed with the owner's approval outside a milestone gate so the workflow can be re-run.
+- Files: `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`.
+- Decisions: D-075.
+
 ## 2026-12-07 · M10-T04 Gate: installer build in CI – M10 done
 - What: M10 closed. On the build PC the fetch script downloaded all seven pinned inputs into an empty folder and verified every hash; a wrong hash stopped it and left no file; `build.ps1` and `installer.ps1` with exactly those inputs gave BUILD OK and INSTALLER OK; a fresh environment from `requirements-dev.lock` imports the app, PySide6 and PyInstaller; workflow tests and `scripts/check.ps1` pass. The first GitHub run starts with the `M10-done` push. Gate report in `docs/plan/M10-ci-installer.md`.
 - Files: `docs/plan/M10-ci-installer.md`, `docs/plan/README.md`, `README.md`.

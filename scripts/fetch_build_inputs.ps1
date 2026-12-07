@@ -26,8 +26,19 @@ $allowedKinds = @("file", "msi-extract", "nsis-install", "inno-install")
 
 function Fail-Fetch([string]$name, [string]$detail) {
     Write-Host "FETCH FAILED at: $name $detail"
+    if ($env:GITHUB_ACTIONS -eq "true") {
+        # A workflow annotation is shown on the run page, also to readers who are not signed in.
+        Write-Host "::error title=FETCH FAILED::$name $detail"
+    }
     exit 1
 }
+
+# Any unexpected error ends the script the same way, with its message, instead of a bare exit 1.
+trap {
+    Fail-Fetch "unexpected" "($($_.Exception.Message) at line $($_.InvocationInfo.ScriptLineNumber))"
+}
+
+$downloadAttempts = 3
 
 function Get-FileSha256([string]$path) {
     return (Get-FileHash -Algorithm SHA256 -LiteralPath $path).Hash.ToLowerInvariant()
@@ -83,12 +94,18 @@ function Save-Download([string]$name, [string]$url, [string]$part) {
     if (Test-Path -LiteralPath $part) {
         Remove-Item -LiteralPath $part -Force
     }
-    try {
-        Invoke-WebRequest -Uri $url -OutFile $part -UseBasicParsing
-    } catch {
-        Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
-        Fail-Fetch $name "(download failed: $($_.Exception.Message))"
+    for ($attempt = 1; $attempt -le $downloadAttempts; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $url -OutFile $part -UseBasicParsing
+            return
+        } catch {
+            Remove-Item -LiteralPath $part -Force -ErrorAction SilentlyContinue
+            $message = $_.Exception.Message
+            Write-Host "download attempt $attempt of $downloadAttempts failed: $name ($message)"
+            if ($attempt -lt $downloadAttempts) { Start-Sleep -Seconds (5 * $attempt) }
+        }
     }
+    Fail-Fetch $name "(download failed after $downloadAttempts attempts: $message)"
 }
 
 # Returns the path of a verified copy of the input in <root>\downloads.
@@ -145,28 +162,67 @@ function Expand-SevenZipMsi($entry, [string]$msi, [string]$root) {
 function Invoke-SilentInstaller([string]$name, [string]$exe, [string[]]$installArgs, [string]$dir) {
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $proc = Start-Process -FilePath $exe -ArgumentList $installArgs -Wait -PassThru
-    if ($proc.ExitCode -ne 0) {
-        Fail-Fetch $name "(installer exit code $($proc.ExitCode))"
-    }
+    # Some silent installers return a non-zero code although they installed; the caller checks
+    # that the program file is really there, and reports this code when it is not.
+    Write-Host "installer exit code $($proc.ExitCode): $name"
+    return $proc.ExitCode
 }
 
 function Install-Tesseract($entry, [string]$installer, [string]$root) {
     $name = [string]$entry.name
     $dir = Get-TargetPath $root $entry.target
     # NSIS takes /D= last and unquoted.
-    Invoke-SilentInstaller $name $installer @("/S", "/D=$dir") $dir
-    if (-not (Test-Path -LiteralPath (Join-Path $dir "tesseract.exe") -PathType Leaf)) {
-        Fail-Fetch $name "(tesseract.exe not found in $dir after install)"
+    $code = Invoke-SilentInstaller $name $installer @("/S", "/D=$dir") $dir
+    # The installer may ignore /D (default folder) or finish in a second process after it
+    # returns: wait for tesseract.exe in the target, the default folder or the registered folder.
+    $found = $null
+    for ($second = 0; $second -lt 120 -and -not $found; $second += 5) {
+        $found = Find-InstalledTesseract $dir
+        if (-not $found) { Start-Sleep -Seconds 5 }
     }
+    if (-not $found) {
+        Fail-Fetch $name "(tesseract.exe not found in $dir, the default folder or the registry after install; installer exit code $code)"
+    }
+    # Windows PowerShell 5.1 turns a native program's stderr into an error under "Stop".
+    $ErrorActionPreference = "Continue"
+    $version = (& (Join-Path $found "tesseract.exe") --version 2>&1 | Select-Object -First 1) -join ""
+    $ErrorActionPreference = "Stop"
+    if ($version -notlike "*$($entry.version)*") {
+        Fail-Fetch $name "(found Tesseract in $found but it reports '$version', not $($entry.version))"
+    }
+    if ($found -ne $dir) {
+        Write-Host "Tesseract installed in $found; copying it to $dir"
+        Copy-Item -Path (Join-Path $found "*") -Destination $dir -Recurse -Force
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $dir "tesseract.exe") -PathType Leaf)) {
+        Fail-Fetch $name "(tesseract.exe not found in $dir after copying)"
+    }
+}
+
+# The folder that holds tesseract.exe: the requested one, Program Files, or the registered one.
+function Find-InstalledTesseract([string]$dir) {
+    $candidates = @($dir, (Join-Path $env:ProgramFiles "Tesseract-OCR"))
+    foreach ($key in @("HKLM:\SOFTWARE\Tesseract-OCR", "HKCU:\SOFTWARE\Tesseract-OCR")) {
+        $item = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
+        if ($item -and ($item.PSObject.Properties.Name -contains "InstallDir")) {
+            $candidates += [string]$item.InstallDir
+        }
+    }
+    foreach ($candidate in $candidates) {
+        if ($candidate -and (Test-Path -LiteralPath (Join-Path $candidate "tesseract.exe") -PathType Leaf)) {
+            return $candidate
+        }
+    }
+    return $null
 }
 
 function Install-InnoSetup($entry, [string]$installer, [string]$root) {
     $name = [string]$entry.name
     $dir = Get-TargetPath $root $entry.target
     $innoArgs = @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CURRENTUSER", "/DIR=`"$dir`"")
-    Invoke-SilentInstaller $name $installer $innoArgs $dir
+    $code = Invoke-SilentInstaller $name $installer $innoArgs $dir
     if (-not (Test-Path -LiteralPath (Join-Path $dir "ISCC.exe") -PathType Leaf)) {
-        Fail-Fetch $name "(ISCC.exe not found in $dir after install)"
+        Fail-Fetch $name "(ISCC.exe not found in $dir after install; installer exit code $code)"
     }
     $env:PATH = "$dir;$env:PATH"
     if ($env:GITHUB_PATH) {
@@ -178,6 +234,7 @@ function Install-InnoSetup($entry, [string]$installer, [string]$root) {
 
 function Invoke-Input($entry, [string]$root, [string]$downloads) {
     $name = [string]$entry.name
+    Write-Host "== $name ($($entry.kind) $($entry.version))"
     $file = Get-VerifiedDownload $entry $downloads
     switch ([string]$entry.kind) {
         "file" { Copy-PlainFile $entry $file $root }
