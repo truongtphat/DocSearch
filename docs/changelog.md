@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M10-T01 Pinned build inputs and the fetch script
+- What: `build/build-inputs.json` pins every build input (SumatraPDF 3.6.1, 7-Zip 26.06, Tesseract 5.4.0.20240606, Inno Setup 6.7.3, eng/vie/osd fast language data) to its official URL and SHA-256. `scripts/fetch_build_inputs.ps1` downloads them, refuses and deletes any file whose hash differs, keeps verified copies, extracts the 7-Zip console from its MSI without installing, installs Tesseract and Inno Setup only with `-Install` (CI), and prints the `build.ps1` arguments. Tried on the build PC: all seven inputs downloaded and verified; a wrong hash stops with `FETCH FAILED` and leaves no file. `requirements-dev.lock` refreshed to the exact packages of the build (PySide6, PyInstaller added); notices versions corrected (7-Zip 26.06, SumatraPDF 3.6.1).
+- Files: `build/build-inputs.json`, `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`, `requirements-dev.lock`, `THIRD_PARTY_NOTICES.md`.
+- Decisions: D-075.
+
 ## 2026-12-07 · M9-T05 Gate: installer prerequisites and archive extraction – M9 done
 - What: M9 closed. The setup compiles (Inno Setup 6.7.3, 135 MB) with SumatraPDF and 7-Zip inside and was run on a Windows account: it installed SumatraPDF per user with its update check off when offered, and with the final rule (D-074) it skips SumatraPDF because Chrome is the PDF program; a PDF result opened at its page in Chrome. Archive extraction passed every gate check through the development, packaged and installed command line. Full checks and the slow suites pass. Gate report in `docs/plan/M9-installer-prereqs.md`. README status updated.
 - Files: `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`.

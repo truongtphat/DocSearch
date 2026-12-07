@@ -21,12 +21,12 @@ tag M*-done / Run workflow ──► windows runner
 
 ## Tasks
 
-- [ ] **M10-T01 · Pinned build inputs and the fetch script**
+- [x] **M10-T01 · Pinned build inputs and the fetch script**
   - **Files:** `build/build-inputs.json`, `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`, `requirements-dev.lock`
   - **Depends on:** M9-T05
   - **Do:** as in the design; the manifest holds SumatraPDF 3.6.1, 7-Zip 26.06 (x64 msi), Tesseract 5.4.0.20240606, Inno Setup 6.7.3 and the `eng`/`vie`/`osd` fast language data at a pinned commit; refresh `requirements-dev.lock` from the build venv.
   - **Done when:** tests check the manifest (https, allowed hosts, 64-hex hashes, versions equal the notices' versions, unique names) and the script text (hash check before rename, mismatch exits 1, no secrets); `scripts/check.ps1` passes. → D-075
-  - **Result:**
+  - **Result:** 2026-12-07 – build-inputs.json (7 pinned inputs, URL + SHA-256) and fetch_build_inputs.ps1 (verified download, mismatch → FETCH FAILED and no file, MSI extract, -Install for CI, GITHUB_PATH); tried live: all 7 verified, wrong hash refused; lock refreshed; notices versions fixed. CHECK OK. Review: 1 round. → D-075
 
 - [ ] **M10-T02 · The GitHub workflow**
   - **Files:** `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`

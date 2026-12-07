@@ -1,0 +1,32 @@
+{
+  "inputs": [
+    {"name": "sumatra", "version": "3.6.1", "kind": "file",
+     "url": "https://www.sumatrapdfreader.org/dl/rel/3.6.1/SumatraPDF-3.6.1-64-install.exe",
+     "sha256": "1eee71cccd2ea6e94d5bcea54ee2f759844da3e1a0ee2f6045035b1d17b94381",
+     "target": "sumatra/SumatraPDF-install.exe"},
+    {"name": "sevenzip", "version": "26.06", "kind": "msi-extract",
+     "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi",
+     "sha256": "6dc822569e777d9a3ecd5ffcbc22b55600af87e6c5d9810a64e8566cf5a4af9f",
+     "target": "7zip"},
+    {"name": "tesseract", "version": "5.4.0.20240606", "kind": "nsis-install",
+     "url": "https://github.com/UB-Mannheim/tesseract/releases/download/v5.4.0.20240606/tesseract-ocr-w64-setup-5.4.0.20240606.exe",
+     "sha256": "c885fff6998e0608ba4bb8ab51436e1c6775c2bafc2559a19b423e18678b60c9",
+     "target": "tesseract"},
+    {"name": "innosetup", "version": "6.7.3", "kind": "inno-install",
+     "url": "https://github.com/jrsoftware/issrc/releases/download/is-6_7_3/innosetup-6.7.3.exe",
+     "sha256": "9c73c3bae7ed48d44112a0f48e66742c00090bdb5bef71d9d3c056c66e97b732",
+     "target": "innosetup"},
+    {"name": "tessdata-eng", "version": "87416418657359cb625c412a48b6e1d6d41c29bd", "kind": "file",
+     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/eng.traineddata",
+     "sha256": "7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2",
+     "target": "tessdata_fast/eng.traineddata"},
+    {"name": "tessdata-vie", "version": "87416418657359cb625c412a48b6e1d6d41c29bd", "kind": "file",
+     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/vie.traineddata",
+     "sha256": "79df64caf7bcfb2a27df5042ecb6121e196eada34da774956995747636d5bfa1",
+     "target": "tessdata_fast/vie.traineddata"},
+    {"name": "tessdata-osd", "version": "87416418657359cb625c412a48b6e1d6d41c29bd", "kind": "file",
+     "url": "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/osd.traineddata",
+     "sha256": "9cf5d576fcc47564f11265841e5ca839001e7e6f38ff7f7aacf46d15a96b00ff",
+     "target": "tessdata_fast/osd.traineddata"}
+  ]
+}

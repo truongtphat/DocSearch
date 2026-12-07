@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-07
 - **Milestone:** M9 – Installer prerequisites and archive extraction
-- **Current task:** M10-T01
+- **Current task:** M10-T02
 - **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M8 (tag M8-done, 2026-12-07)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 75b09b9
-- **Last good commit:** 84dc954
-- **Last committed task:** M9-T05
+- **Base commit for current task:** 03ebb1b
+- **Last good commit:** 03ebb1b
+- **Last committed task:** M10-T01
 - **Uncommitted work expected:** none
-- **Progress file:** docs/plan/progress/M9-T13.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (after M9-T13)
+- **Progress file:** docs/plan/progress/M10-T01.md
+- **Last check (`scripts/check.ps1`):** CHECK OK (after M10-T01)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 23, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13)
-- **Next action:** dispatch M10-T01
+- **Next action:** dispatch M10-T02
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-07 – M10-T01 done (pinned inputs + fetch script)
 - 2026-12-07 – M10 planned (D-075): GitHub CI builds the installer; roadmap renumbered +1; briefs T01–T03
 - 2026-12-07 – M9 pushed, tag M9-done
 - 2026-12-07 – M9 gate passed; owner asked for GitHub CI to build the installer (next, after the push)
 - 2026-12-07 – M9-T13 done (PDF opens at page in default PDF program); gate resumed
-- 2026-12-07 – M9-T12 done (setup skips SumatraPDF when a PDF program exists)
