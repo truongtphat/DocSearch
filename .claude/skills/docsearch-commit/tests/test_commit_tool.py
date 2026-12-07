@@ -214,6 +214,23 @@ def test_task_hook_failure_aborts(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert "- **Last committed task:** none" in state
 
 
+def test_task_hook_failure_with_non_utf8_output_is_undone_and_can_be_rerun(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A Windows console hook may print ANSI bytes (0x96 = en dash in cp1252); the tool must not
+    # crash, must undo its ledger/STATE edits, and a re-run after the fix must succeed.
+    env = make_env(tmp_path)
+    before = head_sha(env.repo)
+    hook = env.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_bytes(b"#!/bin/sh\nprintf 'secret \\226 found\\n'\nexit 1\n")
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 1
+    assert "found" in capsys.readouterr().out
+    assert head_sha(env.repo) == before
+    assert not (env.repo / "docs" / "plan" / "changes" / "M0.md").exists()
+    hook.unlink()
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+
+
 def test_push_ok_tags_and_pushes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     env = make_env(tmp_path)
     assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0

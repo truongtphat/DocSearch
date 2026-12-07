@@ -11,7 +11,7 @@
 - **Last pushed:** M8 (tag M8-done, 2026-12-07)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** 0079b87
-- **Last good commit:** 0079b87
+- **Last good commit:** eafd0c0
 - **Last committed task:** M9-T07
 - **Uncommitted work expected:** none
 - **Progress file:** docs/plan/progress/M9-T07.md
@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-07 – commit tool fixed (non-UTF-8 hook output crashed it and left a ledger entry); M9-T07 committed by hand per manual fallback
 - 2026-12-07 – M9-T07 done after 1 fix round (7z/RAR via bundled 7-Zip); real-tool tests pending 7-Zip
 - 2026-12-07 – M9-T06 done (archive safety + ZIP reader), review passed first round
 - 2026-12-07 – M9-T04 done (install text EN/VI + README)
 - 2026-12-07 – M9-T03 done (Windows 10 check + SumatraPDF page), not compiled yet
-- 2026-12-07 – M9-T02 done (build carries SumatraPDF installer, notices + GPL text), review passed first round

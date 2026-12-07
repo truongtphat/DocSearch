@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · Skill fix: commit tool survives a failing hook with Windows console output
+- What: `commit_tool.py task` crashed when the pre-commit hook failed and printed bytes in the Windows ANSI code page, which skipped its undo step and left a ledger entry behind, so a re-run was refused. Git output is now decoded with replacement characters and the ledger/STATE edits are undone on any failure. Found while committing M9-T07 (the hygiene hook rightly flagged a constant named like a password; renamed).
+- Files: `.claude/skills/docsearch-commit/scripts/commit_tool.py`, `.claude/skills/docsearch-commit/tests/test_commit_tool.py`.
+
 ## 2026-12-07 · M9-T07 7z and RAR through the bundled 7-Zip console
 - What: `.7z` and `.rar` archives are listed and extracted by the 7-Zip console (`7z.exe` + `7z.dll`) that the build bundles under `_internal\docsearch\tools\7zip\` (found there first, then PATH, then Program Files). The listing runs first so the safety checks see every member before anything is written; 7-Zip runs as a hidden child process with a timeout, a dummy password (never a prompt) and closed input; extraction must end with exit 0; the extracted tree is checked for links and size afterwards. The build requires the two files and 7-Zip's `License.txt`, checks `7z.exe` is 64-bit, smoke-runs `7z i`, and the notices list 7-Zip with the unRAR restriction. A test-only RAR5 writer builds RAR fixtures. The real-tool tests (`sevenzip` marker) skip on this PC until the official 7-Zip is installed.
 - Files: `archives/sevenzip_tool.py`, `archives/sevenzip_reader.py`, `archives/__init__.py`, `common/errors.py`, `pyproject.toml`, `docsearch_testkit/rar5.py`, `build/build_config.py`, `build/docsearch.spec`, `scripts/build.ps1`, `scripts/gen_notices.py`, `THIRD_PARTY_NOTICES.md`, `docs/dev-guide.md`, tests.

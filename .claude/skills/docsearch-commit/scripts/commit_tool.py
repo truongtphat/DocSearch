@@ -88,6 +88,8 @@ def run_git(root: Path, *args: str, stdin: str | None = None) -> subprocess.Comp
         capture_output=True,
         text=True,
         encoding="utf-8",
+        # Hook output (pytest on a Windows console) may be in the ANSI code page; never crash on it.
+        errors="replace",
         check=False,
     )
 
@@ -344,7 +346,7 @@ def cmd_task(root: Path, task_id: str) -> int:
     message = commit_message(task_id, evaluation.title)
     try:
         _stage_and_commit(root, stage, message)
-    except ToolError:
+    except BaseException:  # any failure: undo the ledger/STATE edits so a re-run works
         _restore(ledger, old_ledger)
         state.write_bytes(old_state)
         run_git(root, "reset", "-q", "--", *stage)
