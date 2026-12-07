@@ -17,7 +17,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M6 | Polish and packaging | [M6-polish-packaging.md](M6-polish-packaging.md) | Done (2026-12-05), clean-VM test pending | Clean install + full suite on fresh 8 GB Windows, offline, zero outbound |
 | M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05) | .xlsx plugin added without touching core |
 | M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Done (2026-12-07) | Every screen themed; Overview numbers equal `docsearch status`; results grouped by file (CLI = GUI); Word layout preview with original untouched; user guide (VI + EN); CLI parity and responsiveness kept |
-| M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Not started | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
+| M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Done (2026-12-07) | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
@@ -78,7 +78,7 @@ These block specific tasks. Tick when received.
 - [ ] Run `docsearch survey` on the real folder and share the report – owed since the M1 gate (D-021); fills docs/survey-results.md
 - [ ] Decision on default OCR mode (proposed: index-only + copies on demand) – see D-002
 - [ ] 3 finance staff available for a usability session – blocks M5-T12
-- [ ] Inno Setup 6 installed on the build PC (`winget install --id JRSoftware.InnoSetup`) – blocks M9-T05 (and the M6 clean-VM test)
-- [ ] SumatraPDF 64-bit installer downloaded once from the official site to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe` – blocks M9-T02 (D-072)
-- [ ] A Windows user account without SumatraPDF for the install test – blocks M9-T05
-- [ ] 7-Zip console files `7z.exe` + `7z.dll` (64-bit, from an official 7-Zip install) copied once to `%LOCALAPPDATA%\DocSearchDev\7zip\` – blocks M9-T07 (D-073)
+- [x] Inno Setup 6 installed on the build PC (`winget install --id JRSoftware.InnoSetup`) – blocks M9-T05 (and the M6 clean-VM test)
+- [x] SumatraPDF 64-bit installer downloaded once from the official site to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe` – blocks M9-T02 (D-072)
+- [x] A Windows user account without SumatraPDF for the install test – blocks M9-T05 (the owner's account, 2026-12-07)
+- [x] 7-Zip console files `7z.exe` + `7z.dll` (64-bit, from an official 7-Zip install) copied once to `%LOCALAPPDATA%\DocSearchDev\7zip\` – blocks M9-T07 (D-073)

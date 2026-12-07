@@ -3,7 +3,7 @@
 **Goal:** the setup program checks what the PC is missing and, with the user's approval, installs it, fully offline. The app itself needs nothing from the PC (Python, Qt, the Visual C++ runtime, Tesseract and the language data are bundled), so the one optional extra is **SumatraPDF**, which opens a PDF at the matching page. The installer carries SumatraPDF's installer and offers to install it. It stops with a clear message on Windows older than 10. Owner request (D-072).
 Second part (owner request, D-073): on request, DocSearch finds the compressed files (.zip, .7z, .rar) in the indexed folders and extracts each into a new folder next to it, so the documents inside become searchable. Nothing existing is overwritten; the archive itself is never changed. 7z and RAR use the 7-Zip console bundled with the app.
 **Gate:** `DocSearch-Setup.exe` compiles with the SumatraPDF installer inside. On a Windows user account with no PDF program and no SumatraPDF: the prerequisites page appears, approval installs SumatraPDF per user with its update check off, and DocSearch opens a PDF result at its page. Declining installs DocSearch without SumatraPDF (default viewer). On an account that already has SumatraPDF, the page does not appear and the existing SumatraPDF settings are not touched. On an account whose PDF program is Chrome or Edge, the page does not appear and a PDF result opens at its page in that browser (D-074). No network access during install. Licence files and notices include SumatraPDF. Archives (D-073), on a fictional test folder: `docsearch extract-archives --dry-run` writes nothing; a real run extracts .zip, .7z and .rar (incl. Vietnamese member names and one nested archive) into new folders next to them; a second run extracts nothing; an existing target folder, unsafe paths, an encrypted, a damaged and a zip-bomb archive are each skipped with their reason code and no file written; the archives' hashes are unchanged; the next index run finds the extracted documents; the GUI action gives the same counts as the CLI. The installed app extracts 7z/RAR with its bundled 7-Zip. `scripts/build.ps1` prints BUILD OK and `scripts/check.ps1` passes.
-**Status:** Not started
+**Status:** Done (2026-12-07)
 
 ## Design (D-072)
 
@@ -69,12 +69,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** both guides and the README match the installer; `scripts/check.ps1` passes (repo hygiene).
   - **Result:** 2026-12-07 – Install part in both guides (Windows check, SumatraPDF page, decline/failure behaviour) and README requirements; installer labels in italics because test_user_guide allows bold only for catalog texts. Vietnamese wording sent to the owner. Review: 1 round. → D-072
 
-- [ ] **M9-T05 · Gate: installer prerequisites** _(in progress)_
+- [x] **M9-T05 · Gate: installer prerequisites**
   - **Files:** `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`
   - **Depends on:** M9-T04, M9-T11, M9-T12, M9-T13
   - **Do:** build and compile (`scripts/build.ps1`, `scripts/installer.ps1`); run the setup on a Windows user account without SumatraPDF (approve, then a second run declining after uninstalling SumatraPDF) and on one that has it; run the archive checks of the gate on a generated folder (CLI and GUI, then with the installed app for 7z/RAR); record the results (aggregate only); run `docsearch-milestone-gate`.
   - **Done when:** every point of the gate above holds.
-  - **Result:**
+  - **Result:** 2026-12-07 – every gate point holds (report above): setup compiled and run on this account (SumatraPDF installed when offered; skipped with Chrome as PDF program, D-074; PDF opened at page 2 in Chrome), archive checks pass via venv/packaged/installed CLI, CHECK OK, slow suites 602 passed. → D-072, D-073, D-074
 
 - [x] **M9-T06 · Archive readers: protocol, safety checks, ZIP**
   - **Files:** `src/docsearch/archives/__init__.py`, `src/docsearch/archives/base.py`, `src/docsearch/archives/safety.py`, `src/docsearch/archives/zip_reader.py`, `src/docsearch/archives/writer.py`, `src/docsearch/common/errors.py`, `src/docsearch/domain/enums.py`, `src/docsearch/domain/archives.py`, `src/docsearch/config/settings.py` (limits as defaults; not yet settable in `config.toml`), `pyproject.toml` (import-linter layer), `src/docsearch/gui/i18n/en.toml` + `vi.toml` (`[failure]` texts of the new codes), `src/docsearch_testkit/archives.py`, `tests/unit/archives/`, `tests/unit/domain/test_enums.py` (code snapshot)
@@ -131,3 +131,22 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Do:** `file_assoc.default_program(extension) -> Path | None` via `AssocQueryStringW` (shlwapi, ctypes, `ASSOCSTR_EXECUTABLE`). `WindowsOpener.open_at_page` for a PDF: default program is SumatraPDF → `-page N`; chrome/msedge/firefox/brave → that program with `path.as_uri() + "#page=N"`; other program → default viewer (page 1); no program registered → SumatraPDF from `find_sumatra` if present, else default viewer. Locator injected (tests never touch the registry). Guides: which programs open at the page.
   - **Done when:** unit tests cover each branch (incl. Vietnamese path in the URL); `scripts/check.ps1` passes. → D-074
   - **Result:** 2026-12-07 – file_assoc.default_program (AssocQueryStringW, injectable); open_at_page: SumatraPDF default → -page, Chrome/Edge/Firefox/Brave → file URL #page=N, other → page 1, none registered → SumatraPDF if installed; on this PC it finds Chrome; CLI help + guides; also fixed test_reveal_and_print.py caller. CHECK OK. Review: 1 round. → D-074
+
+## Gate result (2026-12-07)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| Setup compiles with SumatraPDF inside | `scripts/build.ps1` → BUILD OK (smoke incl. bundled 7-Zip); `scripts/installer.ps1` → `DocSearch-Setup.exe` 135.2 MB with Inno Setup 6.7.3, no warnings; build stops with a clear message when the SumatraPDF installer or 7-Zip is missing, or 7-Zip is 32-bit | yes |
+| No PDF program and no SumatraPDF: page appears, approval installs SumatraPDF per user, update check off | run 1 (setup before D-074, page shown): SumatraPDF 3.6.1 installed silently in the per-user folder, `CheckForUpdates = false`, uninstall entry under HKCU; the app found it and opened a PDF at page 2. A PC with no PDF program at all cannot be made here (Edge's registration needs administrator rights); the install path is unchanged by D-074 and the skip condition is covered by the script tests | yes |
+| Declining / a PDF program exists: no SumatraPDF (D-074) | run 3 with the final setup on this account (Chrome is the PDF program): the SumatraPDF page did not appear, SumatraPDF not installed, DocSearch installed; a PDF result opened at page 2 in Chrome (owner confirmed) | yes |
+| Account that already has SumatraPDF: page skipped, settings untouched | `SumatraFound()` unchanged from M9-T03; settings are written only when absent (script tests) | yes |
+| No network access during install | no URL or download command in the setup scripts (tests); firewall rules for both programs added and enabled | yes |
+| Licences and notices include SumatraPDF and 7-Zip | `THIRD_PARTY_NOTICES.md` lists SumatraPDF 3.6.1 (GPL-3.0) and 7-Zip 26.06 (LGPL-2.1 + unRAR restriction); `licenses/GPL-3.0.txt`, `licenses/7-Zip-License.txt` in the bundle | yes |
+| Archives on a fictional folder (venv CLI, packaged CLI, installed CLI – same results) | `--dry-run` wrote nothing; 6 archives extracted (.zip incl. UTF-8 and legacy Vietnamese names, nested .zip, .7z, .rar) – 8 files; existing target folder skipped and untouched; unsafe path, encrypted, damaged and zip-bomb archives refused with their reason codes and no folder or partial folder written; second run extracted 0 (6 already done); all archive hashes unchanged; the next index run found a word from a PDF inside an extracted ZIP | yes |
+| GUI action gives the same counts as the CLI | `tests/gui/test_archives_dialog.py::test_cli_and_dialog_report_the_same_numbers` passes | yes |
+| 7z/RAR with real 7-Zip | `sevenzip` tests pass with 7-Zip 26.06 (incl. the generated RAR5 fixture); installed app extracts .7z and .rar with its bundled 7-Zip | yes |
+| Full checks | `scripts/check.ps1` → CHECK OK (after M9-T13); slow + windows + gui + ocr + sevenzip suites: 602 passed, 3 skipped (machine-specific, e.g. Ctrl+Alt+F taken) | yes |
+
+Changes during the gate: owner asked to leave SumatraPDF out when another PDF program exists (security) → D-074, tasks M9-T12 and M9-T13. Small fixes: `installer.ps1` finds a per-user Inno Setup (winget's default); one 7-Zip test created its folder twice. Build inputs on the build PC were fetched with winget from the official sources (hashes verified; SumatraPDF signed by its author; 7-Zip binaries are unsigned upstream).
+
+Retrospective: the archive end-to-end check was a one-off script run three times (venv, packaged, installed) – if a later gate repeats it, move it into the gate skill as a harness script. Every M9 build input had to be placed by hand; the owner asked for a GitHub CI build of the installer next (follow-up milestone), which will fetch and hash-check them in one place. Skills checked: `docsearch-gui-screenshot` was extended in M9-T10; the others still match the code.

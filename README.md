@@ -3,7 +3,7 @@
 **Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
 Built for Vietnamese and English office documents, including scanned papers.
 
-> **Status: in development – desktop app and command line work; packaged build and installer script exist, installer not yet tested on a clean PC.** The foundation and accuracy test harness (M0), the `docsearch survey` command (M1), searching text PDFs from the command line (`docsearch index`, `search`, `open`, M2), OCR for scanned PDFs with `status`, `pause` and `resume` (M3) and Word files (`.docx`, and `.doc` through Word or LibreOffice, with old VNI/TCVN3 fonts converted, M4) are done. The desktop app (M5) is built and tested: search with filters when you press Enter, a page preview with highlighted matches, open/copy/print/export to Excel, saved searches, a status bar and activity window that always show what the background work is doing, a first-run wizard, settings, and a tray icon with the Ctrl+Alt+F hotkey (Vietnamese by default, English switch). It has not yet been tried by real finance staff. M6 added automatic checks (when the app starts, while it runs, and nightly), an optional pause when the PC is busy or on battery, a spelling-tolerance checkbox, the `accuracy-report` command, a private data folder and a one-folder Windows build with an installer script; the installer still needs its first test on a clean PC. M8 refreshed the desktop app: tabs for Overview, Search and Activity, results grouped by file, Word files previewed as they really look, and a user guide in Vietnamese and English behind the ? button. See [Roadmap](#roadmap).
+> **Status: in development – desktop app and command line work; packaged build and installer exist; the installer has been compiled and tried on a Windows account, not yet by real staff.** The foundation and accuracy test harness (M0), the `docsearch survey` command (M1), searching text PDFs from the command line (`docsearch index`, `search`, `open`, M2), OCR for scanned PDFs with `status`, `pause` and `resume` (M3) and Word files (`.docx`, and `.doc` through Word or LibreOffice, with old VNI/TCVN3 fonts converted, M4) are done. The desktop app (M5) is built and tested: search with filters when you press Enter, a page preview with highlighted matches, open/copy/print/export to Excel, saved searches, a status bar and activity window that always show what the background work is doing, a first-run wizard, settings, and a tray icon with the Ctrl+Alt+F hotkey (Vietnamese by default, English switch). It has not yet been tried by real finance staff. M6 added automatic checks (when the app starts, while it runs, and nightly), an optional pause when the PC is busy or on battery, a spelling-tolerance checkbox, the `accuracy-report` command, a private data folder and a one-folder Windows build with an installer script; the installer still needs its first test on a clean PC. M8 refreshed the desktop app: tabs for Overview, Search and Activity, results grouped by file, Word files previewed as they really look, and a user guide in Vietnamese and English behind the ? button. M9 finished the installer (compiled and tried on a Windows account; it offers SumatraPDF only when the PC has no PDF program, and PDF results open at their page in your own PDF program such as Chrome or Edge) and added extracting .zip, .7z and .rar files next to them, from the command line or the Overview tab. See [Roadmap](#roadmap).
 
 ## Why
 
@@ -60,7 +60,7 @@ In the app, the **?** button in the top bar opens the guide in the language you 
 - Windows 10 or 11, 64-bit, 8 GB RAM
 - Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (offered by the installer, from its own copy and without going online, only when the PC has no PDF program; otherwise DocSearch uses your own PDF program)
 
-An installer script and a packaged build (no Python needed) exist; the installer has not yet been compiled and tried on a clean PC, so there is no download yet.
+A packaged build (no Python needed) and an installer exist; the installer has been compiled and tried on a Windows account but not yet by real staff, so there is no download yet.
 
 ## Roadmap
 
@@ -75,7 +75,7 @@ An installer script and a packaged build (no Python needed) exist; the installer
 | M6 | Polish and Windows installer | Done (2026-12-05), clean-machine test pending |
 | M7 | More formats and languages | Done (2026-12-05); further languages on request |
 | M8 | Refreshed desktop app with an Overview tab; results grouped by file; Word files previewed in their original layout; a user guide | Done (2026-12-07) |
-| M9 | Installer that offers to set up what is missing (SumatraPDF), offline; extract .zip, .7z and .rar files so their documents can be searched | Not started |
+| M9 | Installer that offers to set up what is missing (SumatraPDF, only when the PC has no PDF program), offline; extract .zip, .7z and .rar files so their documents can be searched | Done |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
 - **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.

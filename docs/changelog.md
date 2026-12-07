@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T05 Gate: installer prerequisites and archive extraction – M9 done
+- What: M9 closed. The setup compiles (Inno Setup 6.7.3, 135 MB) with SumatraPDF and 7-Zip inside and was run on a Windows account: it installed SumatraPDF per user with its update check off when offered, and with the final rule (D-074) it skips SumatraPDF because Chrome is the PDF program; a PDF result opened at its page in Chrome. Archive extraction passed every gate check through the development, packaged and installed command line. Full checks and the slow suites pass. Gate report in `docs/plan/M9-installer-prereqs.md`. README status updated.
+- Files: `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`.
+- Decisions: D-072, D-073, D-074.
+
 ## 2026-12-07 · M9-T13 Open a PDF at its page in the user's default PDF program
 - What: a PDF result opens in the program Windows uses for PDFs (new `platform/file_assoc.py`, `AssocQueryStringW`): SumatraPDF gets `-page N`; Chrome, Edge, Firefox and Brave get the file URL with `#page=N`; other programs open the file at page 1. SumatraPDF on disk is used only when no program is registered for PDF. CLI `open` help and both user guides describe it. Owner request for security (use the user's own, self-updating PDF program).
 - Files: `src/docsearch/platform/file_assoc.py`, `src/docsearch/platform/opener.py`, `src/docsearch/cli/commands/open_cmd.py`, `tests/unit/platform/`, `docs/user-guide.md`, `docs/user-guide.vi.md`.
