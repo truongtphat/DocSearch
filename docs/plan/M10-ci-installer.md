@@ -1,0 +1,50 @@
+# M10 – Installer build in GitHub CI
+
+**Goal:** GitHub builds and compiles `DocSearch-Setup.exe` on its own Windows machines, so the installer no longer depends on one PC. Every build input is downloaded from its official source and refused unless its SHA-256 matches the pinned value. Owner request (D-075).
+**Gate:** `scripts/fetch_build_inputs.ps1` downloads every input of `build/build-inputs.json` into an empty folder and all hashes match (a wrong hash stops it with a clear message and keeps no file); `scripts/build.ps1` and `scripts/installer.ps1` with exactly those inputs print BUILD OK and INSTALLER OK; the workflow tests pass (triggers `M*-done` tags + manual, actions pinned to commit SHAs, read-only token, no secrets, artifact = installer + SHA-256, 90 days); `requirements-dev.lock` installs the exact packages of the build; `scripts/check.ps1` passes. After the `M10-done` push, the first GitHub run is watched and its result reported (a failure becomes a fix task in the next push).
+**Status:** Not started
+
+## Design (D-075)
+
+```
+tag M*-done / Run workflow ──► windows runner
+   checkout · Python 3.12 · .venv from requirements-dev.lock + pip install -e . --no-deps
+   scripts/fetch_build_inputs.ps1 -Dest inputs -Install      (download, SHA-256, install tools)
+   scripts/build.ps1 -TessdataDir … -TesseractDir … -SevenZipDir … -SumatraInstaller …   → BUILD OK
+   scripts/installer.ps1                                       → dist\DocSearch-Setup.exe + installer.sha256.txt
+   upload-artifact (90 days)
+```
+
+- **Inputs manifest** `build/build-inputs.json`: one entry per input – `name`, `version`, `url` (official source only), `sha256`, `kind` (`file`, `msi-extract`, `nsis-install`, `inno-install`), `target` (folder or file name under `-Dest`).
+- **Fetch script:** downloads to `<name>.part`, checks the SHA-256, renames; an existing file with the right hash is kept (idempotent); a mismatch deletes the download and exits 1 naming the input. `msi-extract` (7-Zip) extracts with `msiexec /a` (no install) and copies `7z.exe`, `7z.dll`, `License.txt`. With `-Install` (CI only): Tesseract `/S /D=<dir>`, Inno Setup `/VERYSILENT /SUPPRESSMSGBOXES /CURRENTUSER`. Prints the `build.ps1` arguments to use.
+- **Workflow security:** `permissions: contents: read`; `uses:` pinned to full commit SHAs with the version in a comment; no `secrets.*`; `concurrency` per ref.
+
+## Tasks
+
+- [ ] **M10-T01 · Pinned build inputs and the fetch script**
+  - **Files:** `build/build-inputs.json`, `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`, `requirements-dev.lock`
+  - **Depends on:** M9-T05
+  - **Do:** as in the design; the manifest holds SumatraPDF 3.6.1, 7-Zip 26.06 (x64 msi), Tesseract 5.4.0.20240606, Inno Setup 6.7.3 and the `eng`/`vie`/`osd` fast language data at a pinned commit; refresh `requirements-dev.lock` from the build venv.
+  - **Done when:** tests check the manifest (https, allowed hosts, 64-hex hashes, versions equal the notices' versions, unique names) and the script text (hash check before rename, mismatch exits 1, no secrets); `scripts/check.ps1` passes. → D-075
+  - **Result:**
+
+- [ ] **M10-T02 · The GitHub workflow**
+  - **Files:** `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`
+  - **Depends on:** M10-T01
+  - **Do:** as in the design.
+  - **Done when:** tests parse the YAML and check triggers, pinned SHAs, permissions, no secrets, the build/installer steps and the artifact (paths, 90 days, error when missing); `scripts/check.ps1` passes. → D-075
+  - **Result:**
+
+- [ ] **M10-T03 · Developer and public docs**
+  - **Files:** `docs/dev-guide.md`, `README.md`
+  - **Depends on:** M10-T02
+  - **Do:** dev guide: "Build inputs and CI" (the manifest, the fetch script, how to update an input and its hash, how to run the workflow and download the artifact); the local build section points to the fetch script instead of manual downloads. README "For developers": one line about the CI build; status line unchanged (no download yet).
+  - **Done when:** docs match the files; `scripts/check.ps1` passes. → D-075
+  - **Result:**
+
+- [ ] **M10-T04 · Gate: installer build in CI**
+  - **Files:** `docs/plan/M10-ci-installer.md`, `docs/plan/README.md`, `README.md`
+  - **Depends on:** M10-T03
+  - **Do:** run the fetch script into an empty folder; build and compile with exactly those inputs; run `docsearch-milestone-gate`; after the push, watch the first GitHub run and record its result.
+  - **Done when:** every point of the gate above holds.
+  - **Result:**

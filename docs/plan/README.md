@@ -18,10 +18,11 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05) | .xlsx plugin added without touching core |
 | M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Done (2026-12-07) | Every screen themed; Overview numbers equal `docsearch status`; results grouped by file (CLI = GUI); Word layout preview with original untouched; user guide (VI + EN); CLI parity and responsiveness kept |
 | M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Done (2026-12-07) | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
+| M10 | Installer build in GitHub CI | [M10-ci-installer.md](M10-ci-installer.md) | Not started | Every build input downloaded from its official source and refused unless its SHA-256 matches; GitHub builds and compiles the installer on milestone tags and on request; artifact kept 90 days, no public release |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
-Beyond M9 (feature level only, planned in detail when started; renumbered by D-064 and D-072): M10 structured finance data, M11 finance checks, M12 meaning-based search, M13 cited local AI assistant, M14 optional cloud AI behind a privacy gateway, M15 local MCP tool server for AI agents, M16 built-in finance agent, M17 small-team use and data exchange, M18 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
+Beyond M10 (feature level only, planned in detail when started; renumbered by D-064, D-072 and D-075): M11 structured finance data, M12 finance checks, M13 meaning-based search, M14 cited local AI assistant, M15 optional cloud AI behind a privacy gateway, M16 local MCP tool server for AI agents, M17 built-in finance agent, M18 small-team use and data exchange, M19 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)
 
