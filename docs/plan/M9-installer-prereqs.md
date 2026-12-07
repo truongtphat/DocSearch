@@ -61,12 +61,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
   - **Done when:** tests assert each point above on the script text (per-user, silent flags, `dontcopy`, skip when found, settings only when absent, `CheckForUpdates = false`, failure note, no URL or network command, no `runas` for this step); `scripts/check.ps1` passes.
   - **Result:** 2026-12-07 – MinVersion=10.0; SumatraPDF page (CreateInputOptionPage after Tasks, ticked, skipped when found via app folders or uninstall key); silent per-user install from {tmp}, settings with CheckForUpdates = false only when absent; failure note; installer.ps1 requires dist\prereq file; 8 new tests (58 pass). Not compiled (no Inno Setup here) – gate compiles. Review: 1 round. → D-072
 
-- [ ] **M9-T04 · User-facing text**
+- [x] **M9-T04 · User-facing text**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`
   - **Depends on:** M9-T03
   - **Do:** the install section of the user guide (VI + EN) describes the new page and what declining means; README "Requirements" says the installer offers SumatraPDF. Vietnamese wording goes to the owner for review.
   - **Done when:** both guides and the README match the installer; `scripts/check.ps1` passes (repo hygiene).
-  - **Result:**
+  - **Result:** 2026-12-07 – Install part in both guides (Windows check, SumatraPDF page, decline/failure behaviour) and README requirements; installer labels in italics because test_user_guide allows bold only for catalog texts. Vietnamese wording sent to the owner. Review: 1 round. → D-072
 
 - [ ] **M9-T05 · Gate: installer prerequisites**
   - **Files:** `docs/plan/M9-installer-prereqs.md`, `docs/plan/README.md`, `README.md`

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T04 User-facing text for the installer
+- What: the user guide (EN + VI) has an "Installing" part: Windows 10/11 64-bit, no administrator rights except the optional firewall prompt, the SumatraPDF page and what unticking or a failed install means, nothing downloaded. README requirements say 64-bit and that the installer offers SumatraPDF with your approval. Installer labels are in italics (the guide test allows bold only for app screen texts). Vietnamese wording awaits owner review.
+- Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`.
+- Decisions: D-072.
+
 ## 2026-12-07 · M9-T03 Installer: Windows check and the SumatraPDF approval page
 - What: the setup refuses Windows older than 10 (`MinVersion=10.0`). When SumatraPDF is not found (the app's folders or its uninstall key), a "Recommended extra: SumatraPDF" page after Tasks offers it, ticked by default. On approval the copy inside the setup is extracted to the temp folder and run silently for the current user (`-install -s`, no administrator rights); after a successful install, and only when SumatraPDF has no settings file yet, its update check is turned off. A failed install is noted on the Finished page and never fails the DocSearch install. `scripts/installer.ps1` stops clearly without `dist\prereq\SumatraPDF-install.exe`. Not compiled yet (Inno Setup is an owner input; the M9 gate compiles it).
 - Files: `build/installer.iss`, `scripts/installer.ps1`, `tests/test_installer_config.py`.

@@ -8,6 +8,17 @@ Hướng dẫn này mở trong một cửa sổ của DocSearch. Để mở lạ
 
 ## 1. Cài đặt và lần chạy đầu
 
+### Cài đặt chương trình
+
+1. Chạy `DocSearch-Setup.exe`. Trình cài đặt cần Windows 10 hoặc 11 (64-bit). Không cần quyền quản trị viên, trừ một lần hỏi tùy chọn để thêm quy tắc tường lửa. Nếu bạn từ chối lần hỏi này, trang cuối sẽ báo rằng quy tắc chưa được thêm. DocSearch vẫn hoạt động bình thường.
+2. Nếu máy chưa có SumatraPDF, trình cài đặt hiện trang *Recommended extra: SumatraPDF* (tiêu đề tiếng Anh vì trình cài đặt chỉ có tiếng Anh). Trang này đề nghị cài SumatraPDF, một trình xem PDF miễn phí, để kết quả PDF mở đúng trang có chữ cần tìm.
+3. Giữ ô *Install SumatraPDF (free PDF viewer, about 10 MB)* được tick (nghĩa là: cài SumatraPDF, khoảng 10 MB) để kết quả PDF mở đúng trang.
+4. Bỏ tick ô đó nếu không muốn cài. Khi đó DocSearch mở PDF ở trang 1 bằng trình xem PDF bạn thường dùng.
+5. Không tải gì từ mạng. Bản SumatraPDF đã nằm sẵn trong trình cài đặt.
+6. Nếu cài SumatraPDF bị lỗi, trang cuối sẽ báo điều đó. DocSearch vẫn hoạt động và mở PDF ở trang 1.
+
+### Lần chạy đầu
+
 Lần đầu mở DocSearch, cửa sổ **Thiết lập DocSearch** hiện ra.
 
 1. Bấm **Thêm thư mục...** và chọn thư mục chứa tài liệu của bạn.
