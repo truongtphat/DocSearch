@@ -118,7 +118,76 @@ def test_find_sumatra_looks_in_program_files(tmp_path: Path) -> None:
     assert found == exe
 
 
+def _install_sumatra(base: Path) -> Path:
+    """Put a fake SumatraPDF.exe in ``base\\SumatraPDF`` and return the exe path."""
+    install = base / "SumatraPDF"
+    install.mkdir(parents=True)
+    exe = install / SUMATRA_EXE
+    exe.write_bytes(b"")
+    return exe
+
+
+def _no_path(_: str) -> None:
+    return None
+
+
+def test_find_sumatra_looks_in_local_app_data(tmp_path: Path) -> None:
+    exe = _install_sumatra(tmp_path / "Local")
+
+    found = find_sumatra(environ={"LOCALAPPDATA": str(tmp_path / "Local")}, which=_no_path)
+
+    assert found == exe
+
+
+def test_find_sumatra_prefers_local_app_data_over_program_files(tmp_path: Path) -> None:
+    local_exe = _install_sumatra(tmp_path / "Local")
+    _install_sumatra(tmp_path / "Program Files")
+
+    found = find_sumatra(
+        environ={
+            "LOCALAPPDATA": str(tmp_path / "Local"),
+            "ProgramFiles": str(tmp_path / "Program Files"),
+        },
+        which=_no_path,
+    )
+
+    assert found == local_exe
+
+
+def test_find_sumatra_looks_in_program_files_x86(tmp_path: Path) -> None:
+    exe = _install_sumatra(tmp_path / "Program Files (x86)")
+
+    found = find_sumatra(
+        environ={"ProgramFiles(x86)": str(tmp_path / "Program Files (x86)")}, which=_no_path
+    )
+
+    assert found == exe
+
+
+def test_find_sumatra_skips_a_folder_without_the_exe(tmp_path: Path) -> None:
+    (tmp_path / "Local" / "SumatraPDF").mkdir(parents=True)
+    program_exe = _install_sumatra(tmp_path / "Program Files")
+
+    found = find_sumatra(
+        environ={
+            "LOCALAPPDATA": str(tmp_path / "Local"),
+            "ProgramFiles": str(tmp_path / "Program Files"),
+        },
+        which=_no_path,
+    )
+
+    assert found == program_exe
+
+
 def test_find_sumatra_returns_none_when_absent(tmp_path: Path) -> None:
-    found = find_sumatra(environ={"ProgramFiles": str(tmp_path)}, which=lambda _: None)
+    environ = {
+        "LOCALAPPDATA": str(tmp_path / "Local"),
+        "ProgramFiles": str(tmp_path / "Program Files"),
+        "ProgramFiles(x86)": str(tmp_path / "Program Files (x86)"),
+    }
+    for folder in environ.values():
+        Path(folder).mkdir(parents=True)
+
+    found = find_sumatra(environ=environ, which=_no_path)
 
     assert found is None

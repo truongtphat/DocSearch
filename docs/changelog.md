@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M9-T01 The app finds a per-user SumatraPDF
+- What: a PDF result also opens at its page when SumatraPDF is installed for the current user only (`%LOCALAPPDATA%\SumatraPDF`, where its own installer and the M9 setup put it). Search order: PATH, the per-user folder, Program Files, Program Files (x86).
+- Files: `platform/opener.py`, `tests/unit/platform/test_opener.py`.
+- Decisions: D-072.
+
 ## 2026-12-07 · M8-T10 Gate: UI refresh
 - What: M8 closed. Gate passed: themed screens (vi, en, forced dark scheme, 1280×720) reviewed with the screenshot harness, which now also captures the preview of a PDF and a Word result; Overview = `docsearch status`; grouped/flat CLI parity; Word layout preview cached 0.15 s (first 5.7 s) on page 40 of a 45-page file; three clean full-check runs; slow/OCR/Windows suites pass after fix tasks M8-T18/T19.
 - Files: `docs/plan/M8-ui-refresh.md` (gate result), `docs/plan/README.md`, `README.md`, `.claude/skills/docsearch-gui-screenshot/` (preview screens, `--dark`).

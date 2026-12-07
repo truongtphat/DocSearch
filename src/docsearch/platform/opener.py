@@ -1,9 +1,9 @@
 """Open a file in the user's viewer, or show it in Explorer (M2-T11).
 
 This is the only module that starts processes or calls the shell for documents. A PDF opens at
-its page in SumatraPDF when that program is on PATH or in Program Files; anything else opens
-with the default viewer. The process runner and the shell call are injected, so tests fake
-them and never start a program.
+its page in SumatraPDF when that program is on PATH, in the per-user folder or in Program
+Files; anything else opens with the default viewer. The process runner and the shell call are
+injected, so tests fake them and never start a program.
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from docsearch.common.errors import DocSearchError
 
 SUMATRA_NAME = "SumatraPDF"
 SUMATRA_EXE = "SumatraPDF.exe"
-SUMATRA_FOLDER_VARIABLES: tuple[str, ...] = ("ProgramFiles", "ProgramFiles(x86)")
+SUMATRA_FOLDER_VARIABLES: tuple[str, ...] = ("LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)")
 VIEWER_SUMATRA = "SumatraPDF"
 VIEWER_DEFAULT = "default"
 VIEWER_EXPLORER = "explorer"
@@ -75,7 +75,10 @@ def find_sumatra(
     environ: Mapping[str, str] | None = None,
     which: Callable[[str], str | None] = shutil.which,
 ) -> Path | None:
-    """SumatraPDF from PATH, else from the Program Files folders; ``None`` when absent."""
+    """SumatraPDF from PATH, else the per-user folder (%LOCALAPPDATA%), else Program Files.
+
+    Returns ``None`` when it is not found anywhere.
+    """
     on_path = which(SUMATRA_NAME)
     if on_path:
         return Path(on_path)

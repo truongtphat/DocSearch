@@ -40,12 +40,12 @@ docsearch extract-archives [--dry-run] [--root PATH]        GUI: Overview → "E
 
 ## Tasks
 
-- [ ] **M9-T01 · The app finds a per-user SumatraPDF**
+- [x] **M9-T01 · The app finds a per-user SumatraPDF**
   - **Files:** `src/docsearch/platform/opener.py`, `tests/unit/platform/test_opener.py`
   - **Depends on:** M8-T10
   - **Do:** `find_sumatra` also checks `%LOCALAPPDATA%\SumatraPDF\SumatraPDF.exe` (after PATH, before Program Files; same injected `environ`). Docstring and module docstring updated.
   - **Done when:** tests cover PATH, LOCALAPPDATA, Program Files, Program Files (x86) and none found, with a fake `environ` and temporary folders; `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-07 – find_sumatra checks %LOCALAPPDATA%\SumatraPDF after PATH and before Program Files; 5 new tests (12 in the file). Files: platform/opener.py, tests/unit/platform/test_opener.py. Review: 1 round, manifest line fixed by the orchestrator. → D-072
 
 - [ ] **M9-T02 · The build carries the SumatraPDF installer and its licence**
   - **Files:** `scripts/build.ps1`, `build/build_config.py`, `scripts/gen_notices.py`, `licenses/GPL-3.0.txt`, `THIRD_PARTY_NOTICES.md`, `tests/test_build_config.py` (covers `gen_notices.py` too), `docs/dev-guide.md`
