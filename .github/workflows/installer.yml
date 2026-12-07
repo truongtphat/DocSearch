@@ -1,0 +1,54 @@
+# Installer build (D-075, M10-T02).
+# Builds the DocSearch app and compiles dist\DocSearch-Setup.exe on a Windows runner, then keeps the
+# installer and its SHA-256 as a workflow artifact for 90 days. It runs when a milestone tag M*-done
+# is pushed and when someone presses "Run workflow". The artifact is NOT a public release: nothing is
+# published on the Releases page (D-075). Build inputs are downloaded and checked by SHA-256 only in
+# scripts/fetch_build_inputs.ps1. The token is read-only and no secrets are used.
+name: Installer build
+on:
+  push:
+    tags: ["M*-done"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Python environment
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true  # stop at the first failing command
+          python -m venv .venv
+          .\.venv\Scripts\python.exe -m pip install --upgrade pip
+          .\.venv\Scripts\python.exe -m pip install -r requirements-dev.lock
+          .\.venv\Scripts\python.exe -m pip install -e . --no-deps
+      - name: Build inputs (downloaded and checked by SHA-256)
+        run: powershell -ExecutionPolicy Bypass -File scripts/fetch_build_inputs.ps1 -Dest "$env:RUNNER_TEMP\inputs" -Install
+      - name: Build
+        run: |
+          $in = "$env:RUNNER_TEMP\inputs"
+          powershell -ExecutionPolicy Bypass -File scripts/build.ps1 -TessdataDir "$in\tessdata_fast" -TesseractDir "$in\tesseract" -SevenZipDir "$in\7zip" -SumatraInstaller "$in\sumatra\SumatraPDF-install.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer
+        run: |
+          powershell -ExecutionPolicy Bypass -File scripts/installer.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: DocSearch-Setup-${{ github.ref_name }}
+          path: |
+            dist/DocSearch-Setup.exe
+            dist/installer.sha256.txt
+          retention-days: 90
+          if-no-files-found: error

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-07 · M10-T02 The GitHub workflow
+- What: `.github/workflows/installer.yml` builds the app and compiles the installer on a Windows runner when a milestone tag `M*-done` is pushed or "Run workflow" is pressed: Python 3.12 venv from `requirements-dev.lock`, build inputs through `fetch_build_inputs.ps1 -Install`, `build.ps1` with those inputs, `installer.ps1`, then the installer and its SHA-256 as an artifact for 90 days (no public release). Read-only token, no secrets, actions pinned to commit SHAs. Tests check triggers, permissions, pins, step order and the artifact.
+- Files: `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`.
+- Decisions: D-075.
+
 ## 2026-12-07 · M10-T01 Pinned build inputs and the fetch script
 - What: `build/build-inputs.json` pins every build input (SumatraPDF 3.6.1, 7-Zip 26.06, Tesseract 5.4.0.20240606, Inno Setup 6.7.3, eng/vie/osd fast language data) to its official URL and SHA-256. `scripts/fetch_build_inputs.ps1` downloads them, refuses and deletes any file whose hash differs, keeps verified copies, extracts the 7-Zip console from its MSI without installing, installs Tesseract and Inno Setup only with `-Install` (CI), and prints the `build.ps1` arguments. Tried on the build PC: all seven inputs downloaded and verified; a wrong hash stops with `FETCH FAILED` and leaves no file. `requirements-dev.lock` refreshed to the exact packages of the build (PySide6, PyInstaller added); notices versions corrected (7-Zip 26.06, SumatraPDF 3.6.1).
 - Files: `build/build-inputs.json`, `scripts/fetch_build_inputs.ps1`, `tests/test_build_inputs.py`, `requirements-dev.lock`, `THIRD_PARTY_NOTICES.md`.

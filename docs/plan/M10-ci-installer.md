@@ -28,12 +28,12 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** tests check the manifest (https, allowed hosts, 64-hex hashes, versions equal the notices' versions, unique names) and the script text (hash check before rename, mismatch exits 1, no secrets); `scripts/check.ps1` passes. → D-075
   - **Result:** 2026-12-07 – build-inputs.json (7 pinned inputs, URL + SHA-256) and fetch_build_inputs.ps1 (verified download, mismatch → FETCH FAILED and no file, MSI extract, -Install for CI, GITHUB_PATH); tried live: all 7 verified, wrong hash refused; lock refreshed; notices versions fixed. CHECK OK. Review: 1 round. → D-075
 
-- [ ] **M10-T02 · The GitHub workflow**
+- [x] **M10-T02 · The GitHub workflow**
   - **Files:** `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`
   - **Depends on:** M10-T01
   - **Do:** as in the design.
   - **Done when:** tests parse the YAML and check triggers, pinned SHAs, permissions, no secrets, the build/installer steps and the artifact (paths, 90 days, error when missing); `scripts/check.ps1` passes. → D-075
-  - **Result:**
+  - **Result:** 2026-12-07 – installer.yml (M*-done tags + manual; read-only; pinned SHAs; venv from lock → fetch -Install → build → installer → artifact 90 days); 18 workflow tests. Orchestrator fix: stop the Python step at the first failing native command. CHECK OK. Review: 1 round. → D-075
 
 - [ ] **M10-T03 · Developer and public docs**
   - **Files:** `docs/dev-guide.md`, `README.md`
