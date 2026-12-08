@@ -18,7 +18,7 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M7 | Later formats | [M7-later.md](M7-later.md) | Done (2026-12-05) | .xlsx plugin added without touching core |
 | M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Done (2026-12-07) | Every screen themed; Overview numbers equal `docsearch status`; results grouped by file (CLI = GUI); Word layout preview with original untouched; user guide (VI + EN); CLI parity and responsiveness kept |
 | M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Done (2026-12-07) | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
-| M10 | Installer build in GitHub CI | [M10-ci-installer.md](M10-ci-installer.md) | Done (2026-12-07) | Every build input downloaded from its official source and refused unless its SHA-256 matches; GitHub builds and compiles the installer on milestone tags and on request; artifact kept 90 days, no public release |
+| M10 | Installer build in GitHub CI | [M10-ci-installer.md](M10-ci-installer.md) | Done (2026-12-07) | Every build input downloaded from its official source and refused unless its SHA-256 matches; GitHub builds and compiles the installer on milestone tags and on request; artifact kept 90 days; draft release published by the owner (D-076) |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 

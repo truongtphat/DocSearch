@@ -60,7 +60,7 @@ In the app, the **?** button in the top bar opens the guide in the language you 
 - Windows 10 or 11, 64-bit, 8 GB RAM
 - Optional: Microsoft Word or LibreOffice (for old `.doc` files), SumatraPDF (offered by the installer, from its own copy and without going online, only when the PC has no PDF program; otherwise DocSearch uses your own PDF program)
 
-A packaged build (no Python needed) and an installer exist; the installer has been compiled and tried on a Windows account but not yet by real staff, so there is no download yet.
+A packaged build (no Python needed) and an installer exist. The installer is built on GitHub and, once the maintainer has checked a build, published on the [Releases](../../releases) page as `DocSearch-Setup.exe` with its SHA-256 in `installer.sha256.txt`. It has been tried on a Windows account but not yet by real staff.
 
 ## Roadmap
 
@@ -90,7 +90,7 @@ Full roadmap: [docs/roadmap.md](docs/roadmap.md) · Build plan: [docs/plan/READM
 
 - Architecture: [docs/architecture.md](docs/architecture.md)
 - Setup and commands: [docs/dev-guide.md](docs/dev-guide.md)
-- Installer build: GitHub Actions builds the installer from pinned, hash-checked inputs ([docs/dev-guide.md](docs/dev-guide.md#build-inputs-and-ci-m10)).
+- Installer build: GitHub Actions builds the installer from pinned, hash-checked inputs and prepares a draft release that the maintainer publishes ([docs/dev-guide.md](docs/dev-guide.md#build-inputs-and-ci-m10)).
 - Decisions and their reasons: [docs/decisions.md](docs/decisions.md)
 - What changed: [docs/changelog.md](docs/changelog.md)
 - Rules for contributors and coding agents: [CLAUDE.md](CLAUDE.md)

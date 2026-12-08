@@ -1,14 +1,21 @@
-# Installer build (D-075, M10-T02).
+# Installer build (D-075, M10-T02; draft releases D-076, M10-T06).
 # Builds the DocSearch app and compiles dist\DocSearch-Setup.exe on a Windows runner, then keeps the
 # installer and its SHA-256 as a workflow artifact for 90 days. It runs when a milestone tag M*-done
-# is pushed and when someone presses "Run workflow". The artifact is NOT a public release: nothing is
-# published on the Releases page (D-075). Build inputs are downloaded and checked by SHA-256 only in
-# scripts/fetch_build_inputs.ps1. The token is read-only and no secrets are used.
+# is pushed and when someone presses "Run workflow". A milestone tag, or a manual run with "Make a
+# draft release" ticked, also creates a DRAFT release with both files attached: nobody else sees it
+# until the owner presses Publish on GitHub (D-076). Build inputs are downloaded and checked by
+# SHA-256 only in scripts/fetch_build_inputs.ps1. The build job's token is read-only; only the small
+# release job, which runs no project code, may write releases. No secrets are used.
 name: Installer build
 on:
   push:
     tags: ["M*-done"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: Make a draft release (you publish it on GitHub)
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -18,6 +25,8 @@ jobs:
   build:
     runs-on: windows-2022
     timeout-minutes: 60
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     defaults:
       run:
         shell: pwsh
@@ -26,6 +35,12 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
+      - name: App version
+        id: version
+        run: |
+          $version = python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])"
+          if ($LASTEXITCODE -ne 0 -or $version -notmatch '^\d+\.\d+\.\d+$') { exit 1 }
+          "version=$version" >> $env:GITHUB_OUTPUT
       - name: Python environment
         run: |
           $PSNativeCommandUseErrorActionPreference = $true  # stop at the first failing command
@@ -52,3 +67,37 @@ jobs:
             dist/installer.sha256.txt
           retention-days: 90
           if-no-files-found: error
+  release:
+    # Draft release only: the owner reviews it and presses Publish. Runs after a passed build for a
+    # milestone tag, or for a manual run with "Make a draft release" ticked.
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/M') || inputs.release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: DocSearch-Setup-${{ github.ref_name }}
+          path: release
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+          VERSION: ${{ needs.build.outputs.version }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if [ "$REF_TYPE" = "tag" ]; then
+            tag="$REF_NAME"
+          else
+            tag="v$VERSION-build.$RUN_NUMBER"
+          fi
+          notes="DocSearch $VERSION, Windows installer built by GitHub Actions from $REF_NAME ($SHA), run $RUN_URL. Check the download against installer.sha256.txt. Not yet tried by real staff."
+          gh release create "$tag" release/DocSearch-Setup.exe release/installer.sha256.txt \
+            --draft --target "$SHA" --title "DocSearch $VERSION ($REF_NAME)" --notes "$notes"

@@ -56,6 +56,13 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** tests cover each point; the find/version/copy logic works against the Tesseract installed on the build PC; `scripts/check.ps1` passes; the next GitHub run passes. → D-075
   - **Result:** 2026-12-07 – Tesseract found in target, Program Files or registered InstallDir (waits 2 min), pinned version checked, copied into place; failures as workflow annotations; unexpected errors reported; 3 download attempts; progress lines; 3 new tests; CHECK OK. GitHub re-run follows the owner-approved push. → D-075
 
+- [x] **M10-T06 · Draft GitHub release of the installer**
+  - **Files:** `.github/workflows/installer.yml`, `tests/test_ci_workflow.py`, `docs/dev-guide.md`, `docs/roadmap.md`, `docs/plan/README.md`, `README.md`
+  - **Depends on:** M10-T05
+  - **Do:** owner request after the first passed GitHub build: a `release` job (after a passed build; milestone tag, or manual run with the new **Make a draft release** box ticked) creates a **draft** release with `DocSearch-Setup.exe` and `installer.sha256.txt`; the owner publishes it. Only that job gets `contents: write`; it runs no project code; values reach its script only via `env`; `actions/download-artifact` pinned to a commit SHA.
+  - **Done when:** workflow tests cover the trigger, permissions, draft, files and no-injection points; `scripts/check.ps1` passes; a manual run with the box ticked leaves a draft release on GitHub. → D-076
+  - **Result:** 2026-12-08 – Draft GitHub release: a release job after a passed build (milestone tag, or manual run with 'Make a draft release' ticked) creates a draft with DocSearch-Setup.exe and installer.sha256.txt for the owner to publish; only that job may write, runs no project code, values via env; 5 new workflow tests; CHECK OK. GitHub run follows the owner-approved push. → D-076
+
 ## Gate result (2026-12-07)
 
 | Criterion | Measured | Pass |

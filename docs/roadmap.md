@@ -52,7 +52,7 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 
 ## 1.x – Installer build in GitHub CI (M10)
 
-- GitHub builds and compiles the installer on every milestone tag and on request, from build inputs downloaded from their official sources and checked by SHA-256 (D-075). The installer is kept with the build for 90 days; there is no public release until staff have tried it.
+- GitHub builds and compiles the installer on every milestone tag and on request, from build inputs downloaded from their official sources and checked by SHA-256 (D-075). The installer is kept with the build for 90 days and also prepared as a draft release, which the owner publishes after checking it (D-076).
 
 ## 2.0 – From documents to finance data (M11–M12)
 
