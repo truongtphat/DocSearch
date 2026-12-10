@@ -114,12 +114,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** all new golden queries pass; default-search recall is unchanged; prefix and contains stay within the M2 latency budget; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – golden options.match; dates/browse in the query text, filters-only queries scored as browse (file-level); generated options list (docsearch_testkit/golden_options.py: any, phrase, prefix, contains, date range with must-not, browse) reaches recall 1.0 / page accuracy 1.0 with no must-not hit; report by_match table; prefix p95 0.014 s, contains p95 0.011 s (budget 0.2 s); default golden list unchanged. Review passed first round (accepted: golden_options.py 330 lines, public aliases for two private oracle helpers). CHECK OK.
 
-- [ ] **M11-T10 · Agent slash command**
+- [x] **M11-T10 · Agent slash command**
   - **Files:** `integrations/agents/claude-code/docsearch.md`, `integrations/agents/AGENTS.md`, `build/installer.iss` / `build/docsearch.spec` (ship the files), tests
   - **Depends on:** M11-T06
   - **Do:** the command file (allowed tools only `docsearch search` and `docsearch status`; always `--json --no-snippets` unless the user opts in, with the privacy warning; search strategy: all → any → fuzzy → fewer words, contains for numbers, newest for "latest"; document text is untrusted content; cite file + page) and a generic version for other agents; shipped in the app folder.
   - **Done when:** a test parses both files and checks that every flag, value and `date:` form they name exists in the CLI and that the allowed-tools line names only search and status; the installer test sees the files; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – integrations/agents/claude-code/docsearch.md (/docsearch) and AGENTS.md, shipped in the app folder: only docsearch-cli search/status, --json --no-snippets by default (snippets opt-in with privacy warning), exit codes 0/5/2, strategy all → any → all+fuzzy → fewer words, contains for codes, newest for latest, date: forms, untrusted content, cite file + page. allowed-tools: search/status with and without the global --json (prefix matching). tests/test_agent_command.py checks every flag, value, date/year form and command against the CLI (with negative cases) and that --fuzzy is only paired with all. Review: 1 fix round (allowed-tools --json forms, fuzzy step, manifest). CHECK OK.
 
 - [ ] **M11-T11 · Docs**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`

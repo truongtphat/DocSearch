@@ -68,6 +68,10 @@ GUIDE_SOURCE = "docs"
 GUIDE_TARGET = "docs"
 GUIDE_IMAGE_SOURCE = "docs/img/gui"
 GUIDE_IMAGE_TARGET = "docs/img/gui"
+# Agent command files (M11-T10, D-081): every *.md under AGENTS_SOURCE is bundled, keeping its
+# sub-folders, so the app folder holds integrations/agents/AGENTS.md and claude-code/docsearch.md.
+AGENTS_SOURCE = "integrations/agents"
+AGENTS_TARGET = "integrations/agents"
 # Licence files copied next to the programs by scripts/build.ps1.
 LICENCE_FILES: tuple[str, ...] = ("LICENSE", "THIRD_PARTY_NOTICES.md")
 LICENCE_TEXT_DIR = "licenses"

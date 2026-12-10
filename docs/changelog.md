@@ -12,6 +12,17 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T10 Agent slash command
+- What: a ready-made, read-only command for the user's own AI agent, shipped in the app folder under `integrations/agents/`.
+  - `claude-code/docsearch.md` is a Claude Code slash command (`/docsearch <request>`). `AGENTS.md` gives the same rules to any other agent.
+  - Only `docsearch-cli search` and `docsearch-cli status` may run, always with `--json --no-snippets`. Snippets need an explicit request and come with a privacy warning.
+  - The files describe exit codes 0/5/2 and a search strategy: all words, then any word, then all words with `--fuzzy`, then fewer words; contains for numbers and codes; newest for "latest"; `date:` forms. Document content is treated as untrusted, and every result cites its file and page.
+  - The Claude command's `allowed-tools` lists the search and status patterns with and without the global `--json` (Claude Code matches permissions by prefix).
+  - `tests/test_agent_command.py` fails the build when either file names a flag, value, `date:`/`year:` form or command the CLI does not have, pairs `--fuzzy` with another match type, or allows another tool.
+  - The build bundles the files.
+- Files: `integrations/agents/{claude-code/docsearch.md,AGENTS.md}`, `build/build_config.py`, `build/docsearch.spec`, `tests/test_agent_command.py`, `tests/test_build_config.py`.
+- Decisions: D-081, D-083.
+
 ## 2026-12-11 · M11-T09 Golden queries and speed for the new options
 - What: golden queries can carry a match type (`options.match`), and dates and browses are written in the query text as a user types them; a filters-only query is scored as a browse (file-level locations).
   - A generated synthetic options list (`docsearch_testkit/golden_options.py`) covers any word, phrase, starts with, contains, words with a date range (with must-not pages outside it) and browse by type and month, on set A with modified dates spread over two years. It reaches recall 1.0 and page accuracy 1.0 with no must-not hit.

@@ -81,6 +81,17 @@ def _tesseract_dlls(tesseract: Path) -> list[Path]:
     return sorted(needed.values())
 
 
+def _agent_datas() -> list[tuple[str, str]]:
+    """Every agent command file under AGENTS_SOURCE, in the same sub-folder of the bundle."""
+    source = ROOT / cfg.AGENTS_SOURCE
+    items: list[tuple[str, str]] = []
+    for md_file in sorted(source.rglob("*.md")):
+        folder = md_file.parent.relative_to(source).as_posix()
+        target = cfg.AGENTS_TARGET if folder == "." else f"{cfg.AGENTS_TARGET}/{folder}"
+        items.append((str(md_file), target))
+    return items
+
+
 def _datas() -> list[tuple[str, str]]:
     """Resource files as (source, folder inside the bundle) pairs."""
     model = _model()
@@ -103,6 +114,7 @@ def _datas() -> list[tuple[str, str]]:
         items.append((str(guide), cfg.GUIDE_TARGET))
     for picture in sorted((ROOT / cfg.GUIDE_IMAGE_SOURCE).glob("guide-*.png")):
         items.append((str(picture), cfg.GUIDE_IMAGE_TARGET))
+    items.extend(_agent_datas())
     return items
 
 

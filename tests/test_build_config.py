@@ -370,6 +370,17 @@ def test_build_script_draws_the_icon_before_pyinstaller() -> None:
     assert r"build\icon\DocSearch.ico" in text
 
 
+def test_build_config_bundles_the_agent_command_files(cfg: ModuleType) -> None:
+    source = REPO / cfg.AGENTS_SOURCE
+    spec_text = SPEC.read_text(encoding="utf-8")
+
+    assert source.is_dir()
+    assert (source / "AGENTS.md").is_file()
+    assert (source / "claude-code" / "docsearch.md").is_file()
+    assert "cfg.AGENTS_SOURCE" in spec_text
+    assert "cfg.AGENTS_TARGET" in spec_text
+
+
 def test_gitignore_ignores_the_drawn_icon_folder() -> None:
     gitignore = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
 
