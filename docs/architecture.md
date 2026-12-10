@@ -29,7 +29,7 @@ src/docsearch/
                  observable.py (observer list for view models; generic, used by every view model)
   domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),
                  enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode),
-                 search_spec.py (SearchMode, FilterSpec; M5-T06, re-exported by search/query.py),
+                 search_spec.py (SearchMode, MatchType, Period, FilterSpec; M5-T06, M11; re-exported by search/query.py),
                  saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
   text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
@@ -45,7 +45,7 @@ src/docsearch/
                  preprocess.py (pluggable steps), confidence.py, searchable_copy.py
   index/         db.py (connection, pragmas), migrations/ (NNNN_*.sql), migrate.py,
                  repositories.py (files, pages, removed_files, failures, runs), unit_of_work.py
-  search/        query.py (parse plain text → Query), fts.py (build safe MATCH), fuzzy.py (trigram rules, M3-T10),
+  search/        query.py (parse plain text → Query), periods.py (date: values → days, M11-T02), errors.py (QueryError), fts.py (build safe MATCH, match types M11-T01), fuzzy.py (trigram rules, M3-T10),
                  engine.py (rank, page, filters), results_cache.py (for `open N`)
   jobs/          queue.py (OCR job table ops, leases), workers.py (process pool, priority, timeouts),
                  control.py (OCR run state: run/paused/stopped over index/control.py)
