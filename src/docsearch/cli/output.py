@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import enum
 import json
+import logging
 from collections.abc import Callable, Sequence
 
 import typer
@@ -26,6 +27,8 @@ class ExitCode(enum.IntEnum):
 
 
 _COLUMN_GAP = "  "
+
+log = logging.getLogger("docsearch.cli")
 
 
 def print_json(data: object) -> None:
@@ -79,9 +82,13 @@ def exit_code_for(exc: DocSearchError) -> ExitCode:
 
 
 def call_or_exit[T](action: Callable[[], T]) -> T:
-    """Run ``action``. A ``DocSearchError`` is printed as one line and becomes a Typer exit."""
+    """Run ``action``. A ``DocSearchError`` is printed as one line and becomes a Typer exit.
+
+    The log gets the error with its traceback (M10-T07), so a problem on another PC can be traced.
+    """
     try:
         return action()
     except DocSearchError as exc:
+        log.error("command failed: %s", exc, exc_info=True)
         print_error(str(exc))
         raise typer.Exit(code=exit_code_for(exc)) from exc

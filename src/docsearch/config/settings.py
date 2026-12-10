@@ -81,6 +81,8 @@ class Settings:
     # Read when the indexer starts. The CPU limit is a percentage from 10 to 100.
     auto_pause: bool = False
     auto_pause_cpu_percent: int = 70
+    # Days the daily log files are kept: 30, 90 or 120 (M10-T07, D-077).
+    log_keep_days: int = 90
     data_dir: Path | None = None  # None = app_data_dir()
     classify: ClassifySettings = field(default_factory=ClassifySettings)
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)

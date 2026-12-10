@@ -47,6 +47,7 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "nightly_time",
         "auto_pause",
         "auto_pause_cpu_percent",
+        "log_keep_days",
         "data_dir",
         "classify",
         "confidence",
@@ -59,6 +60,7 @@ _UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
 _WORKERS_RANGE: tuple[int, int] = (1, 32)
 _DPI_RANGE: tuple[int, int] = (150, 600)
 _AUTO_PAUSE_CPU_RANGE: tuple[int, int] = (10, 100)
+_LOG_KEEP_DAYS: frozenset[int] = frozenset({30, 90, 120})
 
 
 def default_settings() -> Settings:
@@ -231,6 +233,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         auto_pause_cpu_percent=top.get_int(
             "auto_pause_cpu_percent", defaults.auto_pause_cpu_percent
         ),
+        log_keep_days=top.get_int("log_keep_days", defaults.log_keep_days),
         data_dir=top.get_optional_path("data_dir"),
         classify=ClassifySettings(
             min_text_chars=classify_table.get_int(
@@ -300,6 +303,8 @@ def _validate(settings: Settings, path: Path | None) -> None:
     _check_int_range(
         "auto_pause_cpu_percent", settings.auto_pause_cpu_percent, _AUTO_PAUSE_CPU_RANGE, path
     )
+    if not _is_int(settings.log_keep_days) or settings.log_keep_days not in _LOG_KEEP_DAYS:
+        raise _fail("log_keep_days", "must be 30, 90 or 120", path)
     classify = settings.classify
     if not _is_int(classify.min_text_chars) or classify.min_text_chars < 1:
         raise _fail("classify.min_text_chars", "must be an integer of at least 1", path)
@@ -351,6 +356,7 @@ def _render(settings: Settings) -> str:
         f"nightly_time = {_quote(settings.nightly_time)}",
         f"auto_pause = {'true' if settings.auto_pause else 'false'}",
         f"auto_pause_cpu_percent = {settings.auto_pause_cpu_percent}",
+        f"log_keep_days = {settings.log_keep_days}",
     ]
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")

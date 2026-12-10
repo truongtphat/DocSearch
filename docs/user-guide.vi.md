@@ -106,6 +106,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 ![Tab Hoạt động](img/gui/guide-activity.png)
 
 - Phần **Công việc nền** cho biết DocSearch đang kiểm tra thư mục, đang đọc tệp nào và còn bao nhiêu trang chờ đọc.
+- Ô thứ ba cho biết DocSearch dùng tổng cộng bao nhiêu bộ nhớ và bộ xử lý, kể cả phần đọc chạy nền, và máy tính đang bận đến mức nào. Số liệu được cập nhật hai giây một lần khi tab đang mở. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**.
 - Tab **Hiện tại và lịch sử** có bảng các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
 - Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách.
 - Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
@@ -158,6 +159,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Hoạt động**, mục **Sự cố**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
+- *Không tìm thấy tệp nào, hoặc việc đọc bị dừng.* DocSearch ghi lại những gì nó làm vào tệp nhật ký, mỗi ngày một tệp, ví dụ `docsearch-2026-12-10.log`. Để mở thư mục chứa tệp này, gõ `%LOCALAPPDATA%\DocSearch\logs` vào thanh địa chỉ của File Explorer. Nhật ký liệt kê các thư mục của bạn, các thư mục bị bỏ qua vì Windows đánh dấu là ẩn hoặc hệ thống, các lỗi, và lượng bộ nhớ cũng như thời gian xử lý mà DocSearch dùng. Tệp nhật ký được giữ trong 90 ngày. Nhật ký có tên tệp và tên thư mục, nhưng không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm. Hãy gửi tệp này cho người phụ trách máy tính của bạn.
 - *Thông báo "Không thực hiện được thao tác này" hoặc "Không in được tệp".* Thao tác bị lỗi. Chi tiết được ghi trong nhật ký. Hãy báo cho người hỗ trợ máy của bạn.
 
 Các tệp nén mà DocSearch không giải nén được được liệt kê với số **Lỗi** trong hộp thoại **Giải nén tệp nén…**, kèm một trong các lý do sau:

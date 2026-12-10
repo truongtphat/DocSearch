@@ -487,3 +487,28 @@ Template:
   - `docs/dev-guide.md`, `docs/roadmap.md`, `docs/plan/README.md` and `README.md` describe draft releases.
   - D-075's status becomes "amended by D-076".
   - M10 gets task M10-T06.
+
+## D-077 · The desktop app, the CLI and the background indexer always write a diagnostic log, with resource metrics, kept 30/90/120 days
+- **Date:** 2026-12-10 · **Status:** Accepted (owner request)
+- **Context:** on a second PC the installed app indexed no files and showed no reason. Before this change the log file was written only when the CLI was started with `--verbose`. The desktop app never set up logging, and the background indexer it starts runs with no console and with its output thrown away. So nothing was recorded. A test with the packaged build found the cause: folders marked *system* (for example folders with a custom icon) are skipped, with everything inside them, and nothing says so. The owner asked for logs that a user can send. The logs must be detailed but light, be deleted after 30, 90 or 120 days, and record RAM and CPU use so performance can be improved later.
+- **Decision:**
+  - Every program run logs at INFO to the folder `%LOCALAPPDATA%\DocSearch\logs`, one file per day (`docsearch-YYYY-MM-DD.log`). `--verbose` only adds DEBUG lines. All three programs share the file, and each line carries the process id. The file is opened, appended and closed for each line, so no file stays open: processes never clash over a rename, and **Delete index** can remove the logs while the app runs.
+  - Light: after 20 MB in one day, only warnings and errors are written that day. At each start, daily files older than the new setting `log_keep_days` are deleted (30, 90 or 120; default 90), along with the old single `docsearch.log*` files. The setting is in `config.toml` only for now.
+  - At start: program, version, Python and Windows version, packaged or not, data folder, config file, file types, excluded folders and patterns, and each source folder with its state (`ok`, `missing`, `not a folder`, `marked hidden/system`).
+  - While indexing: each folder checked with its number of changes, each hidden or system folder or file skipped, the run totals, and the file being processed when a run stops, with the traceback.
+  - Errors: a CLI command error is logged with its traceback and cause. A failed indexer pass is logged with its traceback, where before only the error's class name was logged. Uncaught errors in the program or a thread are logged by hooks set by the two entry points. The app logs the command line it starts the indexer with, and the indexer's exit code when it ends with an error.
+  - Resource metrics: `platform/resources.py` reads, through Win32 calls with no new dependency, the working set, peak working set, private bytes and CPU time of a process group, and the machine's memory load. `services/metrics.py` writes one line `metrics program=… event=… processes=… rss_mb=… peak_mb=… private_mb=… cpu_pct=… machine_cpu_pct=… machine_mem_pct=… avail_mb=…`. Lines are written at start, every 5 minutes, after each indexer pass and at stop. The background indexer counts itself and its OCR workers; the desktop app counts only itself, because the indexer it starts logs its own figures. Each indexing run's line also gives `duration_s` and `files_per_s`. `cpu_pct` is the group's share of the whole machine since the previous line.
+  - In the app: the **Activity** page gets a third tile. It shows the memory and processor share of DocSearch in total (the desktop app, the indexer it started and the OCR workers), and the machine's memory load and processor use. It reads every 2 seconds, only while the page is shown, off the UI thread (`ResourceMonitor` in `services/metrics.py`). An indexer left running by an earlier app session is not a child of the app, so it is not counted in that tile; its own log lines still record it.
+  - Privacy (D-007 rule unchanged): paths, settings, reason codes and tracebacks only. A CLI command is logged by name only, because its arguments may hold search words. The text filter stays.
+  - Logging never stops the program: if the log file cannot be opened, the program runs without it.
+  - Rejected:
+    - A separate log file per program (one file is simpler for a user to send; process ids tell the lines apart).
+    - Size-based rotation (a rename fails on Windows while another process has the file open, and age-based deletion needs dated files).
+    - `psutil` at run time (a new dependency in the installer, when the Win32 calls are already used for auto-pause).
+    - A separate metrics file (one file to send; the `key=value` lines are easy to filter).
+    - Logging the full command line (search words would end up in the log).
+- **Consequences:**
+  - `common/logging.py` gets the daily handler, `prune_logs`, `close_logging` and `log_uncaught_errors`. There are new modules `services/diagnostics.py`, `services/metrics.py` and `platform/resources.py`, and the new setting `log_keep_days`. The CLI root callback, `cli/context.py`, `cli/output.py`, `gui/app.py`, `gui/indexer_process.py`, `services/daemon.py`, `services/indexing.py` and `scanning/walker.py` log as described.
+  - Tests run with a temporary data folder by default (`tests/conftest.py`), so they never write to the real one.
+  - The user guide (EN + VI §11) says where the log is.
+  - M10 gets task M10-T07. Fixing the skipped system folders and the indexer clash is follow-up work.

@@ -13,6 +13,7 @@ collaborator is injected in the constructor; ``build_container`` wires the defau
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -28,7 +29,17 @@ from docsearch.index.db import IndexConnection, IndexDatabaseError
 from docsearch.index.migrate import open_migrated_index
 from docsearch.index.repositories import FileRepository, RemovedFileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
-from docsearch.scanning.changes import REMOVED_WINDOW, ChangeDetector
+from docsearch.scanning.changes import (
+    REMOVED_WINDOW,
+    Changed,
+    ChangeDetector,
+    ChangeItem,
+    Deleted,
+    Moved,
+    New,
+    RootOffline,
+    Touched,
+)
 from docsearch.scanning.sniff import SniffResult, sniff
 from docsearch.scanning.walker import Walker
 from docsearch.services.copies import CopyService
@@ -39,6 +50,41 @@ from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.preview_cache import PreviewCache
 from docsearch.text import languages
 from docsearch.text.languages.base import LanguagePack
+
+log = logging.getLogger("docsearch.indexing")
+
+
+def _item_path(item: ChangeItem) -> Path:
+    """The path a change event or walk error is about (for the log)."""
+    if isinstance(item, New | Changed | Touched | Moved):
+        return item.observed.path
+    if isinstance(item, Deleted):
+        return item.record.path
+    if isinstance(item, RootOffline):
+        return item.root
+    return item.path
+
+
+def _log_run(summary: RunSummary, folders: int) -> None:
+    """One line per run with its counts, duration and speed (M10-T07)."""
+    finished = summary.finished if summary.finished is not None else summary.started
+    seconds = max((finished - summary.started).total_seconds(), 0.0)
+    handled = summary.new + summary.changed + summary.moved
+    rate = handled / seconds if seconds > 0 else 0.0
+    log.info(
+        "run %s finished: %d folder(s), new %d, changed %d, touched %d, deleted %d, "
+        "moved %d, failed %d; duration_s=%.1f files_per_s=%.1f",
+        summary.kind.value,
+        folders,
+        summary.new,
+        summary.changed,
+        summary.touched,
+        summary.deleted,
+        summary.moved,
+        summary.failed,
+        seconds,
+        rate,
+    )
 
 
 def utc_now() -> datetime:
@@ -149,6 +195,7 @@ class IndexingService:
             failed=counts.failed,
         )
         writer.finish_run(run_id, summary)
+        _log_run(summary, len(roots))
         return summary
 
     def _index_root(
@@ -159,5 +206,13 @@ class IndexingService:
         detector: ChangeDetector,
     ) -> None:
         root_id = writer.ensure_root(root)
+        log.info("checking folder: %s", root)
+        events = 0
         for item in detector.detect(root, root_id):
-            handler.handle(item, root_id)
+            events += 1
+            try:
+                handler.handle(item, root_id)
+            except Exception:
+                log.error("indexing stopped at: %s", _item_path(item), exc_info=True)
+                raise
+        log.info("folder checked: %s (%d changes)", root, events)

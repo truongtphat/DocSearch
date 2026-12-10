@@ -41,6 +41,7 @@ from docsearch.scanning.watcher import FolderWatcher
 from docsearch.services.container import Container, build_ocr_pass
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import open_default_index, utc_now
+from docsearch.services.metrics import build_metrics_sampler
 
 log = logging.getLogger(__name__)
 
@@ -103,6 +104,22 @@ class WatchSource(Protocol):
         ...
 
 
+class MetricsWatch(Protocol):
+    """What the daemon needs from a metrics sampler (M10-T07)."""
+
+    def start(self) -> None:
+        """Start sampling."""
+        ...
+
+    def sample(self, event: str) -> None:
+        """Log one reading now."""
+        ...
+
+    def stop(self) -> None:
+        """Stop sampling."""
+        ...
+
+
 class PauseWatch(Protocol):
     """Auto-pause (M6-T04): pauses the OCR workers on battery or a busy CPU while running."""
 
@@ -138,6 +155,7 @@ class IndexerDaemon:
         first_kind: RunKind | None = RunKind.STARTUP,
         watcher: WatchSource | None = None,
         pauser: PauseWatch | None = None,
+        metrics: MetricsWatch | None = None,
     ) -> None:
         self._indexing = indexing
         self._ocr_pass = ocr_pass
@@ -148,6 +166,7 @@ class IndexerDaemon:
         self._first_kind = first_kind
         self._watcher = watcher
         self._pauser = pauser
+        self._metrics = metrics
 
     def run(self) -> None:
         """Loop until a stop is requested, then write ``stopped`` to the control table.
@@ -155,6 +174,7 @@ class IndexerDaemon:
         The key ``daemon`` is not reset here: a ``stop`` written before the start is honoured.
         The app clears it before it starts the process (see ``gui/indexer_process.py``).
         """
+        log.info("indexer started: %d source folder(s)", len(self._roots))
         # Open once here so the schema exists before the heartbeat thread opens its own connection.
         self._connect().close()
         heartbeat = _Heartbeat(self._connect, HEARTBEAT_SECONDS)
@@ -163,15 +183,20 @@ class IndexerDaemon:
             self._watcher.start()
         if self._pauser is not None:
             self._pauser.start()
+        if self._metrics is not None:
+            self._metrics.start()
         try:
             self._loop()
         finally:
+            if self._metrics is not None:
+                self._metrics.stop()
             if self._pauser is not None:
                 self._pauser.stop()
             if self._watcher is not None:
                 self._watcher.stop()
             heartbeat.stop()
         self._write(DAEMON_KEY, STOPPED_VALUE)
+        log.info("indexer stopped")
 
     def run_once(self, kind: RunKind = RunKind.MANUAL) -> None:
         """One pass 1 then one pass 2. ``daemon_error`` keeps the cycle's last failure."""
@@ -181,6 +206,8 @@ class IndexerDaemon:
             lambda: self._indexing.run(kind, roots=self._roots),
         )
         self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
+        if self._metrics is not None:
+            self._metrics.sample("after-pass")
 
     def _loop(self) -> None:
         """The first pass uses ``first_kind`` (start-up check); later passes are MANUAL.
@@ -204,7 +231,7 @@ class IndexerDaemon:
             action()
         except DocSearchError as exc:
             name = type(exc).__name__
-            log.warning("indexer pass failed: %s", name)
+            log.warning("indexer pass failed: %s: %s", name, exc, exc_info=True)
             self._write(ERROR_KEY, name)
 
     def _idle(self) -> None:
@@ -369,4 +396,5 @@ def build_indexer_daemon(
         first_kind=RunKind.STARTUP if settings.startup_check else None,
         watcher=build_watcher(settings, roots),
         pauser=build_auto_pause(settings),
+        metrics=build_metrics_sampler("indexer", include_children=True),
     )

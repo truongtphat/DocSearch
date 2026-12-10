@@ -45,6 +45,7 @@ from docsearch.services.daemon import (
 from docsearch.services.export import ExportService
 from docsearch.services.indexing import open_default_index
 from docsearch.services.maintenance import MaintenanceService
+from docsearch.services.metrics import build_resource_monitor
 from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
 from docsearch.services.status import default_index_exists
@@ -140,7 +141,11 @@ def build_gui_container(
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     actions = build_actions_view_model(container, search)
     saved = build_saved_searches_view_model(saved_service, search)
-    activity = ActivityViewModel(status=container.status, runner=PoolRunner())
+    activity = ActivityViewModel(
+        status=container.status,
+        runner=PoolRunner(),
+        resources=build_resource_monitor().read,
+    )
     problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
     summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
     overview = OverviewViewModel(shell)

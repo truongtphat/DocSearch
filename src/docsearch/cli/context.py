@@ -15,6 +15,7 @@ from docsearch.cli.output import ExitCode, print_error
 from docsearch.common.errors import ConfigError
 from docsearch.config.loader import load_settings
 from docsearch.services.container import Container, build_container
+from docsearch.services.diagnostics import log_start
 
 
 @dataclass(frozen=True, slots=True)
@@ -45,4 +46,5 @@ def load_container(ctx: typer.Context) -> Container:
     except ConfigError as exc:
         print_error(str(exc))
         raise typer.Exit(code=ExitCode.CONFIG) from exc
+    log_start("cli", settings, cli.config_path)
     return build_container(settings)

@@ -30,6 +30,7 @@ from docsearch.gui.widgets.problem_list import ProblemListWidget
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.jobs.control import OcrRunState
 from docsearch.services.daemon import DaemonState
+from docsearch.services.metrics import ResourceFigures
 from tests.gui.search_fakes import FakeSearchService, english_catalog, sync_runner
 
 STARTED = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
@@ -346,3 +347,32 @@ def test_req_banner_follows_the_shell_status(qtbot: QtBot) -> None:
 
 def test_req_per_file_status_says_not_fully_read_yet() -> None:
     assert _catalog().t("bucket.ocr_pending") == "Not fully read yet"
+
+
+def test_activity_page_shows_memory_and_processor_use_while_visible(qtbot: QtBot) -> None:
+    # M10-T07: what DocSearch uses and how busy the PC is, read only while the page is shown.
+    status = FakeStatus(_reading())
+    figures = iter(
+        [
+            ResourceFigures(3, 300 * 1024 * 1024, None, 55, None),
+            ResourceFigures(3, 310 * 1024 * 1024, 8.2, 56, 30.4),
+        ]
+    )
+    activity = ActivityViewModel(status, runner=sync_runner, resources=lambda: next(figures))
+    window = ActivityPage(
+        _shell(status), activity, ProblemsViewModel(status, runner=sync_runner), _catalog()
+    )
+    qtbot.addWidget(window)
+
+    window.show()
+    first = window.resource_texts()
+    window._resource_timer.timeout.emit()
+    second = window.resource_texts()
+    window.hide()
+
+    assert first == ("DocSearch uses 300 MB of memory", "This computer: 55% of memory in use")
+    assert second == (
+        "DocSearch uses 310 MB of memory and 8% of the processor",
+        "This computer: 56% of memory in use, processor 30% busy",
+    )
+    assert not window._resource_timer.isActive()

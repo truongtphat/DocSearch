@@ -12,6 +12,18 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M10-T07 Always-on diagnostic log with resource metrics
+- What: DocSearch now always writes a log that a user can send when something goes wrong.
+  - Before, nothing was logged unless the CLI ran with `--verbose`, so an install that found no files gave no clue why.
+  - The desktop app, the CLI and the background indexer write to `%LOCALAPPDATA%\DocSearch\logs\docsearch-YYYY-MM-DD.log`.
+  - The log holds start-up details, each source folder and whether it exists, every hidden or system folder that was skipped, per-folder and run totals, and errors with tracebacks.
+  - There is one file per day. Files are deleted after 30, 90 or 120 days (`log_keep_days`, default 90), and a day's file stops taking routine lines at 20 MB.
+  - `metrics` lines record RAM (current, peak, private) and CPU share of the app and of the indexer with its OCR workers, plus the machine's load. They are written at start, every 5 minutes, after each pass and at stop. Each run's line gives its duration and files per second.
+  - It holds no document text and no search words.
+  - The **Activity** page has a new box showing how much memory and processor time DocSearch uses in total (app, indexer and OCR workers), and how busy the computer is. It updates every 2 seconds while the page is open.
+- Files: `common/logging.py`, new `services/diagnostics.py`, `services/metrics.py`, `platform/resources.py`, `platform/power.py`, `config/settings.py`, `config/loader.py`, `cli/app.py`, `cli/context.py`, `cli/output.py`, `gui/app.py`, `gui/indexer_process.py`, `services/daemon.py`, `services/indexing.py`, `scanning/walker.py`, `tests/conftest.py`, tests, user guide EN + VI.
+- Decisions: D-077.
+
 ## 2026-12-08 · M10-T06 Draft GitHub release of the installer
 - What: the first GitHub installer build passed.
   - The workflow can now put the installer and its SHA-256 file on the Releases page as a **draft**, which the owner checks and then publishes.

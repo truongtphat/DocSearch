@@ -180,3 +180,30 @@ def test_real_daemon_process_starts_and_stops(
         assert gui.indexer.daemon_state() is DaemonState.STOPPED
     finally:
         gui.shell.stop_indexer()
+
+
+class _CrashedHandle:
+    """A process that has already ended with an error code."""
+
+    def poll(self) -> int | None:
+        return 3
+
+    def terminate(self) -> None:
+        """Nothing to end."""
+
+
+def test_an_indexer_that_dies_is_logged_with_its_exit_code(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # M10-T07: the indexer runs without a console, so its end must reach the log.
+    process = IndexerProcess(
+        launcher=lambda _args: _CrashedHandle(),
+        state=lambda: DaemonState.STOPPED,
+        stop=lambda: None,
+    )
+    process.start()
+
+    with caplog.at_level("WARNING", logger="docsearch.gui.indexer"):
+        assert process.is_running() is False
+
+    assert "indexer process ended with exit code 3" in caplog.text

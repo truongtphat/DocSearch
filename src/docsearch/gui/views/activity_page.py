@@ -27,6 +27,7 @@ from docsearch.gui.viewmodels.activity_vm import (
     ActivityViewModel,
     activity_now,
     queue_pages,
+    resource_lines,
     run_rows,
 )
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -34,6 +35,9 @@ from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.problem_list import ProblemListWidget
+
+# Memory and processor figures are read every two seconds while the page is shown (M10-T07).
+RESOURCE_REFRESH_MS = 2000
 
 RUN_HEADER_KEYS = (
     "activity.col_kind",
@@ -73,18 +77,31 @@ class ActivityPage(QWidget):
         self._tabs = QTabWidget(self)
         self._tabs.addTab(self._history_page(), "")
         self._tabs.addTab(self._problems, "")
+        self._app_use = QLabel(self)
+        self._app_use.setProperty("role", "title")
+        self._machine_use = QLabel(self)
         tiles = QHBoxLayout()
         tiles.addWidget(self._tile(self._now))
         tiles.addWidget(self._tile(self._queue))
+        if activity.shows_resources:
+            # Memory and processor use of DocSearch and of the PC (M10-T07).
+            resources = self._tile(self._app_use)
+            self._machine_use.setWordWrap(True)
+            resources.body().addWidget(self._machine_use)
+            tiles.addWidget(resources)
         layout = QVBoxLayout(self)
         layout.addLayout(tiles)
         layout.addWidget(self._tabs, 1)
         self._timer = QTimer(self)
         self._timer.setInterval(REFRESH_MS)
         self._timer.timeout.connect(self._activity.refresh)
+        self._resource_timer = QTimer(self)
+        self._resource_timer.setInterval(RESOURCE_REFRESH_MS)
+        self._resource_timer.timeout.connect(self._activity.refresh_resources)
         self._unsubscribers = [
             shell.subscribe(self._on_state),
             activity.subscribe(self._redraw_runs),
+            activity.subscribe_resources(self._redraw_resources),
         ]
         catalog.subscribe(self._apply_texts)
         self._apply_texts()
@@ -110,12 +127,15 @@ class ActivityPage(QWidget):
         """Start reading the run history while visible; read the problems now."""
         super().showEvent(event)
         self._timer.start()
+        self._resource_timer.start()
         self._activity.refresh()
+        self._activity.refresh_resources()
         self._problems.refresh()
 
     def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802 - Qt name
         """Stop reading the run history while hidden."""
         self._timer.stop()
+        self._resource_timer.stop()
         super().hideEvent(event)
 
     def dispose(self) -> None:
@@ -132,6 +152,10 @@ class ActivityPage(QWidget):
         """The queue line as shown."""
         return self._queue.text()
 
+    def resource_texts(self) -> tuple[str, str]:
+        """The two lines of the Resources tile as shown."""
+        return self._app_use.text(), self._machine_use.text()
+
     def run_row_count(self) -> int:
         """Rows of the run history shown."""
         return self._runs.rowCount()
@@ -141,6 +165,11 @@ class ActivityPage(QWidget):
         self._queue.setText(
             self._catalog.t("activity.queue", count=f"{queue_pages(state.status):,}")
         )
+
+    def _redraw_resources(self) -> None:
+        app, machine = resource_lines(self._activity.resources, self._catalog)
+        self._app_use.setText(app)
+        self._machine_use.setText(machine)
 
     def _redraw_runs(self) -> None:
         rows = run_rows(self._activity.runs, self._catalog)
@@ -154,3 +183,4 @@ class ActivityPage(QWidget):
         self._tabs.setTabText(1, self._catalog.t("activity.tab_problems"))
         self._runs.setHorizontalHeaderLabels([self._catalog.t(key) for key in RUN_HEADER_KEYS])
         self._on_state(self._shell.state)
+        self._redraw_resources()

@@ -62,6 +62,18 @@ def test_nightly_check_settings_round_trip(tmp_path: Path) -> None:
     assert loaded.nightly_time == "23:15"
 
 
+@pytest.mark.parametrize("days", [30, 90, 120])
+def test_log_keep_days_round_trip(tmp_path: Path, days: int) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    write_settings(Settings(log_keep_days=days), path)
+
+    assert load_settings(path).log_keep_days == days
+
+
+def test_logs_are_kept_90_days_by_default() -> None:
+    assert Settings().log_keep_days == 90
+
+
 def test_nightly_check_is_off_at_two_by_default() -> None:
     assert Settings().nightly_enabled is False
     assert Settings().nightly_time == "02:00"
@@ -129,6 +141,8 @@ def test_unknown_key_warns_and_is_ignored(tmp_path: Path, caplog: pytest.LogCapt
         ('nightly_time = "2:00"\n', "nightly_time"),
         ("nightly_time = 200\n", "nightly_time"),
         ('nightly_enabled = "yes"\n', "nightly_enabled"),
+        ("log_keep_days = 60\n", "log_keep_days"),
+        ('log_keep_days = "90"\n', "log_keep_days"),
     ],
 )
 def test_invalid_values_name_the_key(tmp_path: Path, toml_text: str, key: str) -> None:

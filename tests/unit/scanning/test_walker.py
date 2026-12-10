@@ -128,6 +128,19 @@ def test_skips_office_temp_and_hidden_files(tmp_path: Path) -> None:
     assert names == ["visible.docx"]
 
 
+@pytest.mark.windows
+def test_skipped_system_folder_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    # M10-T07: a folder with a custom icon is often marked "system"; its skip must be visible.
+    _write(tmp_path / "Vung A" / "sub" / "a.pdf")
+    _set_windows_attributes(tmp_path / "Vung A", _FILE_ATTRIBUTE_SYSTEM)
+
+    with caplog.at_level("INFO", logger="docsearch.scanning"):
+        names = _relative_names(Walker(DEFAULT_INCLUDE).walk([tmp_path]), tmp_path)
+
+    assert names == []
+    assert f"skipped hidden or system folder: {tmp_path / 'Vung A'}" in caplog.text
+
+
 def test_unicode_names(tmp_path: Path) -> None:
     nfc = unicodedata.normalize("NFC", "Hồ sơ nhân sự.pdf")
     nfd = unicodedata.normalize("NFD", "Hồ sơ nhân sự.pdf")

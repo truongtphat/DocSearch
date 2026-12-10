@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import errno
 import fnmatch
+import logging
 import os
 from collections import deque
 from collections.abc import Generator, Iterable, Iterator, Sequence
@@ -19,6 +20,8 @@ from docsearch.common.errors import RootOfflineError
 from docsearch.common.fs import is_temp_office_file, to_os_path
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FailureReason
+
+log = logging.getLogger("docsearch.scanning")
 
 _FILE_ATTRIBUTE_HIDDEN = 0x2
 _FILE_ATTRIBUTE_SYSTEM = 0x4
@@ -186,7 +189,9 @@ class Walker:
                 except OSError as exc:
                     yield _error_event(path, exc)
                     continue
-                if not _is_hidden_or_system(st):
+                if _is_hidden_or_system(st):
+                    log.info("skipped hidden or system folder: %s", path)
+                else:
                     subdirs.append(path)
                 continue
             event = self._file_event(entry, path)
@@ -208,5 +213,6 @@ class Walker:
         except OSError as exc:
             return _error_event(path, exc)
         if _is_hidden_or_system(st):
+            log.info("skipped hidden or system file: %s", path)
             return None
         return WalkEntry(path, st.st_size, st.st_mtime_ns)

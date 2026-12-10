@@ -19,12 +19,15 @@ from docsearch.gui.viewmodels.activity_vm import (
     ActivityViewModel,
     activity_now,
     format_eta,
+    format_memory,
     progress_value,
     queue_pages,
+    resource_lines,
     run_rows,
     status_line,
 )
 from docsearch.services.daemon import DaemonState
+from docsearch.services.metrics import ResourceFigures
 from tests.gui.search_fakes import DeferredRunner, english_catalog, sync_runner
 
 STARTED = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
@@ -245,3 +248,79 @@ def test_a_run_history_read_in_flight_is_not_doubled() -> None:
     runner.run_at(0)
     model.refresh()
     assert len(runner.jobs) == 1
+
+
+# --- Resources tile (M10-T07) ------------------------------------------------------------
+
+_MB = 1024 * 1024
+
+
+def _figures(cpu: float | None, machine_cpu: float | None) -> ResourceFigures:
+    return ResourceFigures(
+        processes=3,
+        memory_bytes=212 * _MB,
+        cpu_percent=cpu,
+        machine_memory_percent=63,
+        machine_cpu_percent=machine_cpu,
+    )
+
+
+@pytest.mark.parametrize(
+    ("size", "text"),
+    [(0, "0 MB"), (212 * _MB, "212 MB"), (1023 * _MB, "1,023 MB"), (1331 * _MB, "1.3 GB")],
+)
+def test_memory_is_written_in_mb_then_gb(size: int, text: str) -> None:
+    assert format_memory(size) == text
+
+
+def test_resource_lines_give_memory_and_processor_shares() -> None:
+    lines = resource_lines(_figures(12.4, 41.0), english_catalog())
+
+    assert lines == (
+        "DocSearch uses 212 MB of memory and 12% of the processor",
+        "This computer: 63% of memory in use, processor 41% busy",
+    )
+
+
+def test_first_resource_lines_give_memory_only() -> None:
+    lines = resource_lines(_figures(None, None), english_catalog())
+
+    assert lines == ("DocSearch uses 212 MB of memory", "This computer: 63% of memory in use")
+
+
+def test_resource_lines_without_figures_say_so() -> None:
+    assert resource_lines(None, english_catalog()) == (
+        "Memory and processor figures are not available",
+        "",
+    )
+
+
+def test_resource_refresh_reads_through_the_runner_and_notifies() -> None:
+    reads: list[int] = []
+
+    def read() -> ResourceFigures:
+        reads.append(1)
+        return _figures(5.0, 20.0)
+
+    runner = DeferredRunner()
+    vm = ActivityViewModel(FakeRunSource(()), runner=runner, resources=read)
+    seen: list[int] = []
+    vm.subscribe_resources(lambda: seen.append(1))
+
+    vm.refresh_resources()
+    vm.refresh_resources()  # a read in flight is not doubled
+    runner.run_at(0)
+
+    assert vm.shows_resources
+    assert reads == [1]
+    assert seen == [1]
+    assert vm.resources == _figures(5.0, 20.0)
+
+
+def test_without_a_monitor_no_resources_are_shown_or_read() -> None:
+    vm = ActivityViewModel(FakeRunSource(()), runner=sync_runner)
+
+    vm.refresh_resources()
+
+    assert not vm.shows_resources
+    assert vm.resources is None

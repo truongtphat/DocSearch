@@ -7,16 +7,20 @@ use them. Any other host raises :class:`NetworkBlockedError`.
 from __future__ import annotations
 
 import multiprocessing
+import os
 import socket
 import sys
 import threading
 import time
 from collections.abc import Callable, Iterable, Iterator
 from multiprocessing.process import BaseProcess
+from pathlib import Path
 from typing import Any
 
 import pytest
 
+from docsearch.common.logging import close_logging
+from docsearch.common.paths import ENV_DATA_DIR
 from tests._guards import LOOPBACK, NETWORK_FORBIDDEN_MESSAGE, NetworkBlockedError
 
 _IP_FAMILIES = frozenset({socket.AF_INET, socket.AF_INET6})
@@ -146,6 +150,24 @@ def _no_stray_background_work() -> Iterator[None]:
     leftovers.extend(_leftovers_from(threads_before, processes_before))
     if leftovers:
         pytest.fail(f"background work left running: {_describe(leftovers)}")
+
+
+@pytest.fixture(autouse=True)
+def _private_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Keep every test out of the real app data folder, and close the log file after it.
+
+    The CLI and the desktop app always log to the app data folder (M10-T07). A test that sets
+    its own ``DOCSEARCH_DATA_DIR`` overrides this one. The log handler is closed afterwards so
+    no test keeps a file of another test's folder open. Error hooks set by an entry point are
+    restored.
+    """
+    if ENV_DATA_DIR not in os.environ:
+        monkeypatch.setenv(ENV_DATA_DIR, str(tmp_path / "app-data-default"))
+    # Entry points install error hooks (log_uncaught_errors); undo them after the test.
+    monkeypatch.setattr(sys, "excepthook", sys.excepthook)
+    monkeypatch.setattr(threading, "excepthook", threading.excepthook)
+    yield
+    close_logging()
 
 
 @pytest.fixture(autouse=True)

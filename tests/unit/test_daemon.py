@@ -318,3 +318,38 @@ def test_no_start_up_pass_means_no_scan_before_the_first_idle(
     assert scans_at_each_sleep == [0, 1]  # no scan while idling the first time
     assert log == ["ocr", "scan", "ocr"]  # pass 2 runs once before the first scan
     assert indexing.calls == [(RunKind.MANUAL, (Path("roots/one"),))]
+
+
+class FakeMetrics:
+    """Records what the daemon asks of its metrics sampler (M10-T07)."""
+
+    def __init__(self, log: list[str]) -> None:
+        self.log = log
+
+    def start(self) -> None:
+        self.log.append("metrics-start")
+
+    def sample(self, event: str) -> None:
+        self.log.append(f"metrics-{event}")
+
+    def stop(self) -> None:
+        self.log.append("metrics-stop")
+
+
+def test_metrics_start_with_the_loop_follow_each_pass_and_stop_at_the_end(
+    db_path: Path, conn: IndexConnection
+) -> None:
+    log: list[str] = []
+    daemon = IndexerDaemon(
+        indexing=FakeIndexing(log),
+        ocr_pass=lambda: FakeOcr(log),
+        connect=_connect(db_path),
+        roots=(Path("roots/one"),),
+        sleep=FakeSleep(on_call=lambda: request_stop(conn)),
+        config=DaemonConfig(idle_seconds=1.0),
+        metrics=FakeMetrics(log),
+    )
+
+    daemon.run()
+
+    assert log == ["metrics-start", "scan", "ocr", "metrics-after-pass", "metrics-stop"]

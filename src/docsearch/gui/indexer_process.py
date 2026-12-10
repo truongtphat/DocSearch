@@ -7,6 +7,7 @@ table and asks it to stop by writing ``daemon = stop`` there. No sockets.
 
 from __future__ import annotations
 
+import logging
 import subprocess
 import sys
 import time
@@ -15,6 +16,8 @@ from typing import Protocol
 
 from docsearch.common.paths import cli_program, is_frozen
 from docsearch.services.daemon import DaemonState
+
+log = logging.getLogger("docsearch.gui.indexer")
 
 DAEMON_ARGS: tuple[str, ...] = ("index", "--daemon")
 STOP_WAIT_SECONDS = 10.0
@@ -61,14 +64,25 @@ def indexer_command(args: Sequence[str]) -> list[str]:
 
 
 def launch_daemon(args: Sequence[str]) -> subprocess.Popen[bytes]:
-    """Start the indexer (see :func:`indexer_command`) without a console window or any pipes."""
-    return subprocess.Popen(
-        indexer_command(args),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    """Start the indexer (see :func:`indexer_command`) without a console window or any pipes.
+
+    The indexer writes its own errors to the log file; the start itself is logged here (M10-T07).
+    """
+    command = indexer_command(args)
+    log.info("starting indexer: %s", subprocess.list2cmdline(command))
+    try:
+        process = subprocess.Popen(
+            command,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except OSError:
+        log.error("indexer could not be started", exc_info=True)
+        raise
+    log.info("indexer started: process %d", process.pid)
+    return process
 
 
 class IndexerProcess:
@@ -109,8 +123,11 @@ class IndexerProcess:
         handle = self._handle
         if handle is None:
             return False
-        if handle.poll() is None:
+        code = handle.poll()
+        if code is None:
             return True
+        if code != 0:
+            log.warning("indexer process ended with exit code %d", code)
         self._handle = None
         return False
 

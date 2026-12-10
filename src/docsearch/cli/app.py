@@ -1,7 +1,8 @@
 """Typer root app: global options, command registration and the console entry point.
 
-Importing this module has no side effects (no logging, no file access). Logging starts only
-when ``--verbose`` is given. A new command module adds one line to ``_COMMANDS``.
+Importing this module has no side effects (no logging, no file access). Logging to the app
+data folder starts when a command runs (M10-T07); ``--verbose`` adds debug lines. A new
+command module adds one line to ``_COMMANDS``.
 """
 
 from __future__ import annotations
@@ -26,10 +27,12 @@ from docsearch.cli.commands import (
     survey_cmd,
 )
 from docsearch.cli.context import CliContext, get_context, load_container
-from docsearch.common.logging import setup_logging
+from docsearch.common.logging import log_uncaught_errors, setup_logging
 from docsearch.common.paths import logs_dir
 
 __all__ = ["CliContext", "app", "configure_utf8", "get_context", "load_container", "main"]
+
+log = logging.getLogger("docsearch.cli")
 
 app = typer.Typer(name="docsearch", no_args_is_help=True, add_completion=False)
 
@@ -65,8 +68,9 @@ def root(
     ] = False,
 ) -> None:
     """DocSearch: offline search over your PDF and Word files."""
-    if verbose:
-        setup_logging(logs_dir(), level=logging.DEBUG)
+    setup_logging(logs_dir(), level=logging.DEBUG if verbose else logging.INFO)
+    # Only the command name: its arguments may hold search words.
+    log.info("command: %s", ctx.invoked_subcommand)
     ctx.obj = CliContext(config_path=config, verbose=verbose, as_json=as_json)
 
 
@@ -85,4 +89,9 @@ def configure_utf8(*streams: object) -> None:
 def main() -> None:
     """Console entry point (``docsearch``)."""
     configure_utf8(sys.stdout, sys.stderr)
-    app()
+    log_uncaught_errors()
+    try:
+        app()
+    except Exception:
+        log.critical("command stopped by an unexpected error", exc_info=True)
+        raise

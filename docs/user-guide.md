@@ -106,6 +106,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 ![Activity tab](img/gui/guide-activity-en.png)
 
 - The **Background work** section says whether DocSearch is checking folders, which file it is reading, and how many pages are still waiting.
+- The third box shows how much memory and processor time DocSearch uses in total, including its background reading, and how busy the computer is. The figures change every two seconds while the tab is open. If the computer is slow while DocSearch reads scanned files, click **Pause**.
 - The **Now and history** tab has a table of recent updates, with the number of new, changed and deleted files and the errors.
 - The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list.
 - At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
@@ -158,6 +159,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - *Word does not open the file for the preview.* Microsoft Word must be installed on the computer. Close any dialogs open in Word and try again. If it still fails, the pane shows only the text of the file.
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed in the **Problems** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
+- *No files are found, or reading stops.* DocSearch writes what it does to a log file, one per day, named for example `docsearch-2026-12-10.log`. To open its folder, type `%LOCALAPPDATA%\DocSearch\logs` in the address bar of File Explorer. The log lists your folders, the folders skipped because Windows marks them as hidden or system, any errors, and how much memory and processor time DocSearch uses. Log files are kept for 90 days. They hold file and folder names, but never the text of your documents or your search words. Send it to the person who looks after your computer.
 - *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
 
 Archives that DocSearch could not extract are listed with the count **Failed** in the **Extract archives…** dialog, with one of these reasons:

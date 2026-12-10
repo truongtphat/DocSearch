@@ -9,6 +9,7 @@ indexer running; only "Quit and stop indexing" in the tray menu stops it.
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 from collections.abc import Callable
@@ -18,6 +19,8 @@ from PySide6.QtCore import QThreadPool
 from PySide6.QtWidgets import QApplication, QWidget
 
 from docsearch.common.errors import ConfigError
+from docsearch.common.logging import log_uncaught_errors, setup_logging
+from docsearch.common.paths import logs_dir
 from docsearch.config.loader import load_settings
 from docsearch.config.settings import Settings
 from docsearch.gui.container import (
@@ -37,7 +40,11 @@ from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.platform.hotkey import default_registrar
+from docsearch.services.diagnostics import log_start
+from docsearch.services.metrics import build_metrics_sampler
 from docsearch.services.status import default_index_exists
+
+log = logging.getLogger("docsearch.gui")
 
 ENV_CONFIG = "DOCSEARCH_CONFIG"
 # Hidden flag of the packaged app: build the main window offscreen and exit (M6-T09).
@@ -127,6 +134,12 @@ def run_smoke(config_file: Path | None = None) -> int:
     return EXIT_OK
 
 
+def _write_error(text: str) -> None:
+    """Write to stderr when there is one (the packaged desktop program has no console)."""
+    if sys.stderr is not None:
+        sys.stderr.write(text)
+
+
 def _nothing() -> None:
     """The problems hook of the smoke window: there is no tray."""
 
@@ -140,11 +153,14 @@ def main() -> int:
     """Run the desktop app until its last window closes. Returns the process exit code."""
     if SMOKE_FLAG in sys.argv[1:]:
         return run_smoke(_config_path())
+    setup_logging(logs_dir())
+    log_uncaught_errors()
     config_file = _config_path()
     try:
         settings = load_settings(config_file)
     except ConfigError as exc:
-        sys.stderr.write(f"{exc}\n")
+        log.error("settings cannot be read: %s", exc)
+        _write_error(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
     apply_theme(app)
@@ -154,8 +170,10 @@ def main() -> int:
     try:
         settings = gui.load()
     except ConfigError as exc:
-        sys.stderr.write(f"{exc}\n")
+        log.error("settings cannot be read: %s", exc)
+        _write_error(f"{exc}\n")
         return EXIT_CONFIG
+    log_start("desktop app", settings, config_file)
     if settings != gui.container.settings:
         gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
 
@@ -175,7 +193,11 @@ def main() -> int:
     if not start_hidden(sys.argv[1:], tray.available):
         window.show()
     gui.shell.start_indexer()
+    # The app's own memory and CPU; the indexer it starts logs its own (M10-T07).
+    metrics = build_metrics_sampler("desktop-app", include_children=False)
+    metrics.start()
     try:
         return app.exec()
     finally:
+        metrics.stop()
         registrar.unregister()

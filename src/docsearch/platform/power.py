@@ -205,3 +205,9 @@ def sum_busy(pids: Iterable[int], read_one: Callable[[int], int]) -> int:
 def _own_busy_win32() -> int:  # pragma: no cover - needs Windows
     tree = descendants_of(os.getpid(), _process_parents_win32())
     return sum_busy(tree, _process_busy_win32)
+
+
+# Public names of the Win32 readers, shared with ``platform/resources.py`` (M10-T07).
+machine_times = _machine_times_win32
+process_parents = _process_parents_win32
+process_busy = _process_busy_win32

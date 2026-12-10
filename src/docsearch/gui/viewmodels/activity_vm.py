@@ -19,12 +19,16 @@ from docsearch.domain.status import OcrProgress, StatusReport
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.services.daemon import DaemonState
+from docsearch.services.metrics import ResourceFigures
 
 ETA_MINUTE_FLOOR = 90  # under this many seconds the text is "less than a minute"
 ETA_HOUR_FLOOR = 90 * 60
 ETA_DAY_FLOOR = 48 * 3600
 RUN_LIMIT = 20
 PROGRESS_SCALE = 1000
+_KB = 1024
+_MB = _KB * _KB
+_GB = _MB * _KB
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +161,37 @@ def run_rows(runs: tuple[RunSummary, ...], catalog: Catalog) -> tuple[tuple[str,
     )
 
 
+def format_memory(size: int) -> str:
+    """Bytes as "210 MB" or, from 1 GB, "1.3 GB"."""
+    if size >= _GB:
+        return f"{size / _GB:.1f} GB"
+    return f"{round(size / _MB):,} MB"
+
+
+def resource_lines(figures: ResourceFigures | None, catalog: Catalog) -> tuple[str, str]:
+    """The two lines of the Resources tile: what DocSearch uses, and how busy the PC is (M10-T07).
+
+    The processor share needs two readings, so the first lines give the memory only.
+    """
+    if figures is None:
+        return catalog.t("activity.resources_none"), ""
+    memory = format_memory(figures.memory_bytes)
+    if figures.cpu_percent is None:
+        app = catalog.t("activity.resources_app_first", memory=memory)
+    else:
+        app = catalog.t("activity.resources_app", memory=memory, cpu=round(figures.cpu_percent))
+    machine_memory = figures.machine_memory_percent
+    if figures.machine_cpu_percent is None:
+        machine = catalog.t("activity.resources_machine_first", memory=machine_memory)
+    else:
+        machine = catalog.t(
+            "activity.resources_machine",
+            memory=machine_memory,
+            cpu=round(figures.machine_cpu_percent),
+        )
+    return app, machine
+
+
 class RunSource(Protocol):
     """The part of ``StatusService`` the activity window uses."""
 
@@ -168,12 +203,48 @@ class RunSource(Protocol):
 class ActivityViewModel:
     """The run history of the activity window. Read through the runner, one read at a time."""
 
-    def __init__(self, status: RunSource, runner: Runner = run_now) -> None:
+    def __init__(
+        self,
+        status: RunSource,
+        runner: Runner = run_now,
+        resources: Callable[[], ResourceFigures | None] | None = None,
+    ) -> None:
         self._status = status
         self._runner = runner
         self._busy = False
         self._runs: tuple[RunSummary, ...] = ()
         self._changed: Observable[None] = Observable()
+        self._resources = resources
+        self._resources_busy = False
+        self._figures: ResourceFigures | None = None
+        self._figures_changed: Observable[None] = Observable()
+
+    @property
+    def shows_resources(self) -> bool:
+        """True when memory and processor figures can be read."""
+        return self._resources is not None
+
+    @property
+    def resources(self) -> ResourceFigures | None:
+        """The figures read by the last resource refresh."""
+        return self._figures
+
+    def subscribe_resources(self, callback: Callable[[], None]) -> Callable[[], None]:
+        """Call ``callback`` after a resource refresh; returns an unsubscribe."""
+        return self._figures_changed.subscribe(lambda _none: callback())
+
+    def refresh_resources(self) -> None:
+        """Read memory and processor figures through the runner (M10-T07)."""
+        read = self._resources
+        if read is None or self._resources_busy:
+            return
+        self._resources_busy = True
+        self._runner(read, self._apply_resources)
+
+    def _apply_resources(self, figures: ResourceFigures | None) -> None:
+        self._resources_busy = False
+        self._figures = figures
+        self._figures_changed.notify(None)
 
     @property
     def runs(self) -> tuple[RunSummary, ...]:
