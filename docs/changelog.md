@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T12 Gate: search options and agent command
+- What: M11 gate passed and the milestone closed. Every match type, period, browse and sort is identical in the CLI and the app; the options golden list and the default list both reach full recall; prefix and contains stay far inside the speed budget; JSON schema, exit codes and agent command are tested; the Advanced panel screenshots were reviewed in Vietnamese and English.
+- Files: `docs/plan/M11-search-options.md` (gate result), `reports/m11/` (accuracy reports), `docs/plan/README.md`, `README.md`.
+- Measurements: options list 23 queries, recall 1.0, page accuracy 1.0; default list 93 queries, recall 1.0, page accuracy 1.0; prefix p95 0.014 s, contains p95 0.007 s; 5,000-file corpus search p95 0.0042 s, peak RSS 121 MB.
+
 ## 2026-12-11 · M11-T11 Docs for the search options and the agent command
 - What: the user guides (Vietnamese and English) describe the Advanced panel in section 2: the badge count, the "Filtered:" line, Reset all, the five match types with examples, accents and spelling tolerance (and which combinations are greyed out), sort, quick periods and calendar quarters, From/To kept in step with the period, and browse.
   - Section 12 (Privacy) gets "Use DocSearch from an AI agent": the copy step, the program on PATH, exactly what is sent (no document text by default), how to turn snippets on, and untrusted content.

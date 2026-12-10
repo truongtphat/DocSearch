@@ -1,0 +1,327 @@
+{
+  "completeness": {
+    "failed": 0,
+    "indexed": 30,
+    "silent_skips": [],
+    "total": 30
+  },
+  "search": {
+    "by_match": {
+      "all": {
+        "count": 8,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "any": {
+        "count": 4,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "contains": {
+        "count": 3,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "phrase": {
+        "count": 4,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "prefix": {
+        "count": 4,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "by_tag": {
+      "date": {
+        "count": 8,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "phrase": {
+        "count": 4,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "word": {
+        "count": 15,
+        "failed_ids": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "recall": 1.0
+      }
+    },
+    "errors": [],
+    "overall": {
+      "count": 23,
+      "failed_ids": [],
+      "must_not_violations": 0,
+      "page_accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "query_texts": {
+      "opt-any-001": "Nguyễn Sample",
+      "opt-any-002": "Sample Valley",
+      "opt-any-003": "Partners Sample",
+      "opt-any-004": "Harbor Valley",
+      "opt-browse-001": "type:pdf date:2023-12-20..2024-07-28",
+      "opt-browse-002": "type:pdf date:2023-01-16..2023-08-25",
+      "opt-browse-003": "date:2023-05",
+      "opt-browse-004": "date:2024-10",
+      "opt-contains-001": "ctio",
+      "opt-contains-002": "ldin",
+      "opt-contains-003": "rtne",
+      "opt-date-001": "Harbor date:2024-06-28..2025-02-04",
+      "opt-date-002": "Fictional date:2024-04-23..2024-11-30",
+      "opt-date-003": "Partners date:2023-07-07..2024-02-13",
+      "opt-date-004": "Sample date:2022-06-27..2023-02-03",
+      "opt-phrase-001": "ngày ngày 08",
+      "opt-phrase-002": "Dương Văn",
+      "opt-phrase-003": "Diễn giải",
+      "opt-phrase-004": "Đỗ Ngọc Tuấn",
+      "opt-prefix-001": "Part",
+      "opt-prefix-002": "Nguy",
+      "opt-prefix-003": "Vall",
+      "opt-prefix-004": "Harb"
+    },
+    "scores": [
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-any-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-any-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-any-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-any-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-phrase-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-phrase-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-phrase-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-phrase-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-prefix-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-prefix-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-prefix-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-prefix-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-contains-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-contains-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-contains-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-date-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-date-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-date-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-date-004",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-browse-001",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-browse-002",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-browse-003",
+        "recall": 1.0
+      },
+      {
+        "missed": [],
+        "must_not_violations": 0,
+        "page_accuracy": 1.0,
+        "precision": 1.0,
+        "query_id": "opt-browse-004",
+        "recall": 1.0
+      }
+    ],
+    "seconds": 0.11930070002563298
+  },
+  "text": null,
+  "title": "M11 gate - options golden list (match types, dates, browse)",
+  "verdicts": [
+    {
+      "name": "Recall",
+      "passed": true,
+      "target": ">= 100%",
+      "value": 1.0
+    },
+    {
+      "name": "Page accuracy",
+      "passed": true,
+      "target": ">= 100%",
+      "value": 1.0
+    },
+    {
+      "name": "Must-not violations",
+      "passed": true,
+      "target": "= 0",
+      "value": 0.0
+    },
+    {
+      "name": "Silent skips",
+      "passed": true,
+      "target": "<= 0",
+      "value": 0.0
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 
 **Goal:** more ways to search, without changing the default. Next to today's search (all words, accents ignored, optional Exact and OCR-typo modes), the user can pick a match type (any word, exact phrase, starts with, contains), browse files by modified date with quick periods and quarters, and sort by date. In the app every option sits in a folded **Advanced** panel. The command line gets the same options and a stable JSON output, and a ready-made slash command lets a user's own AI agent search DocSearch read-only, without document text by default. Owner request (D-080, D-081).
 **Gate:** every match type, date option and sort gives identical results in the CLI and the app (parity test); golden queries for each new type and date filter pass in the accuracy harness, and recall of the default search does not drop; a search with a new type stays within the M2 speed budget on the performance corpus; the JSON output matches its documented schema and exit codes; every flag and filter named in the agent command exists in the CLI (test); app screenshots show the Advanced panel folded and open; `scripts/check.ps1` passes.
-**Status:** Not started
+**Status:** Done (2026-12-11)
 
 ## Design (D-080, D-081)
 
@@ -128,9 +128,24 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** every new option and flag appears in both guides; the guide screenshots are refreshed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – user guides EN + VI: Advanced panel (match types, accents/spelling and greyed-out combinations, sort, quick periods and quarters, browse, Filtered line, Reset all) and a Privacy sub-section on the AI agent command (copy step, what is sent, snippets opt-in, untrusted content); guide pictures show the open panel; README, requirements and dev guide updated. Agent part kept as a sub-section so both guides keep 12 sections. Review passed first round. CHECK OK.
 
-- [ ] **M11-T12 · Gate: search options and agent command**
+- [x] **M11-T12 · Gate: search options and agent command**
   - **Files:** `docs/plan/M11-search-options.md` (gate result)
   - **Depends on:** M11-T01 … M11-T11, M11-T13 … M11-T15
   - **Do:** run skill `docsearch-milestone-gate` against the gate above.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – every gate criterion measured and passed (see Gate result): parity 81 option searches identical; options golden 23 queries and default golden 93 queries at recall 1.0 / page accuracy 1.0; prefix p95 0.014 s, contains p95 0.007 s; JSON schema, exit codes and agent command tests pass; Advanced panel screenshots folded/open (VI + EN) reviewed; CHECK OK.
+
+## Gate result (2026-12-11)
+
+| Criterion | Measured | Pass |
+| --- | --- | --- |
+| CLI = app for every match type, date option and sort | `tests/gui/test_parity_options.py` + `test_parity.py`: 81 option searches (5 match types incl. refusals, 3 sorts, 8 quick periods with words, 17 browses, hand-set ranges) give identical results in `docsearch search --json` and the app view model | yes |
+| Golden queries for each new type and date filter | options list on set A (30 documents, modified times spread over ~2 years): 23 queries, recall 1.0, page accuracy 1.0, 0 must-not hits; by match: all 8, any 4, phrase 4, prefix 4, contains 3, each recall 1.0 – [report](../../reports/m11/accuracy-M11-options-2026-12-11.md) | yes |
+| Default search recall does not drop | default generated list (same generator and size as the M2 gate): 93 queries, recall 1.0, page accuracy 1.0, 0 must-not hits, 0 silent skips (M2: 93 queries, 1.0 / 1.0) – [report](../../reports/m11/accuracy-M11-default-2026-12-11.md) | yes |
+| New match types within the M2 speed budget | `tests/performance/test_match_speed.py`: prefix p95 0.014 s, contains p95 0.007 s (budget 0.2 s); performance corpus (`-m slow`): 5,000 files, index 97.3 s, peak RSS 121 MB, search p95 0.0042 s | yes |
+| JSON output matches its schema and exit codes | `tests/unit/cli/test_cli_json_schema.py`: real output for every match type, browse and `--no-snippets` against `docs/cli-json.md`; exit codes 0 / 5 / 2 (D-083) | yes |
+| Agent command names only real flags | `tests/test_agent_command.py`: every flag, value, `date:`/`year:` form and command in both agent files exists in the CLI; allowed tools only search and status | yes |
+| Screenshots: Advanced panel folded and open | `gui_shots.py --lang vi` and `--lang en`: 9 + 9 pictures OK; `*-search.png` folded, `*-search-advanced.png` open with badge (1), "Filtered: Any word" and the spelling box greyed out | yes |
+| Full checks | `scripts/check.ps1` → CHECK OK (3,551 + 627 GUI tests); `-m "(ocr or windows or real_data) and not slow"` 82 passed, 1 skipped (LibreOffice not installed) | yes |
+
+Retrospective: repeated this milestone – keeping CLI and app in step for each new option (now one parity suite with shared helpers in `tests/gui/parity_support.py`) and producing the gate accuracy reports by hand from the test fixtures; the latter is a candidate for a `docsearch-milestone-gate` script if it recurs at M12. Skills checked: `docsearch-gui-screenshot` already covers the Advanced panel (M11-T14), `docsearch-cli-command` and `docsearch-test-data` still match the code; no new skill needed now.
