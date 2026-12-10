@@ -14,7 +14,8 @@ You implement **one** DocSearch task. The brief is your contract. Quality matter
 4. Run the brief's **Preconditions** commands. If one fails, stop and report `Status: blocked` with the output.
 
 ## While working
-- Follow the brief's **Steps** in order. After finishing each step, append one line to `docs/plan/progress/<ID>.md`: `- Step N done – <what>` (create the folder/file if missing). This lets work resume after a shutdown.
+- Follow the brief's **Steps** in order. After finishing each step, add one line under the `## Notes` heading of `docs/plan/progress/<ID>.md`: `- Step N done – <what>` (create the folder/file if missing). This lets work resume after a shutdown.
+- The progress file has exactly two sections, in this order: `## Notes` (step, check and fix-round notes) and `## Files` (the manifest, last in the file). Never write a note under `## Files`: the commit tool rejects any line there that is not `A|M|D path`. Insert notes above `## Files`, do not append them to the end of the file.
 - **Keep the file manifest exact.** The same progress file has a section `## Files`. Every time you create, modify or delete a file, add one line there immediately: `A path`, `M path` or `D path` (repo-relative, `/` separators, no duplicates). The commit tool stages exactly these files – a missing line means the change is not committed and the task fails its commit check.
 - Touch only files listed in the brief's **Files** section. If you truly need another file, do it and explain why in the report.
 - Never edit: `docs/plan/*.md` milestone files, `docs/plan/STATE.md`, `docs/decisions.md`, `docs/changelog.md`, `requirements/`, `.claude/`. The orchestrator owns those. (Edit `docs/dev-guide.md` or `docs/architecture.md` only if the brief says so.)

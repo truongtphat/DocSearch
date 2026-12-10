@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · Implementer agent: notes go under `## Notes`
+- What: the implementer's instructions said "append" each step note to the progress file, whose last section is the `## Files` manifest; three tasks in a row put notes there and the commit tool rejected the manifest. The instructions now name the two sections, their order, and where notes go.
+- Files: `.claude/agents/docsearch-implementer.md`.
+
 ## 2026-12-11 · M11-T15 Recent and saved searches show their options
 - What: a recent search whose options differ from the defaults now reads like "Công · Any word · Last quarter", with the same texts as the "Filtered: …" line. Two searches that differ only in options no longer look the same. Every entry's tooltip shows the query with its options; a saved search keeps its name as the label.
 - Files: `gui/viewmodels/search_options.py` (`describe`, shared with `filtered_line`), `gui/viewmodels/saved_searches_vm.py` (`entry_state`, `recent_label`, `tooltip`), `gui/widgets/saved_searches_panel.py`, tests.
