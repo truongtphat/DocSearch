@@ -10,6 +10,7 @@ from __future__ import annotations
 import pytest
 from pytestqt.qtbot import QtBot
 
+from docsearch.domain.search_spec import SearchOptions
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
@@ -26,6 +27,9 @@ from tests.gui.search_fakes import (
     sync_runner,
 )
 
+_NO_OPTIONS = SearchOptions()
+
+
 pytestmark = pytest.mark.gui
 
 TIP_EN_PART = "small typing or spelling difference"
@@ -40,7 +44,13 @@ class FakeRecorder:
     def __init__(self) -> None:
         self.recorded: list[tuple[str, SearchMode]] = []
 
-    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
+    def record_recent(
+        self,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = _NO_OPTIONS,
+    ) -> None:
         """Remember the search; the filters are not needed here."""
         del filters
         self.recorded.append((query, mode))

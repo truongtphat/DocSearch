@@ -20,6 +20,7 @@ from pytestqt.qtbot import QtBot
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind, TextSource
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.gui.actions import (
     ERROR_ACTION,
     ERROR_COPY,
@@ -42,7 +43,7 @@ from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.ocr.searchable_copy import CopyError
 from docsearch.platform.opener import PrintUnavailableError
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.export import ExportService
 from docsearch.services.opening import OpenService
 from docsearch.services.search import SearchResult
@@ -132,6 +133,9 @@ class FakeSearch:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = 100,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         self.calls.append((text, mode, filters))
         return SearchResult(

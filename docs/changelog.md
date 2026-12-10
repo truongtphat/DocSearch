@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T07 Search options in the app's view model
+- What: the app's search view model knows every search option: match type, accents, OCR typos, quick period, type, folder and sort.
+  - A quick period fills From/To; editing the dates by hand clears the period.
+  - It counts the options that differ from the defaults (the badge of the coming Advanced panel), writes the "Filtered: …" line, names the controls that are not allowed now with their tooltip, and resets everything with Reset all (Group by file is kept).
+  - Searches, grouped searches, recent and saved searches and the Excel export carry the match type, sort and period, so an export matches the results on screen. A saved "last quarter" search is resolved against today when it is rerun.
+  - No widget change yet: the panel comes in M11-T14, browse in the app in M11-T13 (D-084).
+- Files: `gui/viewmodels/search_options.py`, `search_contract.py` (new; protocols moved out of `search_vm.py`, re-exported), `search_vm.py`, `saved_searches_vm.py`, `gui/actions.py`, `services/export.py`, `services/search.py` (`period_bounds` re-export), `[advanced]` texts in `en.toml` / `vi.toml`, tests (old fakes take the new keyword parameters).
+- Decisions: D-080, D-084.
+
 ## 2026-12-10 · M11-T06 Stable JSON output and exit codes
 - What: scripts and AI agents get a JSON contract.
   - `search --json` (pages, files and browse views) and `status --json` carry `schema_version: 1`. Search also echoes the query and the options used (`query`: text, mode, match, sort, folder, types, dates, snippets).

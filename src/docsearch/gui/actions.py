@@ -255,6 +255,9 @@ class ActionsViewModel:
                 mode=request.mode,
                 filters=request.filters,
                 overwrite=overwrite,
+                match=request.options.match,
+                sort=request.options.sort,
+                period=request.options.period,
             )
         except DocSearchError as exc:
             return _ExportOutcome(error=error_key(exc, ERROR_EXPORT))

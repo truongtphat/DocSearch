@@ -120,7 +120,11 @@ class SavedSearchesViewModel:
     def save_current(self, name: str) -> None:
         """Save the search the controls describe now under ``name``."""
         request = self._search.current_request
-        self._change(lambda: self._service.save(name, request.text, request.mode, request.filters))
+        self._change(
+            lambda: self._service.save(
+                name, request.text, request.mode, request.filters, request.options
+            )
+        )
 
     def rename(self, search_id: int, name: str) -> None:
         """Give a stored search a new name."""
@@ -182,3 +186,8 @@ def _copy_to_search(entry: SavedSearch, search: SearchViewModel) -> None:
     search.set_types(FileKind(name) for name in filters.kinds if name in _FILE_KIND_NAMES)
     search.set_folder(None if filters.folder is None else Path(filters.folder))
     search.set_dates(filters.modified_from, filters.modified_to)
+    # After set_dates, which clears the period: a saved quick period is resolved against today.
+    search.set_match(entry.options.match)
+    search.set_sort(entry.options.sort)
+    if entry.options.period is not None:
+        search.set_period(entry.options.period)

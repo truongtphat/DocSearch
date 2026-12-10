@@ -32,6 +32,7 @@ from pytestqt.qtbot import QtBot
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import Settings
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.domain.status import StatusReport
 from docsearch.gui.container import build_gui_container
 from docsearch.gui.indexer_process import IndexerProcess
@@ -43,7 +44,7 @@ from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.workers import PoolRunner
 from docsearch.ocr.base import OcrSettings
 from docsearch.ocr.tesseract_engine import tessdata_folder
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.daemon import DaemonState
 from docsearch.services.preview import PagePreview
 from docsearch.services.search import SearchResult
@@ -98,6 +99,9 @@ class SlowSearch(FakeSearchService):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         time.sleep(SEARCH_SECONDS)
         return super().search(text, mode=mode, filters=filters, page=page, page_size=page_size)

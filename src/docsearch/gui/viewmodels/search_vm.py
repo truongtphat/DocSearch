@@ -11,114 +11,46 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileKind, FileState
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
-from docsearch.domain.status import StatusReport
+from docsearch.domain.search_spec import Period, SearchOptions, SortOrder
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.viewmodels.result_model import PAGE_SIZE, ResultModel
-from docsearch.search.query import FilterSpec, QueryError, SearchMode
+from docsearch.gui.viewmodels.result_model import ResultModel
+from docsearch.gui.viewmodels.search_contract import PageOutcome as PageOutcome  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import RecentRecorder as RecentRecorder  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import Runner as Runner  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import SearchBackend as SearchBackend  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import SearchRequest as SearchRequest  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import StatusSource as StatusSource  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_contract import Summary as Summary  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_options import (
+    Disabled,
+    OptionsState,
+    changed_count,
+    filtered_line,
+    mode_for_match,
+)
+from docsearch.gui.viewmodels.search_options import disabled as disabled_controls
+from docsearch.search.query import FilterSpec, MatchType, QueryError, SearchMode
 from docsearch.services.search import (
     FILE_TYPES,
     FileSearchResult,
     SearchResult,
     build_filters,
+    period_bounds,
 )
 
 ERROR_QUERY = "error.query"
 ERROR_SEARCH = "error.search"
 BANNER_KEY = "banner.still_reading"
 _LOG = logging.getLogger(__name__)
-
-
-class SearchBackend(Protocol):
-    """The part of ``SearchService`` the view model uses."""
-
-    def search(
-        self,
-        text: str,
-        *,
-        mode: SearchMode = SearchMode.NORMAL,
-        filters: FilterSpec | None = None,
-        page: int = 1,
-        page_size: int = PAGE_SIZE,
-    ) -> SearchResult:
-        """One page of hits; raises ``DocSearchError`` subclasses on bad input."""
-        ...
-
-    def search_files(
-        self,
-        text: str,
-        *,
-        mode: SearchMode = SearchMode.NORMAL,
-        filters: FilterSpec | None = None,
-        page: int = 1,
-        page_size: int = PAGE_SIZE,
-    ) -> FileSearchResult:
-        """One page of file groups (M8-T12); raises ``DocSearchError`` subclasses."""
-        ...
-
-    def corpus_counts(self) -> CorpusCounts:
-        """How many files and pages the index holds."""
-        ...
-
-
-class RecentRecorder(Protocol):
-    """Remembers a search that ran as a recent one (the saved-search service, M5-T06)."""
-
-    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
-        """Store the search. Called off the UI thread."""
-        ...
-
-
-class StatusSource(Protocol):
-    """The part of ``StatusService`` the view model uses."""
-
-    def snapshot(self) -> StatusReport:
-        """The status report of the index."""
-        ...
-
-
-class Runner(Protocol):
-    """Runs ``work`` (possibly on another thread), then calls ``done`` with its result."""
-
-    def __call__[T](self, work: Callable[[], T], done: Callable[[T], None]) -> None:
-        """Run ``work`` and deliver its result to ``done``."""
-        ...
-
-
-@dataclass(frozen=True, slots=True)
-class SearchRequest:
-    """What one search asks for. Captured when the search starts. ``grouped``: file groups."""
-
-    text: str
-    mode: SearchMode
-    filters: FilterSpec | None
-    grouped: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class PageOutcome:
-    """A page of hits or file groups, or the error key when the search failed."""
-
-    page: int
-    result: SearchResult | FileSearchResult | None = None
-    error: str | None = None
-
-
-@dataclass(frozen=True, slots=True)
-class Summary:
-    """Index-wide figures: the file and page counts and the files still waiting for OCR."""
-
-    corpus: CorpusCounts | None
-    incomplete: int | None
-    error: str | None = None
 
 
 class SearchViewModel:
@@ -135,6 +67,7 @@ class SearchViewModel:
         recent: RecentRecorder | None = None,
         grouped: bool = False,
         remember_grouped: Callable[[bool], None] | None = None,
+        today: Callable[[], date] = date.today,
     ) -> None:
         self._service = service
         self._status = status
@@ -143,14 +76,11 @@ class SearchViewModel:
         self._runner = runner
         self._recent = recent
         self._remember_grouped = remember_grouped
+        self._today = today
         self._grouped = grouped
         self._shown_grouped = False
         self._query = ""
-        self._mode = SearchMode.NORMAL
-        self._types: frozenset[FileKind] = frozenset()
-        self._folder: Path | None = None
-        self._date_from: date | None = None
-        self._date_to: date | None = None
+        self._options = OptionsState()
         self._generation = 0
         self._active: SearchRequest | None = None
         self._results: ResultModel[SearchHit] = ResultModel(
@@ -177,32 +107,67 @@ class SearchViewModel:
     @property
     def mode(self) -> SearchMode:
         """How the query is matched."""
-        return self._mode
+        return self._options.mode
 
     @property
     def fuzzy(self) -> bool:
         """True when small spelling differences are allowed (the fuzzy mode)."""
-        return self._mode is SearchMode.FUZZY
+        return self._options.mode is SearchMode.FUZZY
+
+    @property
+    def match(self) -> MatchType:
+        """How the words of the query combine."""
+        return self._options.match
+
+    @property
+    def sort(self) -> SortOrder:
+        """Order of the results (relevance, newest or oldest first)."""
+        return self._options.sort
+
+    @property
+    def period(self) -> Period | None:
+        """The quick period that set the dates, or ``None`` when they were set by hand."""
+        return self._options.period
+
+    @property
+    def options_state(self) -> OptionsState:
+        """The search options as one value (match, mode, dates, types, folder, sort)."""
+        return self._options
+
+    @property
+    def options_count(self) -> int:
+        """How many options differ from the defaults: the badge of the Advanced panel."""
+        return changed_count(self.options_state)
+
+    @property
+    def filtered_text(self) -> str | None:
+        """The "Filtered: ..." line, or ``None`` when every option is the default."""
+        return filtered_line(self.options_state, self._catalog.t)
+
+    @property
+    def disabled(self) -> Disabled:
+        """The controls that are not allowed now, with the tooltip key of each."""
+        return disabled_controls(self.options_state)
 
     @property
     def types(self) -> frozenset[FileKind]:
         """File kinds to search; empty means every kind."""
-        return self._types
+        return self._options.kinds
 
     @property
     def folder(self) -> Path | None:
         """Folder to search in, including its subfolders; ``None`` means every folder."""
-        return self._folder
+        return self._options.folder
 
     @property
     def date_from(self) -> date | None:
         """First modified day to include, or ``None``."""
-        return self._date_from
+        return self._options.date_from
 
     @property
     def date_to(self) -> date | None:
         """Last modified day to include, or ``None``."""
-        return self._date_to
+        return self._options.date_to
 
     @property
     def grouped(self) -> bool:
@@ -293,25 +258,47 @@ class SearchViewModel:
 
     def set_mode(self, mode: SearchMode) -> None:
         """Choose normal, exact or fuzzy matching."""
-        self._mode = mode
-        self._mark_pending()
+        self._update(mode=mode)
 
     def set_fuzzy(self, enabled: bool) -> None:
         """Allow or refuse small spelling differences. Turning it off from fuzzy gives normal."""
         if enabled:
             self.set_mode(SearchMode.FUZZY)
-        elif self._mode is SearchMode.FUZZY:
+        elif self._options.mode is SearchMode.FUZZY:
             self.set_mode(SearchMode.NORMAL)
+
+    def set_accents(self, enabled: bool) -> None:
+        """Require the accents to match (exact mode). Turning it off from exact gives normal."""
+        if enabled:
+            self.set_mode(SearchMode.EXACT)
+        elif self._options.mode is SearchMode.EXACT:
+            self.set_mode(SearchMode.NORMAL)
+
+    def set_match(self, match: MatchType) -> None:
+        """Choose how the words combine. A mode that the match type forbids gives way first."""
+        self._update(match=match, mode=mode_for_match(self._options.mode, match))
+
+    def set_sort(self, sort: SortOrder) -> None:
+        """Choose the order of the results; the search runs when :meth:`run` is called."""
+        self._update(sort=sort)
+
+    def set_period(self, period: Period | None) -> None:
+        """Use a quick period: From and To become its days. ``None`` clears it and both dates."""
+        first, last = (None, None) if period is None else period_bounds(period, self._today())
+        self._update(period=period, date_from=first, date_to=last)
+
+    def reset_all(self) -> None:
+        """Back to the defaults; the query and the grouping stay. No search runs here."""
+        self._options = OptionsState()
+        self._mark_pending()
 
     def set_types(self, kinds: Iterable[FileKind]) -> None:
         """Choose the file kinds to search; an empty selection searches every kind."""
-        self._types = frozenset(kinds)
-        self._mark_pending()
+        self._update(kinds=frozenset(kinds))
 
     def set_folder(self, folder: Path | None) -> None:
         """Limit the search to ``folder`` and below; ``None`` searches every folder."""
-        self._folder = folder
-        self._mark_pending()
+        self._update(folder=folder)
 
     def set_grouped(self, enabled: bool) -> None:
         """Group the hits by file (True) or list one row per hit. Remembered when a saver is
@@ -325,9 +312,13 @@ class SearchViewModel:
                 _LOG.warning("grouping choice not saved")
 
     def set_dates(self, date_from: date | None, date_to: date | None) -> None:
-        """Limit the search to files modified between the two days (inclusive); ``None`` = open."""
-        self._date_from = date_from
-        self._date_to = date_to
+        """Limit the search to files modified between the two days (inclusive); ``None`` = open.
+        Typed dates replace a quick period, so the period is cleared."""
+        self._update(date_from=date_from, date_to=date_to, period=None)
+
+    def _update(self, **changes: Any) -> None:
+        """Replace some of the search options, then mark the search as pending."""
+        self._options = replace(self._options, **changes)
         self._mark_pending()
 
     # --- searching -------------------------------------------------------------------------
@@ -354,7 +345,13 @@ class SearchViewModel:
 
     def _current_request(self) -> SearchRequest:
         return SearchRequest(
-            text=self._query, mode=self._mode, filters=self._filters(), grouped=self._grouped
+            text=self._query,
+            mode=self._options.mode,
+            filters=self._filters(),
+            grouped=self._grouped,
+            options=SearchOptions(
+                match=self._options.match, sort=self._options.sort, period=self._options.period
+            ),
         )
 
     def _shown_model(self) -> ResultModel[Any]:
@@ -364,13 +361,13 @@ class SearchViewModel:
         return self._files if grouped else self._results
 
     def _filters(self) -> FilterSpec | None:
-        kinds = tuple(kind for kind in FILE_TYPES if FileKind(kind) in self._types)
-        folder = None if self._folder is None else str(self._folder)
+        kinds = tuple(kind for kind in FILE_TYPES if FileKind(kind) in self._options.kinds)
+        folder = None if self._options.folder is None else str(self._options.folder)
         return build_filters(
             folder=folder,
             kinds=kinds,
-            modified_from=self._date_from,
-            modified_to=self._date_to,
+            modified_from=self._options.date_from,
+            modified_to=self._options.date_to,
         )
 
     def _load(self, request: SearchRequest, page: int) -> PageOutcome:
@@ -385,6 +382,9 @@ class SearchViewModel:
                     filters=request.filters,
                     page=page,
                     page_size=size,
+                    match=request.options.match,
+                    sort=request.options.sort,
+                    period=request.options.period,
                 )
             else:
                 result = self._service.search(
@@ -393,6 +393,9 @@ class SearchViewModel:
                     filters=request.filters,
                     page=page,
                     page_size=size,
+                    match=request.options.match,
+                    sort=request.options.sort,
+                    period=request.options.period,
                 )
         except QueryError:
             return PageOutcome(page=page, error=ERROR_QUERY)
@@ -511,6 +514,11 @@ class SearchViewModel:
 def _record(recorder: RecentRecorder, request: SearchRequest) -> None:
     """Store the search; a failure is logged by its class name only (never the query)."""
     try:
-        recorder.record_recent(request.text, request.mode, request.filters)
+        recorder.record_recent(
+            request.text,
+            request.mode,
+            request.filters,
+            request.options,
+        )
     except DocSearchError as exc:
         _LOG.warning("recent search not saved: %s", type(exc).__name__)

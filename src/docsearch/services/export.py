@@ -24,8 +24,9 @@ from openpyxl.utils import get_column_letter
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import Period, SearchOptions, SortOrder
 from docsearch.search.engine import MAX_PAGE_SIZE
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.search import SearchResult
 
 DEFAULT_LIMIT = 100_000
@@ -55,6 +56,9 @@ class HitSource(Protocol):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = MAX_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         """One page of hits; raises ``DocSearchError`` subclasses on bad input."""
         ...
@@ -97,19 +101,30 @@ class ExportService:
         filters: FilterSpec | None = None,
         limit: int = DEFAULT_LIMIT,
         overwrite: bool = False,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> int:
         """Write the hits of ``text`` (at most ``limit``) to ``target``; returns the rows written.
 
-        Raises :class:`TargetExistsError` when ``target`` exists and ``overwrite`` is False,
-        :class:`ExportError` when the workbook cannot be written, and the search's own
-        ``DocSearchError`` for a bad query.
+        ``match``, ``sort`` and ``period`` are the search options of D-080; the defaults are
+        today's search. Raises :class:`TargetExistsError` when ``target`` exists and
+        ``overwrite`` is False, :class:`ExportError` when the workbook cannot be written, and
+        the search's own ``DocSearchError`` for a bad query.
         """
         if target.exists() and not overwrite:
             raise TargetExistsError("the file already exists", path=target)
         temp = target.with_name(target.name + TEMP_SUFFIX)
+        options = SearchOptions(match=match, sort=sort, period=period)
         try:
             return self._write(
-                text=text, target=target, temp=temp, mode=mode, filters=filters, limit=limit
+                text=text,
+                target=target,
+                temp=temp,
+                mode=mode,
+                filters=filters,
+                limit=limit,
+                options=options,
             )
         finally:
             temp.unlink(missing_ok=True)
@@ -123,6 +138,7 @@ class ExportService:
         mode: SearchMode,
         filters: FilterSpec | None,
         limit: int,
+        options: SearchOptions,
     ) -> int:
         workbook = Workbook(write_only=True)
         sheet = workbook.create_sheet(SHEET_TITLE)
@@ -130,7 +146,7 @@ class ExportService:
             sheet.column_dimensions[get_column_letter(column)].width = width
         sheet.append(list(HEADERS))
         rows = 0
-        for hit in self._iter_hits(text, mode, filters, limit):
+        for hit in self._iter_hits(text, mode, filters, limit, options):
             sheet.append(self._row(hit))
             rows += 1
         try:
@@ -141,14 +157,26 @@ class ExportService:
         return rows
 
     def _iter_hits(
-        self, text: str, mode: SearchMode, filters: FilterSpec | None, limit: int
+        self,
+        text: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        limit: int,
+        options: SearchOptions,
     ) -> Iterator[SearchHit]:
         """Every hit of the search, one page of ``MAX_PAGE_SIZE`` at a time, up to ``limit``."""
         page = 1
         yielded = 0
         while yielded < limit:
             result = self._search.search(
-                text, mode=mode, filters=filters, page=page, page_size=MAX_PAGE_SIZE
+                text,
+                mode=mode,
+                filters=filters,
+                page=page,
+                page_size=MAX_PAGE_SIZE,
+                match=options.match,
+                sort=options.sort,
+                period=options.period,
             )
             for hit in result.hits:
                 if yielded >= limit:

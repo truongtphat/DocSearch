@@ -12,10 +12,11 @@ from typing import Any
 
 from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.domain.status import OcrProgress, StatusReport
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.viewmodels.result_model import PAGE_SIZE
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.search import FileSearchResult, SearchResult
 
 FICTIONAL_FOLDER = Path("Contracts")
@@ -30,6 +31,9 @@ class SearchCall:
     filters: FilterSpec | None
     page: int
     page_size: int
+    match: MatchType = MatchType.ALL
+    sort: SortOrder = SortOrder.RELEVANCE
+    period: Period | None = None
 
 
 def make_hit(number: int, *, needs_ocr: bool = False) -> SearchHit:
@@ -86,9 +90,12 @@ class FakeSearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         """One page of the fake result; records the call first."""
-        self.calls.append(SearchCall(text, mode, filters, page, page_size))
+        self.calls.append(SearchCall(text, mode, filters, page, page_size, match, sort, period))
         if self.error is not None:
             raise self.error
         first = (page - 1) * page_size
@@ -108,9 +115,14 @@ class FakeSearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> FileSearchResult:
         """One page of file groups, one hit each; records the call first."""
-        self.file_calls.append(SearchCall(text, mode, filters, page, page_size))
+        self.file_calls.append(
+            SearchCall(text, mode, filters, page, page_size, match, sort, period)
+        )
         if self.error is not None:
             raise self.error
         first = (page - 1) * page_size

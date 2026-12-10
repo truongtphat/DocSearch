@@ -16,8 +16,9 @@ from openpyxl import load_workbook
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind, TextSource
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.search.engine import MAX_PAGE_SIZE
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.export import (
     HEADERS,
     ExportError,
@@ -62,6 +63,9 @@ class FakeHits:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = MAX_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         self.calls.append(page)
         if page == self.fail_on_page:
@@ -226,6 +230,9 @@ class _Sequence:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = MAX_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         first = (page - 1) * page_size
         chosen = self._snippets[first : first + page_size]
@@ -233,3 +240,46 @@ class _Sequence:
         return SearchResult(
             hits=hits, total=len(self._snippets), page=page, page_size=page_size, elapsed=0.0
         )
+
+
+@dataclass
+class OptionsHits:
+    """Records the search options of every call; serves one hit (M11-T07)."""
+
+    calls: list[dict[str, object]] = field(default_factory=list)
+
+    def search(
+        self,
+        text: str,
+        *,
+        mode: SearchMode = SearchMode.NORMAL,
+        filters: FilterSpec | None = None,
+        page: int = 1,
+        page_size: int = MAX_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
+    ) -> SearchResult:
+        self.calls.append({"match": match, "sort": sort, "period": period})
+        return SearchResult(hits=(_hit(1),), total=1, page=page, page_size=page_size, elapsed=0.0)
+
+
+def test_export_passes_match_sort_and_period_to_the_search(tmp_path: Path) -> None:
+    fake = OptionsHits()
+    written = _service(fake).export_xlsx(
+        "tong",
+        tmp_path / "options.xlsx",
+        match=MatchType.ANY,
+        sort=SortOrder.NEWEST,
+        period=Period.THIS_YEAR,
+    )
+    assert written == 1
+    assert fake.calls == [
+        {"match": MatchType.ANY, "sort": SortOrder.NEWEST, "period": Period.THIS_YEAR}
+    ]
+
+
+def test_export_default_call_passes_the_default_options(tmp_path: Path) -> None:
+    fake = OptionsHits()
+    _service(fake).export_xlsx("tong", tmp_path / "defaults.xlsx")
+    assert fake.calls == [{"match": MatchType.ALL, "sort": SortOrder.RELEVANCE, "period": None}]

@@ -20,6 +20,7 @@ from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import FileGroup, SearchHit
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.gui.container import group_preference_saver
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
@@ -30,7 +31,7 @@ from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.widgets.result_delegate import HitDelegate
 from docsearch.gui.widgets.result_list import EXPANDED_ROLE, ResultListModel, RowKind
 from docsearch.gui.widgets.result_list_view import ResultListView
-from docsearch.search.query import FilterSpec, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.daemon import DaemonState
 from docsearch.services.search import FileSearchResult
 from docsearch.services.status import StatusService
@@ -79,6 +80,9 @@ class GroupedService(FakeSearchService):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> FileSearchResult:
         """One page of groups; the total number of hits is twice the number of files."""
         self.file_calls.append(SearchCall(text, mode, filters, page, page_size))

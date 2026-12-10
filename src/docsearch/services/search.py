@@ -28,6 +28,7 @@ from docsearch.search.browse import run_browse
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, check_paging, run_search
 from docsearch.search.file_groups import run_file_search
 from docsearch.search.fts import MatchPlan, build_plan
+from docsearch.search.periods import period_bounds as period_bounds  # noqa: PLC0414 - re-export
 from docsearch.search.query import (
     FilterSpec,
     MatchType,

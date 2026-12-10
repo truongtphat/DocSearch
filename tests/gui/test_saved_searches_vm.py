@@ -15,7 +15,7 @@ import pytest
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
 from docsearch.domain.saved_search import SavedSearch, SavedSearchKind
-from docsearch.domain.search_spec import FilterSpec, SearchMode
+from docsearch.domain.search_spec import FilterSpec, SearchMode, SearchOptions
 from docsearch.gui.viewmodels.saved_searches_vm import (
     ERROR_EMPTY,
     ERROR_MISSING,
@@ -37,6 +37,9 @@ from tests.gui.search_fakes import (
     english_catalog,
     sync_runner,
 )
+
+_NO_OPTIONS = SearchOptions()
+
 
 pytestmark = pytest.mark.gui
 
@@ -80,12 +83,25 @@ class FakeSavedService:
         )
         return search_id
 
-    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
+    def record_recent(
+        self,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = _NO_OPTIONS,
+    ) -> None:
         self._check("record_recent")
         if query.strip():
             self._add(SavedSearchKind.RECENT, query, query, mode, filters or FilterSpec())
 
-    def save(self, name: str, query: str, mode: SearchMode, filters: FilterSpec | None) -> int:
+    def save(
+        self,
+        name: str,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = _NO_OPTIONS,
+    ) -> int:
         self._check("save")
         if not name.strip():
             raise InvalidNameError("the search name is empty")
