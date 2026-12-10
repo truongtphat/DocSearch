@@ -30,7 +30,7 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
 
 ## Tasks
 
-- [ ] **M11-T01 · Match types in the search engine**
+- [ ] **M11-T01 · Match types in the search engine** _(in progress)_
   - **Files:** `src/docsearch/domain/search_spec.py`, `src/docsearch/search/query.py`, `src/docsearch/search/fts.py`, `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, tests
   - **Depends on:** M10-T09
   - **Do:** a `MatchType` enum (all, any, phrase, prefix, contains) next to `SearchMode`; the query builder makes the FTS5 text for each type (table above); minimum lengths for prefix (2) and contains (3); not-allowed combinations raise `QueryError`; finance-token expansion only for all/any; contains runs on `pages_tri`; ranking stays BM25; highlights mark the matched text for prefix and contains.
