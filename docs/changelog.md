@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · Plan: M12 e-invoice data and the Invoices view (D-085)
+- What: M12 planned with the owner: read Vietnamese e-invoice XML exactly, link it to its PDF, check it by rules, and show it in a new Invoices tab and a `docsearch invoices` command. Field extraction from PDFs and scans becomes M13; later milestones move up by one. The M11-done installer build on GitHub succeeded.
+- Files: `docs/plan/M12-einvoice-data.md`, `docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `README.md`, `docs/decisions.md`.
+- Decisions: D-085.
+
 ## 2026-12-11 · M11-T12 Gate: search options and agent command
 - What: M11 gate passed and the milestone closed. Every match type, period, browse and sort is identical in the CLI and the app; the options golden list and the default list both reach full recall; prefix and contains stay far inside the speed budget; JSON schema, exit codes and agent command are tested; the Advanced panel screenshots were reviewed in Vietnamese and English.
 - Files: `docs/plan/M11-search-options.md` (gate result), `reports/m11/` (accuracy reports), `docs/plan/README.md`, `README.md`.

@@ -82,9 +82,10 @@ A packaged build (no Python needed) and an installer exist. The installer is bui
 | M9 | Installer that offers to set up what is missing (SumatraPDF, only when the PC has no PDF program), offline; extract .zip, .7z and .rar files so their documents can be searched | Done |
 | M10 | The installer built automatically on GitHub from pinned, hash-checked inputs | Done |
 | M11 | More ways to search (any word, exact phrase, starts with, contains; quarters and other quick periods; browse and sort by date) in a folded Advanced panel; a ready-made command so your own AI agent can search DocSearch read-only | Done |
+| M12 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | Not started |
 
 **Beyond 1.0** – all offline, on an ordinary 8 GB PC, with no running cost:
-- **2.0 Finance data:** read Vietnamese e-invoice XML exactly; extract invoice and contract fields with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.
+- **2.0 Finance data:** read Vietnamese e-invoice XML exactly (next, M12); then extract invoice and contract fields from PDFs and scans with validation (tax code checksum, VAT arithmetic); duplicate-invoice, missing-document and deadline checks.
 - **3.0 AI (optional):** search by meaning, plus a document assistant that answers in Vietnamese or English and cites the file and page for every statement – or says "not found". Runs locally by default; an optional cloud AI connector (off by default) only ever receives text after a local privacy gateway replaces tax codes, account numbers, names, companies and other sensitive data with placeholders – and you approve exactly what is sent.
 - **4.0 DocSearch for agents:** give any AI agent safe, cited access to your documents without uploading them – a local MCP tool server (read-only tools, sensitive data hidden, every write approved by you) and a built-in finance agent that runs tasks like "prepare the Q3 VAT input list" step by step, with sources for every line.
 - **5.0 Teams and plugins:** a shared read-only index for small teams, Excel/CSV export for accounting software, and a secure plugin ecosystem.

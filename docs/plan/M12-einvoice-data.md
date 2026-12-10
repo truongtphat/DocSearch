@@ -1,0 +1,140 @@
+# M12 – E-invoice data and the Invoices view
+
+**Goal:** turn the Vietnamese e-invoices in the user's folders into exact finance data, with no OCR and no guessing. DocSearch reads the official XML of each e-invoice (hóa đơn điện tử: seller, buyer, tax codes, form and serial, number, date, line items, VAT per rate, totals), links it to its PDF, checks it by rules (tax code checksum, line and VAT arithmetic, rates, dates, amount in words), and shows the invoices in a new **Invoices** tab and a `docsearch invoices` command with filters, totals and an Excel export. Field extraction from PDFs and scans comes next (M13) and is measured against this exact data. Owner choice (D-085).
+**Gate:** on the synthetic e-invoice set every field of every invoice is read exactly (field precision and recall 1.0, amounts compared as decimals) and every broken invoice carries exactly the expected flags (no missed flag, no false flag); unsafe or malformed XML is refused with a reason code and nothing is silently skipped; on the owner's real XML folder (outside the repo) every XML file is either read or recorded with a reason, and the aggregate counts are reported (no paths or values in committed docs); the owner spot-checks 20 real invoices against their PDFs with no field wrong; every invoice filter, sort and total is identical in the CLI and the app (parity test); the `invoices --json` output matches its documented schema; indexing XML stays within the M2 budgets and an invoice list query on 50,000 invoices has p95 < 0.2 s; existing search recall does not drop; screenshots of the Invoices tab (VI + EN); `scripts/check.ps1` passes.
+**Status:** Not started
+
+## Design (D-085)
+
+**Source:** the e-invoice XML defined by Decree 123/2020/NĐ-CP and Circular 78/2021/TT-BTC (`HDon` → `DLHDon` → `TTChung` / `NDHDon` (`NBan`, `NMua`, `DSHHDVu`, `TToan`), `MCCQT`, `DSCKS`; with or without the `TDiep` envelope). Values are copied, never computed: if the XML has a total, the stored total is that value. Amounts are `Decimal` (stored as canonical decimal text plus an integer column in minor units for sorting and ranges), never `float`.
+
+**Safety:** the XML is untrusted input. Parsed with the standard library only (no new dependency); any `DOCTYPE` or entity declaration is refused before parsing; size cap (5 MB) and depth cap; no network, no external resources. A refused file is a failure with a reason code, never a crash.
+
+**What is indexed:**
+- An `.xml` file whose root (or the `DLieu` inside a `TDiep` envelope) is an e-invoice becomes a new file kind `einvoice`: one searchable unit (a readable rendering of parties, number, items and totals, with finance tokens), plus the invoice rows in the same transaction.
+- Any other XML is not indexed and not a failure; the survey counts it as "other XML".
+- Digital signatures (`DSCKS`) are recorded as present or absent; they are **not** verified (needs a crypto library and certificate chains; later, if the owner asks).
+
+**Checks** (a registry of rule plugins; each gives a code, a plain message key and the values involved; nothing is corrected automatically):
+
+| Code | Rule |
+| --- | --- |
+| `tax_code` | seller / buyer tax code has a valid form (10 digits, 10-3 branch form, or 12-digit personal ID) and a correct check digit |
+| `line_amount` | quantity × unit price = line amount (rounding to the currency's unit) |
+| `rate_sum` | per VAT rate: sum of lines = taxable base in `THTTLTSuat`; VAT = base × rate (± 1 unit) |
+| `total` | subtotal + VAT − discount = total |
+| `vat_rate` | rate is one of 0%, 5%, 8%, 10%, KCT, KKKNT, or "KHAC:x%" |
+| `date` | issue date not in the future, not before 2018-01-01; signing date not before the issue date |
+| `words` | the amount in words (`TgTTTBChu`) says the same number as the total (a new Vietnamese number-words reader in `text/languages/vi/`) |
+| `currency` | a foreign-currency invoice has an exchange rate |
+
+**App and CLI** – a new **Invoices** tab (filters: seller, buyer, tax code, amount from/to, period with the M11 quick periods, flagged only; sort by date, total or seller; totals row: count, subtotal, VAT, total per currency; detail with fields, lines, flags and the linked PDF; open PDF or XML; Excel export with Invoices, Lines and Flags sheets). `docsearch invoices list|show|export` with the same filters, `--json` (schema in `docs/cli-json.md`) and the D-083 exit codes. CLI = app.
+
+**Real data:** the owner has many e-invoice XML files. Tests on them use the `real_data` marker and write to `reports/real/` (git-ignored). Committed docs hold only counts and rates.
+
+## Tasks
+
+- [ ] **M12-T01 · Invoice domain model and tax code rules**
+  - **Files:** `src/docsearch/domain/invoice.py`, `src/docsearch/text/tax_code.py`, tests
+  - **Depends on:** M11-T12
+  - **Do:** frozen dataclasses `EInvoice` (form, serial, number, issue date, signing date, currency, exchange rate, seller, buyer, lines, rate summaries, subtotal, VAT, discount, total, total in words, tax authority code, signature present, related invoice for adjustments/replacements), `Party`, `InvoiceLine`, `RateSummary`; amounts as `Decimal`; `TaxCode` parsing (10, 10-3, 12-digit personal) and check digit.
+  - **Done when:** unit tests for every form, spaces and dashes, wrong lengths, the check digit (valid codes are computed in the test at runtime, never written in the repo – the hygiene scan refuses valid codes); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T02 · Synthetic e-invoice set**
+  - **Files:** `src/docsearch_testkit/einvoice_gen.py` (+ CLI entry `docsearch_testkit einvoices`), tests
+  - **Depends on:** M12-T01
+  - **Do:** generate e-invoice XML in the official layout with truth JSON sidecars and a matching PDF for each (skill `docsearch-test-data`): with and without `TDiep`, namespaces, several VAT rates in one invoice, KCT/KKKNT, discount lines, foreign currency, adjustment and replacement invoices, personal-ID buyer; "broken" variants with a known list of expected flags per check; hostile and bad files (DOCTYPE/entities, truncated, wrong encoding, huge, not an invoice). Fictional parties; tax codes fail the checksum except where a test needs a valid one (computed at runtime, never written to disk in the repo).
+  - **Done when:** the generator is deterministic for a seed; tests check the XML against the truth for every variant and that each broken variant breaks exactly its rule; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T03 · Safe e-invoice XML reader**
+  - **Files:** `src/docsearch/invoices/__init__.py`, `src/docsearch/invoices/xml_safety.py`, `src/docsearch/invoices/xml_reader.py`, `pyproject.toml` (layer contract for the new `invoices` package), `docs/architecture.md`, tests
+  - **Depends on:** M12-T02
+  - **Do:** a new infrastructure package `invoices` (no imports from other infrastructure). Refuse DOCTYPE/entities, enforce size and depth caps; detect an e-invoice root; map every field to `EInvoice` exactly as written (no computing, no rounding); a missing required field or a bad number is a typed error (new `FailureReason` codes `einvoice_invalid`, `xml_unsafe`).
+  - **Done when:** on the synthetic set every field of every good invoice equals its truth; every hostile and bad file gives its expected error; non-invoice XML is reported as "not an invoice"; property test: random byte damage never raises anything but the typed errors; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T04 · Invoice checks**
+  - **Files:** `src/docsearch/invoices/checks/` (one module per rule + `base.py` registry), `src/docsearch/text/languages/vi/number_words.py`, tests
+  - **Depends on:** M12-T03
+  - **Do:** an `InvoiceCheck` protocol and registry; the eight rules of the table above, each returning `Flag(code, message key, values)`; a Vietnamese number-words reader (`text/languages/vi/number_words.py`: "Một triệu hai trăm nghìn đồng chẵn" → 1200000; mươi/mười, linh/lẻ, lăm/nhăm, tư, mốt, nghìn/ngàn, tỷ/tỉ, with or without accents) for the `words` rule.
+  - **Done when:** number-words tests (every irregular form, 0 to 999 999 999 999, round trip against a test-only number speller); on the synthetic set every broken variant has exactly its expected flags and the good invoices have none; a new check can be added without editing core code (test registers a fake check); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T05 · Invoice tables**
+  - **Files:** `src/docsearch/index/migrations/0010_invoices.sql`, `src/docsearch/index/invoice_repository.py`, `docs/architecture.md` §4, tests
+  - **Depends on:** M12-T01
+  - **Do:** tables `invoices` (one per e-invoice file, FK `files` with cascade; amounts as decimal text + minor-unit integers; linked PDF `file_id` and link reason), `invoice_lines`, `invoice_flags`; indexes for seller tax code, issue date and total; repository methods to replace a file's invoice in the caller's transaction, delete with the file, and page through filtered lists.
+  - **Done when:** migration test from version 9 (existing data kept); round-trip of an invoice with lines and flags, decimals exact; EXPLAIN QUERY PLAN uses the indexes for tax code, date range and amount range; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T06 · Index e-invoices**
+  - **Files:** `src/docsearch/domain/enums.py` (`FileKind.EINVOICE`), `src/docsearch/scanning/sniff.py`, `src/docsearch/extractors/einvoice.py` (plugin), `src/docsearch/services/indexing*.py`, `src/docsearch/services/survey*.py`, tests
+  - **Depends on:** M12-T03, M12-T04, M12-T05
+  - **Do:** sniff e-invoice XML; an extractor plugin that yields one readable searchable unit; the indexing service stores the parsed invoice and its flags in the same transaction as the page (one file = one transaction); changed, moved and deleted XML update the invoice; failures carry the new reason codes; the survey counts e-invoices and other XML.
+  - **Done when:** integration test on the synthetic set: every good invoice indexed and searchable by number, seller and tax code; every bad file in failures with its reason; zero silent skips; editing and deleting an XML updates the tables; existing golden lists unchanged; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T07 · Link each e-invoice to its PDF**
+  - **Files:** `src/docsearch/services/invoice_links.py`, `src/docsearch/index/invoice_repository.py`, tests
+  - **Depends on:** M12-T06
+  - **Do:** find the PDF of an invoice: same folder and same file stem first; otherwise a PDF in the same folder whose text holds the serial + number and the seller tax code; exactly one candidate → link with its reason; none or several → no link (shown as "no PDF found" / "several PDFs"); links refresh when either file changes.
+  - **Done when:** tests for stem match, text match, ambiguous, missing, and re-link after a PDF is added, renamed or deleted; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T08 · Invoice service and Excel export**
+  - **Files:** `src/docsearch/domain/invoice_query.py`, `src/docsearch/services/invoices.py`, `src/docsearch/services/export*.py`, tests
+  - **Depends on:** M12-T07
+  - **Do:** `InvoiceQuery` (seller, buyer, tax code, amount from/to, period or From/To on the issue date, flagged only, currency, sort, paging); `InvoiceService.list/show/totals/export_xlsx`; totals per currency; the export writes Invoices, Lines and Flags sheets (values as numbers and dates, not text).
+  - **Done when:** service tests for each filter, sort, paging and totals on the synthetic set; export test reads the workbook back; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T09 · `docsearch invoices` command**
+  - **Files:** `src/docsearch/cli/commands/invoices_cmd.py` (+ printing module), `docs/cli-json.md`, tests
+  - **Depends on:** M12-T08
+  - **Do:** `invoices list` (filters as options, totals line), `invoices show N` (fields, lines, flags, linked PDF), `invoices export FILE`; `--json` with a documented schema; exit codes 0 / 5 / 2 (D-083). Skill `docsearch-cli-command`.
+  - **Done when:** CLI tests for every option and bad value; the JSON schema test reads the field list from `docs/cli-json.md`; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T10 · Invoices tab view model**
+  - **Files:** `src/docsearch/gui/viewmodels/invoices_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
+  - **Depends on:** M12-T08
+  - **Do:** filters, list paging, totals, selected invoice detail, flags with plain messages, open PDF / XML / folder, export; texts in VI and EN. No widgets.
+  - **Done when:** view-model tests for each filter, totals, detail, flags, open and export; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T11 · Invoices tab**
+  - **Files:** `src/docsearch/gui/views/invoices_page.py` (+ widgets), `src/docsearch/gui/views/shell_window.py`, `.claude/skills/docsearch-gui-screenshot/` (new pictures), tests
+  - **Depends on:** M12-T10
+  - **Do:** a fourth tab: filter row (amount and period in a folded panel like Search), list with flag badges, totals row, detail pane (fields, lines, flags, linked PDF with Open); fits 1280 px; keyboard reachable.
+  - **Done when:** widget tests; screenshots `<lang>-invoices.png` and `<lang>-invoices-detail.png` reviewed in VI and EN; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T12 · CLI = app parity for invoices**
+  - **Files:** tests (parity suite)
+  - **Depends on:** M12-T09, M12-T10
+  - **Do:** every filter, sort, period and the totals give the same invoices in `docsearch invoices list --json` and the view model on the synthetic set.
+  - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T13 · Field accuracy, real data and speed**
+  - **Files:** `src/docsearch/accuracy/` (field metrics and report section), `tests/accuracy/test_einvoice_fields.py`, `tests/performance/test_invoice_speed.py`, `docs/dev-guide.md`
+  - **Depends on:** M12-T06
+  - **Do:** per-field precision and recall and a flag table in the accuracy report; synthetic run; a `real_data` run that reads every XML in the owner's folder and reports counts only (read, not an invoice, failed by reason, flagged by rule) to `reports/real/`; a spot-check sheet listing 20 random real invoices for the owner (in `reports/real/`, never committed); performance: index 5,000 generated e-invoices, list query p95 on 50,000 invoices.
+  - **Done when:** synthetic field precision and recall 1.0 and flags exact; the real run completes with zero silent skips; budgets met; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T14 · Docs**
+  - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `requirements/DocSearch.md`, `docs/dev-guide.md`
+  - **Depends on:** M12-T11, M12-T09
+  - **Do:** user guide EN + VI: the Invoices tab, what each flag means and what to do, that signatures are not verified, the PDF link, the export; README features and commands.
+  - **Done when:** every flag code and command appears in both guides; guide pictures refreshed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T15 · Gate: e-invoice data**
+  - **Files:** `docs/plan/M12-einvoice-data.md` (gate result)
+  - **Depends on:** M12-T01 … M12-T14
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above.
+  - **Done when:** every gate criterion is measured and passes; results recorded below.
+  - **Result:** _–_

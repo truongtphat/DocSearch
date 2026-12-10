@@ -601,3 +601,18 @@ Template:
   - *Group by file* is a remembered preference (M8-T12): it is in the panel but not counted in the badge and not changed by Reset all.
 - **Consequences:** M11 has 14 tasks. The parity, docs and gate tasks wait for the new tasks.
 - **Addendum (2026-12-11):** the M11-T14 screenshot review showed that recent searches which differ only in their options look identical in the list; **M11-T15 · Recent and saved searches show their options** was added (M11 has 15 tasks). The M11-T14 panel takes three lines instead of two, because two did not fit 1280 px in the app theme.
+
+## D-085 · M12 is e-invoice XML data and an Invoices view; PDF and scan fields move to M13
+- **Date:** 2026-12-11 · **Status:** Accepted (owner choice)
+- **Context:** the roadmap's M12 "Structured finance data" held four parts: e-invoice XML, field extraction from PDFs and scans (invoices and contracts), validation, and finance views. That is too much for one gate, and extraction from scans can only be measured well against exact data. The owner's folders contain many e-invoice XML files.
+- **Decision:**
+  - **M12 · E-invoice data and the Invoices view** (`docs/plan/M12-einvoice-data.md`, 15 tasks): read the official XML (Decree 123/2020, Circular 78/2021) exactly, link it to its PDF, check it with rule plugins (tax code, line amount, rate sums, total, VAT rate, dates, amount in words, currency), and show it in a new **Invoices** tab and a `docsearch invoices` command (filters, totals, Excel export, `--json`), CLI = app.
+  - **M13 · Invoice and contract fields from PDFs and scans:** invoices first, contracts after; measured against the M12 XML data on real documents.
+  - XML is untrusted: standard library only, DOCTYPE and entity declarations refused, size and depth caps. No new dependency.
+  - Amounts are `Decimal`, copied from the XML, never computed or corrected; a failed check is a flag for review.
+  - Only XML whose root is an e-invoice is indexed (new file kind `einvoice`); other XML is counted by the survey, not indexed and not a failure.
+  - Rejected for now: verifying the digital signatures (needs a crypto library and certificate chains; only "present or absent" is recorded); field extraction in M12 (moved to M13); contracts first (owner chose invoices first); invoice filters in the Search tab's Advanced panel instead of a tab (owner chose a new tab).
+- **Consequences:**
+  - The later roadmap milestones move up by one: finance checks M14, meaning-based search M15, local assistant M16, cloud AI M17, MCP server M18, finance agent M19, small teams M20, plugins M21 (`docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`).
+  - New infrastructure package `invoices` (with its import-linter contract), migration 0010, new `FailureReason` codes `einvoice_invalid` and `xml_unsafe`.
+  - Owner inputs: a folder of real e-invoice XML under `DOCSEARCH_REAL_DATA`, and a spot check of 20 real invoices against their PDFs at the gate.

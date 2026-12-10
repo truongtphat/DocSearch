@@ -135,6 +135,14 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.
 - The indexer runs as a separate process so the window never freezes.
 
+## E-invoice data (planned, M12, D-085)
+
+- DocSearch reads the official XML of Vietnamese e-invoices (Decree 123/2020, Circular 78/2021): seller, buyer, tax codes, form and serial, number, dates, line items, VAT per rate and totals, exactly as written – no OCR, no guessing. Each XML is linked to its PDF when one is found.
+- Rule checks flag, never correct: tax code check digit, line amounts, VAT per rate, totals, allowed VAT rates, dates, amount in words, exchange rate. Digital signatures are recorded as present or absent, not verified.
+- XML is untrusted input: no DTDs or entities, size and depth limits. Other XML files are counted by the survey and not indexed.
+- An **Invoices** tab and `docsearch invoices list|show|export` give the same filters (seller, buyer, tax code, amount range, period, flagged only), totals per currency and an Excel export.
+- Field extraction from PDFs and scans without XML follows in M13.
+
 ## Easy to use for finance and accounting staff
 
 The desktop app is built for office staff, not IT: one search box, plain words, no settings needed after installation. The command line stays for IT only.
@@ -187,7 +195,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Future exception – optional cloud AI (roadmap M16, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Future exception – optional cloud AI (roadmap M17, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 
