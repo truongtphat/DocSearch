@@ -14,8 +14,15 @@ from pathlib import Path
 import pytest
 
 from docsearch.domain.saved_search import SavedSearch, SavedSearchKind
-from docsearch.domain.search_spec import FilterSpec, SearchMode
-from docsearch.index.codec import decode_filters, encode_filters
+from docsearch.domain.search_spec import (
+    FilterSpec,
+    MatchType,
+    Period,
+    SearchMode,
+    SearchOptions,
+    SortOrder,
+)
+from docsearch.index.codec import decode_filters, encode_filters, to_db_time
 from docsearch.index.db import IndexDatabaseError, connect
 from docsearch.index.migrate import (
     apply_migrations,
@@ -359,7 +366,7 @@ def test_database_at_version_five_upgrades_and_keeps_its_data(db_path: Path) -> 
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == len(steps) == 8
+        assert current_version(upgraded) == len(steps) == 9
         roots = upgraded.execute("SELECT COUNT(*) FROM roots").fetchone()
         assert roots is not None and int(roots[0]) == 1
         tables = {
@@ -388,3 +395,65 @@ def test_kind_column_refuses_unknown_values(db_path: Path) -> None:
             )
     finally:
         conn.close()
+
+
+# --- options (M11-T04, D-080) -----------------------------------------------------------------
+def test_saved_search_with_options_round_trips(service: SavedSearchService) -> None:
+    options = SearchOptions(match=MatchType.ANY, sort=SortOrder.NEWEST, period=Period.LAST_QUARTER)
+
+    service.save("Any word, last quarter, newest", "hop dong", SearchMode.NORMAL, None, options)
+
+    (stored,) = service.list(SavedSearchKind.SAVED)
+    assert stored.options == options
+
+
+def test_old_row_loads_with_default_options(db_path: Path) -> None:
+    steps = discover_migrations()
+    conn = connect(db_path)
+    try:
+        apply_migrations(conn, steps[:8])
+        assert current_version(conn) == 8
+        conn.execute(
+            "INSERT INTO saved_searches (name, kind, query, mode, filters_json, created_at, "
+            "last_used_at) VALUES (?, 'saved', 'hop dong', 'normal', ?, ?, ?)",
+            ("Old search", encode_filters(FilterSpec()), to_db_time(START), to_db_time(START)),
+        )
+    finally:
+        conn.close()
+
+    upgraded_service = SavedSearchService(
+        connect=lambda: open_migrated_index(db_path), clock=FakeClock()
+    )
+    (stored,) = upgraded_service.list(SavedSearchKind.SAVED)
+
+    assert stored.name == "Old search"
+    assert stored.options == SearchOptions()
+
+
+def test_recent_searches_differing_only_in_options_are_two_rows(
+    service: SavedSearchService,
+) -> None:
+    service.record_recent("hop dong", SearchMode.NORMAL, None, SearchOptions())
+    service.record_recent("hop dong", SearchMode.NORMAL, None, SearchOptions(sort=SortOrder.NEWEST))
+
+    recent = service.list(SavedSearchKind.RECENT)
+
+    assert len(recent) == 2
+    assert {item.options for item in recent} == {
+        SearchOptions(),
+        SearchOptions(sort=SortOrder.NEWEST),
+    }
+
+
+def test_same_recent_search_with_same_options_is_touched_once(
+    service: SavedSearchService, clock: FakeClock
+) -> None:
+    options = SearchOptions(match=MatchType.PHRASE, period=Period.THIS_YEAR)
+    service.record_recent("hop dong", SearchMode.NORMAL, None, options)
+    clock.advance(300)
+
+    service.record_recent("hop dong", SearchMode.NORMAL, None, options)
+
+    recent = service.list(SavedSearchKind.RECENT)
+    assert len(recent) == 1
+    assert recent[0].last_used_at == START + timedelta(seconds=300)

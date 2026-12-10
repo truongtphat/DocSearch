@@ -7,8 +7,9 @@ from pathlib import Path
 import pytest
 
 from docsearch.common.errors import DocSearchError
-from docsearch.domain.enums import FileKind, TextSource
+from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import BrowsedFile
 from docsearch.search.results_cache import CACHE_FILE_NAME, ResultsCacheError
 from docsearch.services.opening import MOVED_MESSAGE, FileMovedError, OpenService
 from tests.unit.cli._support import FakeOpener
@@ -128,3 +129,47 @@ def test_remember_with_no_hits_clears_the_list(service: OpenService, tmp_path: P
 
     with pytest.raises(ResultsCacheError, match="no result 1"):
         service.open_result(1)
+
+
+def _browsed(path: Path) -> BrowsedFile:
+    return BrowsedFile(
+        file_id=1,
+        path=path,
+        kind=FileKind.PDF,
+        mtime_ns=0,
+        state=FileState.COMPLETE,
+        page_count=7,
+    )
+
+
+def test_remember_files_caches_page_one(
+    service: OpenService, opener: FakeOpener, tmp_path: Path
+) -> None:
+    pdf = tmp_path / "Bao cao.pdf"
+    pdf.write_bytes(b"%PDF")
+    service.remember_files([_browsed(pdf)], first_number=1)
+
+    opened = service.open_result(1)
+
+    assert opened.path == pdf
+    assert opened.page == 1
+    assert opener.opened == [(pdf, 1)]
+
+
+def test_a_new_search_replaces_the_cached_entries(
+    service: OpenService, opener: FakeOpener, tmp_path: Path
+) -> None:
+    search_hits = [_hit(tmp_path / f"ket_qua_{number}.pdf", number) for number in (1, 2, 3)]
+    for number in (1, 2, 3):
+        (tmp_path / f"ket_qua_{number}.pdf").write_bytes(b"%PDF")
+    service.remember(search_hits, first_number=1)
+    browsed = tmp_path / "duyet_theo_ngay.pdf"
+    browsed.write_bytes(b"%PDF")
+    service.remember_files([_browsed(browsed)], first_number=1)
+
+    with pytest.raises(ResultsCacheError):
+        service.open_result(2)
+    opened = service.open_result(1)
+
+    assert opened.path == browsed
+    assert opened.page == 1

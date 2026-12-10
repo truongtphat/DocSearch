@@ -13,6 +13,7 @@ from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import BrowsedFile
 from docsearch.platform.opener import VIEWER_EXPLORER, FileOpener
 from docsearch.search.results_cache import (
     CachedHit,
@@ -55,6 +56,17 @@ class OpenService:
         cached = tuple(
             CachedHit(number=first_number + offset, path=hit.file_path, page=hit.unit_number)
             for offset, hit in enumerate(hits)
+        )
+        save_results(self._cache_path(), cached)
+
+    def remember_files(self, files: Sequence[BrowsedFile], *, first_number: int) -> None:
+        """Save the files of a browse page; each one opens at page 1 (M11-T04).
+
+        Like :meth:`remember`, this replaces the cache: the cache holds only the page last shown.
+        """
+        cached = tuple(
+            CachedHit(number=first_number + offset, path=file.path, page=1)
+            for offset, file in enumerate(files)
         )
         save_results(self._cache_path(), cached)
 

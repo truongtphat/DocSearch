@@ -89,3 +89,15 @@ class BrowsedFile:
     mtime_ns: int
     state: FileState
     page_count: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class SearchOptions:
+    """The options of a search besides its text, mode and filters (D-080).
+
+    The defaults are today's search: every word, relevance order, no quick period.
+    """
+
+    match: MatchType = MatchType.ALL
+    sort: SortOrder = SortOrder.RELEVANCE
+    period: Period | None = None

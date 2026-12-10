@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T04 Search service, saved searches and results cache
+- What: the search service takes the new options; the command line and the app use them in the next tasks.
+  - `search` and `search_files` take a match type, a sort order and a quick period. A quick period sets the From/To dates, and a `date:` or `year:` typed in the box still wins.
+  - New `is_browse` and `browse`: a search with no words but a filter lists the matching files.
+  - Saved and recent searches keep the match type, sort and quick period. A saved "last quarter" search is worked out again on the day it runs. Searches saved before this version load as All words, relevance, no period (migration 0009, an index upgrades itself on open).
+  - `open N` also works after a browse: the file opens at page 1. Each search replaces the remembered results, so two searches never share them.
+- Files: `domain/search_spec.py` (`SearchOptions`), `domain/saved_search.py`, `services/search.py`, `services/search_support.py` (new; hit and snippet building moved here), `services/saved_searches.py`, `services/opening.py`, `index/saved_searches.py`, `index/migrations/0009_saved_search_options.sql`, tests (schema version 9).
+- Decisions: D-080.
+
 ## 2026-12-10 · M11-T03 Browse by date and sort
 - What: two engine features; the default search is unchanged.
   - **Browse:** a search with no words but a date, folder or type filter lists the matching files (newest first, paged in the database, no snippet). With no words and no filter it still says "nothing to search for". Only files with stored pages are listed.

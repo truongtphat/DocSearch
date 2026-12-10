@@ -14,13 +14,14 @@ from typing import Protocol
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.saved_search import SavedSearch, SavedSearchKind
-from docsearch.domain.search_spec import FilterSpec, SearchMode
+from docsearch.domain.search_spec import FilterSpec, SearchMode, SearchOptions
 from docsearch.index.db import IndexConnection
 from docsearch.index.saved_searches import SavedSearchRepository
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.indexing import open_default_index, utc_now
 
 RECENT_LIMIT = 20
+DEFAULT_OPTIONS = SearchOptions()  # the options of today's search (D-080)
 
 
 class SavedSearchError(DocSearchError):
@@ -42,11 +43,24 @@ class SavedSearchNotFoundError(SavedSearchError):
 class SavedSearchBackend(Protocol):
     """The part of :class:`SavedSearchService` the view model uses."""
 
-    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
+    def record_recent(
+        self,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = DEFAULT_OPTIONS,
+    ) -> None:
         """Remember a search that ran."""
         ...
 
-    def save(self, name: str, query: str, mode: SearchMode, filters: FilterSpec | None) -> int:
+    def save(
+        self,
+        name: str,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = DEFAULT_OPTIONS,
+    ) -> int:
         """Store a named search and return its id."""
         ...
 
@@ -95,15 +109,24 @@ class SavedSearchService:
         self._clock = clock
         self._recent_limit = recent_limit
 
-    def record_recent(self, query: str, mode: SearchMode, filters: FilterSpec | None) -> None:
-        """Remember a search that ran. A blank query is not a search and is not recorded."""
+    def record_recent(
+        self,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = DEFAULT_OPTIONS,
+    ) -> None:
+        """Remember a search that ran. A blank query is not a search and is not recorded.
+
+        Two searches that differ only in their options are two entries (D-080).
+        """
         if not query.strip():
             return
         spec = _spec(filters)
         now = self._clock()
 
         def record(repo: SavedSearchRepository) -> None:
-            existing = repo.find_recent(query, mode, spec)
+            existing = repo.find_recent(query, mode, spec, options)
             if existing is None:
                 repo.insert(
                     SavedSearchKind.RECENT,
@@ -111,6 +134,7 @@ class SavedSearchService:
                     query=query,
                     mode=mode,
                     filters=spec,
+                    options=options,
                     now=now,
                 )
             else:
@@ -119,7 +143,14 @@ class SavedSearchService:
 
         self._write(record)
 
-    def save(self, name: str, query: str, mode: SearchMode, filters: FilterSpec | None) -> int:
+    def save(
+        self,
+        name: str,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec | None,
+        options: SearchOptions = DEFAULT_OPTIONS,
+    ) -> int:
         """Store a named search; return its id. Empty names and empty queries are refused."""
         label = clean_name(name)
         if not query.strip():
@@ -133,6 +164,7 @@ class SavedSearchService:
                 query=query,
                 mode=mode,
                 filters=spec,
+                options=options,
                 now=now,
             )
         )

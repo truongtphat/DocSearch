@@ -12,7 +12,14 @@ from collections.abc import Sequence
 from datetime import datetime
 
 from docsearch.domain.saved_search import SavedSearch, SavedSearchKind
-from docsearch.domain.search_spec import FilterSpec, SearchMode
+from docsearch.domain.search_spec import (
+    FilterSpec,
+    MatchType,
+    Period,
+    SearchMode,
+    SearchOptions,
+    SortOrder,
+)
 from docsearch.index.codec import (
     decode_filters,
     encode_filters,
@@ -21,7 +28,10 @@ from docsearch.index.codec import (
     to_db_time,
 )
 
-_COLUMNS = "id, name, kind, query, mode, filters_json, created_at, last_used_at"
+_COLUMNS = (
+    "id, name, kind, query, mode, filters_json, created_at, last_used_at, "
+    "match_type, sort_order, period"
+)
 # Saved searches are listed by name; recent ones by the newest use first.
 _ORDER_SAVED = "ORDER BY name COLLATE NOCASE, id"
 _ORDER_RECENT = "ORDER BY last_used_at DESC, id DESC"
@@ -37,7 +47,22 @@ def _search_from_row(row: Sequence[object]) -> SavedSearch:
         filters=decode_filters(str(row[5])),
         created_at=from_db_time(str(row[6])),
         last_used_at=from_db_time(str(row[7])),
+        options=_options_from_row(row),
     )
+
+
+def _options_from_row(row: Sequence[object]) -> SearchOptions:
+    period = None if row[10] is None else Period(str(row[10]))
+    return SearchOptions(
+        match=MatchType(str(row[8])),
+        sort=SortOrder(str(row[9])),
+        period=period,
+    )
+
+
+def _period_text(options: SearchOptions) -> str | None:
+    """The stored form of the quick period: NULL when there is none."""
+    return None if options.period is None else str(options.period)
 
 
 class SavedSearchRepository:
@@ -54,23 +79,50 @@ class SavedSearchRepository:
         query: str,
         mode: SearchMode,
         filters: FilterSpec,
+        options: SearchOptions,
         now: datetime,
     ) -> int:
         """Insert a search used at ``now`` and return its id."""
         stamp = to_db_time(now)
         cursor = self._conn.execute(
             "INSERT INTO saved_searches (name, kind, query, mode, filters_json, created_at, "
-            "last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (name, str(kind), query, str(mode), encode_filters(filters), stamp, stamp),
+            "last_used_at, match_type, sort_order, period) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                name,
+                str(kind),
+                query,
+                str(mode),
+                encode_filters(filters),
+                stamp,
+                stamp,
+                str(options.match),
+                str(options.sort),
+                _period_text(options),
+            ),
         )
         return inserted_row_id(cursor)
 
-    def find_recent(self, query: str, mode: SearchMode, filters: FilterSpec) -> int | None:
-        """Id of the recent search with exactly this query, mode and filters, or ``None``."""
+    def find_recent(
+        self,
+        query: str,
+        mode: SearchMode,
+        filters: FilterSpec,
+        options: SearchOptions,
+    ) -> int | None:
+        """Id of the recent search with exactly this query, mode, filters and options, or None."""
         row = self._conn.execute(
             "SELECT id FROM saved_searches WHERE kind = ? AND query = ? AND mode = ? "
-            "AND filters_json = ? ORDER BY id LIMIT 1",
-            (str(SavedSearchKind.RECENT), query, str(mode), encode_filters(filters)),
+            "AND filters_json = ? AND match_type = ? AND sort_order = ? AND period IS ? "
+            "ORDER BY id LIMIT 1",
+            (
+                str(SavedSearchKind.RECENT),
+                query,
+                str(mode),
+                encode_filters(filters),
+                str(options.match),
+                str(options.sort),
+                _period_text(options),
+            ),
         ).fetchone()
         return None if row is None else int(str(row[0]))
 

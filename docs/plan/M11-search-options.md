@@ -51,12 +51,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** tests for browse (date only, folder only, type + date, no filter → error), paging, and each sort order with ties; the browse query uses an index (EXPLAIN QUERY PLAN test, add the index in a migration only if missing); `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – Browse: no words + a filter lists files with pages (search/browse.py run_browse, index/browse_queries.py SqlBrowseStore), newest first, paged in SQL, no snippet; no filter still raises. SortOrder relevance/newest/oldest on run_search and run_file_search (fixed ORDER BY texts; fuzzy tier after exact). Migration 0008 files_mtime_idx (EXPLAIN test); scope SQL shared in index/scope_sql.py; schema-version test bookkeeping 7→8. CHECK OK.
 
-- [ ] **M11-T04 · Search service, saved searches and results cache** _(in progress)_
+- [x] **M11-T04 · Search service, saved searches and results cache**
   - **Files:** `src/docsearch/services/search.py`, `src/docsearch/services/saved_searches.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/index/` (saved-search columns, new migration), tests
   - **Depends on:** M11-T03
   - **Do:** the service request carries match type, period and sort; saved searches store them (old saved searches load as All words / relevance); the results cache key includes them.
   - **Done when:** tests: a saved "Any word, last quarter, newest" search comes back identical; an old saved search still loads; two searches that differ only in match type or sort never share a cache entry; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-10 – SearchOptions (match, sort, period) in domain; SearchService search/search_files take match, sort, period (period = base dates, inline date wins, injected today) plus is_browse/browse; saved/recent searches store options (migration 0009, old rows load as defaults; recent dedupe includes options); OpenService.remember_files caches browse rows at page 1, each search replaces the cache (tested); hit/snippet helpers moved to services/search_support.py. CHECK OK.
 
 - [ ] **M11-T05 · CLI options**
   - **Files:** `src/docsearch/cli/commands/search_cmd.py` (or where `search` lives), `src/docsearch/cli/output.py`, tests

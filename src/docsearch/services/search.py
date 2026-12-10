@@ -5,50 +5,53 @@ call and closes it again. Each hit carries the file, its page or section label, 
 the text (text layer or OCR), the OCR confidence when there is one, and a snippet of the
 original text with the matched words highlighted. Invalid input raises :class:`QueryError`
 before the index is opened.
+
+A query with no words but a filter is a browse (M11-T04): :meth:`SearchService.browse` lists
+the files, and :meth:`SearchService.is_browse` tells the interfaces which one to call.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from datetime import date
 
 from docsearch.config.settings import Settings
-from docsearch.domain.enums import FileKind, FileState, TextSource
-from docsearch.domain.models import CorpusCounts, FileGroup, PageMatch, SearchHit
+from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
+from docsearch.domain.search_spec import Period, SortOrder
+from docsearch.index.browse_queries import SqlBrowseStore
 from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
+from docsearch.search.browse import BrowseResult as BrowseResult  # noqa: PLC0414 - re-export
+from docsearch.search.browse import is_browse as query_is_browse
+from docsearch.search.browse import run_browse
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, check_paging, run_search
-from docsearch.search.file_groups import FileMatches, run_file_search
+from docsearch.search.file_groups import run_file_search
 from docsearch.search.fts import MatchPlan, build_plan
-from docsearch.search.fuzzy import best_page_words
 from docsearch.search.query import (
     FilterSpec,
     MatchType,
     Query,
+    QueryError,
     QueryParser,
     SearchMode,
-    normalize_folder,
 )
 from docsearch.services.indexing import open_default_index
+from docsearch.services.search_support import (
+    build_file_group,
+    build_hit,
+    with_folder_normalized,
+    with_period,
+)
+from docsearch.services.search_support import (
+    build_filters as build_filters,  # noqa: PLC0414 - re-export
+)
 from docsearch.text import languages
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages.base import LanguagePack
-from docsearch.text.normalize import Normalizer, to_nfc
-from docsearch.text.snippet import (
-    build_snippet,
-    split_terms,
-    words_containing,
-    words_with_prefix,
-)
+from docsearch.text.normalize import Normalizer
+from docsearch.text.snippet import split_terms
 
-# Label shown for one unit of each file kind (extractors declare the same labels).
-UNIT_LABELS: dict[FileKind, str] = {
-    FileKind.PDF: "page",
-    FileKind.DOCX: "section",
-    FileKind.DOC: "section",
-    FileKind.XLSX: "sheet",
-}
 # File types a user can pick in a search (CLI ``--type`` and the GUI type filter).
 FILE_TYPES: tuple[str, ...] = ("pdf", "docx", "doc")
 
@@ -102,12 +105,14 @@ class SearchService:
         *,
         connect: Callable[[], IndexConnection] = open_default_index,
         packs: Sequence[LanguagePack] | None = None,
+        today: Callable[[], date] = date.today,
     ) -> None:
         enabled = languages.builtin_registry().enabled(settings.languages)
         chosen = enabled if packs is None else tuple(packs)
         self._normalizer = Normalizer(chosen)
-        self._parser = QueryParser(self._normalizer, FinanceTokenizer(chosen))
+        self._parser = QueryParser(self._normalizer, FinanceTokenizer(chosen), today=today)
         self._connect = connect
+        self._today = today
 
     def search(
         self,
@@ -118,14 +123,21 @@ class SearchService:
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
         match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> SearchResult:
         """Run ``text`` as a search. Raises :class:`QueryError` for a bad query or paging."""
-        query, plan = self._plan_query(text, mode, filters, page, page_size, match=match)
+        query, plan = self._plan_query(
+            text, mode, filters, page, page_size, match=match, period=period
+        )
         found = self._with_store(
-            lambda store: run_search(store, plan, page=page, page_size=page_size)
+            lambda store: run_search(store, plan, page=page, page_size=page_size, order=sort),
+            SqlMatchStore,
         )
         words, sequences = split_terms(term.text for term in query.terms)
-        hits = tuple(self._hit(match, query, words, sequences) for match in found.matches)
+        hits = tuple(
+            build_hit(item, query, words, sequences, self._normalizer) for item in found.matches
+        )
         return SearchResult(
             hits=hits,
             total=found.total,
@@ -143,14 +155,22 @@ class SearchService:
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
         match: MatchType = MatchType.ALL,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        period: Period | None = None,
     ) -> FileSearchResult:
         """Run ``text`` and group the matches by file (M8-T11). Same rules and errors as search."""
-        query, plan = self._plan_query(text, mode, filters, page, page_size, match=match)
+        query, plan = self._plan_query(
+            text, mode, filters, page, page_size, match=match, period=period
+        )
         found = self._with_store(
-            lambda store: run_file_search(store, plan, page=page, page_size=page_size)
+            lambda store: run_file_search(store, plan, page=page, page_size=page_size, order=sort),
+            SqlMatchStore,
         )
         words, sequences = split_terms(term.text for term in query.terms)
-        groups = tuple(self._file_group(group, query, words, sequences) for group in found.groups)
+        groups = tuple(
+            build_file_group(group, query, words, sequences, self._normalizer)
+            for group in found.groups
+        )
         return FileSearchResult(
             groups=groups,
             total_files=found.total_files,
@@ -158,6 +178,60 @@ class SearchService:
             page=found.page,
             page_size=found.page_size,
             elapsed=found.elapsed,
+        )
+
+    def is_browse(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+    ) -> bool:
+        """True when ``text`` is a browse: no words, a filter. Opens no index."""
+        query = self._parse(text, filters, period, match=MatchType.ALL)
+        return query_is_browse(query)
+
+    def browse(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        page: int = 1,
+        page_size: int = DEFAULT_PAGE_SIZE,
+    ) -> BrowseResult:
+        """List the files that match the filters of a query with no words (M11-T04).
+
+        Raises :class:`QueryError` when the text has words, when no filter is given, or when the
+        paging is bad. The index is opened only after these checks.
+        """
+        check_paging(page, page_size)
+        query = self._parse(text, filters, period, match=MatchType.ALL)
+        if not query.is_empty:
+            raise QueryError("a browse takes filters only")
+        if query.filters.is_empty:
+            raise QueryError("nothing to search for")
+        return self._with_store(
+            lambda store: run_browse(
+                store, query.filters, order=sort, page=page, page_size=page_size
+            ),
+            SqlBrowseStore,
+        )
+
+    def _parse(
+        self,
+        text: str,
+        filters: FilterSpec | None,
+        period: Period | None,
+        *,
+        match: MatchType,
+        mode: SearchMode = SearchMode.NORMAL,
+    ) -> Query:
+        """Parse ``text``. ``period`` sets the dates first; ``today`` is read only for a period."""
+        dated = with_period(filters, period, self._today()) if period is not None else filters
+        return self._parser.parse(
+            text, mode=mode, filters=with_folder_normalized(dated), match=match
         )
 
     def _plan_query(
@@ -169,43 +243,22 @@ class SearchService:
         page_size: int,
         *,
         match: MatchType,
+        period: Period | None,
     ) -> tuple[Query, MatchPlan]:
         """Check the paging, parse ``text`` and build its match plan. Opens no index."""
         check_paging(page, page_size)
-        query = self._parser.parse(
-            text, mode=mode, filters=_with_folder_normalized(filters), match=match
-        )
+        query = self._parse(text, filters, period, match=match, mode=mode)
         return query, build_plan(query)
 
-    def _with_store[T](self, run: Callable[[SqlMatchStore], T]) -> T:
-        """Run ``run`` on one connection, closed afterwards."""
+    def _with_store[S, T](
+        self, run: Callable[[S], T], make_store: Callable[[IndexConnection], S]
+    ) -> T:
+        """Run ``run`` on a store over one connection, closed afterwards."""
         conn = self._connect()
         try:
-            return run(SqlMatchStore(conn))
+            return run(make_store(conn))
         finally:
             conn.close()
-
-    def _file_group(
-        self,
-        group: FileMatches,
-        query: Query,
-        words: frozenset[str],
-        sequences: frozenset[tuple[str, ...]],
-    ) -> FileGroup:
-        """Build the hits of a file. ``group.matches`` is best first; the hits are shown by unit."""
-        ranked = tuple(self._hit(match, query, words, sequences) for match in group.matches)
-        best = ranked[0]
-        hits = tuple(sorted(ranked, key=lambda hit: hit.unit_number))
-        return FileGroup(
-            file_path=best.file_path,
-            kind=best.kind,
-            needs_ocr=best.needs_ocr,
-            hit_count=group.hit_count,
-            units=group.units,
-            best=best,
-            hits=hits,
-            score=best.score,
-        )
 
     def corpus_counts(self) -> CorpusCounts:
         """How many files and pages the index holds (the "searched N files" line)."""
@@ -214,84 +267,3 @@ class SearchService:
             return SqlMatchStore(conn).corpus_counts()
         finally:
             conn.close()
-
-    def _hit(
-        self,
-        match: PageMatch,
-        query: Query,
-        words: frozenset[str],
-        sequences: frozenset[tuple[str, ...]],
-    ) -> SearchHit:
-        hit_words = _highlight_words(match, query, words)
-        snippet = build_snippet(
-            match.text_original,
-            self._search_form(match, query),
-            hit_words,
-            sequences=sequences,
-        )
-        is_ocr = match.source is TextSource.OCR
-        return SearchHit(
-            file_path=match.file_path,
-            kind=match.kind,
-            unit_label=UNIT_LABELS[match.kind],
-            unit_number=match.number,
-            snippet=snippet.text,
-            highlights=snippet.highlights,
-            source=match.source,
-            ocr_confidence=match.ocr_confidence if is_ocr else None,
-            score=match.score,
-            needs_ocr=match.file_state is FileState.OCR_PENDING,
-        )
-
-    def _search_form(self, match: PageMatch, query: Query) -> str:
-        """The page's text in the same form as the query terms: accents kept for exact search."""
-        if query.mode is not SearchMode.EXACT:
-            return match.text_search
-        return self._normalizer.normalize_for_search(to_nfc(match.text_original), keep_accents=True)
-
-
-def build_filters(
-    folder: str | None = None,
-    kinds: Sequence[str] = (),
-    modified_from: date | None = None,
-    modified_to: date | None = None,
-) -> FilterSpec | None:
-    """The filters of a search as plain values, or ``None`` when nothing is filtered.
-
-    Shared by the CLI flags and the GUI filter bar (M5-T03): both call this, so the same
-    choices give the same search. ``folder`` is a path text; it is normalised by the service.
-    """
-    if folder is None and not kinds and modified_from is None and modified_to is None:
-        return None
-    return FilterSpec(
-        folder=folder,
-        kinds=tuple(kinds),
-        modified_from=modified_from,
-        modified_to=modified_to,
-    )
-
-
-def _highlight_words(match: PageMatch, query: Query, words: frozenset[str]) -> frozenset[str]:
-    """Words to highlight. A fuzzy search also marks, for each query word, the page word that
-    shares the most trigrams with it (M3-T10); exact words are always marked.
-
-    A prefix search marks the page words that start with a typed word; a contains search marks
-    the page words that contain a single-word term (M11-T01). A contains term with a space is
-    marked only where its words match whole, through ``words``/``sequences`` (see
-    :func:`words_containing`)."""
-    if query.mode is SearchMode.FUZZY:
-        plain = [term.text for term in query.terms if not term.phrase]
-        return words | best_page_words(match.text_search, plain)
-    if query.match is MatchType.PREFIX:
-        prefixes = [term.text for term in query.terms if term.prefix]
-        return words | words_with_prefix(match.text_search, prefixes)
-    if query.match is MatchType.CONTAINS:
-        return words | words_containing(match.text_search, [term.text for term in query.terms])
-    return words
-
-
-def _with_folder_normalized(filters: FilterSpec | None) -> FilterSpec | None:
-    """The filters with the folder in the stored form (``--folder`` text is not trusted)."""
-    if filters is None or filters.folder is None:
-        return filters
-    return replace(filters, folder=normalize_folder(filters.folder))

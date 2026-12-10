@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
 
-from docsearch.domain.search_spec import FilterSpec, SearchMode
+from docsearch.domain.search_spec import FilterSpec, SearchMode, SearchOptions
 
 
 class SavedSearchKind(StrEnum):
@@ -28,3 +28,4 @@ class SavedSearch:
     filters: FilterSpec
     created_at: datetime
     last_used_at: datetime
+    options: SearchOptions = field(default_factory=SearchOptions)
