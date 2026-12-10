@@ -17,7 +17,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 
 - A module may import only from its own layer's package or from layers **below** it.
 - Infrastructure packages do not import each other, except: `jobs` → `index` (queue tables), `extractors` → `ocr` is **not** allowed (the service decides when to OCR).
-- `search` does not import `index`: it defines a `MatchStore` protocol and `services/search.py` injects `index/search_queries.py` (`SqlMatchStore`, all search SQL); shared types `MatchScope`/`PageMatch` live in `domain/models.py` (D-031). File-level search (D-066, M8-T11): `search/file_groups.py` (`run_file_search`) pages over files with the same store (`count_files`, `fetch_files`, `fetch_in_files`, `file_ids_with_match`, `page_locations`); `SearchService.search_files` returns `FileGroup`s (best hit + up to 20 hits per file). Both interfaces group by default and use this one service call: the CLI (`cli/commands/search_cmd.py`, printing in `search_print.py`) has `--group/--no-group`, and the Search tab shows the same groups as expandable rows (its "Group by file" toggle switches to the flat list).
+- `search` does not import `index`: it defines a `MatchStore` protocol and `services/search.py` injects `index/search_queries.py` (`SqlMatchStore`, all search SQL); shared types `MatchScope`/`PageMatch` live in `domain/models.py` (D-031). File-level search (D-066, M8-T11): `search/file_groups.py` (`run_file_search`) pages over files with the same store (`count_files`, `fetch_files`, `fetch_in_files`, `file_ids_with_match`, `page_locations`); `SearchService.search_files` returns `FileGroup`s (best hit + up to 20 hits per file). Sort (M11-T03, D-080): `SortOrder` (relevance, newest, oldest by `files.mtime_ns`) orders the exact tier of both searches through fixed ORDER BY texts; the fuzzy tier follows in its own order. Browse: a query with no words but a filter lists files via `search/browse.py` (`run_browse`, `BrowseStore`) and `index/browse_queries.py` (`SqlBrowseStore`, files with stored pages only, no snippet); the scope SQL is shared from `index/scope_sql.py`. Both interfaces group by default and use this one service call: the CLI (`cli/commands/search_cmd.py`, printing in `search_print.py`) has `--group/--no-group`, and the Search tab shows the same groups as expandable rows (its "Group by file" toggle switches to the flat list).
 - Enforced by `import-linter` contracts in `pyproject.toml`; `scripts/check.ps1` runs them.
 
 ## 2. Package map
@@ -128,7 +128,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | Table | Purpose / key columns |
 | --- | --- |
 | `roots` | Configured folders: `id, path, online, last_seen` |
-| `files` | `id, root_id, path (unique), size, mtime_ns, hash, kind, state (pending/text_done/ocr_pending/complete/failed/offline), page_count, indexed_at` |
+| `files` | `id, root_id, path (unique), size, mtime_ns, hash, kind, state (pending/text_done/ocr_pending/complete/failed/offline), page_count, indexed_at` – index `files_mtime_idx (mtime_ns, id)` for browse by date (migration 0008, M11-T03) |
 | `pages` | `id, file_id, number, text_original, text_search, extra_tokens, source (text/ocr), ocr_conf` |
 | `pages_fts` | FTS5 external-content on `pages(text_search, extra_tokens)`, tokenizer `unicode61 remove_diacritics 2` |
 | `pages_exact` | FTS5 on `text_original` (lower-cased NFC, diacritics kept) for `--exact` |

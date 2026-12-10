@@ -359,7 +359,7 @@ def test_database_at_version_five_upgrades_and_keeps_its_data(db_path: Path) -> 
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == len(steps) == 7
+        assert current_version(upgraded) == len(steps) == 8
         roots = upgraded.execute("SELECT COUNT(*) FROM roots").fetchone()
         assert roots is not None and int(roots[0]) == 1
         tables = {

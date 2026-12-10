@@ -16,6 +16,7 @@ from docsearch.domain.models import (
     MatchScope,
     PageMatch,
 )
+from docsearch.domain.search_spec import SortOrder
 from docsearch.search.engine import run_search
 from docsearch.search.file_groups import FileEngineResult, run_file_search
 from docsearch.search.fts import MatchPlan
@@ -71,7 +72,14 @@ class FakeStore:
         return len(self._exact())
 
     def fetch(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[PageMatch, ...]:
         ordered = sorted(self._exact(), key=lambda row: (row.rank, row.page_id))
         return tuple(_match(row, -row.rank) for row in ordered[offset : offset + limit])
@@ -80,7 +88,14 @@ class FakeStore:
         return len({row.file_id for row in self._exact()})
 
     def fetch_files(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[FileRank, ...]:
         ranked: list[FileRank] = []
         for file_id in sorted({row.file_id for row in self._exact()}):

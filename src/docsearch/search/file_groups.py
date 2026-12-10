@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from docsearch.common.timing import Stopwatch
 from docsearch.domain.models import MAX_HITS_PER_FILE, FileRank, MatchScope, PageMatch
+from docsearch.domain.search_spec import SortOrder
 from docsearch.search.engine import (
     DEFAULT_PAGE_SIZE,
     MatchStore,
@@ -165,11 +166,14 @@ def run_file_search(
     *,
     page: int = 1,
     page_size: int = DEFAULT_PAGE_SIZE,
+    order: SortOrder = SortOrder.RELEVANCE,
 ) -> FileEngineResult:
     """Group the matches of ``plan`` by file and fetch the requested page of files.
 
-    ``total_hits`` is the per-page total of :func:`run_search` (exact pages plus fuzzy pages).
-    Raises :class:`QueryError` for bad paging, as ``run_search`` does.
+    ``order`` sorts the exact-tier files (relevance by default, or newest or oldest by file
+    modified time, D-080). Fuzzy-only files follow them in their own order, as OCR-typo matches
+    do in ``run_search``. ``total_hits`` is the per-page total of :func:`run_search` (exact pages
+    plus fuzzy pages). Raises :class:`QueryError` for bad paging, as ``run_search`` does.
     """
     check_paging(page, page_size)
     scope = scope_from_filters(plan.filters)
@@ -179,7 +183,14 @@ def run_file_search(
         exact_files = store.count_files(plan.table, plan.match, scope)
         tier = _load_fuzzy_tier(store, plan, scope, fuzzy_page_ids(store, plan, scope))
         groups = _page_groups(
-            store, plan, scope, tier, exact_files=exact_files, offset=offset, size=page_size
+            store,
+            plan,
+            scope,
+            tier,
+            exact_files=exact_files,
+            offset=offset,
+            size=page_size,
+            order=order,
         )
     return FileEngineResult(
         groups=groups,
@@ -200,11 +211,14 @@ def _page_groups(
     exact_files: int,
     offset: int,
     size: int,
+    order: SortOrder,
 ) -> tuple[FileMatches, ...]:
-    """The groups from ``offset``: exact-tier files first, then fuzzy-only files."""
+    """The groups from ``offset``: exact-tier files (in ``order``) first, then fuzzy-only files."""
     rows: tuple[FileRank, ...] = ()
     if offset < exact_files:
-        rows = store.fetch_files(plan.table, plan.match, scope, limit=size, offset=offset)
+        rows = store.fetch_files(
+            plan.table, plan.match, scope, limit=size, offset=offset, order=order
+        )
     room = size - len(rows)
     start = max(0, offset - exact_files)
     only = tier.only_files[start : start + room] if room > 0 else ()

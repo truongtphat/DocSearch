@@ -10,6 +10,7 @@ import pytest
 
 from docsearch.domain.enums import FileKind, TextSource
 from docsearch.domain.models import MatchScope, PageMatch
+from docsearch.domain.search_spec import SortOrder
 from docsearch.search.engine import (
     MAX_PAGE_SIZE,
     local_midnight_ns,
@@ -49,7 +50,14 @@ class FakeStore:
         return self.total
 
     def fetch(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[PageMatch, ...]:
         self.calls.append(("fetch", table, match, limit, offset))
         numbers = range(offset + 1, min(offset + limit, self.total) + 1)

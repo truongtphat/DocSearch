@@ -53,7 +53,7 @@ def _write(folder: Path, name: str, sql: str) -> Path:
 def test_fresh_database_migrates_to_latest_version(tmp_path: Path) -> None:
     conn = open_migrated_index(tmp_path / "index.db")
     try:
-        assert current_version(conn) == 7
+        assert current_version(conn) == 8
         assert _table_names(conn) >= EXPECTED_TABLES | {"ocr_jobs", "pages_tri"}
     finally:
         conn.close()
@@ -69,8 +69,8 @@ def test_rerunning_migrations_is_a_no_op(tmp_path: Path) -> None:
 
     reopened = open_migrated_index(db_path)
     try:
-        assert current_version(reopened) == 7
-        assert apply_migrations(reopened, discover_migrations()) == 7
+        assert current_version(reopened) == 8
+        assert apply_migrations(reopened, discover_migrations()) == 8
         assert _schema_snapshot(reopened) == before
     finally:
         reopened.close()
@@ -78,7 +78,7 @@ def test_rerunning_migrations_is_a_no_op(tmp_path: Path) -> None:
 
 def test_packaged_migrations_start_with_initial_schema() -> None:
     steps = discover_migrations()
-    assert [step.version for step in steps] == [1, 2, 3, 4, 5, 6, 7]
+    assert [step.version for step in steps] == [1, 2, 3, 4, 5, 6, 7, 8]
     assert steps[0].name == "0001_initial.sql"
     assert "CREATE TABLE roots" in steps[0].sql
     assert steps[1].name == "0002_ocr_jobs.sql"

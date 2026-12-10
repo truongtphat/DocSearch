@@ -15,6 +15,7 @@ from typing import Protocol
 
 from docsearch.common.timing import Stopwatch
 from docsearch.domain.models import FileRank, FuzzyCandidate, FuzzyTerm, MatchScope, PageMatch
+from docsearch.domain.search_spec import SortOrder
 from docsearch.search.fts import MatchPlan
 from docsearch.search.fuzzy import rank_fuzzy
 from docsearch.search.query import FilterSpec, QueryError
@@ -32,9 +33,16 @@ class MatchStore(Protocol):
         ...
 
     def fetch(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[PageMatch, ...]:
-        """Matching pages ordered best first, starting at ``offset``, at most ``limit`` of them."""
+        """Matching pages in ``order`` (best first by default), at most ``limit`` of them."""
         ...
 
     def fuzzy_candidates(
@@ -52,9 +60,16 @@ class MatchStore(Protocol):
         ...
 
     def fetch_files(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[FileRank, ...]:
-        """Files with matching pages, best file first, from ``offset`` (M8-T11)."""
+        """Files with matching pages in ``order`` (best file first by default), from ``offset``."""
         ...
 
     def fetch_in_files(
@@ -143,11 +158,12 @@ def _page_of(
     fuzzy_ids: Sequence[int],
     offset: int,
     size: int,
+    order: SortOrder,
 ) -> tuple[PageMatch, ...]:
-    """One page of results: exact hits first, then the fuzzy tier."""
+    """One page of results: exact hits first (in ``order``), then the fuzzy tier."""
     matches: tuple[PageMatch, ...] = ()
     if offset < exact_total:
-        matches = store.fetch(plan.table, plan.match, scope, limit=size, offset=offset)
+        matches = store.fetch(plan.table, plan.match, scope, limit=size, offset=offset, order=order)
     room = size - len(matches)
     start = max(0, offset - exact_total)
     if room > 0 and start < len(fuzzy_ids):
@@ -161,11 +177,14 @@ def run_search(
     *,
     page: int = 1,
     page_size: int = DEFAULT_PAGE_SIZE,
+    order: SortOrder = SortOrder.RELEVANCE,
 ) -> EngineResult:
     """Count the matches of ``plan`` and fetch the requested page of them.
 
-    The count is always exact. Exact hits come first; a fuzzy plan adds the fuzzy tier after
-    them (M3-T10). The page is skipped when nothing matches.
+    The count is always exact. Exact hits come first, sorted by ``order`` (relevance by
+    default; newest or oldest by file modified time, D-080). A fuzzy plan adds the fuzzy tier
+    after them (M3-T10) in its own order, so OCR-typo matches follow the exact matches. The
+    page is skipped when nothing matches.
     """
     check_paging(page, page_size)
     scope = scope_from_filters(plan.filters)
@@ -184,6 +203,7 @@ def run_search(
                 fuzzy_ids=fuzzy_ids,
                 offset=offset,
                 size=page_size,
+                order=order,
             )
     return EngineResult(
         matches=matches,

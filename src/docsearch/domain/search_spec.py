@@ -9,6 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
+from pathlib import Path
+
+from docsearch.domain.enums import FileKind, FileState
 
 
 class SearchMode(StrEnum):
@@ -27,6 +30,14 @@ class MatchType(StrEnum):
     PHRASE = "phrase"  # the whole text as one phrase
     PREFIX = "prefix"  # words that start with each typed word
     CONTAINS = "contains"  # the typed text anywhere, also inside a word (trigram table)
+
+
+class SortOrder(StrEnum):
+    """Order of results (D-080). RELEVANCE is the default; a browse treats it as NEWEST."""
+
+    RELEVANCE = "relevance"
+    NEWEST = "newest"
+    OLDEST = "oldest"
 
 
 class Period(StrEnum):
@@ -56,3 +67,25 @@ class FilterSpec:
     kinds: tuple[str, ...] = ()
     modified_from: date | None = None
     modified_to: date | None = None
+
+    @property
+    def is_empty(self) -> bool:
+        """True when no filter narrows the files: every folder, type and date is allowed."""
+        return (
+            self.folder is None
+            and self.kinds == ()
+            and self.modified_from is None
+            and self.modified_to is None
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class BrowsedFile:
+    """One file listed by a browse (no words): no page, no snippet (M11-T03)."""
+
+    file_id: int
+    path: Path
+    kind: FileKind
+    mtime_ns: int
+    state: FileState
+    page_count: int | None

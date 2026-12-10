@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T03 Browse by date and sort
+- What: two engine features; the default search is unchanged.
+  - **Browse:** a search with no words but a date, folder or type filter lists the matching files (newest first, paged in the database, no snippet). With no words and no filter it still says "nothing to search for". Only files with stored pages are listed.
+  - **Sort:** results, flat or grouped by file, can be ordered by relevance (default), newest or oldest by the file's modified date. Matches found only through OCR-typo matching stay after the exact matches.
+  - Migration 0008 adds an index on the files' modified time, so a browse reads the newest files straight from it (checked with a query-plan test). An existing index upgrades itself on open; nothing is re-indexed.
+  - The service, CLI and app use this in later tasks.
+- Files: `domain/search_spec.py` (`SortOrder`, `BrowsedFile`, `FilterSpec.is_empty`), `search/browse.py`, `search/engine.py`, `search/file_groups.py`, `index/browse_queries.py`, `index/scope_sql.py`, `index/search_queries.py`, `index/migrations/0008_files_mtime_idx.sql`, tests (schema version 8).
+- Decisions: D-080.
+
 ## 2026-12-10 · M11-T02 Quick periods and quarters
 - What: the `date:` filter also takes a month (`date:2024-03`), a quarter (`date:2024-Q3`, Q1 = Jan–Mar) and quick periods: `today`, `last-7-days`, `this-month`, `last-month`, `this-quarter`, `last-quarter`, `this-year`, `last-year` (calendar periods, on the file's modified date).
   - A wrong value gets a message that lists every accepted form. Existing `date:` and `year:` forms behave as before.

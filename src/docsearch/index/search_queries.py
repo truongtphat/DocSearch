@@ -21,7 +21,9 @@ from docsearch.domain.models import (
     MatchScope,
     PageMatch,
 )
+from docsearch.domain.search_spec import SortOrder
 from docsearch.index.db import IndexConnection
+from docsearch.index.scope_sql import scope_sql
 
 # FTS table -> bm25 column weights, in the column order of the table (D-030).
 # pages_fts: (text_search, extra_tokens). A finance token is a precise code or amount, so a
@@ -42,37 +44,22 @@ _SELECT_COLUMNS = (
 )
 # Position of the bm25 rank in a ``fetch`` row: the page columns come first (M5-T03 added state).
 _RANK_INDEX = 8
+# Fixed ORDER BY texts per sort order (D-080). Never built from user text. Ties end on ids.
+_PAGE_ORDER = {
+    SortOrder.RELEVANCE: "rank, pages.id",
+    SortOrder.NEWEST: "files.mtime_ns DESC, rank, pages.id",
+    SortOrder.OLDEST: "files.mtime_ns ASC, rank, pages.id",
+}
+_FILE_ORDER = {
+    SortOrder.RELEVANCE: "MIN(rank), file_id",
+    SortOrder.NEWEST: "MAX(mtime) DESC, MIN(rank), file_id",
+    SortOrder.OLDEST: "MAX(mtime) ASC, MIN(rank), file_id",
+}
 
 
 def _check_table(table: str) -> None:
     if table not in COLUMN_WEIGHTS:
         raise ValueError(f"not a search table: {table!r}")
-
-
-def _folder_pattern(folder: str) -> str:
-    """LIKE pattern for ``folder`` and everything below it; ``\\`` is the LIKE escape."""
-    escaped = folder.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    return escaped + "\\\\%"
-
-
-def _scope_sql(scope: MatchScope) -> tuple[str, tuple[object, ...]]:
-    """AND-ed clauses for ``scope`` and their parameters, with a leading space when present."""
-    clauses: list[str] = []
-    params: list[object] = []
-    if scope.folder is not None:
-        clauses.append("files.path LIKE ? ESCAPE '\\'")
-        params.append(_folder_pattern(scope.folder))
-    if scope.kinds:
-        clauses.append("files.kind IN (" + ",".join("?" * len(scope.kinds)) + ")")
-        params.extend(scope.kinds)
-    if scope.modified_from_ns is not None:
-        clauses.append("files.mtime_ns >= ?")
-        params.append(scope.modified_from_ns)
-    if scope.modified_to_ns is not None:
-        clauses.append("files.mtime_ns < ?")
-        params.append(scope.modified_to_ns)
-    sql = "".join(" AND " + clause for clause in clauses)
-    return sql, tuple(params)
 
 
 def _match_row(row: tuple[object, ...], score: float) -> PageMatch:
@@ -102,7 +89,7 @@ def _file_rank(row: tuple[object, ...]) -> FileRank:
     )
 
 
-def _candidate_sql(fuzzy: tuple[FuzzyTerm, ...], scope_sql: str) -> str:
+def _candidate_sql(fuzzy: tuple[FuzzyTerm, ...], scope_text: str) -> str:
     """Candidate rows: page id, search form, one exact flag per term; ranked and capped."""
     flags = ", ".join(
         f"(pages.id IN (SELECT rowid FROM pages_fts WHERE pages_fts MATCH ?)) AS e{index}"
@@ -112,7 +99,7 @@ def _candidate_sql(fuzzy: tuple[FuzzyTerm, ...], scope_sql: str) -> str:
         f"SELECT pages.id, pages.text_search, {flags} "
         "FROM pages_tri JOIN pages ON pages.id = pages_tri.rowid "
         "JOIN files ON files.id = pages.file_id "
-        f"WHERE pages_tri MATCH ?{scope_sql} "
+        f"WHERE pages_tri MATCH ?{scope_text} "
         "AND pages.id NOT IN (SELECT rowid FROM pages_fts WHERE pages_fts MATCH ?) "
         f"ORDER BY bm25(pages_tri) LIMIT {FUZZY_CANDIDATE_CAP}"
     )
@@ -127,22 +114,29 @@ class SqlMatchStore:
     def count(self, table: str, match: str, scope: MatchScope) -> int:
         """Number of pages whose text matches ``match`` within ``scope``."""
         _check_table(table)
-        scope_sql, scope_params = _scope_sql(scope)
-        sql = f"SELECT COUNT(*) {_FROM.format(table=table)} WHERE {table} MATCH ?{scope_sql}"
+        scope_text, scope_params = scope_sql(scope)
+        sql = f"SELECT COUNT(*) {_FROM.format(table=table)} WHERE {table} MATCH ?{scope_text}"
         row = self._conn.execute(sql, (match, *scope_params)).fetchone()
         return int(str(row[0]))
 
     def fetch(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[PageMatch, ...]:
-        """One page of matches, best first. Ties are broken by page id so paging is stable."""
+        """One page of matches in ``order`` (best first by default). Ties end on page id."""
         _check_table(table)
-        scope_sql, scope_params = _scope_sql(scope)
+        scope_text, scope_params = scope_sql(scope)
         sql = (
             f"SELECT {_SELECT_COLUMNS}, bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank "
             f"{_FROM.format(table=table)} "
-            f"WHERE {table} MATCH ?{scope_sql} "
-            "ORDER BY rank, pages.id LIMIT ? OFFSET ?"
+            f"WHERE {table} MATCH ?{scope_text} "
+            f"ORDER BY {_PAGE_ORDER[order]} LIMIT ? OFFSET ?"
         )
         rows: list[tuple[object, ...]] = self._conn.execute(
             sql, (match, *scope_params, limit, offset)
@@ -158,8 +152,8 @@ class SqlMatchStore:
         they are the exact tier. The rows are streamed; the caller checks each one.
         """
         driver = next(term for term in fuzzy if term.candidates)
-        scope_sql, scope_params = _scope_sql(scope)
-        sql = _candidate_sql(fuzzy, scope_sql)
+        scope_text, scope_params = scope_sql(scope)
+        sql = _candidate_sql(fuzzy, scope_text)
         params: tuple[object, ...] = (
             *(term.exact for term in fuzzy),
             " OR ".join(driver.candidates),
@@ -189,35 +183,43 @@ class SqlMatchStore:
     def count_files(self, table: str, match: str, scope: MatchScope) -> int:
         """Number of files with at least one page whose text matches ``match`` in ``scope``."""
         _check_table(table)
-        scope_sql, scope_params = _scope_sql(scope)
+        scope_text, scope_params = scope_sql(scope)
         sql = (
             f"SELECT COUNT(DISTINCT pages.file_id) {_FROM.format(table=table)} "
-            f"WHERE {table} MATCH ?{scope_sql}"
+            f"WHERE {table} MATCH ?{scope_text}"
         )
         row = self._conn.execute(sql, (match, *scope_params)).fetchone()
         return int(str(row[0]))
 
     def fetch_files(
-        self, table: str, match: str, scope: MatchScope, *, limit: int, offset: int
+        self,
+        table: str,
+        match: str,
+        scope: MatchScope,
+        *,
+        limit: int,
+        offset: int,
+        order: SortOrder = SortOrder.RELEVANCE,
     ) -> tuple[FileRank, ...]:
-        """One page of files, best file first. Ties are broken by file id so paging is stable.
+        """One page of files in ``order`` (best file first by default). Ties end on file id.
 
         The rank is computed in the inner query: FTS5 auxiliary functions cannot run inside
         an aggregate. The matching unit numbers come back as one ``group_concat`` per file.
         """
         _check_table(table)
-        scope_sql, scope_params = _scope_sql(scope)
+        scope_text, scope_params = scope_sql(scope)
         # MATERIALIZED stops SQLite from flattening the rank into the aggregate, which it
         # rejects ("unable to use function bm25 in the requested context").
         ranked = (
             f"WITH ranked AS MATERIALIZED (SELECT pages.file_id AS file_id, "
-            f"pages.number AS number, bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank "
-            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_sql}) "
+            f"pages.number AS number, bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank, "
+            "files.mtime_ns AS mtime "
+            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_text}) "
         )
         sql = (
             ranked + "SELECT file_id, MIN(rank), COUNT(*), group_concat(number) "
             "FROM ranked GROUP BY file_id "
-            "ORDER BY MIN(rank), file_id LIMIT ? OFFSET ?"
+            f"ORDER BY {_FILE_ORDER[order]} LIMIT ? OFFSET ?"
         )
         rows = self._conn.execute(sql, (match, *scope_params, limit, offset)).fetchall()
         return tuple(_file_rank(row) for row in rows)
@@ -240,12 +242,12 @@ class SqlMatchStore:
         _check_table(table)
         if not file_ids:
             return ()
-        scope_sql, scope_params = _scope_sql(scope)
+        scope_text, scope_params = scope_sql(scope)
         marks = ",".join("?" * len(file_ids))
         inner = (
             f"SELECT pages.file_id AS fid, pages.id AS pid, {_SELECT_COLUMNS}, "
             f"bm25({table}, {COLUMN_WEIGHTS[table]}) AS rank "
-            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_sql} "
+            f"{_FROM.format(table=table)} WHERE {table} MATCH ?{scope_text} "
             f"AND pages.file_id IN ({marks})"
         )
         sql = (
@@ -266,11 +268,11 @@ class SqlMatchStore:
         _check_table(table)
         if not file_ids:
             return frozenset()
-        scope_sql, scope_params = _scope_sql(scope)
+        scope_text, scope_params = scope_sql(scope)
         marks = ",".join("?" * len(file_ids))
         sql = (
             f"SELECT DISTINCT pages.file_id {_FROM.format(table=table)} "
-            f"WHERE {table} MATCH ?{scope_sql} AND pages.file_id IN ({marks})"
+            f"WHERE {table} MATCH ?{scope_text} AND pages.file_id IN ({marks})"
         )
         rows = self._conn.execute(sql, (match, *scope_params, *file_ids)).fetchall()
         return frozenset(int(str(row[0])) for row in rows)

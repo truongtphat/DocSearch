@@ -31,7 +31,7 @@ def control(db_path: Path) -> Iterator[OcrControl]:
 def test_schema_version_includes_control_table(db_path: Path) -> None:
     conn = connect(db_path)
     try:
-        assert current_version(conn) == 7
+        assert current_version(conn) == 8
         row = conn.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'control'"
         ).fetchone()
