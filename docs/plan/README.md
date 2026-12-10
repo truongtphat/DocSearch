@@ -85,3 +85,5 @@ These block specific tasks. Tick when received.
 - [x] SumatraPDF 64-bit installer downloaded once from the official site to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe` – blocks M9-T02 (D-072)
 - [x] A Windows user account without SumatraPDF for the install test – blocks M9-T05 (the owner's account, 2026-12-07)
 - [x] 7-Zip console files `7z.exe` + `7z.dll` (64-bit, from an official 7-Zip install) copied once to `%LOCALAPPDATA%\DocSearchDev\7zip\` – blocks M9-T07 (D-073)
+- [ ] A copy of real e-invoice XML files (with their PDFs) in a folder under `DOCSEARCH_REAL_DATA` – blocks the real-data part of M12-T13 (D-085)
+- [ ] Spot check of 20 real invoices against their PDFs (sheet prepared by M12-T13) – needed for the M12 gate (D-085)
