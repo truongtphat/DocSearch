@@ -216,3 +216,9 @@ class IndexingService:
                 log.error("indexing stopped at: %s", _item_path(item), exc_info=True)
                 raise
         log.info("folder checked: %s (%d changes)", root, events)
+        if writer.root_is_empty(root_id):
+            log.warning(
+                "no file found in folder: %s (file types read: %s; hidden folders are skipped)",
+                root,
+                ", ".join(self._settings.include_globs),
+            )

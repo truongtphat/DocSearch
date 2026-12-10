@@ -75,3 +75,19 @@ def test_describe_root_names_a_file_as_not_a_folder(tmp_path: Path) -> None:
 
     assert describe_root(file) == "not a folder"
     assert describe_root(tmp_path) == "ok"
+
+
+def test_a_folder_without_documents_is_named_in_the_log(
+    runner: CliRunner, isolated_data_dir: Path, tmp_path: Path
+) -> None:
+    # M10-T08: "0 files" must say why, not stay silent.
+    empty = tmp_path / "HD"
+    (empty / "Vung B").mkdir(parents=True)
+    (empty / "Vung B" / "notes.txt").write_text("not a document", encoding="utf-8")
+
+    result = runner.invoke(app, ["index", str(empty)])
+
+    assert result.exit_code == ExitCode.OK
+    text = _log(isolated_data_dir)
+    assert f"WARNING docsearch.indexing: no file found in folder: {empty}" in text
+    assert "hidden folders are skipped" in text

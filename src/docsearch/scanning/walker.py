@@ -24,7 +24,6 @@ from docsearch.domain.enums import FailureReason
 log = logging.getLogger("docsearch.scanning")
 
 _FILE_ATTRIBUTE_HIDDEN = 0x2
-_FILE_ATTRIBUTE_SYSTEM = 0x4
 _WINERR_ACCESS_DENIED = frozenset({5, 13})
 _WINERR_SHARING_VIOLATION = frozenset({32, 33})
 _WINERR_FILENAME_TOO_LONG = 206
@@ -71,9 +70,14 @@ def _error_event(path: Path, exc: OSError) -> WalkError:
     return WalkError(path, classify_os_error(exc), exc.strerror or type(exc).__name__)
 
 
-def _is_hidden_or_system(st: os.stat_result) -> bool:
+def _is_hidden(st: os.stat_result) -> bool:
+    """True for a hidden entry. The system mark alone does not count (M10-T08, D-078).
+
+    Windows marks folders with a custom icon as system, so ordinary document folders carry it.
+    Windows' own protected files are hidden as well as system, so they are still skipped.
+    """
     attributes: int = getattr(st, "st_file_attributes", 0)
-    return bool(attributes & (_FILE_ATTRIBUTE_HIDDEN | _FILE_ATTRIBUTE_SYSTEM))
+    return bool(attributes & _FILE_ATTRIBUTE_HIDDEN)
 
 
 def _directory_key(directory: Path) -> _DirKey | None:
@@ -189,8 +193,8 @@ class Walker:
                 except OSError as exc:
                     yield _error_event(path, exc)
                     continue
-                if _is_hidden_or_system(st):
-                    log.info("skipped hidden or system folder: %s", path)
+                if _is_hidden(st):
+                    log.info("skipped hidden folder: %s", path)
                 else:
                     subdirs.append(path)
                 continue
@@ -212,7 +216,7 @@ class Walker:
             st = entry.stat()
         except OSError as exc:
             return _error_event(path, exc)
-        if _is_hidden_or_system(st):
-            log.info("skipped hidden or system file: %s", path)
+        if _is_hidden(st):
+            log.info("skipped hidden file: %s", path)
             return None
         return WalkEntry(path, st.st_size, st.st_mtime_ns)

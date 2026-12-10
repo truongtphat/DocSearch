@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
 from typer.testing import CliRunner
@@ -12,6 +13,8 @@ from docsearch.cli.output import ExitCode
 from docsearch.common.paths import CONFIG_FILE_NAME
 from docsearch.config.loader import write_settings
 from docsearch.config.settings import Settings
+from docsearch.index.control import HEARTBEAT_KEY, write_control
+from docsearch.services.indexing import open_default_index
 from docsearch_testkit.pdf_gen import generate_set_a
 
 DOC_COUNT = 2
@@ -124,3 +127,22 @@ def test_index_writes_the_index_into_the_data_dir(
     runner.invoke(app, ["index", str(docs)])
 
     assert (isolated_data_dir / "index.db").is_file()
+
+
+def test_index_refuses_while_the_apps_indexer_runs(
+    runner: CliRunner, tmp_path: Path, isolated_data_dir: Path
+) -> None:
+    # M10-T08: two indexers saving the same new file stopped the CLI run on a second PC.
+    docs = _docs(tmp_path)
+    conn = open_default_index()
+    try:
+        write_control(conn, HEARTBEAT_KEY, datetime.now(UTC).isoformat())
+        conn.commit()
+    finally:
+        conn.close()
+
+    result = runner.invoke(app, ["index", str(docs)])
+
+    assert result.exit_code == ExitCode.FAILURE
+    assert "the DocSearch app is indexing now" in result.stderr
+    assert "Update now" in result.stderr

@@ -5,20 +5,20 @@
 
 - **Updated:** 2026-12-10
 - **Milestone:** M10 – Installer build in GitHub CI
-- **Current task:** M10-T07 · Always-on diagnostic log, resource metrics and usage in the app (single-agent, owner request)
+- **Current task:** M10-T08 · Scan folders marked system; no stop when two indexers meet (single-agent, owner request)
 - **Stage:** closing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M8 (tag M8-done, 2026-12-07)
 - **Fix round:** 0 / 3
-- **Base commit for current task:** 6034efa
-- **Last good commit:** 6034efa
-- **Last committed task:** M10-T07
-- **Uncommitted work expected:** M10-T07 files (manifest in the progress file)
-- **Progress file:** docs/plan/progress/M10-T07.md
-- **Last check (`scripts/check.ps1`):** CHECK OK (M10-T07)
+- **Base commit for current task:** 6c58e0c
+- **Last good commit:** 6c58e0c
+- **Last committed task:** M10-T08
+- **Uncommitted work expected:** M10-T08 files (manifest in the progress file)
+- **Progress file:** docs/plan/progress/M10-T08.md
+- **Last check (`scripts/check.ps1`):** all steps pass (M10-T08); one run hit a one-off QRunnable stderr line in the GUI tests that did not recur
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 23, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13); Vietnamese log and resource texts (user-guide.vi.md §7, §11; [activity] resources_* in vi.toml, M10-T07); the log from the second PC (D-077)
-- **Next action:** after CHECK OK commit M10-T07; build the installer locally (owner chose local build); owner installs on the second PC and sends the log; then M10-T08 (do not skip system-marked folders; duplicate-path clash between CLI and daemon; say when no files are found)
+- **Next action:** finish M10-T08, check, commit; then build the installer locally (owner chose local build) and hand it over; owner installs on the second PC and sends the log
 
 ## Recent history (last 5, newest first)
 

@@ -24,6 +24,7 @@ from pathlib import Path
 from docsearch.domain.enums import FailureReason, FileKind, FileState, RunKind
 from docsearch.domain.models import FileRecord, PageRecord, RemovedFileRecord, RunSummary
 from docsearch.index.db import IndexConnection
+from docsearch.index.repositories import FileRepository
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.scanning.changes import Observed
 from docsearch.services.indexing_pages import ExtractionProgress
@@ -93,6 +94,10 @@ class IndexWriter:
         with UnitOfWork(self._conn) as uow:
             return uow.removed_files.purge_before(cutoff)
 
+    def root_is_empty(self, root_id: int) -> bool:
+        """True when no file of the root is in the index (M10-T08: said in the log)."""
+        return next(FileRepository(self._conn).iter_by_root(root_id, batch_size=1), None) is None
+
     def ensure_root(self, root: Path) -> int:
         """Return the id of ``root``, creating its row when needed."""
         with UnitOfWork(self._conn) as uow:
@@ -138,9 +143,17 @@ class IndexWriter:
             )
 
     def _base_row(self, uow: UnitOfWork, target: FileTarget) -> FileRecord:
-        """The existing row of the target, or a new row inserted in the open transaction."""
+        """The existing row of the target, or a new row inserted in the open transaction.
+
+        A row that appeared after the change was detected (another indexer process, such as the
+        app's background indexer, saved the file meanwhile) is reused, not inserted twice:
+        the file is not stopped by "duplicate path" (M10-T08).
+        """
         if target.record is not None:
             return target.record
+        existing = uow.files.get_by_path(target.observed.path)
+        if existing is not None:
+            return existing
         return uow.files.add(target.root_id, _new_row(target.observed, target.kind))
 
     def _mark_failed(self, uow: UnitOfWork, target: FileTarget) -> FileRecord:
@@ -205,6 +218,12 @@ class IndexWriter:
         ``removed`` is the ``removed_files`` copy when the old row is already gone.
         """
         with UnitOfWork(self._conn) as uow:
+            if uow.files.get_by_path(observed.path) is not None:
+                # Another indexer recorded the move meanwhile (M10-T08): drop the old row only.
+                if old is not None:
+                    uow.failures.clear(old.path)
+                    uow.files.delete(_row_id(old))
+                return
             pages, state, count = self._moved_text(uow, old, removed)
             new = uow.files.add(
                 root_id,

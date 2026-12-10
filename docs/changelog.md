@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M10-T08 Scan folders marked system; no stop when two indexers meet
+- What: fixes for an install that found no files on a second PC.
+  - Folders that Windows marks *system* are now read. Folders with a custom icon carry that mark, and before they were skipped with everything inside. Hidden folders and files are still skipped, and each skip is logged.
+  - When the app's background indexer and `docsearch index` save the same new file, the second one now updates the saved row instead of stopping with "duplicate path".
+  - `docsearch index` refuses to run while the app is indexing, and says to use **Update now**.
+  - The log warns when a source folder ends a run with no indexed file.
+- Files: `scanning/walker.py`, `services/indexing_writes.py`, `services/indexing.py`, `cli/commands/index_cmd.py`, tests, user guide EN + VI.
+- Decisions: D-078.
+
 ## 2026-12-10 · M10-T07 Always-on diagnostic log with resource metrics
 - What: DocSearch now always writes a log that a user can send when something goes wrong.
   - Before, nothing was logged unless the CLI ran with `--verbose`, so an install that found no files gave no clue why.

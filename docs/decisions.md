@@ -512,3 +512,20 @@ Template:
   - Tests run with a temporary data folder by default (`tests/conftest.py`), so they never write to the real one.
   - The user guide (EN + VI §11) says where the log is.
   - M10 gets task M10-T07. Fixing the skipped system folders and the indexer clash is follow-up work.
+
+## D-078 · Folders marked "system" are scanned; a file saved by another indexer is updated, not added twice
+- **Date:** 2026-12-10 · **Status:** Accepted (owner report)
+- **Context:** on a second PC the installed app indexed 0 files from its one source folder. The subfolders carry a custom icon, and Windows marks such folders *system*. Since M1-T03 the walker skipped any folder or file marked hidden **or** system, with everything inside, and said nothing. With the marks removed by hand, `docsearch-cli index` stopped with "file cannot be added (duplicate path or unknown root)". The app's background indexer, also running, had saved the same new file between the CLI's change detection and its write. The insert hit the unique path, and the error ended the whole run.
+- **Decision:**
+  - The walker skips only *hidden* folders and files. Windows' own protected items are hidden as well as system, so they stay skipped. Each skip is a log line (D-077).
+  - When the writer finds that a "new" file already has a row, it updates that row instead of inserting a second one. The same applies to a failed file. For a move that another indexer already recorded, it only drops the old row.
+  - `docsearch index` (a manual run) refuses while the app's indexer is running, and tells the user to click **Update now** in the app or to quit it with "Quit and stop indexing". The nightly task already skips in that case.
+  - After each folder, the log warns when the folder has no indexed file, naming the file types read and saying that hidden folders are skipped.
+  - Rejected:
+    - Scanning hidden folders too (users hide folders on purpose, and Windows hides its own).
+    - A lock file between indexers (the heartbeat already says whether the app's indexer runs; the writer fix covers the remaining overlap).
+- **Consequences:**
+  - `scanning/walker.py`, `services/indexing_writes.py`, `services/indexing.py` and `cli/commands/index_cmd.py` change.
+  - The tests reproduce both reports.
+  - The user guide's log bullet no longer mentions system folders.
+  - M10 gets task M10-T08.

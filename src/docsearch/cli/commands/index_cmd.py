@@ -29,11 +29,15 @@ from docsearch.domain.models import RunSummary
 from docsearch.services.container import Container
 from docsearch.services.daemon import build_indexer_daemon
 from docsearch.services.indexing import IndexingService
-from docsearch.services.nightly import run_nightly_pass
+from docsearch.services.nightly import indexer_is_running, run_nightly_pass
 from docsearch.services.status import OCR_PAUSED_NOTICE
 
 _NO_ROOTS = "no roots: pass folders or set roots in the config"
 _DAEMON_AND_SCHEDULED = "use either --daemon or --scheduled, not both"
+_INDEXER_RUNNING = (
+    "the DocSearch app is indexing now: click Update now in the app, or choose"
+    " 'Quit and stop indexing' in its tray menu and run this command again"
+)
 _COUNT_ROWS: tuple[tuple[str, str], ...] = (
     ("New", "new"),
     ("Changed", "changed"),
@@ -86,6 +90,10 @@ def index(
     if daemon:
         _run_daemon(container, chosen)
         return
+    if call_or_exit(indexer_is_running):
+        # Two indexers writing the same new files clashed on a second PC (M10-T08).
+        print_error(_INDEXER_RUNNING)
+        raise typer.Exit(code=ExitCode.FAILURE)
     if not cli.as_json:
         print_status("indexing ...")
     summary = _run_index(container.indexing, chosen)

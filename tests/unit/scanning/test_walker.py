@@ -120,25 +120,43 @@ def test_skips_office_temp_and_hidden_files(tmp_path: Path) -> None:
     _write(tmp_path / "~$visible.docx")
     _write(tmp_path / "hidden.pdf")
     _write(tmp_path / "system.pdf")
+    _write(tmp_path / "protected.pdf")
     _set_windows_attributes(tmp_path / "hidden.pdf", _FILE_ATTRIBUTE_HIDDEN)
     _set_windows_attributes(tmp_path / "system.pdf", _FILE_ATTRIBUTE_SYSTEM)
+    _set_windows_attributes(
+        tmp_path / "protected.pdf", _FILE_ATTRIBUTE_HIDDEN | _FILE_ATTRIBUTE_SYSTEM
+    )
 
     names = _relative_names(Walker(DEFAULT_INCLUDE).walk([tmp_path]), tmp_path)
 
-    assert names == ["visible.docx"]
+    # M10-T08: the system mark alone no longer hides a file; hidden ones stay skipped.
+    assert names == ["system.pdf", "visible.docx"]
 
 
 @pytest.mark.windows
-def test_skipped_system_folder_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    # M10-T07: a folder with a custom icon is often marked "system"; its skip must be visible.
-    _write(tmp_path / "Vung A" / "sub" / "a.pdf")
-    _set_windows_attributes(tmp_path / "Vung A", _FILE_ATTRIBUTE_SYSTEM)
+def test_folders_marked_system_are_scanned_with_their_subfolders(tmp_path: Path) -> None:
+    # M10-T08: on a second PC every region folder (custom icon) was marked system and skipped.
+    _write(tmp_path / "Vùng A" / "Khách hàng X" / "Hồ sơ 01" / "Bản ký" / "Thư xác nhận.pdf")
+    _write(tmp_path / "Vùng B" / "a.pdf")
+    _set_windows_attributes(tmp_path / "Vùng A", _FILE_ATTRIBUTE_SYSTEM)
+    _set_windows_attributes(tmp_path / "Vùng A" / "Khách hàng X", _FILE_ATTRIBUTE_SYSTEM | 0x1)
+
+    names = _relative_names(Walker(DEFAULT_INCLUDE).walk([tmp_path]), tmp_path)
+
+    assert names == ["Vùng A/Khách hàng X/Hồ sơ 01/Bản ký/Thư xác nhận.pdf", "Vùng B/a.pdf"]
+
+
+@pytest.mark.windows
+def test_skipped_hidden_folder_is_logged(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    # M10-T07: a skipped folder must be visible in the log.
+    _write(tmp_path / "secret" / "sub" / "a.pdf")
+    _set_windows_attributes(tmp_path / "secret", _FILE_ATTRIBUTE_HIDDEN)
 
     with caplog.at_level("INFO", logger="docsearch.scanning"):
         names = _relative_names(Walker(DEFAULT_INCLUDE).walk([tmp_path]), tmp_path)
 
     assert names == []
-    assert f"skipped hidden or system folder: {tmp_path / 'Vung A'}" in caplog.text
+    assert f"skipped hidden folder: {tmp_path / 'secret'}" in caplog.text
 
 
 def test_unicode_names(tmp_path: Path) -> None:
