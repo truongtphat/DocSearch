@@ -6,6 +6,7 @@ the row, so a row costs no font lookups beyond its own text.
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import NamedTuple
 
 from PySide6.QtCore import QRect, Qt
@@ -156,6 +157,13 @@ def draw_line(painter: QPainter, style: TextStyle, area: QRect, line: int, text:
     """One line of plain text in ``area`` (line 0 is the top), elided at its right edge."""
     y = area.top() + line * line_height(style.font)
     draw_text_at(painter, style, area.left(), y, elide(style.font, text, area.width()))
+
+
+def modified_day(hit: SearchHit) -> str | None:
+    """The local day the file was modified, ``YYYY-MM-DD``; ``None`` when not read (M11-T13)."""
+    if hit.file_mtime_ns == 0:
+        return None
+    return datetime.fromtimestamp(hit.file_mtime_ns // 1_000_000_000).date().isoformat()
 
 
 def snippet_top(styles: RowStyles, area: QRect) -> int:

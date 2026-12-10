@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T13 Browse in the app
+- What: in the app, an empty search box with a filter (type, folder, From/To or a quick period) lists the matching files, newest first or oldest first, like `docsearch search --type pdf`. A typed query of filters only (`type:pdf date:last-month`) browses too.
+  - Each file is one row: name, folder and "Modified YYYY-MM-DD"; the line above the results says "3 files, newest first" or "No files match these filters."
+  - The preview shows page 1 and Open opens the file at page 1. Export of a browse is refused with a plain message (it needs search words). A blank-box browse is not stored as a recent search.
+  - An empty box without any filter still clears the list.
+- Files: `services/search.py` (`browse_hits`), `services/search_support.py` (`browsed_hit`: a browsed file as a hit on unit 1 with an empty snippet), `gui/viewmodels/search_loading.py` (new; page loading moved out of `search_vm.py`), `search_vm.py`, `search_contract.py`, `preview_vm.py` (no match lookup without words), `widgets/result_delegate.py`, `row_paint.py`, `views/search_page.py`, `gui/actions.py`, texts EN + VI draft, tests.
+- Decisions: D-080, D-084.
+
 ## 2026-12-11 · M11-T07 Search options in the app's view model
 - What: the app's search view model knows every search option: match type, accents, OCR typos, quick period, type, folder and sort.
   - A quick period fills From/To; editing the dates by hand clears the period.

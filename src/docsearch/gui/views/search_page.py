@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from docsearch.domain.search_spec import SortOrder
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
@@ -270,12 +271,29 @@ class SearchPage(QWidget):
     def _redraw_message(self) -> None:
         self._message.setText(self._message_text())
 
+    def _browse_message(self) -> str:
+        """The count and the order of a browse, or that no file matches (M11-T13)."""
+        if self._search.total == 0:
+            return self._catalog.t("results.browse_none")
+        request = self._search.active_request
+        newest = request is None or request.options.sort is not SortOrder.OLDEST
+        order = self._catalog.t("results.order_newest" if newest else "results.order_oldest")
+        return self._catalog.t(
+            "results.browse_summary", total=f"{self._search.total:,}", order=order
+        )
+
     def _message_text(self) -> str:
         error = self._search.error
         if error is not None:
             return self._catalog.t(error)
         if self._search.busy:
             return self._catalog.t("results.busy")
+        if self._search.showing_browse:
+            return self._browse_message()
+        return self._results_message()
+
+    def _results_message(self) -> str:
+        """The count of a typed search, or nothing for a blank query."""
         if not self._search.query.strip():
             return ""
         if self._search.total == 0:

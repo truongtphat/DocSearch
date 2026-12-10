@@ -253,3 +253,29 @@ def test_stale_result_does_not_clear_the_preparing_state_of_a_newer_request() ->
     runner.run_at(0)
     assert vm.preparing is False
     assert vm.current is not None
+
+
+def _browsed_hit() -> SearchHit:
+    """A browsed file (M11-T13): unit 1, no snippet, shown with a blank query."""
+    return SearchHit(
+        file_path=FILE,
+        kind=FileKind.PDF,
+        unit_label="page",
+        unit_number=1,
+        snippet="",
+        highlights=(),
+        source=TextSource.TEXT,
+        ocr_confidence=None,
+        score=0.0,
+    )
+
+
+def test_preview_of_a_browsed_file_shows_page_1() -> None:
+    service = FakeService({1: 0}, matches=())
+    vm = _vm(service)
+    vm.show(_browsed_hit(), "")
+    assert vm.current is not None
+    assert vm.error is None
+    assert vm.position == (1, 1)
+    assert vm.current.match_count == 0
+    assert service.preview_calls == [1]

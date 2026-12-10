@@ -12,7 +12,7 @@ from datetime import date
 
 from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import FileGroup, PageMatch, SearchHit
-from docsearch.domain.search_spec import FilterSpec, Period
+from docsearch.domain.search_spec import BrowsedFile, FilterSpec, Period
 from docsearch.search.file_groups import FileMatches
 from docsearch.search.fuzzy import best_page_words
 from docsearch.search.periods import period_bounds
@@ -125,6 +125,27 @@ def build_hit(
         score=match.score,
         needs_ocr=match.file_state is FileState.OCR_PENDING,
         file_mtime_ns=match.file_mtime_ns,
+    )
+
+
+def browsed_hit(file: BrowsedFile) -> SearchHit:
+    """A browsed file as a hit on unit 1 with no snippet (M11-T13).
+
+    The flat list, preview, open and print work on it unchanged. The empty snippet marks a
+    browse row in the list.
+    """
+    return SearchHit(
+        file_path=file.path,
+        kind=file.kind,
+        unit_label=UNIT_LABELS[file.kind],
+        unit_number=1,
+        snippet="",
+        highlights=(),
+        source=TextSource.TEXT,
+        ocr_confidence=None,
+        score=0.0,
+        needs_ocr=file.state is FileState.OCR_PENDING,
+        file_mtime_ns=file.mtime_ns,
     )
 
 

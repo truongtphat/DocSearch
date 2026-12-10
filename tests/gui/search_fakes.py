@@ -52,6 +52,25 @@ def make_hit(number: int, *, needs_ocr: bool = False) -> SearchHit:
     )
 
 
+def make_browse_hit(number: int) -> SearchHit:
+    """A browsed file (M11-T13): unit 1, no snippet, a fixed modified time."""
+    return SearchHit(
+        file_path=FICTIONAL_FOLDER / f"browse-{number}.pdf",
+        kind=FileKind.PDF,
+        unit_label="page",
+        unit_number=1,
+        snippet="",
+        highlights=(),
+        source=TextSource.TEXT,
+        ocr_confidence=None,
+        score=0.0,
+        file_mtime_ns=FICTIONAL_MTIME_NS,
+    )
+
+
+FICTIONAL_MTIME_NS = 1_700_000_000_000_000_000
+
+
 def make_group(number: int, *, needs_ocr: bool = False) -> FileGroup:
     """A file group of one hit: the fictional file of :func:`make_hit` with ``number``."""
     hit = make_hit(number, needs_ocr=needs_ocr)
@@ -74,13 +93,53 @@ class FakeSearchService:
     """
 
     def __init__(
-        self, total: int = 3, *, error: Exception | None = None, needs_ocr: bool = False
+        self,
+        total: int = 3,
+        *,
+        error: Exception | None = None,
+        needs_ocr: bool = False,
+        browse_total: int = 0,
     ) -> None:
         self.total = total
         self.error = error
         self.needs_ocr = needs_ocr
+        self.browse_total = browse_total
         self.calls: list[SearchCall] = []
         self.file_calls: list[SearchCall] = []
+        self.browse_calls: list[SearchCall] = []
+
+    def is_browse(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+    ) -> bool:
+        """True for a text that starts with ``type:`` (the tests' inline-filter query)."""
+        return text.startswith("type:")
+
+    def browse_hits(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ) -> SearchResult:
+        """One page of ``browse_total`` browsed files; records the call (with its sort)."""
+        self.browse_calls.append(
+            SearchCall(text, SearchMode.NORMAL, filters, page, page_size, sort=sort, period=period)
+        )
+        if self.error is not None:
+            raise self.error
+        first = (page - 1) * page_size
+        count = max(0, min(page_size, self.browse_total - first))
+        hits = tuple(make_browse_hit(first + offset + 1) for offset in range(count))
+        return SearchResult(
+            hits=hits, total=self.browse_total, page=page, page_size=page_size, elapsed=0.01
+        )
 
     def search(
         self,

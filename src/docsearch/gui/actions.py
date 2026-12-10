@@ -36,6 +36,7 @@ ERROR_PRINT = "error.print"
 ERROR_EXPORT = "error.export"
 ERROR_EXPORT_EXISTS = "error.export_exists"
 ERROR_EXPORT_EMPTY = "error.export_empty"
+ERROR_EXPORT_BROWSE = "error.export_browse"
 NOTICE_COPIED_PATH = "action.copied_path"
 NOTICE_COPIED_TEXT = "action.copied_text"
 NOTICE_COPY_MADE = "action.copy_made"
@@ -191,10 +192,16 @@ class ActionsViewModel:
 
     # --- export ----------------------------------------------------------------------------
     def export(self, target: Path, *, overwrite: bool = False) -> None:
-        """Write the shown results to ``target`` (an .xlsx file) in the background."""
+        """Write the shown results to ``target`` (an .xlsx file) in the background.
+
+        A browse (no search words) is refused with ``error.export_browse`` (M11-T13).
+        """
         request = self._search.active_request
         if request is None:
             self._fail(ERROR_EXPORT_EMPTY)
+            return
+        if request.browse or not request.text.strip():
+            self._fail(ERROR_EXPORT_BROWSE)
             return
         self._runner(
             lambda: self._export_work(request, target, overwrite),

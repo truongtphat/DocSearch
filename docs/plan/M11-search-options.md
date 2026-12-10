@@ -79,12 +79,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** view-model tests (badge count, Reset all, period ↔ From/To, disabled combinations, options sent to search, grouped search, recent, saved and export; a saved "Any word, last quarter, newest" search reruns with them); the default request is unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – the search view model holds match, accents, OCR typos, quick period (fills From/To; hand-edited dates clear it), type, folder and sort as one OptionsState; badge count, Filtered line, disabled controls with tooltip keys and Reset all (gui/viewmodels/search_options.py, pure); search, grouped search, recent, saved searches and the Excel export carry match/sort/period; protocols moved to search_contract.py (re-exported); [advanced] texts EN + VI draft. One fix round: options always passed (no default-skipping helper); old test fakes take the new keyword parameters. CHECK OK.
 
-- [ ] **M11-T13 · Browse in the app**
+- [x] **M11-T13 · Browse in the app**
   - **Files:** `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/widgets/result_list.py`, `src/docsearch/gui/widgets/result_delegate.py`, preview/open wiring, `src/docsearch/gui/i18n/*.toml`, tests
   - **Depends on:** M11-T07
   - **Do:** an empty search box with a filter (or a quick period) lists the matching files, newest first or in the chosen sort, as file rows (name, folder, type, modified date, pages) without snippets; the preview shows page 1; Open opens the file at page 1; the results title counts files. An empty box without a filter still clears the list (D-080, D-084).
   - **Done when:** view-model tests (browse with a date, a type, a folder; no filter → cleared; paging; sort) and widget tests (rows drawn, preview and open of a browsed file); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – a blank search box with a filter (type, folder, dates, quick period) or a filters-only query lists the matching files in the app, newest or oldest first: SearchService.browse_hits returns each file as a SearchHit on unit 1 with an empty snippet (browsed_hit), so list, preview (page 1, no match lookup without words) and open work unchanged; browse rows show folder and modified day; message 'N files, newest first' / 'No files match these filters.'; export of a browse refused (error.export_browse); blank-box browse not recorded as recent. Page loading moved to gui/viewmodels/search_loading.py. Review passed first round. CHECK OK.
 
 - [ ] **M11-T14 · Advanced panel in the app**
   - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py`), `src/docsearch/gui/views/search_page.py`, settings for the open/closed state, `src/docsearch/gui/i18n/*.toml`, tests

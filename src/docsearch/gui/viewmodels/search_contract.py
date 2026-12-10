@@ -38,6 +38,29 @@ class SearchBackend(Protocol):
         """One page of hits; raises ``DocSearchError`` subclasses on bad input."""
         ...
 
+    def is_browse(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+    ) -> bool:
+        """True when ``text`` is a browse (filters, no words); opens no index (M11-T13)."""
+        ...
+
+    def browse_hits(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        page: int = 1,
+        page_size: int = PAGE_SIZE,
+    ) -> SearchResult:
+        """One page of browsed files as hits, one per file (M11-T13); raises on bad input."""
+        ...
+
     def search_files(
         self,
         text: str,
@@ -90,13 +113,15 @@ class Runner(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class SearchRequest:
-    """What one search asks for. Captured when the search starts. ``grouped``: file groups."""
+    """What one search asks for. Captured when the search starts. ``grouped``: file groups.
+    ``browse``: a browse of files (no words), always a flat list (M11-T13)."""
 
     text: str
     mode: SearchMode
     filters: FilterSpec | None
     grouped: bool = False
     options: SearchOptions = field(default_factory=SearchOptions)
+    browse: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -106,6 +131,7 @@ class PageOutcome:
     page: int
     result: SearchResult | FileSearchResult | None = None
     error: str | None = None
+    browse: bool = False
 
 
 @dataclass(frozen=True, slots=True)

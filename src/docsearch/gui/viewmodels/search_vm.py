@@ -3,7 +3,8 @@
 Searches run through an injected ``runner``: ``runner(work, done)`` calls ``work`` (off the UI
 thread in the app, synchronously in tests) and then ``done(result)`` on the UI thread. Every
 search gets a generation number; a result that arrives after a newer search started is dropped.
-An empty query clears the list. Search errors become catalog keys (``error``), never exceptions.
+An empty query clears the list, unless a filter is set: then it lists the matching files, a
+browse (M11-T13). Search errors become catalog keys (``error``), never exceptions.
 The index is never created here: when no index file exists, nothing is searched.
 """
 
@@ -30,6 +31,9 @@ from docsearch.gui.viewmodels.search_contract import SearchBackend as SearchBack
 from docsearch.gui.viewmodels.search_contract import SearchRequest as SearchRequest  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_contract import StatusSource as StatusSource  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_contract import Summary as Summary  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_loading import ERROR_QUERY as ERROR_QUERY  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_loading import ERROR_SEARCH as ERROR_SEARCH  # noqa: PLC0414 - re-export
+from docsearch.gui.viewmodels.search_loading import load_page
 from docsearch.gui.viewmodels.search_options import (
     Disabled,
     OptionsState,
@@ -38,17 +42,9 @@ from docsearch.gui.viewmodels.search_options import (
     mode_for_match,
 )
 from docsearch.gui.viewmodels.search_options import disabled as disabled_controls
-from docsearch.search.query import FilterSpec, MatchType, QueryError, SearchMode
-from docsearch.services.search import (
-    FILE_TYPES,
-    FileSearchResult,
-    SearchResult,
-    build_filters,
-    period_bounds,
-)
+from docsearch.search.query import FilterSpec, MatchType, SearchMode
+from docsearch.services.search import FILE_TYPES, FileSearchResult, build_filters, period_bounds
 
-ERROR_QUERY = "error.query"
-ERROR_SEARCH = "error.search"
 BANNER_KEY = "banner.still_reading"
 _LOG = logging.getLogger(__name__)
 
@@ -178,6 +174,11 @@ class SearchViewModel:
     def showing_groups(self) -> bool:
         """True when the shown results are file groups (the last successful search grouped)."""
         return self._shown_grouped
+
+    @property
+    def showing_browse(self) -> bool:
+        """True when the shown results came from a browse: files listed by their filters."""
+        return self._active is not None and self._active.browse
 
     @property
     def results(self) -> ResultModel[SearchHit]:
@@ -326,18 +327,38 @@ class SearchViewModel:
         """Start a search with the current query and filters. Superseded searches are dropped."""
         self._generation += 1
         self._pending = False
-        if not self._query.strip() or not self._index_exists():
+        if not self._index_exists() or not (self._query.strip() or self._has_filter()):
             self._clear()
             return
         generation = self._generation
-        request = self._current_request()
+        request = self._request_to_run()
         self._busy = True
         self._error = None
         self._changed.notify(None)
         self._runner(
-            lambda: self._load(request, 1),
+            lambda: load_page(self._service, request, 1, self._page_size(request), first=True),
             lambda outcome: self._first_page_done(generation, request, outcome),
         )
+
+    def _request_to_run(self) -> SearchRequest:
+        """The search for :meth:`run`: a browse when the query is blank (M11-T13)."""
+        if self._query.strip():
+            return self._current_request()
+        return replace(self._current_request(), grouped=False, browse=True)
+
+    def _has_filter(self) -> bool:
+        """True when any option narrows the files: a type, a folder, dates or a period."""
+        options = self._options
+        return bool(
+            options.kinds
+            or options.folder is not None
+            or options.date_from is not None
+            or options.date_to is not None
+            or options.period is not None
+        )
+
+    def _page_size(self, request: SearchRequest) -> int:
+        return self._model_for(request.grouped).page_size
 
     def refresh_summary(self) -> None:
         """Read the file counts and the OCR state (off the UI thread); updates the banner."""
@@ -370,39 +391,6 @@ class SearchViewModel:
             modified_to=self._options.date_to,
         )
 
-    def _load(self, request: SearchRequest, page: int) -> PageOutcome:
-        """Run one page of ``request``. Called on the worker thread; touches no view state."""
-        size = self._model_for(request.grouped).page_size
-        try:
-            result: SearchResult | FileSearchResult
-            if request.grouped:
-                result = self._service.search_files(
-                    request.text,
-                    mode=request.mode,
-                    filters=request.filters,
-                    page=page,
-                    page_size=size,
-                    match=request.options.match,
-                    sort=request.options.sort,
-                    period=request.options.period,
-                )
-            else:
-                result = self._service.search(
-                    request.text,
-                    mode=request.mode,
-                    filters=request.filters,
-                    page=page,
-                    page_size=size,
-                    match=request.options.match,
-                    sort=request.options.sort,
-                    period=request.options.period,
-                )
-        except QueryError:
-            return PageOutcome(page=page, error=ERROR_QUERY)
-        except DocSearchError:
-            return PageOutcome(page=page, error=ERROR_SEARCH)
-        return PageOutcome(page=page, result=result)
-
     def _first_page_done(
         self, generation: int, request: SearchRequest, outcome: PageOutcome
     ) -> None:
@@ -415,8 +403,9 @@ class SearchViewModel:
             return
         self._error = None
         self._elapsed = result.elapsed
-        self._active = request
-        self._shown_grouped = request.grouped
+        shown = replace(request, grouped=False, browse=True) if outcome.browse else request
+        self._active = shown
+        self._shown_grouped = shown.grouped
         if isinstance(result, FileSearchResult):
             self._total_hits = result.total_hits
             self._show_first_page(self._files, result.total_files, result.groups)
@@ -433,7 +422,7 @@ class SearchViewModel:
 
     def _remember(self, request: SearchRequest) -> None:
         """Record a finished search as recent, off the UI thread (M5-T06)."""
-        if self._recent is None:
+        if self._recent is None or not request.text.strip():
             return
         recorder = self._recent
         self._runner(lambda: _record(recorder, request), self._recorded)
@@ -450,7 +439,7 @@ class SearchViewModel:
             model.release(generation, page)
             return
         self._runner(
-            lambda: self._load(request, page),
+            lambda: load_page(self._service, request, page, model.page_size, first=False),
             lambda outcome: self._page_done(model, generation, outcome),
         )
 

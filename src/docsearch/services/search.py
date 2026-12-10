@@ -39,6 +39,7 @@ from docsearch.search.query import (
 )
 from docsearch.services.indexing import open_default_index
 from docsearch.services.search_support import (
+    browsed_hit,
     build_file_group,
     build_hit,
     with_folder_normalized,
@@ -224,6 +225,32 @@ class SearchService:
                 store, query.filters, order=sort, page=page, page_size=page_size
             ),
             SqlBrowseStore,
+        )
+
+    def browse_hits(
+        self,
+        text: str,
+        *,
+        filters: FilterSpec | None = None,
+        period: Period | None = None,
+        sort: SortOrder = SortOrder.RELEVANCE,
+        page: int = 1,
+        page_size: int = DEFAULT_PAGE_SIZE,
+    ) -> SearchResult:
+        """The browse of :meth:`browse` as hits, one per file, so a list can show it (M11-T13).
+
+        Same arguments and errors as :meth:`browse`.
+        """
+        result = self.browse(
+            text, filters=filters, period=period, sort=sort, page=page, page_size=page_size
+        )
+        return SearchResult(
+            hits=tuple(browsed_hit(file) for file in result.files),
+            total=result.total,
+            page=result.page,
+            page_size=result.page_size,
+            elapsed=result.elapsed,
+            filters=result.filters,
         )
 
     def _parse(

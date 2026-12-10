@@ -190,7 +190,7 @@ class PreviewViewModel:
     def _request(self, path: Path, unit: int, plan: _Plan, *, with_matches: bool) -> None:
         self._generation += 1
         generation = self._generation
-        words = (self._query,)
+        words = _words(self._query)
         self._busy = True
         self._preparing = self._service.needs_layout(path)
         self._error = None
@@ -203,7 +203,7 @@ class PreviewViewModel:
     def _load(self, path: Path, unit: int, words: Sequence[str], with_matches: bool) -> _Loaded:
         """Runs on the worker thread; touches no view state."""
         try:
-            matches = self._service.matches_in_file(path, words) if with_matches else None
+            matches = _matches(self._service, path, words, with_matches)
             preview = self._service.preview(path, unit, words, width_px=PREVIEW_WIDTH_PX)
         except PreviewMissingError:
             return _Loaded(preview=None, error=ERROR_MISSING)
@@ -230,6 +230,22 @@ class PreviewViewModel:
             return
         self._highlight = _landing_index(plan.landing, loaded.preview.match_count)
         self._changed.notify(None)
+
+
+def _words(query: str) -> tuple[str, ...]:
+    """The words to find on the page: none for a blank query, as of a browsed file (M11-T13)."""
+    return (query,) if query.strip() else ()
+
+
+def _matches(
+    service: PreviewBackend, path: Path, words: Sequence[str], with_matches: bool
+) -> tuple[int, ...] | None:
+    """The matching units of the file; no lookup without words (the shown unit only)."""
+    if not with_matches:
+        return None
+    if not words:
+        return ()
+    return service.matches_in_file(path, words)
 
 
 def _with_unit(matches: tuple[int, ...], unit: int) -> tuple[int, ...]:

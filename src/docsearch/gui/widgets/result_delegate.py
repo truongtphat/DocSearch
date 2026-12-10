@@ -29,6 +29,7 @@ from docsearch.gui.widgets.row_paint import (
     draw_text_at,
     draw_text_left_of,
     elide,
+    modified_day,
     snippet_top,
     unit_text,
 )
@@ -99,7 +100,10 @@ class HitDelegate(QStyledItemDelegate):
             self._paint_hit(painter, styles, rect, entry.hit)
 
     def _paint_hit(self, painter: QPainter, styles: RowStyles, rect: QRect, hit: SearchHit) -> None:
-        """A flat row: badge, name with the OCR tag, folder and unit, snippet."""
+        """A flat row: badge, name with the OCR tag, folder and unit, snippet.
+
+        A hit with no snippet is a browsed file (M11-T13): folder and modified day instead.
+        """
         left = draw_badge(painter, styles, rect, hit.kind, self._catalog)
         area = QRect(
             left,
@@ -108,6 +112,9 @@ class HitDelegate(QStyledItemDelegate):
             rect.height() - 2 * PADDING_Y,
         )
         self._draw_title(painter, styles, area, hit)
+        if hit.snippet == "":
+            self._draw_browse_lines(painter, styles, area, hit)
+            return
         draw_line(painter, styles.muted, area, 1, self._folder_and_unit(hit))
         draw_snippet(
             painter,
@@ -117,6 +124,17 @@ class HitDelegate(QStyledItemDelegate):
             y=snippet_top(styles, area),
             right=area.right(),
         )
+
+    def _draw_browse_lines(
+        self, painter: QPainter, styles: RowStyles, area: QRect, hit: SearchHit
+    ) -> None:
+        """The folder, and the modified day when the file has one, of a browsed file."""
+        draw_line(painter, styles.muted, area, 1, str(hit.file_path.parent))
+        modified = modified_day(hit)
+        if modified is not None:
+            draw_line(
+                painter, styles.muted, area, 2, self._catalog.t("row.modified", date=modified)
+            )
 
     def _folder_and_unit(self, hit: SearchHit) -> str:
         unit = unit_text(self._catalog, hit)
