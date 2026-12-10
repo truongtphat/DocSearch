@@ -19,6 +19,7 @@ from docsearch.accuracy.metrics import (
     Completeness,
     QueryScore,
     aggregate,
+    aggregate_by_match,
     aggregate_by_tag,
     cer,
     score_query,
@@ -61,6 +62,7 @@ class SearchRun:
     seconds: float
     errors: tuple[QueryError, ...] = ()
     query_texts: dict[str, str] = field(default_factory=dict)
+    by_match: dict[str, Aggregate] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -112,6 +114,7 @@ def run_search(queries: Sequence[GoldenQuery], search: SearchFn) -> SearchRun:
         seconds=time.perf_counter() - started,
         errors=tuple(errors),
         query_texts={query.id: query.query for query in queries},
+        by_match=aggregate_by_match(queries, scores),
     )
 
 

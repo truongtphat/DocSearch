@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T09 Golden queries and speed for the new options
+- What: golden queries can carry a match type (`options.match`), and dates and browses are written in the query text as a user types them; a filters-only query is scored as a browse (file-level locations).
+  - A generated synthetic options list (`docsearch_testkit/golden_options.py`) covers any word, phrase, starts with, contains, words with a date range (with must-not pages outside it) and browse by type and month, on set A with modified dates spread over two years. It reaches recall 1.0 and page accuracy 1.0 with no must-not hit.
+  - The accuracy report (Markdown and JSON) has a "By match type" table (`by_match`).
+  - Speed on the synthetic 500-page index: prefix p95 0.014 s, contains p95 0.011 s (budget 0.2 s, M2).
+  - The default golden list and its results are unchanged.
+- Files: `accuracy/golden.py`, `metrics.py`, `runner.py`, `report.py`, `services/accuracy.py`, `docsearch_testkit/golden_gen.py` (helpers made public), `golden_options.py` (new), `tests/fixtures/golden/schema.md`, skill `docsearch-test-data`, tests.
+- Decisions: D-080.
+
 ## 2026-12-11 · M11-T08 CLI = app parity for every option
 - What: a new parity suite runs 81 searches through `docsearch search --json` and the app's search view model on the synthetic set A and finds no difference: every match type (30 cases, refusals included), newest/oldest (8), every quick period with words (24) and as a browse (17, also oldest first and `--type pdf`), and hand-set From/To (2). The generated files get modified dates spread over about two years, so every period selects a different set. Guards keep it from passing on empty results (all 5 match types with hits; 20 of 24 words+period cases and 8 of 8 browse periods non-empty).
 - Files: `tests/gui/test_parity_options.py` (new), `tests/gui/parity_support.py` (new; helpers moved out of `test_parity.py`, whose tests are unchanged).

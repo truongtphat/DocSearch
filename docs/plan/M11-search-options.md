@@ -107,12 +107,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – tests/gui/test_parity_options.py: 81 searches agree between docsearch search --json and the app view model on set A (30 match-type cases incl. refusals, 8 sort, 24 words+period, 17 browse incl. oldest and --type pdf, 2 hand-set date ranges); generated files get mtimes spread over ~2 years; guards: 5/5 match types with hits, 20/24 words+period and 8/8 browse periods non-empty. Helpers moved to tests/gui/parity_support.py (test_parity.py tests unchanged). One fix round (stronger period cases). No CLI/app difference found. CHECK OK.
 
-- [ ] **M11-T09 · Golden queries and speed for the new options**
+- [x] **M11-T09 · Golden queries and speed for the new options**
   - **Files:** golden query files (synthetic), `src/docsearch/accuracy/` if a new query field is needed, performance tests
   - **Depends on:** M11-T04
   - **Do:** golden queries for each match type and for browse and periods (skill `docsearch-test-data`); the accuracy report shows recall per match type; a performance test for prefix and contains on the performance corpus.
   - **Done when:** all new golden queries pass; default-search recall is unchanged; prefix and contains stay within the M2 latency budget; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – golden options.match; dates/browse in the query text, filters-only queries scored as browse (file-level); generated options list (docsearch_testkit/golden_options.py: any, phrase, prefix, contains, date range with must-not, browse) reaches recall 1.0 / page accuracy 1.0 with no must-not hit; report by_match table; prefix p95 0.014 s, contains p95 0.011 s (budget 0.2 s); default golden list unchanged. Review passed first round (accepted: golden_options.py 330 lines, public aliases for two private oracle helpers). CHECK OK.
 
 - [ ] **M11-T10 · Agent slash command**
   - **Files:** `integrations/agents/claude-code/docsearch.md`, `integrations/agents/AGENTS.md`, `build/installer.iss` / `build/docsearch.spec` (ship the files), tests

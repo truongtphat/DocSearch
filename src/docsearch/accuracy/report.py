@@ -123,6 +123,11 @@ def _search_section(run: SearchRun) -> list[str]:
         *_AGGREGATE_HEADER,
         *[_aggregate_row(tag, agg) for tag, agg in run.by_tag.items()],
         "",
+        "### By match type",
+        "",
+        *_AGGREGATE_HEADER,
+        *[_aggregate_row(match, agg) for match, agg in run.by_match.items()],
+        "",
         *_failed_section(run),
         "",
     ]

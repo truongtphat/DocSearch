@@ -28,6 +28,7 @@ All generators live in `src/docsearch_testkit/` (dev-only package, never shipped
 - Generated set: produced by `python -m docsearch_testkit golden` next to set A (not committed); hand-written synthetic examples go in `tests/fixtures/golden/example.toml`. Owner's real queries: `$DOCSEARCH_REAL_DATA/golden.toml` only – **never** in the repo.
 - Each entry: unique `id`, `query`, `options`, `expect = [{file, page}]`, optional `must_not`, `tags` from the categories in requirements, `author`.
 - Run the loader test to validate.
+- Options list (M11-T09): `src/docsearch_testkit/golden_options.py`, a second generator for set A. `spread_mtimes(root, start=, step_days=)` sets each generated document's modified time (file i gets `start + i*step_days` at 12:00 local, with `os.utime`, only under the root) and returns `{relative path: day}`; `build_option_golden(root, days, seed=11)` writes ids `opt-<kind>-NNN` for kinds `any`, `phrase`, `prefix`, `contains` (`options.match`), `date` (a whole word plus `date:YYYY-MM-DD..YYYY-MM-DD`) and `browse` (`type:pdf date:<range>` and `date:<YYYY-MM>`, file-level locations). It reuses `golden_gen` helpers (`load_pages`, `search_pages`, `body_lines`, `phrase_lines`, `fold`); expectations come from the truth sidecars. It is called from code, not from the `golden` CLI command, and its output is not committed. Tests: `tests/accuracy/test_golden_options.py`, speed `tests/performance/test_match_speed.py`.
 
 ## Docs
 Note new profiles, edge cases or query categories in the changelog entry of the task.

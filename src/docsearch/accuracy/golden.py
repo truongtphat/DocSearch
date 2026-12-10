@@ -20,6 +20,7 @@ from typing import Any
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
+from docsearch.domain.search_spec import MatchType
 
 ALLOWED_TAGS = frozenset(
     {
@@ -44,7 +45,7 @@ ALLOWED_TAGS = frozenset(
     }
 )
 ALLOWED_QUERY_KEYS = frozenset({"id", "query", "tags", "author", "options", "expect", "must_not"})
-ALLOWED_OPTION_KEYS = frozenset({"exact", "fuzzy", "type", "folder"})
+ALLOWED_OPTION_KEYS = frozenset({"exact", "fuzzy", "type", "folder", "match"})
 ALLOWED_LOCATION_KEYS = frozenset({"file", "page"})
 ID_PATTERN = re.compile(r"[a-z0-9-]+")
 TAG_NEGATIVE = "negative"
@@ -64,12 +65,16 @@ class Location:
 
 @dataclass(frozen=True)
 class QueryOptions:
-    """Optional search settings. ``kind`` is written as ``type`` in the TOML file."""
+    """Optional search settings. ``kind`` is written as ``type`` in the TOML file.
+
+    ``match`` is the match type (M11-T09); it is written only when it is not ``all``.
+    """
 
     exact: bool = False
     fuzzy: bool = False
     kind: FileKind | None = None
     folder: str | None = None
+    match: MatchType = MatchType.ALL
 
 
 @dataclass(frozen=True)
@@ -185,7 +190,18 @@ def _parse_options(ctx: _Context, value: Any) -> QueryOptions:
     folder = value.get("folder")
     if folder is not None and not isinstance(folder, str):
         raise ctx.error("options.folder", "must be a string")
-    return QueryOptions(exact=exact, fuzzy=fuzzy, kind=kind, folder=folder)
+    return QueryOptions(
+        exact=exact, fuzzy=fuzzy, kind=kind, folder=folder, match=_match_option(ctx, value)
+    )
+
+
+def _match_option(ctx: _Context, value: Mapping[str, Any]) -> MatchType:
+    if "match" not in value:
+        return MatchType.ALL
+    try:
+        return MatchType(value["match"])
+    except ValueError as exc:
+        raise ctx.error("options.match", "not a known match type") from exc
 
 
 def _bool_option(ctx: _Context, value: Mapping[str, Any], key: str) -> bool:
@@ -256,6 +272,8 @@ def _render_options(options: QueryOptions) -> str:
         parts.append(f"type = {_text(options.kind.value)}")
     if options.folder is not None:
         parts.append(f"folder = {_text(options.folder)}")
+    if options.match is not MatchType.ALL:
+        parts.append(f"match = {_text(options.match.value)}")
     return "{ " + ", ".join(parts) + " }"
 
 

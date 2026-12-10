@@ -11,6 +11,7 @@ tests (``tests/accuracy/golden_support.py``) use it too, so the mapping exists o
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -25,9 +26,10 @@ from docsearch.accuracy.report import write_json, write_markdown
 from docsearch.accuracy.runner import SearchFn, SearchRun, Targets, Verdict, evaluate, run_search
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import SearchHit
+from docsearch.domain.search_spec import MatchType
 from docsearch.search.engine import MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, SearchMode
-from docsearch.services.search import SearchService, build_filters
+from docsearch.services.search import SearchResult, SearchService, build_filters
 
 JSON_NAME = "accuracy.json"
 MD_NAME = "accuracy.md"
@@ -124,26 +126,47 @@ def _load_queries(golden_path: Path) -> list[GoldenQuery]:
 
 
 def make_searcher(service: SearchService, root: Path) -> SearchFn:
-    """Adapt ``SearchService`` to the accuracy harness: options become modes and filters, hits
-    become locations relative to the set root (``/`` separators)."""
+    """Adapt ``SearchService`` to the accuracy harness: options become modes, match types and
+    filters, hits become locations relative to the set root (``/`` separators). A browse (a
+    query with filters and no words) gives one file-level location per file (M11-T09)."""
 
     def search(text: str, options: QueryOptions) -> list[Location]:
-        hits = all_hits(service, text, _mode(options), _filters(options, root))
+        filters = _filters(options, root)
+        if service.is_browse(text, filters=filters):
+            hits = _all_pages(
+                lambda page: service.browse_hits(
+                    text, filters=filters, page=page, page_size=MAX_PAGE_SIZE
+                )
+            )
+            return [_file_location(hit, root) for hit in hits]
+        hits = all_hits(service, text, _mode(options), filters, match=options.match)
         return [_location(hit, root) for hit in hits]
 
     return search
 
 
 def all_hits(
-    service: SearchService, text: str, mode: SearchMode, filters: FilterSpec | None
+    service: SearchService,
+    text: str,
+    mode: SearchMode,
+    filters: FilterSpec | None,
+    *,
+    match: MatchType = MatchType.ALL,
 ) -> list[SearchHit]:
     """Every hit of a search, walking the result pages until ``total`` is reached."""
+    return _all_pages(
+        lambda page: service.search(
+            text, mode=mode, filters=filters, page=page, page_size=MAX_PAGE_SIZE, match=match
+        )
+    )
+
+
+def _all_pages(fetch: Callable[[int], SearchResult]) -> list[SearchHit]:
+    """Hits of every result page: ``fetch(page)`` for page 1, 2, ... until ``total`` is reached."""
     hits: list[SearchHit] = []
     page = 1
     while True:
-        result = service.search(
-            text, mode=mode, filters=filters, page=page, page_size=MAX_PAGE_SIZE
-        )
+        result = fetch(page)
         hits.extend(result.hits)
         if not result.hits or len(hits) >= result.total:
             return hits
@@ -164,6 +187,11 @@ def _filters(options: QueryOptions, root: Path) -> FilterSpec | None:
 
 def _location(hit: SearchHit, root: Path) -> Location:
     return Location(file=_relative(Path(hit.file_path), root), page=hit.unit_number)
+
+
+def _file_location(hit: SearchHit, root: Path) -> Location:
+    """A browsed file as a whole-file location (``page=None``): a browse has no pages."""
+    return Location(file=_relative(Path(hit.file_path), root), page=None)
 
 
 def _relative(path: Path, root: Path) -> str:

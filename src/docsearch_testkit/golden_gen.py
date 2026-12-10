@@ -110,14 +110,14 @@ def date_variants(d: dt.date) -> list[str]:
 
 def find_locations(root: Path, phrase: str) -> list[Location]:
     """Return every (file, page) under ``root`` whose folded text contains the folded phrase."""
-    return _search(_load_pages(root), (phrase,), "plain", bounded=False)
+    return _search(load_pages(root), (phrase,), "plain", bounded=False)
 
 
 def build_golden(
     set_a_dir: Path, *, seed: int = 7, per_category: int = DEFAULT_PER_CATEGORY
 ) -> list[GoldenQuery]:
     """Build the golden list for set A: per category, a seeded sample with oracle expectations."""
-    pages = _load_pages(set_a_dir)
+    pages = load_pages(set_a_dir)
     rng = random.Random(seed)
     queries: list[GoldenQuery] = []
     for builder in _BUILDERS:
@@ -128,7 +128,8 @@ def build_golden(
     return queries
 
 
-def _load_pages(root: Path) -> list[_Page]:
+def load_pages(root: Path) -> list[_Page]:
+    """Every page of every truth sidecar under ``root``, in sidecar order."""
     return [
         _Page(file=truth.file, number=unit.number, text=unit.text)
         for _, truth in iter_truth(root)
@@ -136,8 +137,8 @@ def _load_pages(root: Path) -> list[_Page]:
     ]
 
 
-def _pattern(needle: str, bounded: bool, whole_word: bool = False) -> re.Pattern[str]:
-    """Plain substring, digit-bounded (money, date, code) or whole-word (person names)."""
+def pattern_for(needle: str, bounded: bool, whole_word: bool = False) -> re.Pattern[str]:
+    """Plain substring, digit-bounded (money, date, code) or whole-word (names, words)."""
     escaped = re.escape(needle)
     if whole_word:
         return re.compile(rf"(?<!\w){escaped}(?!\w)")
@@ -145,7 +146,7 @@ def _pattern(needle: str, bounded: bool, whole_word: bool = False) -> re.Pattern
 
 
 def _present(text: str, variant: str) -> bool:
-    return _pattern(variant, bounded=True).search(text) is not None
+    return pattern_for(variant, bounded=True).search(text) is not None
 
 
 def _search(
@@ -155,8 +156,9 @@ def _search(
     bounded: bool,
     whole_word: bool = False,
 ) -> list[Location]:
+    """The sorted (file, page) locations whose text in ``form`` matches any needle."""
     to_form = _FORMS[form]
-    patterns = [_pattern(to_form(needle), bounded, whole_word) for needle in needles]
+    patterns = [pattern_for(to_form(needle), bounded, whole_word) for needle in needles]
     hits = {
         Location(file=page.file, page=page.number)
         for page in pages
@@ -213,7 +215,7 @@ def _negatives(pages: Sequence[_Page], rng: random.Random) -> list[GoldenQuery]:
 # ---- candidate lines -------------------------------------------------------------------------
 
 
-def _body_lines(pages: Sequence[_Page]) -> list[str]:
+def body_lines(pages: Sequence[_Page]) -> list[str]:
     """Body lines of every page (no header, no footer), without the fixed coverage block."""
     lines: list[str] = []
     for page in pages:
@@ -221,9 +223,9 @@ def _body_lines(pages: Sequence[_Page]) -> list[str]:
     return lines
 
 
-def _phrase_lines(pages: Sequence[_Page]) -> list[str]:
+def phrase_lines(pages: Sequence[_Page]) -> list[str]:
     """Body lines that do not end a hyphen-split word, so their phrases are whole words."""
-    return [line for line in _body_lines(pages) if not line.rstrip().endswith("-")]
+    return [line for line in body_lines(pages) if not line.rstrip().endswith("-")]
 
 
 def _windows(lines: Iterable[str]) -> list[str]:
@@ -240,7 +242,7 @@ def _has_accent(text: str) -> bool:
 
 
 def _accented_phrases(pages: Sequence[_Page]) -> list[str]:
-    return [phrase for phrase in _windows(_phrase_lines(pages)) if _has_accent(phrase)]
+    return [phrase for phrase in _windows(phrase_lines(pages)) if _has_accent(phrase)]
 
 
 # ---- categories --------------------------------------------------------------------------------
@@ -279,7 +281,7 @@ def _is_english_line(line: str) -> bool:
 def _english(pages: Sequence[_Page]) -> list[_Spec]:
     phrases = {
         " ".join(line.split()[:4]).rstrip(" .,:;")
-        for line in _phrase_lines(pages)
+        for line in phrase_lines(pages)
         if _is_english_line(line)
     }
     return [_Spec("english", p, (p,), ("english", "phrase")) for p in sorted(phrases)]
@@ -287,7 +289,7 @@ def _english(pages: Sequence[_Page]) -> list[_Spec]:
 
 def _words(pages: Sequence[_Page]) -> list[_Spec]:
     candidates = sorted(
-        {w for line in _body_lines(pages) for w in re.findall(r"[^\W\d_]{6,}", line)}
+        {w for line in body_lines(pages) for w in re.findall(r"[^\W\d_]{6,}", line)}
     )
     specs = []
     for word in candidates:
@@ -298,7 +300,7 @@ def _words(pages: Sequence[_Page]) -> list[_Spec]:
 
 def _companies(pages: Sequence[_Page]) -> list[_Spec]:
     names: set[str] = set()
-    for line in _body_lines(pages):
+    for line in body_lines(pages):
         match = _COMPANY.search(line)
         if match:
             names.add(match.group(0))
@@ -309,7 +311,7 @@ def _companies(pages: Sequence[_Page]) -> list[_Spec]:
 
 def _persons(pages: Sequence[_Page]) -> list[_Spec]:
     names: set[str] = set()
-    for line in _body_lines(pages):
+    for line in body_lines(pages):
         match = _PERSON.search(line)
         if match:
             names.add(match.group(1).strip())
@@ -376,7 +378,7 @@ def _line_breaks(pages: Sequence[_Page]) -> list[_Spec]:
 
 def _tables(pages: Sequence[_Page]) -> list[_Spec]:
     phrases: set[str] = set()
-    for line in _body_lines(pages):
+    for line in body_lines(pages):
         if not re.search(r"\s{2,}", line):
             continue
         for segment in re.split(r"\s{2,}", line.strip()):
@@ -414,6 +416,11 @@ def _dates_in(text: str) -> list[dt.date]:
         except ValueError:
             continue
     return dates
+
+
+# Public names of the helpers that the options generator (``golden_options``) reuses.
+Page = _Page
+search_pages = _search
 
 
 _BUILDERS: tuple[Callable[[Sequence[_Page]], list[_Spec]], ...] = (

@@ -26,13 +26,36 @@ must_not = [ { file = "2023/Bao cao/BC_01.pdf" } ]   # optional; page omitted = 
 | `query` | yes | Non-empty text as the user would type it. |
 | `tags` | no | Each tag must be in the allowed list. |
 | `author` | yes | Non-empty. `generated` for generated queries; otherwise a placeholder such as `P1`. |
-| `options` | no | Keys: `exact` (bool), `fuzzy` (bool), `type` (a file type value such as `pdf`, `docx`, `doc`, `xlsx`, `unknown`), `folder` (text). Any other key is an error. |
+| `options` | no | Keys: `exact` (bool), `fuzzy` (bool), `type` (a file type value such as `pdf`, `docx`, `doc`, `xlsx`, `unknown`), `folder` (text), `match` (a match type: `all`, `any`, `phrase`, `prefix`, `contains`; default `all`). Any other key is an error. |
 | `expect` | yes (may be `[]`) | Locations that must be found. Empty only if the tags include `negative`. |
 | `must_not` | no | Locations that must not be found. |
 
 A location is `{ file = "...", page = N }`. `file` is relative to the set root and uses `/`
 separators, never `\`. `page` is optional (the whole file) and, when given, an integer of 1 or more.
 Unknown keys inside a location are errors.
+
+## Match types, date filters and browses
+
+`options.match` says how the words combine: `all` (every word, the default), `any` (one of the
+words), `phrase` (the whole text as one phrase), `prefix` (words that start with each typed word)
+and `contains` (the typed text anywhere, also inside a word). The writer writes `match` only when
+it is not `all`, so older files are unchanged. A bad value is an error on `options.match`.
+
+Dates and browses need no option: they are written in the query text, as a user types them.
+`date:2024-03-01..2024-03-31` (or `date:2024-03`, `date:2024-Q1`) limits the files by their date;
+`type:pdf` limits them by type. A query with filters and no words is a browse: it lists every
+file that matches, so its `expect` holds file locations (no `page`) and its `must_not` likewise.
+
+```toml
+[[query]]
+id = "opt-any-001"
+query = "hop dong"
+tags = ["word"]
+author = "generated"
+options = { exact = false, fuzzy = false, match = "any" }
+expect = [ { file = "2024/HD_01.pdf", page = 1 } ]
+must_not = []
+```
 
 ## Allowed tags
 

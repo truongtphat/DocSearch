@@ -10,12 +10,13 @@ from __future__ import annotations
 import functools
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from rapidfuzz.distance import Levenshtein
 
 from docsearch.accuracy.golden import GoldenQuery, Location
+from docsearch.domain.search_spec import MatchType
 from docsearch.text.languages import builtin_registry
 from docsearch.text.normalize import Normalizer
 
@@ -177,15 +178,35 @@ def aggregate_by_tag(
     queries: Sequence[GoldenQuery], scores: Sequence[QueryScore]
 ) -> dict[str, Aggregate]:
     """Aggregate the scores of the queries carrying each tag. Every query needs a score."""
+    groups = _group_scores(queries, scores, lambda q: sorted(q.tags))
+    return {tag: aggregate(groups[tag]) for tag in sorted(groups)}
+
+
+def aggregate_by_match(
+    queries: Sequence[GoldenQuery], scores: Sequence[QueryScore]
+) -> dict[str, Aggregate]:
+    """Aggregate the scores by match type (M11-T09). Only the match types that occur get an
+    entry; the entries follow the order of ``MatchType``. Every query needs a score."""
+    order = {match.value: index for index, match in enumerate(MatchType)}
+    groups = _group_scores(queries, scores, lambda q: [q.options.match.value])
+    return {key: aggregate(groups[key]) for key in sorted(groups, key=order.__getitem__)}
+
+
+def _group_scores(
+    queries: Sequence[GoldenQuery],
+    scores: Sequence[QueryScore],
+    keys_of: Callable[[GoldenQuery], Iterable[str]],
+) -> dict[str, list[QueryScore]]:
+    """The scores grouped by each key of each query (a query may have several keys)."""
     by_id = {s.query_id: s for s in scores}
     groups: dict[str, list[QueryScore]] = {}
     for q in queries:
         score = by_id.get(q.id)
         if score is None:
             raise ValueError(f"no score for query id {q.id}")
-        for tag in q.tags:
-            groups.setdefault(tag, []).append(score)
-    return {tag: aggregate(groups[tag]) for tag in sorted(groups)}
+        for key in keys_of(q):
+            groups.setdefault(key, []).append(score)
+    return groups
 
 
 def completeness(all_files: Iterable[str], indexed: set[str], failed: set[str]) -> Completeness:
