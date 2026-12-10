@@ -72,16 +72,30 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** a test validates real output against the documented shape for every match type, browse and `--no-snippets`; exit-code tests; the doc and the code agree (test reads the field list from the doc); `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – 2026-12-10 – search --json (pages, files, browse) and status --json carry schema_version 1; search echoes the query and options; every result has file name, folder and modified date (file_mtime_ns on PageMatch/SearchHit); docs/cli-json.md is the contract, checked against real output for every match type, browse and --no-snippets; search exits 5 when nothing is found (D-083). Files: cli/output.py, cli/commands/search_*.py, status_cmd.py, domain/models.py, index/search_queries.py, services/search_support.py, docs/cli-json.md, tests. Deviation: three exact key-list tests and the GUI parity exit check updated for the added keys / exit 5 (forced, brief said they would pass unchanged). One fix round (modified-date value test).
 
-- [ ] **M11-T07 · Advanced panel in the app**
-  - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py` if it grows), `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
+- [ ] **M11-T07 · Search options in the app's view model**
+  - **Files:** `src/docsearch/gui/viewmodels/search_vm.py` (+ new `search_contract.py`, `search_options.py`), `src/docsearch/gui/viewmodels/saved_searches_vm.py`, `src/docsearch/services/export.py`, `src/docsearch/gui/actions.py`, `src/docsearch/gui/i18n/*.toml`, tests
   - **Depends on:** M11-T04
-  - **Do:** the filter row becomes a folded **Advanced ▾ (n)** panel: Match, Accents must match, Include OCR typos, Date (quick period + From/To kept in step), Type, Folder, Sort, Group by file, Reset all; not-allowed combinations disabled with a tooltip; "Filtered: …" line above the results; an empty search box with a filter browses; new session starts on defaults, the panel remembers open/closed. Texts in VI and EN.
-  - **Done when:** view-model tests (badge count, Reset all, period ↔ From/To, disabled combinations, browse) and widget tests (folded by default, opens, keyboard reachable); the layout fits 1280 px; screenshots via `docsearch-gui-screenshot` folded and open; `scripts/check.ps1` passes.
+  - **Do:** the search view model holds match type, accents, OCR typos, quick period (kept in step with From/To), type, folder and sort, and sends them to the service, recent and saved searches and the Excel export; it counts the options that differ from the defaults, describes them ("Filtered: …"), names the controls that are not allowed now (with the tooltip text) and resets them all. No widget change (split, D-084).
+  - **Done when:** view-model tests (badge count, Reset all, period ↔ From/To, disabled combinations, options sent to search, grouped search, recent, saved and export; a saved "Any word, last quarter, newest" search reruns with them); the default request is unchanged; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T13 · Browse in the app**
+  - **Files:** `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/widgets/result_list.py`, `src/docsearch/gui/widgets/result_delegate.py`, preview/open wiring, `src/docsearch/gui/i18n/*.toml`, tests
+  - **Depends on:** M11-T07
+  - **Do:** an empty search box with a filter (or a quick period) lists the matching files, newest first or in the chosen sort, as file rows (name, folder, type, modified date, pages) without snippets; the preview shows page 1; Open opens the file at page 1; the results title counts files. An empty box without a filter still clears the list (D-080, D-084).
+  - **Done when:** view-model tests (browse with a date, a type, a folder; no filter → cleared; paging; sort) and widget tests (rows drawn, preview and open of a browsed file); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T14 · Advanced panel in the app**
+  - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py`), `src/docsearch/gui/views/search_page.py`, settings for the open/closed state, `src/docsearch/gui/i18n/*.toml`, tests
+  - **Depends on:** M11-T07, M11-T13
+  - **Do:** the filter row becomes a folded **Advanced ▾ (n)** panel: Match, Accents must match, Include OCR typos, Date (quick period + From/To kept in step), Type, Folder, Sort, Group by file, Reset all; not-allowed combinations disabled with a tooltip; "Filtered: …" line above the results; a new session starts on the defaults, the panel remembers open/closed. Texts in VI and EN (split from M11-T07, D-084).
+  - **Done when:** widget tests (folded by default, opens, badge and Filtered line follow the view model, disabled controls carry their tooltip, Reset all, keyboard reachable, open/closed remembered); the layout fits 1280 px; screenshots via `docsearch-gui-screenshot` folded and open; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M11-T08 · CLI = app parity for every option**
   - **Files:** tests (parity suite)
-  - **Depends on:** M11-T05, M11-T07
+  - **Depends on:** M11-T05, M11-T07, M11-T13
   - **Do:** extend the CLI/GUI parity test to every match type, every period, browse and each sort, on the synthetic corpus.
   - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -102,14 +116,14 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
 
 - [ ] **M11-T11 · Docs**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
-  - **Depends on:** M11-T07, M11-T10
+  - **Depends on:** M11-T14, M11-T10
   - **Do:** user guide EN + VI: the Advanced panel, match types with examples, quick periods, browse, sort; a section "Use DocSearch from an AI agent" with the copy step, what is sent to the AI provider and how to turn snippets on; README features and commands.
   - **Done when:** every new option and flag appears in both guides; the guide screenshots are refreshed; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M11-T12 · Gate: search options and agent command**
   - **Files:** `docs/plan/M11-search-options.md` (gate result)
-  - **Depends on:** M11-T01 … M11-T11
+  - **Depends on:** M11-T01 … M11-T11, M11-T13, M11-T14
   - **Do:** run skill `docsearch-milestone-gate` against the gate above.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

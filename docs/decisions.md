@@ -590,3 +590,13 @@ Template:
   - Rejected: exit 1 for no results (clashes with failure); keeping exit 0 and relying on the JSON total (the owner wants a fixed code).
 - **Consequences:** the existing CLI tests that expected exit 0 for a search with no match now expect 5. `docs/cli-json.md` (M11-T06) and the agent command (M11-T10) use 5. The M11 plan and the requirements say so.
 
+
+## D-084 · The app's Advanced panel task is split in three; the export follows the options
+- **Date:** 2026-12-10 · **Status:** Accepted (orchestrator; plan change)
+- **Context:** M11-T07 (Advanced panel in the app) held the view-model options, browse in the result list (a third kind of row, preview and open of a file without a hit) and the panel widgets. That is more than one brief can cover. Review also found that the Excel export from the app searches with the default match type and sort, so it would differ from the results on screen once the app offers the options.
+- **Decision:**
+  - M11-T07 becomes *Search options in the app's view model* (no widget change). New **M11-T13 · Browse in the app** and **M11-T14 · Advanced panel in the app** (the widgets, from the old T07). T08 (parity) also depends on T13; T11 (docs) depends on T14; the gate depends on both.
+  - `ExportService.export_xlsx` takes match type, sort and period, and the app passes the ones of the shown search (M11-T07).
+  - Editing From/To by hand clears the quick period; choosing a period fills From/To. A saved search with a period re-resolves it against today when it is rerun.
+  - *Group by file* is a remembered preference (M8-T12): it is in the panel but not counted in the badge and not changed by Reset all.
+- **Consequences:** M11 has 14 tasks. The parity, docs and gate tasks wait for the new tasks.
