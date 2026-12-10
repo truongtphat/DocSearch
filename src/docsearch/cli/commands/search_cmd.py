@@ -2,40 +2,37 @@
 
 The command parses options, runs the search service, saves the hits for ``docsearch open`` and
 prints them. By default the matches are grouped by file (``--group``); ``--no-group`` prints one
-entry per page as before. Output follows the requirements example: a summary line, numbered
-entries with the matching words highlighted, and a footer. ``--json`` prints the same results as
-structured data. Snippets are the only document text printed.
+entry per page as before. ``--json`` prints the same results as structured data. Snippets are the
+only document text printed, and ``--no-snippets`` drops them.
+
+With no words but a filter (``--type pdf``, ``year:2024``) the command browses the files instead
+(M11-T05). The choice is made by the service (``is_browse``); the rules live in services. This
+module only chooses which service call to make and which printer to use.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 
 import typer
-from rich.console import Console
-from rich.markup import escape
 
+from docsearch.cli.commands.search_browse import browse_to_dict, print_browse
+from docsearch.cli.commands.search_flat import print_flat, search_to_dict
 from docsearch.cli.commands.search_print import (
-    _snippet_markup,
-    console,
+    _snippet_markup,  # noqa: F401 - re-exported: the search tests import it from this module
     file_search_to_dict,
-    hit_fields,
-    ocr_tag,
     print_groups,
-    summary_fields,
+    search_options_line,
 )
 from docsearch.cli.context import get_context, load_container
-from docsearch.cli.output import (
-    ExitCode,
-    exit_code_for,
-    print_error,
-    print_json,
-    print_status,
-)
+from docsearch.cli.output import ExitCode, exit_code_for, print_error, print_json, print_status
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import CorpusCounts, SearchHit
+from docsearch.domain.search_spec import MatchType, SortOrder
+from docsearch.search.engine import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, QueryError, SearchMode
 from docsearch.services.opening import OpenService
 from docsearch.services.search import (
@@ -46,7 +43,19 @@ from docsearch.services.search import (
     build_filters,
 )
 
-_RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
+
+@dataclass(frozen=True, slots=True)
+class _Request:
+    """The options of one ``search`` run, as the command read them."""
+
+    query: str
+    mode: SearchMode
+    filters: FilterSpec | None
+    match: MatchType
+    sort: SortOrder
+    page: int
+    limit: int
+    snippets: bool
 
 
 def register(app: typer.Typer) -> None:
@@ -56,7 +65,13 @@ def register(app: typer.Typer) -> None:
 
 def search(
     ctx: typer.Context,
-    query: Annotated[str, typer.Argument(help="Words to search for. Quote a phrase.")],
+    query: Annotated[
+        str,
+        typer.Argument(
+            help="Words to search for. Quote a phrase. With no words, --type or a date "
+            "filter lists files instead."
+        ),
+    ] = "",
     *,
     folder: Annotated[
         Path | None,
@@ -70,6 +85,40 @@ def search(
     fuzzy: Annotated[
         bool, typer.Option("--fuzzy", help="Also find words with OCR typos (exact hits first).")
     ] = False,
+    match: Annotated[
+        MatchType,
+        typer.Option(
+            "--match",
+            case_sensitive=False,
+            help="How words combine: all (default), any, phrase, prefix (starts with), "
+            "contains (also inside words).",
+        ),
+    ] = MatchType.ALL,
+    sort: Annotated[
+        SortOrder,
+        typer.Option(
+            "--sort",
+            case_sensitive=False,
+            help="Order: relevance (default), newest or oldest by modified date. "
+            "Browsing lists newest first.",
+        ),
+    ] = SortOrder.RELEVANCE,
+    limit: Annotated[
+        int,
+        typer.Option(
+            "--limit",
+            min=1,
+            max=MAX_PAGE_SIZE,
+            help=f"Results per page (1-{MAX_PAGE_SIZE}).",
+        ),
+    ] = DEFAULT_PAGE_SIZE,
+    no_snippets: Annotated[
+        bool,
+        typer.Option(
+            "--no-snippets",
+            help="Print no document text: file, page, date, source and OCR confidence only.",
+        ),
+    ] = False,
     page: Annotated[int, typer.Option("--page", min=1, help="Result page to show.")] = 1,
     group: Annotated[
         bool,
@@ -82,46 +131,70 @@ def search(
     """Search the indexed documents. Use `docsearch open N` to open hit N."""
     cli = get_context(ctx)
     container = load_container(ctx)
-    mode = _choose_mode(exact, fuzzy)
-    filters = _filters(folder, file_type)
-    if group:
-        _grouped(
-            container.search,
-            container.opening,
-            cli.as_json,
-            query,
-            mode=mode,
-            filters=filters,
-            page=page,
-        )
-        return
-    result = _run_search(container.search, query, mode, filters, page)
-    counts = _run_counts(container.search)
-    _remember(container.opening, result)
-    if cli.as_json:
-        print_json(search_to_dict(result, counts))
+    request = _Request(
+        query=query,
+        mode=_choose_mode(exact, fuzzy),
+        filters=_filters(folder, file_type),
+        match=match,
+        sort=sort,
+        page=page,
+        limit=limit,
+        snippets=not no_snippets,
+    )
+    if _guarded(lambda: container.search.is_browse(query, filters=request.filters)):
+        _browse(container.search, container.opening, cli.as_json, request)
+    elif group:
+        _grouped(container.search, container.opening, cli.as_json, request)
     else:
-        _print_result(result, counts)
+        _flat(container.search, container.opening, cli.as_json, request)
+
+
+def _flat(service: SearchService, opening: OpenService, as_json: bool, request: _Request) -> None:
+    result = _run_search(service, request)
+    counts = _run_counts(service)
+    first = first_number(result.page, result.page_size)
+    _save_for_open(opening, list(result.hits), first)
+    if as_json:
+        print_json(search_to_dict(result, counts, first, snippets=request.snippets))
+    else:
+        options = search_options_line(request.match, request.sort, result.filters)
+        print_flat(result, counts, first, options=options, snippets=request.snippets)
 
 
 def _grouped(
-    service: SearchService,
-    opening: OpenService,
-    as_json: bool,
-    query: str,
-    *,
-    mode: SearchMode,
-    filters: FilterSpec | None,
-    page: int,
+    service: SearchService, opening: OpenService, as_json: bool, request: _Request
 ) -> None:
-    result = _run_file_search(service, query, mode, filters, page)
+    result = _run_file_search(service, request)
     counts = _run_counts(service)
-    _remember_groups(opening, result)
     first = first_number(result.page, result.page_size)
+    _save_for_open(opening, [group.best for group in result.groups], first)
     if as_json:
-        print_json(file_search_to_dict(result, counts, first))
+        print_json(file_search_to_dict(result, counts, first, snippets=request.snippets))
     else:
-        print_groups(result, counts, first)
+        options = search_options_line(request.match, request.sort, result.filters)
+        print_groups(result, counts, first, options=options, snippets=request.snippets)
+
+
+def _browse(service: SearchService, opening: OpenService, as_json: bool, request: _Request) -> None:
+    if request.mode is not SearchMode.NORMAL or request.match is not MatchType.ALL:
+        print_error("--match, --exact and --fuzzy need words to search for")
+        raise typer.Exit(code=ExitCode.USAGE)
+    result = _guarded(
+        lambda: service.browse(
+            request.query,
+            filters=request.filters,
+            sort=request.sort,
+            page=request.page,
+            page_size=request.limit,
+        )
+    )
+    counts = _run_counts(service)
+    first = first_number(result.page, result.page_size)
+    _remember_safely(lambda: opening.remember_files(result.files, first_number=first))
+    if as_json:
+        print_json(browse_to_dict(result, counts, first, request.sort))
+    else:
+        print_browse(result, counts, first, request.sort)
 
 
 def _choose_mode(exact: bool, fuzzy: bool) -> SearchMode:
@@ -154,24 +227,32 @@ def _guarded[T](run: Callable[[], T]) -> T:
         raise typer.Exit(code=_search_exit_code(exc)) from exc
 
 
-def _run_search(
-    service: SearchService,
-    query: str,
-    mode: SearchMode,
-    filters: FilterSpec | None,
-    page: int,
-) -> SearchResult:
-    return _guarded(lambda: service.search(query, mode=mode, filters=filters, page=page))
+def _run_search(service: SearchService, request: _Request) -> SearchResult:
+    return _guarded(
+        lambda: service.search(
+            request.query,
+            mode=request.mode,
+            filters=request.filters,
+            page=request.page,
+            page_size=request.limit,
+            match=request.match,
+            sort=request.sort,
+        )
+    )
 
 
-def _run_file_search(
-    service: SearchService,
-    query: str,
-    mode: SearchMode,
-    filters: FilterSpec | None,
-    page: int,
-) -> FileSearchResult:
-    return _guarded(lambda: service.search_files(query, mode=mode, filters=filters, page=page))
+def _run_file_search(service: SearchService, request: _Request) -> FileSearchResult:
+    return _guarded(
+        lambda: service.search_files(
+            request.query,
+            mode=request.mode,
+            filters=request.filters,
+            page=request.page,
+            page_size=request.limit,
+            match=request.match,
+            sort=request.sort,
+        )
+    )
 
 
 def _search_exit_code(exc: DocSearchError) -> ExitCode:
@@ -184,21 +265,15 @@ def _run_counts(service: SearchService) -> CorpusCounts:
     return _guarded(service.corpus_counts)
 
 
-def _remember(opening: OpenService, result: SearchResult) -> None:
-    """Save the hits for ``open``. A failure is reported; the search itself still succeeded."""
-    first = first_number(result.page, result.page_size)
-    _save_for_open(opening, list(result.hits), first)
-
-
-def _remember_groups(opening: OpenService, result: FileSearchResult) -> None:
-    """Save the best hit of each file, numbered by file, so ``open N`` opens file N."""
-    best = [group.best for group in result.groups]
-    _save_for_open(opening, best, first_number(result.page, result.page_size))
-
-
 def _save_for_open(opening: OpenService, hits: list[SearchHit], first: int) -> None:
+    """Save the hits shown for ``open``, numbered from ``first``."""
+    _remember_safely(lambda: opening.remember(hits, first_number=first))
+
+
+def _remember_safely(save: Callable[[], None]) -> None:
+    """Run a save for ``open``. A failure is reported; the search itself still succeeded."""
     try:
-        opening.remember(hits, first_number=first)
+        save()
     except DocSearchError as exc:
         print_status(f"warning: docsearch open will not work for this search: {exc}")
 
@@ -206,51 +281,3 @@ def _save_for_open(opening: OpenService, hits: list[SearchHit], first: int) -> N
 def first_number(page: int, page_size: int) -> int:
     """Number of the first entry on a page; entries are numbered across pages."""
     return (page - 1) * page_size + 1
-
-
-def _print_result(result: SearchResult, counts: CorpusCounts) -> None:
-    out = console()
-    word = "result" if result.total == 1 else "results"
-    out.print(
-        f"Found {result.total:,} {word} in {result.elapsed:.2f} s  "
-        f"(searched {counts.files:,} files, {counts.pages:,} pages)"
-    )
-    if not result.hits:
-        out.print("\nNo results on this page." if result.total else "\nNo matches.")
-        return
-    out.print()
-    first = first_number(result.page, result.page_size)
-    for offset, hit in enumerate(result.hits):
-        _print_hit(out, first + offset, hit)
-    out.print()
-    out.print(_footer(result))
-
-
-def _print_hit(out: Console, number: int, hit: SearchHit) -> None:
-    unit = f"{hit.unit_label} {hit.unit_number}"
-    tag = ocr_tag(hit)
-    out.print(f"{number:>2}. {escape(str(hit.file_path))}   {unit:<12}{tag}".rstrip())
-    out.print("    ..." + _snippet_markup(hit.snippet, hit.highlights) + "...")
-
-
-def _footer(result: SearchResult) -> str:
-    first = first_number(result.page, result.page_size)
-    last = first + len(result.hits) - 1
-    text = f"Showing {first}{_RANGE_DASH}{last} of {result.total:,}.  Open: docsearch open 1"
-    if last < result.total:
-        text += f"   More: --page {result.page + 1}"
-    return text
-
-
-def search_to_dict(result: SearchResult, counts: CorpusCounts) -> dict[str, Any]:
-    """The search result as JSON-ready data. Snippets carry the text; nothing else does."""
-    first = first_number(result.page, result.page_size)
-    return {
-        "total": result.total,
-        **summary_fields(result.page, result.page_size, result.elapsed, counts),
-        "hits": [_hit_to_dict(first + offset, hit) for offset, hit in enumerate(result.hits)],
-    }
-
-
-def _hit_to_dict(number: int, hit: SearchHit) -> dict[str, Any]:
-    return {"number": number, **hit_fields(hit)}

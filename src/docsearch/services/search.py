@@ -13,7 +13,7 @@ the files, and :meth:`SearchService.is_browse` tells the interfaces which one to
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from docsearch.config.settings import Settings
@@ -66,6 +66,7 @@ class SearchResult:
         page: 1-based page number.
         page_size: Hits per page.
         elapsed: Seconds the search took (database time).
+        filters: The filters used, dates after any period or inline ``date:`` (M11-T05).
     """
 
     hits: tuple[SearchHit, ...]
@@ -73,6 +74,7 @@ class SearchResult:
     page: int
     page_size: int
     elapsed: float
+    filters: FilterSpec = field(default_factory=FilterSpec)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,6 +88,7 @@ class FileSearchResult:
         page: 1-based page number.
         page_size: Files per page.
         elapsed: Seconds the search took (database time).
+        filters: The filters used, dates after any period or inline ``date:`` (M11-T05).
     """
 
     groups: tuple[FileGroup, ...]
@@ -94,6 +97,7 @@ class FileSearchResult:
     page: int
     page_size: int
     elapsed: float
+    filters: FilterSpec = field(default_factory=FilterSpec)
 
 
 class SearchService:
@@ -144,6 +148,7 @@ class SearchService:
             page=found.page,
             page_size=found.page_size,
             elapsed=found.elapsed,
+            filters=query.filters,
         )
 
     def search_files(
@@ -178,6 +183,7 @@ class SearchService:
             page=found.page,
             page_size=found.page_size,
             elapsed=found.elapsed,
+            filters=query.filters,
         )
 
     def is_browse(

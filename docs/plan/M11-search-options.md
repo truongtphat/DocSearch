@@ -58,12 +58,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** tests: a saved "Any word, last quarter, newest" search comes back identical; an old saved search still loads; two searches that differ only in match type or sort never share a cache entry; `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – SearchOptions (match, sort, period) in domain; SearchService search/search_files take match, sort, period (period = base dates, inline date wins, injected today) plus is_browse/browse; saved/recent searches store options (migration 0009, old rows load as defaults; recent dedupe includes options); OpenService.remember_files caches browse rows at page 1, each search replaces the cache (tested); hit/snippet helpers moved to services/search_support.py. CHECK OK.
 
-- [ ] **M11-T05 · CLI options** _(in progress)_
+- [x] **M11-T05 · CLI options**
   - **Files:** `src/docsearch/cli/commands/search_cmd.py` (or where `search` lives), `src/docsearch/cli/output.py`, tests
   - **Depends on:** M11-T04
   - **Do:** `--match all|any|phrase|prefix|contains`, `--sort relevance|newest|oldest`, `--limit N`, `--no-snippets`; a search with no words but a filter browses; plain-text output shows the match type and period used. Use skill `docsearch-cli-command`.
   - **Done when:** CLI tests for each option, bad values (exit 2 with a plain message), browse, and `--no-snippets` printing no document text; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-10 – docsearch search: --match, --sort, --limit (1-100), --no-snippets (no text in plain or JSON); no words + filter browses (is_browse/browse, open N opens file at page 1); Options line when not default; bad values exit 2. Results carry the filters used. Flat printer moved to search_flat.py. Existing CLI tests unchanged. CHECK OK.
 
 - [ ] **M11-T06 · Stable JSON output and exit codes**
   - **Files:** `src/docsearch/cli/output.py`, `docs/cli-json.md` (new), tests

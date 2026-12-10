@@ -7,7 +7,7 @@ page text. The engine holds no SQL; the store is injected (``index/browse_querie
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 from docsearch.common.timing import Stopwatch
@@ -41,6 +41,7 @@ class BrowseResult:
         page: 1-based page number that was requested.
         page_size: Number of files per page.
         elapsed: Seconds spent in the database calls.
+        filters: The filters that were browsed (M11-T05).
     """
 
     files: tuple[BrowsedFile, ...]
@@ -48,6 +49,7 @@ class BrowseResult:
     page: int
     page_size: int
     elapsed: float
+    filters: FilterSpec = field(default_factory=FilterSpec)
 
 
 def is_browse(query: Query) -> bool:
@@ -88,4 +90,5 @@ def run_browse(
         page=page,
         page_size=page_size,
         elapsed=clock.elapsed,
+        filters=filters,
     )

@@ -46,6 +46,8 @@ Showing 1–2 of 2 files.  Open: docsearch open 1
 
 Each file is listed once. `--no-group` prints one entry per page instead. The terminal shows the matching words in bold; the brackets above stand for that.
 
+More ways to search: `--match any|phrase|prefix|contains`, `--sort newest|oldest`, `--limit N`, and `--no-snippets` for output without document text. Dates can be months, quarters or periods such as `date:last-quarter`. A search with only a filter lists files, newest first: `docsearch search --type pdf "date:this-month"`.
+
 ## User guide
 
 A plain-language guide for everyday use, with screenshots from sample data:

@@ -143,6 +143,16 @@ No problems found.
   `--fuzzy` also finds words with OCR typos: a word of four or more letters matches a page word
   one letter off (two letters off for eight or more letters); exact hits are listed first.
   Words under four letters and phrases match exactly. `--json` prints the hits as data.
+  `--match all|any|phrase|prefix|contains` chooses how words combine (prefix: each word at least
+  2 letters; contains: at least 3 characters, accents ignored, not with `--exact`; `--fuzzy` only
+  with `all`). `--sort relevance|newest|oldest` orders by the file's modified date when not
+  relevance. `--limit N` sets results per page (1-100). `--no-snippets` prints no document text
+  (plain and JSON: `snippet` is null). `date:` also takes `YYYY-MM`, `YYYY-Qn` and quick periods
+  (`today`, `last-7-days`, `this-month`, `last-month`, `this-quarter`, `last-quarter`,
+  `this-year`, `last-year`). With no words but a filter (`docsearch search --type pdf
+  "date:last-month"`) the command lists the matching files, newest first, and `open N` opens
+  file N at page 1. A line `Options: …` names the match type, sort and dates in use when any is
+  not the default (M11, D-080).
 - `docsearch open N [--folder]` opens hit N of the last search: a PDF opens at its page in
   SumatraPDF when it is on PATH, in the per-user folder (%LOCALAPPDATA%) or in Program Files, otherwise in the default viewer. `--folder`
   selects the file in Explorer. A moved or deleted file exits with 1 and asks for `docsearch index`.

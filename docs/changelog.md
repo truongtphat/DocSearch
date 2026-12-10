@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T05 CLI options
+- What: `docsearch search` gets `--match all|any|phrase|prefix|contains`, `--sort relevance|newest|oldest`, `--limit N` (1–100 per page) and `--no-snippets` (no document text in plain or JSON output).
+  - A search with no words but a filter lists the matching files, newest first (`docsearch search --type pdf "date:last-month"`), and `open N` opens file N at page 1.
+  - When an option is not the default, a line `Options: …` names the match type, sort and dates in use. Without new options the output is unchanged.
+  - A bad value or combination exits with 2 and a plain message.
+- Files: `cli/commands/search_cmd.py`, `search_print.py`, `search_flat.py` (new), `search_browse.py` (new), `services/search.py` and `search/browse.py` (results carry the filters used), tests; dev guide, README.
+- Decisions: D-080.
+
 ## 2026-12-10 · M11-T04 Search service, saved searches and results cache
 - What: the search service takes the new options; the command line and the app use them in the next tasks.
   - `search` and `search_files` take a match type, a sort order and a quick period. A quick period sets the From/To dates, and a `date:` or `year:` typed in the box still wins.

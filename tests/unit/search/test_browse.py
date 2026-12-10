@@ -157,3 +157,9 @@ def test_run_browse_on_real_index_lists_files_newest_first(tmp_path: Path) -> No
     assert result.total == 2
     assert [item.file_id for item in result.files] == [new, old]
     assert [item.file_id for item in oldest.files] == [old, new]
+
+
+def test_browse_result_carries_the_filters_used() -> None:
+    spec = FilterSpec(kinds=("pdf",), modified_from=date(2024, 1, 1))
+    result = run_browse(FakeBrowseStore(total=0), spec)
+    assert result.filters == spec

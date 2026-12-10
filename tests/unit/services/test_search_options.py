@@ -17,6 +17,7 @@ from docsearch.domain.models import FileGroup, SearchHit
 from docsearch.domain.search_spec import MatchType, Period, SortOrder
 from docsearch.index.db import IndexConnection
 from docsearch.index.migrate import open_migrated_index
+from docsearch.search.query import FilterSpec
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
@@ -133,3 +134,19 @@ def test_match_sort_period_together(db: Path) -> None:
     )
 
     assert _hit_files(result.hits) == [F_NOV, F_AUG, F_JUN]
+
+
+def test_search_result_carries_the_filters_used(db: Path) -> None:
+    result = _service(db).search("hop dong", period=Period.LAST_QUARTER)
+
+    assert result.filters == FilterSpec(
+        modified_from=date(2024, 7, 1), modified_to=date(2024, 9, 30)
+    )
+
+
+def test_file_search_result_carries_the_filters_used(db: Path) -> None:
+    result = _service(db).search_files("hop dong", period=Period.LAST_QUARTER)
+
+    assert result.filters == FilterSpec(
+        modified_from=date(2024, 7, 1), modified_to=date(2024, 9, 30)
+    )
