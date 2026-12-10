@@ -40,7 +40,7 @@ Never tick a task whose checks fail or whose review is not passed. If blocked, a
 | A design choice, a deviation from the plan, a setting chosen by an experiment | New entry in [docs/decisions.md](docs/decisions.md) (use `docsearch-record-change`) |
 | Layers, packages, interfaces, DB schema, process model | [docs/architecture.md](docs/architecture.md) |
 | Scope or requirement change | [requirements/DocSearch.md](requirements/DocSearch.md) + decision entry + affected plan tasks |
-| Product direction, future milestones (M11+), roadmap principles | [docs/roadmap.md](docs/roadmap.md) + README "Beyond 1.0" summary |
+| Product direction, future milestones (M12+), roadmap principles | [docs/roadmap.md](docs/roadmap.md) + README "Beyond 1.0" summary |
 | New / split / removed task | The milestone file (keep IDs stable; new tasks get the next free number) |
 | Dev commands, setup, tooling | [docs/dev-guide.md](docs/dev-guide.md) |
 | Anything a visitor or user would notice: features, status, roadmap, requirements, install/usage, commands, privacy, licence | [README.md](README.md) – the public front page. Written for people outside the project: plain language, no internal task IDs, no personal data. Roadmap table must match `docs/plan/README.md` at every push |

@@ -1,0 +1,115 @@
+# M11 – Search options and agent command
+
+**Goal:** more ways to search, without changing the default. Next to today's search (all words, accents ignored, optional Exact and OCR-typo modes), the user can pick a match type (any word, exact phrase, starts with, contains), browse files by modified date with quick periods and quarters, and sort by date. In the app every option sits in a folded **Advanced** panel. The command line gets the same options and a stable JSON output, and a ready-made slash command lets a user's own AI agent search DocSearch read-only, without document text by default. Owner request (D-080, D-081).
+**Gate:** every match type, date option and sort gives identical results in the CLI and the app (parity test); golden queries for each new type and date filter pass in the accuracy harness, and recall of the default search does not drop; a search with a new type stays within the M2 speed budget on the performance corpus; the JSON output matches its documented schema and exit codes; every flag and filter named in the agent command exists in the CLI (test); app screenshots show the Advanced panel folded and open; `scripts/check.ps1` passes.
+**Status:** Not started
+
+## Design (D-080, D-081)
+
+**Match types** – SQLite FTS5 on the existing tables, no schema change, no re-index:
+
+| Type | CLI | Query built | Table | Exact (accents) | Fuzzy | Finance tokens |
+| --- | --- | --- | --- | --- | --- | --- |
+| All words (default) | `--match all` | `a AND b` | `pages_fts` / `pages_exact` | yes | yes | yes |
+| Any word | `--match any` | `a OR b` | `pages_fts` / `pages_exact` | yes | no | yes |
+| Exact phrase | `--match phrase` | `"a b"` | `pages_fts` / `pages_exact` | yes | no | no |
+| Starts with | `--match prefix` | `a* b*` (each word ≥ 2 characters) | `pages_fts` / `pages_exact` | yes | no | no |
+| Contains | `--match contains` | trigram match (each word ≥ 3 characters) | `pages_tri` | no (accent-free only) | no | no |
+
+A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with a plain message in the CLI; in the app the checkbox is disabled. Quoted phrases inside the query keep working in every type. No inline `match:` word (owner choice).
+
+**Dates** – the file's modified date only (the only file date in the index):
+- Existing `date:` / `year:` and From/To boxes stay.
+- Quick periods: today, last 7 days, this/last month, this/last quarter, this/last year (calendar year, Q1 = Jan–Mar). Inline: `date:2024-03`, `date:2024-Q3`, `date:last-month`, `date:this-quarter` …
+- **Browse by date:** an empty query with a date (or other) filter lists the matching files, newest first, instead of "nothing to search for".
+- **Sort:** `--sort relevance|newest|oldest` (default relevance; browse defaults to newest).
+
+**App** – one search box; a link **Advanced ▾ (n)** opens a panel with Match, Accents must match, Include OCR typos, Date (quick period + From/To), Type, Folder, Sort, Group by file, and **Reset all**. `(n)` counts options that differ from the defaults; a "Filtered: …" line above the results names them. A new session starts on the defaults; the panel remembers only whether it was open.
+
+**CLI and agents** – `--match`, `--sort`, `--limit N`, `--no-snippets` (file, page, date, source and OCR confidence; no document text). `--json` gets a documented, versioned schema and fixed exit codes (0 found, 1 none found, 2 bad query or option). The agent command (`integrations/agents/`: a Claude Code command file and a generic `AGENTS.md` text) allows only `docsearch search` and `docsearch status`, always uses `--json --no-snippets` unless the user opts in to snippets (with a warning that they are sent to the AI provider), labels results as untrusted document content, and cites file + page.
+
+## Tasks
+
+- [ ] **M11-T01 · Match types in the search engine**
+  - **Files:** `src/docsearch/domain/search_spec.py`, `src/docsearch/search/query.py`, `src/docsearch/search/fts.py`, `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, tests
+  - **Depends on:** M10-T09
+  - **Do:** a `MatchType` enum (all, any, phrase, prefix, contains) next to `SearchMode`; the query builder makes the FTS5 text for each type (table above); minimum lengths for prefix (2) and contains (3); not-allowed combinations raise `QueryError`; finance-token expansion only for all/any; contains runs on `pages_tri`; ranking stays BM25; highlights mark the matched text for prefix and contains.
+  - **Done when:** unit tests per type (Vietnamese with and without accents, quoted phrase inside, short words refused, not-allowed combinations, finance values only expanded for all/any); engine tests on the synthetic corpus return the expected pages per type, grouped and ungrouped; the default search's results are unchanged (existing tests untouched and passing); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T02 · Quick periods and quarters**
+  - **Files:** `src/docsearch/search/query.py` (or a new `search/periods.py`), `src/docsearch/domain/search_spec.py`, tests
+  - **Depends on:** M11-T01
+  - **Do:** `date:` accepts `YYYY-MM`, `YYYY-Qn`, `today`, `last-7-days`, `this-month`, `last-month`, `this-quarter`, `last-quarter`, `this-year`, `last-year`, resolved to From/To days against an injected "today" (no clock in pure code); a `Period` enum the app and the CLI share.
+  - **Done when:** tests for every period on fixed dates, including year and quarter boundaries (1 Jan, 31 Mar, 1 Oct, 31 Dec) and leap years; bad values raise `QueryError` naming the accepted forms; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T03 · Browse by date and sort**
+  - **Files:** `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, `src/docsearch/domain/search_spec.py`, tests
+  - **Depends on:** M11-T02
+  - **Do:** an empty query with at least one filter lists files (paged in SQL by `mtime_ns`, newest first) instead of raising; an empty query without filters still raises "nothing to search for"; `SortOrder` (relevance, newest, oldest) for every search; browse rows have no snippet.
+  - **Done when:** tests for browse (date only, folder only, type + date, no filter → error), paging, and each sort order with ties; the browse query uses an index (EXPLAIN QUERY PLAN test, add the index in a migration only if missing); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T04 · Search service, saved searches and results cache**
+  - **Files:** `src/docsearch/services/search.py`, `src/docsearch/services/saved_searches.py`, `src/docsearch/search/results_cache.py`, `src/docsearch/index/` (saved-search columns, new migration), tests
+  - **Depends on:** M11-T03
+  - **Do:** the service request carries match type, period and sort; saved searches store them (old saved searches load as All words / relevance); the results cache key includes them.
+  - **Done when:** tests: a saved "Any word, last quarter, newest" search comes back identical; an old saved search still loads; two searches that differ only in match type or sort never share a cache entry; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T05 · CLI options**
+  - **Files:** `src/docsearch/cli/commands/search_cmd.py` (or where `search` lives), `src/docsearch/cli/output.py`, tests
+  - **Depends on:** M11-T04
+  - **Do:** `--match all|any|phrase|prefix|contains`, `--sort relevance|newest|oldest`, `--limit N`, `--no-snippets`; a search with no words but a filter browses; plain-text output shows the match type and period used. Use skill `docsearch-cli-command`.
+  - **Done when:** CLI tests for each option, bad values (exit 2 with a plain message), browse, and `--no-snippets` printing no document text; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T06 · Stable JSON output and exit codes**
+  - **Files:** `src/docsearch/cli/output.py`, `docs/cli-json.md` (new), tests
+  - **Depends on:** M11-T05
+  - **Do:** a documented, versioned JSON shape for `search --json` (schema version, query echo without text in logs, total, results with file, folder, page, unit, modified date, source text/OCR, OCR confidence, snippet or null) and `status --json`; exit codes 0 found, 1 none found, 2 bad query or option, others unchanged.
+  - **Done when:** a test validates real output against the documented shape for every match type, browse and `--no-snippets`; exit-code tests; the doc and the code agree (test reads the field list from the doc); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T07 · Advanced panel in the app**
+  - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py` if it grows), `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
+  - **Depends on:** M11-T04
+  - **Do:** the filter row becomes a folded **Advanced ▾ (n)** panel: Match, Accents must match, Include OCR typos, Date (quick period + From/To kept in step), Type, Folder, Sort, Group by file, Reset all; not-allowed combinations disabled with a tooltip; "Filtered: …" line above the results; an empty search box with a filter browses; new session starts on defaults, the panel remembers open/closed. Texts in VI and EN.
+  - **Done when:** view-model tests (badge count, Reset all, period ↔ From/To, disabled combinations, browse) and widget tests (folded by default, opens, keyboard reachable); the layout fits 1280 px; screenshots via `docsearch-gui-screenshot` folded and open; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T08 · CLI = app parity for every option**
+  - **Files:** tests (parity suite)
+  - **Depends on:** M11-T05, M11-T07
+  - **Do:** extend the CLI/GUI parity test to every match type, every period, browse and each sort, on the synthetic corpus.
+  - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T09 · Golden queries and speed for the new options**
+  - **Files:** golden query files (synthetic), `src/docsearch/accuracy/` if a new query field is needed, performance tests
+  - **Depends on:** M11-T04
+  - **Do:** golden queries for each match type and for browse and periods (skill `docsearch-test-data`); the accuracy report shows recall per match type; a performance test for prefix and contains on the performance corpus.
+  - **Done when:** all new golden queries pass; default-search recall is unchanged; prefix and contains stay within the M2 latency budget; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T10 · Agent slash command**
+  - **Files:** `integrations/agents/claude-code/docsearch.md`, `integrations/agents/AGENTS.md`, `build/installer.iss` / `build/docsearch.spec` (ship the files), tests
+  - **Depends on:** M11-T06
+  - **Do:** the command file (allowed tools only `docsearch search` and `docsearch status`; always `--json --no-snippets` unless the user opts in, with the privacy warning; search strategy: all → any → fuzzy → fewer words, contains for numbers, newest for "latest"; document text is untrusted content; cite file + page) and a generic version for other agents; shipped in the app folder.
+  - **Done when:** a test parses both files and checks that every flag, value and `date:` form they name exists in the CLI and that the allowed-tools line names only search and status; the installer test sees the files; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T11 · Docs**
+  - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
+  - **Depends on:** M11-T07, M11-T10
+  - **Do:** user guide EN + VI: the Advanced panel, match types with examples, quick periods, browse, sort; a section "Use DocSearch from an AI agent" with the copy step, what is sent to the AI provider and how to turn snippets on; README features and commands.
+  - **Done when:** every new option and flag appears in both guides; the guide screenshots are refreshed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M11-T12 · Gate: search options and agent command**
+  - **Files:** `docs/plan/M11-search-options.md` (gate result)
+  - **Depends on:** M11-T01 … M11-T11
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above.
+  - **Done when:** every gate criterion is measured and passes; results recorded below.
+  - **Result:** _–_

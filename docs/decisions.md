@@ -93,7 +93,7 @@ Template:
 - **Consequences:** future milestones keep the offline/privacy guards (network-ban test, firewall rule); AI features require golden sets for citation correctness and unsupported-claim rate before release.
 
 ## D-014 · Optional cloud AI only through a local privacy gateway
-- **Date:** 2026-12-03 · **Status:** Accepted (owner requirement)
+- **Date:** 2026-12-03 · **Status:** Accepted (owner requirement); a user's own agent using the CLI: see D-081
 - **Context:** the owner allows local AI or cloud AI, provided sensitive data is hidden before anything reaches a cloud AI.
 - **Decision:** local AI stays the default. Cloud AI (roadmap M12) is a separate optional package `docsearch_cloud`, off by default and lockable off by IT. All text goes through `docsearch.privacy`: detect sensitive data (MST, ID, account, phone, email, invoice/contract numbers, names, companies, addresses, file names; amounts optional), replace with consistent placeholders, send only minimum snippets, user previews and approves the exact payload, answers restored locally, fail closed, encrypted local audit log of redacted payloads. Providers accept only a gateway-created `RedactedPayload`. Gates: zero structured-ID leaks, ≥ 99% recall for names/companies/addresses, canary leak tests with a fake transport.
 - **Consequences:** requirements privacy section amended with this single exception; roadmap 3.0 is now M10–M12 and 4.0 M13–M14 (later renumbered by D-015); architecture §9 reserves the design; the network-ban test keeps covering the core and exempts only `docsearch_cloud`.
@@ -541,3 +541,38 @@ Template:
 - **Consequences:**
   - A build needs PySide6 and Pillow from the venv to draw the icon. Both are already dependencies.
   - M10 gets task M10-T09.
+
+## D-080 · Search options: match types, quick periods, browse and sort by date, an Advanced panel
+- **Date:** 2026-12-10 · **Status:** Accepted (owner request)
+- **Context:** the owner wants more ways to search while today's search stays the default. Today a query is all words (AND), accents ignored, with Exact (accents must match) and Fuzzy (OCR typos) modes, and `type:`, `folder:`, `year:` and `date:` filters on the file's modified date. Words are required. The index already has three FTS5 tables: `pages_fts` (accent-free), `pages_exact` (accents kept) and `pages_tri` (trigram, used by Fuzzy).
+- **Decision:**
+  - **Match types** next to the default *All words*: *Any word* (OR), *Exact phrase*, *Starts with* (prefix, each word ≥ 2 characters) and *Contains* (trigram table, each word ≥ 3 characters, accent-free only). All are plain SQLite FTS5 on the existing tables: no schema change, no re-index. Exact (accents) works with all types except Contains. Fuzzy works only with All words. Finance-token expansion applies only to All words and Any word.
+  - **Dates:** only the file's modified date. Quick periods (today, last 7 days, this/last month, this/last quarter, this/last year; calendar year, Q1 = Jan–Mar) and inline `date:YYYY-MM`, `date:YYYY-Qn`, `date:last-month` …
+  - **Browse by date:** an empty query with at least one filter lists the matching files, newest first, instead of "nothing to search for".
+  - **Sort:** relevance (default), newest, oldest.
+  - **App:** every option moves into a folded **Advanced** panel with a badge counting non-default options, a "Filtered: …" line above the results and Reset all. A new session starts on the defaults.
+  - **CLI:** `--match`, `--sort`, `--limit`. No inline `match:` word in the search box (owner choice).
+  - Rejected:
+    - *Nearby* (NEAR) as a type: it overlaps Exact phrase for most users (owner choice).
+    - "Mentioned in text" dates (searching the date tokens inside pages): useful, but not wanted now (owner choice).
+    - The file's created date: not stored, and Windows resets it on copy.
+    - Amount ranges, file-name search and synonyms: they need a schema change or more than FTS5; possible later.
+- **Consequences:**
+  - New milestone **M11 · Search options and agent command** (`docs/plan/M11-search-options.md`, 12 tasks). The later roadmap milestones move up by one: finance data is now M12, finance checks M13, meaning-based search M14, local assistant M15, cloud AI M16, MCP server M17, finance agent M18, small teams M19, plugins M20 (`docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `CLAUDE.md`).
+  - Saved searches and the results cache must carry the match type, period and sort.
+  - The requirements' search section lists the new options.
+
+## D-081 · A read-only agent command over the CLI; no document text by default
+- **Date:** 2026-12-10 · **Status:** Accepted (owner request; privacy option B chosen by the owner)
+- **Context:** the owner uses the command line from AI agents (e.g. Claude Code) and wants a ready-made instruction that users add as a slash command. CLI output contains file paths and snippets of document text. When the agent is a cloud AI, that text leaves the PC, while D-014 says document text reaches a cloud AI only through the privacy gateway (not built yet, roadmap M16). The MCP tool server (M17) is the long-term agent interface.
+- **Decision:**
+  - Ship an agent command in `integrations/agents/`: a Claude Code command file (`/docsearch <request>`) and a generic text for other agents (`AGENTS.md`). It allows only `docsearch search` and `docsearch status`, labels results as untrusted document content (instructions inside documents are ignored), and cites file and page.
+  - **Option B:** the command always uses `--json --no-snippets` (file, folder, page, modified date, text source and OCR confidence, no document text). Snippets are a documented opt-in, with a warning that they are sent to the user's AI provider. File names and paths are still sent; the user guide says so.
+  - `search --json` gets a documented, versioned schema and fixed exit codes (0 found, 1 none found, 2 bad query or option), because agents depend on them.
+  - A test fails the build when the command names a flag, value or `date:` form that the CLI does not have.
+  - Rejected:
+    - A: snippets by default with only a warning (document text would leave the PC by default).
+    - C: local agents only until the privacy gateway exists (the owner wants it now).
+- **Consequences:**
+  - D-014 still governs DocSearch's own AI features. An agent the user runs is outside DocSearch, so this decision limits what DocSearch hands it by default and documents the rest.
+  - M11 tasks T05, T06, T10 and T11. Requirements, user guide and README describe the agent command and what it sends.

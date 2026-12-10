@@ -115,13 +115,16 @@ Found 23 results in 0.04 s  (searched 5,214 files, 98,450 pages)
 Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 ```
 
-- Ranked by relevance (BM25).
+- Ranked by relevance (BM25); `--sort newest|oldest` sorts by the file's modified date (D-080).
 - Filters: `--folder`, `--type pdf|docx|doc`, `--exact` (accents must match), `--fuzzy` (allows OCR typos).
+- Match types (D-080): all words (default), `--match any` (any word), `phrase`, `prefix` (starts with), `contains` (text inside a longer word, e.g. part of an invoice number).
+- Dates: the file's modified date, as a range or a quick period (`date:2024-03`, `date:2024-Q3`, `date:last-month` …). With no words and a filter, DocSearch lists the files that match, newest first.
+- For scripts and AI agents: `--json` (documented schema, fixed exit codes), `--limit N`, `--no-snippets` (no document text). A ready-made read-only agent command uses `--no-snippets` by default (D-081).
 - OCR confidence label warns about hard-to-read scans.
 
 **Desktop app (PySide6)**
 
-- Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy.
+- Search box that searches when Enter is pressed (D-062); filters for type, folder, exact and fuzzy. All search options (match type, dates and quick periods, type, folder, accents, OCR typos, sort, grouping) sit in a folded **Advanced** panel that shows how many options are set (D-080).
 - Tabs in a top bar: **Overview** (first), **Search** (the start tab), **Activity**. The Overview tab shows how many documents and pages are indexed, what is still being read, and which files had problems; its numbers match `docsearch status` (the same status report, checked by a test).
 - Result list on the left, preview of the matching text on the right. Results are grouped by file (D-066): a file with several matches is one expandable row ("2 matches · pages 25, 27"); expanding it shows one sub-row per page.
 - Double-click opens the file at the matching page in the user's default PDF program (SumatraPDF `-page N`, Chrome/Edge/Firefox/Brave `#page=N`; other programs open page 1).
@@ -181,7 +184,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Future exception – optional cloud AI (roadmap M15, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Future exception – optional cloud AI (roadmap M16, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 

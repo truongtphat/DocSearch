@@ -19,10 +19,11 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M8 | UI refresh | [M8-ui-refresh.md](M8-ui-refresh.md) | Done (2026-12-07) | Every screen themed; Overview numbers equal `docsearch status`; results grouped by file (CLI = GUI); Word layout preview with original untouched; user guide (VI + EN); CLI parity and responsiveness kept |
 | M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Done (2026-12-07) | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
 | M10 | Installer build in GitHub CI | [M10-ci-installer.md](M10-ci-installer.md) | Done (2026-12-07) | Every build input downloaded from its official source and refused unless its SHA-256 matches; GitHub builds and compiles the installer on milestone tags and on request; artifact kept 90 days; draft release published by the owner (D-076) |
+| M11 | Search options and agent command | [M11-search-options.md](M11-search-options.md) | Not started | Every match type, period, browse and sort identical in CLI and app; golden queries pass, default recall unchanged, speed budget kept; JSON schema and exit codes tested; agent command names only real flags (D-080, D-081) |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
-Beyond M10 (feature level only, planned in detail when started; renumbered by D-064, D-072 and D-075): M11 structured finance data, M12 finance checks, M13 meaning-based search, M14 cited local AI assistant, M15 optional cloud AI behind a privacy gateway, M16 local MCP tool server for AI agents, M17 built-in finance agent, M18 small-team use and data exchange, M19 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
+Beyond M11 (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075 and D-080): M12 structured finance data, M13 finance checks, M14 meaning-based search, M15 cited local AI assistant, M16 optional cloud AI behind a privacy gateway, M17 local MCP tool server for AI agents, M18 built-in finance agent, M19 small-team use and data exchange, M20 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)
 
