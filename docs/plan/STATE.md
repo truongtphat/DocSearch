@@ -11,7 +11,7 @@
 - **Last pushed:** M8 (tag M8-done, 2026-12-07)
 - **Fix round:** none
 - **Base commit for current task:** 18e0893
-- **Last good commit:** a48c1aa
+- **Last good commit:** ce49d0a
 - **Last committed task:** M11-T10
 - **Uncommitted work expected:** none
 - **Progress file:** none
