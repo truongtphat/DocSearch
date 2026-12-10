@@ -17,6 +17,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileKind
 from docsearch.domain.saved_search import SavedSearch, SavedSearchKind
+from docsearch.gui.viewmodels.search_options import OptionsState, describe
 from docsearch.gui.viewmodels.search_vm import Runner, SearchViewModel
 from docsearch.services.saved_searches import (
     EmptyQueryError,
@@ -183,11 +184,49 @@ def _copy_to_search(entry: SavedSearch, search: SearchViewModel) -> None:
     filters = entry.filters
     search.set_query(entry.query)
     search.set_mode(entry.mode)
-    search.set_types(FileKind(name) for name in filters.kinds if name in _FILE_KIND_NAMES)
-    search.set_folder(None if filters.folder is None else Path(filters.folder))
+    search.set_types(_file_kinds(filters.kinds))
+    search.set_folder(_folder_path(filters.folder))
     search.set_dates(filters.modified_from, filters.modified_to)
     # After set_dates, which clears the period: a saved quick period is resolved against today.
     search.set_match(entry.options.match)
     search.set_sort(entry.options.sort)
     if entry.options.period is not None:
         search.set_period(entry.options.period)
+
+
+def entry_state(entry: SavedSearch) -> OptionsState:
+    """The options a stored search holds, as the search controls would show them."""
+    filters = entry.filters
+    options = entry.options
+    return OptionsState(
+        match=options.match,
+        mode=entry.mode,
+        period=options.period,
+        date_from=filters.modified_from,
+        date_to=filters.modified_to,
+        kinds=_file_kinds(filters.kinds),
+        folder=_folder_path(filters.folder),
+        sort=options.sort,
+    )
+
+
+def recent_label(entry: SavedSearch, translate: Callable[..., str]) -> str:
+    """The query, then the options that differ from the defaults (the "Filtered" texts)."""
+    described = describe(entry_state(entry), translate)
+    if described is None:
+        return entry.query
+    return f"{entry.query}{translate('advanced.separator')}{described}"
+
+
+def tooltip(entry: SavedSearch, translate: Callable[..., str]) -> str:
+    """The text of an entry's tooltip: the same as its recent label (query and options)."""
+    return recent_label(entry, translate)
+
+
+def _file_kinds(names: tuple[str, ...]) -> frozenset[FileKind]:
+    """The stored type names that are known file kinds; unknown names are dropped."""
+    return frozenset(FileKind(name) for name in names if name in _FILE_KIND_NAMES)
+
+
+def _folder_path(folder: str | None) -> Path | None:
+    return None if folder is None else Path(folder)

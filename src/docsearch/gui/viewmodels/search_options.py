@@ -107,16 +107,24 @@ def mode_for_match(mode: SearchMode, match: MatchType) -> SearchMode:
     return mode
 
 
-def filtered_line(state: OptionsState, translate: Callable[..., str]) -> str | None:
-    """The "Filtered: ..." text, or ``None`` when every option is the default.
+def describe(state: OptionsState, translate: Callable[..., str]) -> str | None:
+    """The options that differ from the defaults, as text joined by the separator, or ``None``.
 
+    No "Filtered:" prefix: the Recent list and the tooltips use this text as it is.
     ``translate`` is the catalog's ``t`` (key and ``**params``); this module never reads texts.
     """
     parts = filtered_parts(state)
     if not parts:
         return None
-    texts = translate("advanced.separator").join(translate(key, **params) for key, params in parts)
-    return translate("advanced.filtered", parts=texts)
+    return translate("advanced.separator").join(translate(key, **params) for key, params in parts)
+
+
+def filtered_line(state: OptionsState, translate: Callable[..., str]) -> str | None:
+    """The "Filtered: ..." text, or ``None`` when every option is the default."""
+    described = describe(state, translate)
+    if described is None:
+        return None
+    return translate("advanced.filtered", parts=described)
 
 
 def _mode_parts(mode: SearchMode) -> tuple[Part, ...]:

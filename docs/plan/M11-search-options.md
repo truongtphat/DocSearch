@@ -93,12 +93,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** widget tests (folded by default, opens, badge and Filtered line follow the view model, disabled controls carry their tooltip, Reset all, keyboard reachable, open/closed remembered); the layout fits 1280 px; screenshots via `docsearch-gui-screenshot` folded and open; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – the filter row is one line (Advanced ▾ (n), Export, Save); the toggle folds out the panel (gui/views/advanced_panel.py, advanced_rows.py) with Match, Accents, spelling, Sort, Group by file, Modified period + From/To, PDF/Word, Folder, Reset all, drawn from the view model; disabled controls carry their tooltip; Filtered line above the results; advanced_open remembered in the settings. Three lines instead of two to fit 1280 px (measured 1204/1191 px open). Screenshot skill adds <lang>-search-advanced.png; screenshots reviewed EN + VI. Follow-up M11-T15 (recent list shows options). Review passed first round. CHECK OK.
 
-- [ ] **M11-T15 · Recent and saved searches show their options**
+- [x] **M11-T15 · Recent and saved searches show their options**
   - **Files:** `src/docsearch/gui/views/saved_searches_view.py` (or the panel widget it uses), `src/docsearch/gui/viewmodels/saved_searches_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
   - **Depends on:** M11-T14
   - **Do:** a recent or saved entry whose options differ from the defaults shows them after the text (for example "Công · Any word · Last quarter"), using the same catalog texts as the "Filtered: …" line; two entries that differ only in options no longer look the same (found in the M11-T14 screenshot review, D-084).
   - **Done when:** view-model test of the entry label for default and non-default options; widget test that two such entries show different text; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – recent entries read 'query · options' with the Filtered-line texts (search_options.describe shared with filtered_line); tooltips show query and options; saved entries keep their name (saved_searches_vm entry_state/recent_label/tooltip as module functions taking translate, so no VM constructor change). Review passed first round. CHECK OK.
 
 - [ ] **M11-T08 · CLI = app parity for every option**
   - **Files:** tests (parity suite)

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T15 Recent and saved searches show their options
+- What: a recent search whose options differ from the defaults now reads like "Công · Any word · Last quarter", with the same texts as the "Filtered: …" line. Two searches that differ only in options no longer look the same. Every entry's tooltip shows the query with its options; a saved search keeps its name as the label.
+- Files: `gui/viewmodels/search_options.py` (`describe`, shared with `filtered_line`), `gui/viewmodels/saved_searches_vm.py` (`entry_state`, `recent_label`, `tooltip`), `gui/widgets/saved_searches_panel.py`, tests.
+- Decisions: D-084 (addendum).
+
 ## 2026-12-11 · M11-T14 Advanced panel in the app
 - What: the search tab's filter row is one line, **Advanced ▾ (n)** plus Export and Save. The toggle folds out a panel with every search option: Match, Accents must match, Allow small spelling differences, Sort, Group by file, Modified (quick period) with From/To, PDF/Word and Folder, and Reset all.
   - `(n)` counts the options in use, and a "Filtered: …" line above the results names them. A control that is not allowed now is greyed out with a tooltip that says why.

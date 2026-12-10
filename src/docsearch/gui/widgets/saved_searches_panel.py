@@ -27,7 +27,11 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.saved_search import SavedSearch
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
+from docsearch.gui.viewmodels.saved_searches_vm import (
+    SavedSearchesViewModel,
+    recent_label,
+    tooltip,
+)
 
 ID_ROLE = Qt.ItemDataRole.UserRole
 RECENT_TAB = 0
@@ -85,12 +89,15 @@ class SavedSearchesPanel(QWidget):
 
     # --- drawing ---------------------------------------------------------------------------
     def _redraw(self) -> None:
-        self._fill(self._recent_list, self._vm.recent, _recent_label)
+        self._fill(self._recent_list, self._vm.recent, self._recent_text)
         self._fill(self._saved_list, self._vm.saved, _saved_label)
         self._message.setText(self._message_text())
 
-    @staticmethod
+    def _recent_text(self, entry: SavedSearch) -> str:
+        return recent_label(entry, self._catalog.t)
+
     def _fill(
+        self,
         widget: QListWidget,
         entries: tuple[SavedSearch, ...],
         label: Callable[[SavedSearch], str],
@@ -99,7 +106,7 @@ class SavedSearchesPanel(QWidget):
         for entry in entries:
             item = QListWidgetItem(label(entry))
             item.setData(ID_ROLE, entry.id)
-            item.setToolTip(entry.query)
+            item.setToolTip(tooltip(entry, self._catalog.t))
             widget.addItem(item)
 
     def _message_text(self) -> str:
@@ -156,10 +163,6 @@ class SavedSearchesPanel(QWidget):
 
 def _item_id(item: QListWidgetItem) -> int:
     return int(item.data(ID_ROLE))
-
-
-def _recent_label(entry: SavedSearch) -> str:
-    return entry.query
 
 
 def _saved_label(entry: SavedSearch) -> str:
