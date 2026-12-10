@@ -79,3 +79,5 @@ SUMATRA_INSTALLER_NAME = "SumatraPDF-install.exe"
 SEVENZIP_TARGET = f"{RESOURCE_PACKAGE}/tools/7zip"
 SEVENZIP_FILES: tuple[str, ...] = ("7z.exe", "7z.dll")
 SEVENZIP_LICENCE_NAME = "7-Zip-License.txt"
+# The app icon (M10-T09): drawn by scripts/make_app_icon.py, git-ignored, never committed.
+ICON_FILE = "build/icon/DocSearch.ico"

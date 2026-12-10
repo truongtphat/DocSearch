@@ -346,3 +346,31 @@ def test_gen_notices_reports_a_missing_sevenzip_version(
     assert code == 1
     assert "7-zip" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_spec_sets_icon_on_both_programs(cfg: ModuleType) -> None:
+    tree = ast.parse(SPEC.read_text(encoding="utf-8"), filename=str(SPEC))
+    exe_calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "EXE"
+    ]
+
+    assert len(exe_calls) == 2
+    for call in exe_calls:
+        assert "icon" in {kw.arg for kw in call.keywords}
+    assert cfg.ICON_FILE == "build/icon/DocSearch.ico"
+
+
+def test_build_script_draws_the_icon_before_pyinstaller() -> None:
+    text = BUILD_SCRIPT.read_text(encoding="utf-8")
+
+    assert "make_app_icon.py" in text
+    assert text.index("make_app_icon.py") < text.index("-m PyInstaller")
+    assert r"build\icon\DocSearch.ico" in text
+
+
+def test_gitignore_ignores_the_drawn_icon_folder() -> None:
+    gitignore = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+
+    assert "build/icon/" in gitignore

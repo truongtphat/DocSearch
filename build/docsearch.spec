@@ -18,6 +18,11 @@ import build_config as cfg  # noqa: E402
 
 ROOT = SPEC_DIR.parent
 SRC = ROOT / cfg.SOURCE_DIR
+ICON = str(ROOT / cfg.ICON_FILE)
+if not Path(ICON).is_file():
+    raise SystemExit(
+        f"icon file is missing: {ICON}; run scripts/make_app_icon.py; scripts/build.ps1 does"
+    )
 
 
 def _env_folder(name: str) -> Path:
@@ -157,6 +162,7 @@ gui_exe = EXE(  # noqa: F821
     strip=False,
     upx=False,
     console=False,  # the desktop program has no console window
+    icon=ICON,
 )
 cli_exe = EXE(  # noqa: F821
     cli_pyz,
@@ -169,6 +175,7 @@ cli_exe = EXE(  # noqa: F821
     strip=False,
     upx=False,
     console=True,
+    icon=ICON,
 )
 coll = COLLECT(  # noqa: F821
     gui_exe,

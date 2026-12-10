@@ -529,3 +529,15 @@ Template:
   - The tests reproduce both reports.
   - The user guide's log bullet no longer mentions system folders.
   - M10 gets task M10-T08.
+
+## D-079 · The app icon is drawn in code; the build makes the .ico
+- **Date:** 2026-12-10 · **Status:** Accepted (owner request)
+- **Context:** the app had no icon: PyInstaller's default on the programs, Qt's default on the window and plain coloured dots in the tray. The repo commits no image files (the hygiene test flags `.png`), and the tray icons were already drawn with QPainter.
+- **Decision:**
+  - Design chosen by the owner: a white page with a folded corner and a magnifying glass on a blue rounded square, in theme colours (`icon_*` tokens). Below 32 px the text lines are left out so it stays readable at 16 px.
+  - `gui/icons.py` draws it for every size. The window uses it, and the tray uses it with a status dot in the state colour.
+  - `scripts/make_app_icon.py` draws each size separately (no down-scaling) and writes a multi-size `.ico` with Pillow to the git-ignored `build/icon/DocSearch.ico`. `build.ps1` runs it before PyInstaller (`icon=` on both programs), and `installer.ps1` runs it before Inno Setup (`SetupIconFile`).
+  - Rejected: committing a `.ico` file (a binary that the hygiene rule forbids, and it could drift from the drawing).
+- **Consequences:**
+  - A build needs PySide6 and Pillow from the venv to draw the icon. Both are already dependencies.
+  - M10 gets task M10-T09.

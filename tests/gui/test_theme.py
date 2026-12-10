@@ -166,11 +166,16 @@ def test_tray_icon_colours_come_from_tokens(qtbot: QtBot) -> None:
         TrayState.PROBLEM: TOKENS.tray_problem,
     }
     assert dict(icons.COLOURS) == expected
-    centre = icons.ICON_SIZE // 2
+    centre_x, centre_y = icons.DOT_CENTRE
+    images = []
     for state in TrayState:
         image = icons.state_icon(state).pixmap(icons.ICON_SIZE, icons.ICON_SIZE).toImage()
-        drawn = image.pixelColor(centre, centre).getRgb()[:3]
-        assert drawn == qcolor(icons.COLOURS[state]).getRgb()[:3]
+        drawn = image.pixelColor(centre_x, centre_y).getRgb()[:3]
+        assert drawn == qcolor(icons.COLOURS[state]).getRgb()[:3], state
+        images.append(image)
+    for index, first in enumerate(images):
+        for second in images[index + 1 :]:
+            assert first != second, "two tray states share one icon"
 
 
 def test_tokens_cannot_be_changed_at_run_time() -> None:

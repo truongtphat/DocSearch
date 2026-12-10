@@ -77,6 +77,13 @@ tag M*-done / Run workflow ──► windows runner
   - **Done when:** tests reproduce each case (a system-marked folder with a nested PDF is indexed; a hidden folder is still skipped and logged; a row added between detection and write is updated, not duplicated, for new and moved files; the CLI refuses while the indexer runs; the empty-folder warning); the packaged build indexes a system-marked tree; `scripts/check.ps1` passes. → D-078
   - **Result:** 2026-12-10 – walker skips only hidden entries (system-marked folders and files are scanned); the writer reuses a row another indexer added meanwhile (new, failed and moved files); `docsearch index` refuses while the app's indexer runs; log warning for a folder with no indexed file; user guide EN + VI §11. → D-078
 
+- [x] **M10-T09 · App icon**
+  - **Files:** `src/docsearch/gui/icons.py`, `src/docsearch/gui/theme/tokens.py`, `src/docsearch/gui/tray.py`, `src/docsearch/gui/app.py`, `scripts/make_app_icon.py`, `scripts/build.ps1`, `scripts/installer.ps1`, `build/build_config.py`, `build/docsearch.spec`, `build/installer.iss`, `.gitignore`, tests
+  - **Depends on:** M10-T08
+  - **Do:** owner request: the app has no icon (PyInstaller's default on the programs, Qt's default on the window, plain coloured dots in the tray). Draw one icon in code: a white page with a folded corner and a magnifying glass on a blue rounded square (theme colours, readable at 16 px). Use it as the window icon, in the tray with a small dot in the corner in the state colour, on `DocSearch.exe` and `docsearch-cli.exe`, and for the setup program and its shortcuts. The build draws a multi-size `.ico` (16–256 px) into the git-ignored `build/icon/`; no image file is committed.
+  - **Done when:** tests check the icon at every size (size, transparent corners, background colour, page drawn), each tray state's dot colour, the `.ico` from `scripts/make_app_icon.py` (all sizes), the spec's `icon=` on both programs, the installer's `SetupIconFile`, the git-ignore line, and that the app sets a window icon; the packaged programs show the icon; `scripts/check.ps1` passes. → D-079
+  - **Result:** 2026-12-10 – app icon drawn in code (white page + magnifier on a blue rounded square, `icon_*` tokens) for the window, the tray (with a status dot) and both programs; `scripts/make_app_icon.py` writes a 9-size `.ico` to the git-ignored `build/icon/`, used by `build.ps1` (PyInstaller `icon=`) and `installer.ps1` (`SetupIconFile`); no image committed. Not yet checked in a packaged build (next installer build). → D-079
+
 ## Gate result (2026-12-07)
 
 | Criterion | Measured | Pass |

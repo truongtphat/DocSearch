@@ -284,3 +284,12 @@ def test_sumatra_failure_is_reported_on_the_final_page(iss: str) -> None:
 def test_driver_requires_the_prereq_file(ps1: str) -> None:
     assert r'Test-Path -LiteralPath "dist\prereq\SumatraPDF-install.exe"' in ps1
     assert r"dist\prereq\SumatraPDF-install.exe is missing" in ps1
+
+
+def test_setup_uses_the_drawn_icon(iss: str) -> None:
+    assert r"SetupIconFile=icon\DocSearch.ico" in _section(iss, "[Setup]")
+
+
+def test_driver_draws_the_icon_before_compiling(ps1: str) -> None:
+    assert "make_app_icon.py" in ps1
+    assert ps1.index("make_app_icon.py") < ps1.index("$iscc = Find-Iscc")

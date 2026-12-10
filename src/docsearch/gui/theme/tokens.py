@@ -42,6 +42,12 @@ class Tokens:
     tray_working: str = "#2B6FD6"
     tray_paused: str = "#8A8F98"
     tray_problem: str = "#D64545"
+    icon_background: str = "#1E88E5"  # the same value as primary
+    icon_page: str = "#FFFFFF"
+    icon_page_fold: str = "#BBDEFB"
+    icon_lines: str = "#90CAF9"
+    icon_lens: str = "#0D47A1"
+    icon_dot_ring: str = "#FFFFFF"
     badge_pdf: str = "#E5484D"
     badge_word: str = "#2B6FD6"
     badge_excel: str = "#22B573"

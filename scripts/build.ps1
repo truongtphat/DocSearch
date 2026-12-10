@@ -110,6 +110,9 @@ if (-not $sevenZipVersion) { $sevenZipVersion = "unknown" }
 # 2. Clean and build
 Write-Host "== clean"
 Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $appDir, $work, $prereqDir
+Write-Host "== icon"
+& $py scripts\make_app_icon.py --out build\icon\DocSearch.ico
+if ($LASTEXITCODE -ne 0) { Fail-Build "icon" "(exit $LASTEXITCODE)" }
 Write-Host "== pyinstaller ($TessdataModel)"
 $env:DOCSEARCH_TESSDATA_MODEL = $TessdataModel
 $env:DOCSEARCH_TESSDATA_DIR = $TessdataDir

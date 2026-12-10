@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M10-T09 App icon
+- What: DocSearch has its own icon: a white page with a magnifying glass on a blue rounded square.
+  - It is used for the window, both programs (`DocSearch.exe`, `docsearch-cli.exe`), the setup program and its shortcuts.
+  - The tray shows the same icon with a small dot in the state colour (idle, working, paused, problem) instead of a plain coloured circle.
+  - The icon is drawn in code. The build writes a multi-size `.ico` (16–256 px) to the git-ignored `build/icon/`, so no image file is committed.
+- Files: `gui/icons.py`, `gui/theme/tokens.py`, `gui/app.py`, `scripts/make_app_icon.py`, `scripts/build.ps1`, `scripts/installer.ps1`, `build/build_config.py`, `build/docsearch.spec`, `build/installer.iss`, `.gitignore`, tests.
+- Decisions: D-079.
+
 ## 2026-12-10 · M10-T08 Scan folders marked system; no stop when two indexers meet
 - What: fixes for an install that found no files on a second PC.
   - Folders that Windows marks *system* are now read. Folders with a custom icon carry that mark, and before they were skipped with everything inside. Hidden folders and files are still skipped, and each skip is logged.
