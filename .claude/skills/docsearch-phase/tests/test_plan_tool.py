@@ -174,9 +174,10 @@ def test_lint_detects_duplicate_unknown_cyclic_missing_brief(
 ) -> None:
     body = milestone_text(
         task_block("M0-T01", "Loop A", deps="M0-T02"),
-        task_block("M0-T02", "Loop B", deps="M0-T01"),
+        task_block("M0-T02", "Loop B", deps="M0-T01", marker=" _(in progress)_"),
         task_block("M0-T03", "Unknown dep", deps="M0-T42"),
         task_block("M0-T03", "Duplicate ID"),
+        task_block("M0-T04", "Open, briefed later"),
     )
     write_repo(tmp_path, {"M0-fake.md": body}, briefs=("M0-T01",))
     assert run(tmp_path, "lint") == 1
@@ -186,6 +187,7 @@ def test_lint_detects_duplicate_unknown_cyclic_missing_brief(
     assert "cyclic dependency" in out
     assert "M0-T02: missing brief docs/plan/briefs/M0/M0-T02.md" in out
     assert "M0-T01: missing brief" not in out
+    assert "M0-T04: missing brief" not in out  # open tasks may be briefed just in time
 
 
 def test_lint_missing_required_field_is_error(

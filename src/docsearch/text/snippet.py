@@ -66,6 +66,30 @@ def split_words(search_text: str) -> list[str]:
     return [match.group(0) for match in _WORD.finditer(search_text)]
 
 
+def words_with_prefix(search_text: str, prefixes: Collection[str]) -> frozenset[str]:
+    """Whole words of ``search_text`` that start with one of ``prefixes`` (M11-T01).
+
+    Empty prefixes are ignored. A prefix with a space or punctuation starts no single word,
+    so it marks nothing here.
+    """
+    usable = tuple(prefix for prefix in prefixes if prefix)
+    return frozenset(
+        word for word in split_words(search_text) if any(word.startswith(p) for p in usable)
+    )
+
+
+def words_containing(search_text: str, parts: Collection[str]) -> frozenset[str]:
+    """Whole words of ``search_text`` that contain one of ``parts`` (single-word parts only).
+
+    A part with a space is a sequence, not a word: it is not handled here (the caller marks
+    it through ``sequences`` when its words match whole). Empty parts are ignored.
+    """
+    usable = tuple(part for part in parts if part and not any(ch.isspace() for ch in part))
+    return frozenset(
+        word for word in split_words(search_text) if any(part in word for part in usable)
+    )
+
+
 def marked_indexes(
     tokens: Sequence[str],
     words: Collection[str],

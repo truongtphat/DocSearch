@@ -10,7 +10,15 @@ from datetime import date
 
 import pytest
 
-from docsearch.search.query import FilterSpec, QueryError, QueryParser, SearchMode
+from docsearch.search.query import (
+    FilterSpec,
+    MatchType,
+    Query,
+    QueryError,
+    QueryParser,
+    SearchMode,
+    Term,
+)
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages import builtin_registry
 from docsearch.text.normalize import Normalizer
@@ -263,3 +271,119 @@ def test_filter_word_without_a_valid_value_is_a_query_error(parser: QueryParser,
 def test_long_input_gives_one_term_per_word(parser: QueryParser) -> None:
     words = [f"tu{i}" for i in range(500)]
     assert len(parser.parse(" ".join(words)).terms) == 500
+
+
+# --- Match types (M11-T01, D-080). All sample text is invented. ---
+
+_NO_FINANCE_TYPES = (MatchType.PHRASE, MatchType.PREFIX, MatchType.CONTAINS)
+
+
+def test_default_parse_is_match_all_and_same_terms(parser: QueryParser) -> None:
+    text = "hop dong 1.500.000 type:pdf"
+    default = parser.parse(text)
+    explicit = parser.parse(text, match=MatchType.ALL)
+    assert default.match is MatchType.ALL
+    assert default.terms == explicit.terms
+    assert default.terms[-1].tokens  # the finance value is still expanded
+
+
+def test_any_keeps_the_finance_tokens(parser: QueryParser) -> None:
+    text = "1.500.000 thue"
+    any_query = parser.parse(text, match=MatchType.ANY)
+    assert any_query.match is MatchType.ANY
+    assert any_query.terms == parser.parse(text).terms
+    assert any_query.terms[0].tokens
+
+
+def test_phrase_joins_every_word_into_one_phrase_and_keeps_filters(parser: QueryParser) -> None:
+    query = parser.parse('hop dong "thue nha" type:pdf', match=MatchType.PHRASE)
+    assert query.terms == (Term(text="hop dong thue nha", phrase=True),)
+    assert query.filters.kinds == ("pdf",)
+
+
+def test_phrase_with_one_word_is_a_one_word_phrase(parser: QueryParser) -> None:
+    query = parser.parse("Thuê", match=MatchType.PHRASE)
+    assert query.terms == (Term(text="thue", phrase=True),)
+
+
+def test_phrase_with_only_filters_has_no_terms(parser: QueryParser) -> None:
+    assert parser.parse("type:pdf", match=MatchType.PHRASE).is_empty
+
+
+def test_prefix_marks_unquoted_words_and_keeps_quoted_phrases(parser: QueryParser) -> None:
+    query = parser.parse('thanh "thue nha"', match=MatchType.PREFIX)
+    assert query.terms == (
+        Term(text="thanh", prefix=True),
+        Term(text="thue nha", phrase=True),
+    )
+
+
+def test_prefix_refuses_a_one_letter_word(parser: QueryParser) -> None:
+    with pytest.raises(QueryError) as caught:
+        parser.parse("a thanh", match=MatchType.PREFIX)
+    assert str(caught.value) == "'starts with' needs at least 2 letters per word"
+
+
+def test_prefix_accepts_two_letters(parser: QueryParser) -> None:
+    assert parser.parse("hd", match=MatchType.PREFIX).terms == (Term(text="hd", prefix=True),)
+
+
+def test_contains_refuses_a_two_character_word(parser: QueryParser) -> None:
+    with pytest.raises(QueryError) as caught:
+        parser.parse("ab", match=MatchType.CONTAINS)
+    assert str(caught.value) == "'contains' needs at least 3 characters per word"
+
+
+def test_contains_refuses_a_short_quoted_phrase(parser: QueryParser) -> None:
+    with pytest.raises(QueryError):
+        parser.parse('"ab"', match=MatchType.CONTAINS)
+
+
+def test_contains_accepts_three_characters_without_accents(parser: QueryParser) -> None:
+    query = parser.parse("Hợp", match=MatchType.CONTAINS)
+    assert query.terms == (Term(text="hop"),)
+
+
+def test_contains_with_exact_mode_is_refused(parser: QueryParser) -> None:
+    with pytest.raises(QueryError) as caught:
+        parser.parse("abc", mode=SearchMode.EXACT, match=MatchType.CONTAINS)
+    assert str(caught.value) == (
+        "'contains' ignores accents; it cannot be combined with exact accents"
+    )
+
+
+@pytest.mark.parametrize("match", [MatchType.ANY, MatchType.PHRASE, MatchType.PREFIX])
+def test_fuzzy_mode_is_refused_with_other_match_types(
+    parser: QueryParser, match: MatchType
+) -> None:
+    with pytest.raises(QueryError) as caught:
+        parser.parse("abc", mode=SearchMode.FUZZY, match=match)
+    assert str(caught.value) == "OCR typo matching works only with 'all words'"
+
+
+def test_fuzzy_mode_is_allowed_with_all_words(parser: QueryParser) -> None:
+    assert parser.parse("abc", mode=SearchMode.FUZZY).mode is SearchMode.FUZZY
+
+
+@pytest.mark.parametrize("match", _NO_FINANCE_TYPES)
+def test_finance_values_are_not_expanded_for_phrase_prefix_contains(
+    parser: QueryParser, match: MatchType
+) -> None:
+    query = parser.parse("1.500.000", match=match)
+    assert query.terms
+    assert all(not term.tokens for term in query.terms)
+
+
+@pytest.mark.parametrize("match", list(MatchType))
+def test_filters_are_parsed_the_same_for_every_match_type(
+    parser: QueryParser, match: MatchType
+) -> None:
+    query = parser.parse("abcd type:pdf year:2024", match=match)
+    assert query.filters.kinds == ("pdf",)
+    assert query.filters.modified_from is not None
+    assert query.match is match
+
+
+def test_query_carries_match_type_with_all_as_default(parser: QueryParser) -> None:
+    bare = Query(terms=(Term(text="a"),), filters=FilterSpec(), mode=SearchMode.NORMAL)
+    assert bare.match is MatchType.ALL

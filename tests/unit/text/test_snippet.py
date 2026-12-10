@@ -13,6 +13,8 @@ from docsearch.text.snippet import (
     find_spans,
     query_words,
     split_terms,
+    words_containing,
+    words_with_prefix,
 )
 
 PACKS = languages.builtin_registry().enabled(("vi", "en"))
@@ -133,3 +135,50 @@ def test_phrase_is_marked_only_where_its_words_are_together() -> None:
     text = "hop va dong. hop dong moi"
     words, sequences = split_terms(["hop dong"])
     assert find_spans(text, words, sequences) == [(13, 21)]
+
+
+# --- Prefix and contains highlights (M11-T01) ---
+
+
+def test_words_with_prefix_marks_whole_words_starting_with_the_prefix() -> None:
+    search = _search_form("thanh toán tiền thuê, thanh lý, mã thanhxuan")
+    assert words_with_prefix(search, ["thanh"]) == frozenset({"thanh", "thanhxuan"})
+
+
+def test_words_with_prefix_ignores_words_that_only_contain_it() -> None:
+    search = _search_form("hop dong thue nha")
+    assert words_with_prefix(search, ["ong"]) == frozenset()
+
+
+def test_words_with_prefix_ignores_empty_prefixes() -> None:
+    assert words_with_prefix("hop dong", [""]) == frozenset()
+
+
+def test_words_containing_marks_whole_words_with_the_part_inside() -> None:
+    search = _search_form("Mã HD2024-0015 và số 0150")
+    assert words_containing(search, ["0015"]) == frozenset({"0015"})
+    assert words_containing(search, ["hd2024"]) == frozenset({"hd2024"})
+
+
+def test_words_containing_skips_parts_with_a_space() -> None:
+    search = _search_form("hop dong thue")
+    assert words_containing(search, ["hop dong"]) == frozenset()
+
+
+def test_contains_highlight_marks_the_word_that_holds_the_part() -> None:
+    original = "Mã HD2024-0015 đã ký"
+    search = _search_form(original)
+    spans = find_spans(search, words_containing(search, ["0015"]))
+    snippet = build_snippet(original, search, words_containing(search, ["0015"]))
+    assert spans == [(search.index("0015"), search.index("0015") + 4)]
+    marked = [snippet.text[start:end] for start, end in snippet.highlights]
+    assert marked == ["0015"]
+
+
+def test_prefix_highlight_marks_every_word_with_the_prefix() -> None:
+    original = "Thanh toán tiền thuê; thanh lý hợp đồng"
+    search = _search_form(original)
+    words = frozenset({"thanh"}) | words_with_prefix(search, ["thanh"])
+    snippet = build_snippet(original, search, words)
+    marked = [snippet.text[start:end].lower() for start, end in snippet.highlights]
+    assert marked == ["thanh", "thanh"]

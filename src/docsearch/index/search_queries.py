@@ -25,8 +25,13 @@ from docsearch.index.db import IndexConnection
 
 # FTS table -> bm25 column weights, in the column order of the table (D-030).
 # pages_fts: (text_search, extra_tokens). A finance token is a precise code or amount, so a
-# hit on it weighs twice as much as a hit on the words. pages_exact has one column.
-COLUMN_WEIGHTS: dict[str, str] = {"pages_fts": "1.0, 2.0", "pages_exact": "1.0"}
+# hit on it weighs twice as much as a hit on the words. pages_exact and pages_tri (contains
+# search, M11-T01) have one column.
+COLUMN_WEIGHTS: dict[str, str] = {
+    "pages_fts": "1.0, 2.0",
+    "pages_exact": "1.0",
+    "pages_tri": "1.0",
+}
 # Most candidate pages read for one fuzzy search (M3-T10); the best-ranked by bm25 are kept.
 FUZZY_CANDIDATE_CAP = 2000
 

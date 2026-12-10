@@ -25,6 +25,7 @@ from datetime import date
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
 from docsearch.domain.search_spec import FilterSpec as FilterSpec  # noqa: PLC0414 - re-export
+from docsearch.domain.search_spec import MatchType as MatchType  # noqa: PLC0414 - re-export
 from docsearch.domain.search_spec import SearchMode as SearchMode  # noqa: PLC0414 - re-export
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.normalize import Normalizer, to_nfc
@@ -38,6 +39,10 @@ _KIND_WORDS: tuple[str, ...] = tuple(
 _PIECE = re.compile(r'"([^"]*)"?|([^\s"]+)')
 _YEAR_RANGE = re.compile(r"(\d{4})(?:-(\d{4}))?")
 _DATE_RANGE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?")
+# Shortest word a 'starts with' search accepts (letters or digits), and shortest text a
+# 'contains' search accepts (characters). Shorter ones match too much or nothing (D-080).
+PREFIX_MIN_CHARS = 2
+CONTAINS_MIN_CHARS = 3
 
 
 class QueryError(DocSearchError):
@@ -49,12 +54,14 @@ class Term:
     """One search unit, already normalised for its mode.
 
     ``tokens`` are finance tokens found in a single word; they are alternatives to ``text``.
-    Phrases and words in other modes have none.
+    Phrases and words in other modes have none. ``prefix`` is True for a word that matches the
+    start of a page word (M11-T01); it is written with a trailing ``*`` in the MATCH text.
     """
 
     text: str
     phrase: bool = False
     tokens: tuple[str, ...] = ()
+    prefix: bool = False
 
 
 @dataclass(frozen=True)
@@ -64,6 +71,7 @@ class Query:
     terms: tuple[Term, ...]
     filters: FilterSpec
     mode: SearchMode
+    match: MatchType = MatchType.ALL
 
     @property
     def is_empty(self) -> bool:
@@ -98,6 +106,37 @@ def _split_filter(word: str) -> tuple[str, str] | None:
     if not sep or key.lower() not in FILTER_KEYS:
         return None
     return key.lower(), value
+
+
+def _alnum_count(text: str) -> int:
+    return sum(1 for ch in text if ch.isalnum())
+
+
+def _check_combination(mode: SearchMode, match: MatchType) -> None:
+    """Refuse the match types that cannot run with this accent or typo mode (D-080)."""
+    if match is MatchType.CONTAINS and mode is SearchMode.EXACT:
+        raise QueryError("'contains' ignores accents; it cannot be combined with exact accents")
+    if mode is SearchMode.FUZZY and match is not MatchType.ALL:
+        raise QueryError("OCR typo matching works only with 'all words'")
+
+
+def _check_lengths(terms: Sequence[Term], match: MatchType) -> None:
+    """Refuse words too short for the match type: a prefix needs 2 letters, contains 3 chars."""
+    for term in terms:
+        if term.prefix and _alnum_count(term.text) < PREFIX_MIN_CHARS:
+            raise QueryError("'starts with' needs at least 2 letters per word")
+        if match is MatchType.CONTAINS and len(term.text) < CONTAINS_MIN_CHARS:
+            raise QueryError("'contains' needs at least 3 characters per word")
+
+
+def _finish_terms(terms: list[Term], match: MatchType) -> tuple[Term, ...]:
+    """The terms of a query after the match type's rules: PHRASE joins them into one phrase."""
+    if match is MatchType.PHRASE:
+        if not terms:
+            return ()
+        return (Term(text=" ".join(term.text for term in terms), phrase=True),)
+    _check_lengths(terms, match)
+    return tuple(terms)
 
 
 def _union(existing: tuple[str, ...], new: str) -> tuple[str, ...]:
@@ -174,8 +213,13 @@ class QueryParser:
         *,
         mode: SearchMode = SearchMode.NORMAL,
         filters: FilterSpec | None = None,
+        match: MatchType = MatchType.ALL,
     ) -> Query:
-        """Parse search text. ``filters`` are the caller's base (e.g. CLI flags)."""
+        """Parse search text. ``filters`` are the caller's base (e.g. CLI flags).
+
+        ``match`` says how the words combine (D-080). Filters are parsed the same way for all.
+        """
+        _check_combination(mode, match)
         terms: list[Term] = []
         spec = filters if filters is not None else FilterSpec()
         pieces = _pieces(to_nfc(text))
@@ -192,19 +236,19 @@ class QueryParser:
                     value, index = _filter_value(value, pieces, index)
                     spec = _apply_filter(spec, key, value)
                     continue
-                term = self._word_term(piece.text, mode)
+                term = self._word_term(piece.text, mode, match)
             if term is not None:
                 terms.append(term)
-        return Query(terms=tuple(terms), filters=spec, mode=mode)
+        return Query(terms=_finish_terms(terms, match), filters=spec, mode=mode, match=match)
 
-    def _word_term(self, raw: str, mode: SearchMode) -> Term | None:
+    def _word_term(self, raw: str, mode: SearchMode, match: MatchType) -> Term | None:
         text = self._normalizer.normalize_query(raw, exact=mode is SearchMode.EXACT)
         if not _has_letter_or_digit(text):
             return None
         tokens: tuple[str, ...] = ()
-        if mode is not SearchMode.EXACT:
+        if mode is not SearchMode.EXACT and match in (MatchType.ALL, MatchType.ANY):
             tokens = tuple(tok for tok in self._finance.word_tokens(raw) if tok != text)
-        return Term(text=text, tokens=tokens)
+        return Term(text=text, tokens=tokens, prefix=match is MatchType.PREFIX)
 
     def _phrase_term(self, raw: str, mode: SearchMode) -> Term | None:
         text = self._normalizer.normalize_query(raw, exact=mode is SearchMode.EXACT)

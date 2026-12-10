@@ -12,6 +12,16 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T01 Match types in the search engine
+- What: besides the default (all words), the search engine and service can match **any word**, an **exact phrase**, words that **start with** the typed letters (at least 2), or text that **contains** the typed characters anywhere, also inside a word (at least 3, accents ignored, on the existing trigram table).
+  - Combinations that cannot work (contains + exact accents, OCR typos + anything but all words) give a plain error.
+  - Amounts and codes are expanded only for all words and any word.
+  - Highlights mark the whole words matched by starts-with and contains.
+  - The default search is unchanged. The CLI and the app get the option in later tasks.
+- Files: `domain/search_spec.py`, `search/query.py`, `search/fts.py`, `index/search_queries.py`, `text/snippet.py`, `services/search.py`, tests.
+- Tooling: plan lint asks for a brief only for tasks that have started, so briefs can be written just in time (D-082).
+- Decisions: D-080, D-082.
+
 ## 2026-12-10 · M10-T09 App icon
 - What: DocSearch has its own icon: a white page with a magnifying glass on a blue rounded square.
   - It is used for the window, both programs (`DocSearch.exe`, `docsearch-cli.exe`), the setup program and its shortcuts.

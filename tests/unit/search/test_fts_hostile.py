@@ -14,8 +14,8 @@ from pathlib import Path
 import pytest
 
 from docsearch.index.migrate import open_migrated_index
-from docsearch.search.fts import build_plan
-from docsearch.search.query import QueryError, QueryParser, SearchMode
+from docsearch.search.fts import build_plan, term_expression
+from docsearch.search.query import MatchType, QueryError, QueryParser, SearchMode, Term
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages import builtin_registry
 from docsearch.text.normalize import Normalizer
@@ -184,3 +184,34 @@ def test_accent_sensitive_exact_mode_only_matches_the_right_accents(
     wrong = build_plan(parser.parse("hop", mode=SearchMode.EXACT))
     assert _run_match(db, right.table, right.match) == 1
     assert _run_match(db, wrong.table, wrong.match) == 0
+
+
+_MATCH_TYPES_TO_TRY = (MatchType.ANY, MatchType.PHRASE, MatchType.PREFIX, MatchType.CONTAINS)
+
+
+@pytest.mark.parametrize("match", _MATCH_TYPES_TO_TRY)
+@pytest.mark.parametrize("text", _HOSTILE)
+def test_hostile_text_never_raises_an_fts_error_for_match_types(
+    db: sqlite3.Connection, parser: QueryParser, text: str, match: MatchType
+) -> None:
+    try:
+        query = parser.parse(text, match=match)
+    except QueryError:
+        return  # refused before SQLite, as too short or not combinable
+    if query.is_empty:
+        return
+    plan = build_plan(query)
+    assert _run_match(db, plan.table, plan.match) in (0, 1)  # one synthetic page exists
+
+
+def test_prefix_star_stays_outside_the_quotes_for_hostile_word() -> None:
+    assert term_expression(Term(text='a"b*', prefix=True)) == '"a""b*"*'
+
+
+def test_prefix_word_matches_the_start_of_a_page_word(
+    db: sqlite3.Connection, parser: QueryParser
+) -> None:
+    found = build_plan(parser.parse("hop", match=MatchType.PREFIX))
+    missing = build_plan(parser.parse("ong", match=MatchType.PREFIX))
+    assert _run_match(db, found.table, found.match) == 1  # "hop" starts "hop" of the page
+    assert _run_match(db, missing.table, missing.match) == 0  # "ong" does not start a word

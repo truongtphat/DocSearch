@@ -24,6 +24,7 @@ from docsearch.search.fts import MatchPlan, build_plan
 from docsearch.search.fuzzy import best_page_words
 from docsearch.search.query import (
     FilterSpec,
+    MatchType,
     Query,
     QueryParser,
     SearchMode,
@@ -34,7 +35,12 @@ from docsearch.text import languages
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.languages.base import LanguagePack
 from docsearch.text.normalize import Normalizer, to_nfc
-from docsearch.text.snippet import build_snippet, split_terms
+from docsearch.text.snippet import (
+    build_snippet,
+    split_terms,
+    words_containing,
+    words_with_prefix,
+)
 
 # Label shown for one unit of each file kind (extractors declare the same labels).
 UNIT_LABELS: dict[FileKind, str] = {
@@ -111,9 +117,10 @@ class SearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
     ) -> SearchResult:
         """Run ``text`` as a search. Raises :class:`QueryError` for a bad query or paging."""
-        query, plan = self._plan_query(text, mode, filters, page, page_size)
+        query, plan = self._plan_query(text, mode, filters, page, page_size, match=match)
         found = self._with_store(
             lambda store: run_search(store, plan, page=page, page_size=page_size)
         )
@@ -135,9 +142,10 @@ class SearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
+        match: MatchType = MatchType.ALL,
     ) -> FileSearchResult:
         """Run ``text`` and group the matches by file (M8-T11). Same rules and errors as search."""
-        query, plan = self._plan_query(text, mode, filters, page, page_size)
+        query, plan = self._plan_query(text, mode, filters, page, page_size, match=match)
         found = self._with_store(
             lambda store: run_file_search(store, plan, page=page, page_size=page_size)
         )
@@ -159,10 +167,14 @@ class SearchService:
         filters: FilterSpec | None,
         page: int,
         page_size: int,
+        *,
+        match: MatchType,
     ) -> tuple[Query, MatchPlan]:
         """Check the paging, parse ``text`` and build its match plan. Opens no index."""
         check_paging(page, page_size)
-        query = self._parser.parse(text, mode=mode, filters=_with_folder_normalized(filters))
+        query = self._parser.parse(
+            text, mode=mode, filters=_with_folder_normalized(filters), match=match
+        )
         return query, build_plan(query)
 
     def _with_store[T](self, run: Callable[[SqlMatchStore], T]) -> T:
@@ -261,11 +273,21 @@ def build_filters(
 
 def _highlight_words(match: PageMatch, query: Query, words: frozenset[str]) -> frozenset[str]:
     """Words to highlight. A fuzzy search also marks, for each query word, the page word that
-    shares the most trigrams with it (M3-T10); exact words are always marked."""
-    if query.mode is not SearchMode.FUZZY:
-        return words
-    plain = [term.text for term in query.terms if not term.phrase]
-    return words | best_page_words(match.text_search, plain)
+    shares the most trigrams with it (M3-T10); exact words are always marked.
+
+    A prefix search marks the page words that start with a typed word; a contains search marks
+    the page words that contain a single-word term (M11-T01). A contains term with a space is
+    marked only where its words match whole, through ``words``/``sequences`` (see
+    :func:`words_containing`)."""
+    if query.mode is SearchMode.FUZZY:
+        plain = [term.text for term in query.terms if not term.phrase]
+        return words | best_page_words(match.text_search, plain)
+    if query.match is MatchType.PREFIX:
+        prefixes = [term.text for term in query.terms if term.prefix]
+        return words | words_with_prefix(match.text_search, prefixes)
+    if query.match is MatchType.CONTAINS:
+        return words | words_containing(match.text_search, [term.text for term in query.terms])
+    return words
 
 
 def _with_folder_normalized(filters: FilterSpec | None) -> FilterSpec | None:

@@ -16,10 +16,19 @@ from dataclasses import dataclass
 
 from docsearch.domain.models import FuzzyTerm
 from docsearch.search.fuzzy import candidate_grams, is_fuzzy_word
-from docsearch.search.query import FilterSpec, Query, QueryError, SearchMode, Term
+from docsearch.search.query import (
+    FilterSpec,
+    MatchType,
+    Query,
+    QueryError,
+    SearchMode,
+    Term,
+)
 
 NORMAL_TABLE = "pages_fts"
 EXACT_TABLE = "pages_exact"
+# Trigram index for 'contains' search: substrings, also inside a word (M11-T01, D-080).
+TRIGRAM_TABLE = "pages_tri"
 
 
 @dataclass(frozen=True)
@@ -27,7 +36,7 @@ class MatchPlan:
     """Everything M2-T10 needs to run a search: table, MATCH text and filters.
 
     Use ``table`` and ``match`` as `SELECT ... FROM <table> WHERE <table> MATCH ?` with
-    ``match`` as the bound parameter.
+    ``match`` as the bound parameter. ``match_type`` is the query's match type (M11-T01).
     """
 
     table: str
@@ -35,10 +44,14 @@ class MatchPlan:
     filters: FilterSpec
     mode: SearchMode
     fuzzy: tuple[FuzzyTerm, ...] = ()
+    match_type: MatchType = MatchType.ALL
 
 
-def table_for(mode: SearchMode) -> str:
-    """The FTS table for a mode. Fuzzy search ranks its exact hits on the normal table (M3-T10)."""
+def table_for(mode: SearchMode, match: MatchType = MatchType.ALL) -> str:
+    """The FTS table for a mode and match type. Fuzzy search ranks its exact hits on the normal
+    table (M3-T10); 'contains' search reads the trigram table (M11-T01)."""
+    if match is MatchType.CONTAINS:
+        return TRIGRAM_TABLE
     if mode is SearchMode.EXACT:
         return EXACT_TABLE
     return NORMAL_TABLE
@@ -55,7 +68,13 @@ def quote_text(text: str) -> str:
 
 
 def term_expression(term: Term) -> str:
-    """One term as an FTS5 expression: a quoted string, or an OR group with its tokens."""
+    """One term as an FTS5 expression: a quoted string, or an OR group with its tokens.
+
+    A prefix word is a quoted string with ``*`` outside the closing quote (``"thanh"*``):
+    inside the quotes the star would be read as text.
+    """
+    if term.prefix:
+        return quote_text(term.text) + "*"
     alternatives = (term.text, *term.tokens)
     if len(alternatives) == 1:
         return quote_text(term.text)
@@ -65,12 +84,15 @@ def term_expression(term: Term) -> str:
 def build_match(query: Query) -> str:
     """The MATCH text for a query. Raises QueryError when there is nothing to search for.
 
-    Terms are joined with an explicit AND: FTS5 rejects a parenthesised group that follows a
-    quoted string without an operator (`"a" ("b" OR "c")` is a syntax error).
+    Terms are joined with an explicit operator: AND, or OR for 'any words' (M11-T01). FTS5
+    rejects a parenthesised group that follows a quoted string without an operator
+    (`"a" ("b" OR "c")` is a syntax error). Each term is already quoted or parenthesised, so
+    `"a" OR ("b" OR "amt1")` is valid.
     """
     if query.is_empty:
         raise QueryError("nothing to search for")
-    return " AND ".join(term_expression(term) for term in query.terms)
+    joiner = " OR " if query.match is MatchType.ANY else " AND "
+    return joiner.join(term_expression(term) for term in query.terms)
 
 
 def fuzzy_term(term: Term) -> FuzzyTerm:
@@ -96,9 +118,10 @@ def build_plan(query: Query) -> MatchPlan:
     if query.mode is SearchMode.FUZZY:
         fuzzy = tuple(fuzzy_term(term) for term in query.terms)
     return MatchPlan(
-        table=table_for(query.mode),
+        table=table_for(query.mode, query.match),
         match=build_match(query),
         filters=query.filters,
         mode=query.mode,
         fuzzy=fuzzy,
+        match_type=query.match,
     )

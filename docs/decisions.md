@@ -576,3 +576,9 @@ Template:
 - **Consequences:**
   - D-014 still governs DocSearch's own AI features. An agent the user runs is outside DocSearch, so this decision limits what DocSearch hands it by default and documents the rest.
   - M11 tasks T05, T06, T10 and T11. Requirements, user guide and README describe the agent command and what it sends.
+
+## D-082 · Briefs may be written just in time; plan lint asks only for started tasks
+- **Date:** 2026-12-10 · **Status:** Accepted (orchestrator, process)
+- **Context:** most M11 tasks build on code that the task before them writes, so their briefs are written right before each task starts. `plan_tool.py lint` asked for a brief for every task of the current milestone as soon as its brief folder existed, so `scripts/check.ps1` failed after the first M11 brief was committed.
+- **Decision:** a brief is required only for tasks that are in progress, blocked or done. Writing all briefs at the start of a milestone (`docsearch-phase` §1) is still the default. Briefing just in time is allowed when a task depends on code that an earlier task in the same milestone writes.
+- **Consequences:** a task cannot start without its brief, because marking it in progress makes lint fail until the brief exists. `docsearch-phase` SKILL.md §1 and the lint test were updated.

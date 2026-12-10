@@ -30,12 +30,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
 
 ## Tasks
 
-- [ ] **M11-T01 · Match types in the search engine** _(in progress)_
+- [x] **M11-T01 · Match types in the search engine**
   - **Files:** `src/docsearch/domain/search_spec.py`, `src/docsearch/search/query.py`, `src/docsearch/search/fts.py`, `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, tests
   - **Depends on:** M10-T09
   - **Do:** a `MatchType` enum (all, any, phrase, prefix, contains) next to `SearchMode`; the query builder makes the FTS5 text for each type (table above); minimum lengths for prefix (2) and contains (3); not-allowed combinations raise `QueryError`; finance-token expansion only for all/any; contains runs on `pages_tri`; ranking stays BM25; highlights mark the matched text for prefix and contains.
   - **Done when:** unit tests per type (Vietnamese with and without accents, quoted phrase inside, short words refused, not-allowed combinations, finance values only expanded for all/any); engine tests on the synthetic corpus return the expected pages per type, grouped and ungrouped; the default search's results are unchanged (existing tests untouched and passing); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-10 – MatchType (all, any, phrase, prefix, contains) in the engine and service; contains runs on pages_tri; prefix ≥ 2 and contains ≥ 3 characters; not-allowed combinations raise QueryError; finance tokens only for all/any; prefix and contains highlights; default search unchanged (existing tests untouched). Seed note: unicode61 already splits HD2024-0015, so the contains-only test uses the part 015. CHECK OK.
 
 - [ ] **M11-T02 · Quick periods and quarters**
   - **Files:** `src/docsearch/search/query.py` (or a new `search/periods.py`), `src/docsearch/domain/search_spec.py`, tests

@@ -377,8 +377,15 @@ def _brief_problems(root: Path, plan: Plan) -> list[str]:
     return [
         f"{t.task_id}: missing brief docs/plan/briefs/{current.key}/{t.task_id}.md"
         for t in plan.tasks
-        if t.milestone == current.key and not (brief_dir / f"{t.task_id}.md").is_file()
+        if t.milestone == current.key
+        and _started(t)
+        and not (brief_dir / f"{t.task_id}.md").is_file()
     ]
+
+
+def _started(task: Task) -> bool:
+    """A task needs its brief once work on it starts; open tasks may be briefed just in time."""
+    return task.done or task.in_progress or task.blocked is not None
 
 
 def lint_problems(root: Path, plan: Plan) -> list[str]:

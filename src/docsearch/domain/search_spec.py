@@ -19,6 +19,16 @@ class SearchMode(StrEnum):
     FUZZY = "fuzzy"
 
 
+class MatchType(StrEnum):
+    """How the words of a query combine (D-080). ALL is the default and today's behaviour."""
+
+    ALL = "all"  # every word (AND)
+    ANY = "any"  # at least one word (OR)
+    PHRASE = "phrase"  # the whole text as one phrase
+    PREFIX = "prefix"  # words that start with each typed word
+    CONTAINS = "contains"  # the typed text anywhere, also inside a word (trigram table)
+
+
 @dataclass(frozen=True)
 class FilterSpec:
     """Filters as plain values (no SQL).
