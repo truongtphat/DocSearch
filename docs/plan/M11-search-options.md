@@ -58,7 +58,7 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** tests: a saved "Any word, last quarter, newest" search comes back identical; an old saved search still loads; two searches that differ only in match type or sort never share a cache entry; `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – SearchOptions (match, sort, period) in domain; SearchService search/search_files take match, sort, period (period = base dates, inline date wins, injected today) plus is_browse/browse; saved/recent searches store options (migration 0009, old rows load as defaults; recent dedupe includes options); OpenService.remember_files caches browse rows at page 1, each search replaces the cache (tested); hit/snippet helpers moved to services/search_support.py. CHECK OK.
 
-- [ ] **M11-T05 · CLI options**
+- [ ] **M11-T05 · CLI options** _(in progress)_
   - **Files:** `src/docsearch/cli/commands/search_cmd.py` (or where `search` lives), `src/docsearch/cli/output.py`, tests
   - **Depends on:** M11-T04
   - **Do:** `--match all|any|phrase|prefix|contains`, `--sort relevance|newest|oldest`, `--limit N`, `--no-snippets`; a search with no words but a filter browses; plain-text output shows the match type and period used. Use skill `docsearch-cli-command`.
