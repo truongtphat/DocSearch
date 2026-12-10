@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T08 CLI = app parity for every option
+- What: a new parity suite runs 81 searches through `docsearch search --json` and the app's search view model on the synthetic set A and finds no difference: every match type (30 cases, refusals included), newest/oldest (8), every quick period with words (24) and as a browse (17, also oldest first and `--type pdf`), and hand-set From/To (2). The generated files get modified dates spread over about two years, so every period selects a different set. Guards keep it from passing on empty results (all 5 match types with hits; 20 of 24 words+period cases and 8 of 8 browse periods non-empty).
+- Files: `tests/gui/test_parity_options.py` (new), `tests/gui/parity_support.py` (new; helpers moved out of `test_parity.py`, whose tests are unchanged).
+- Decisions: D-080, D-084.
+
 ## 2026-12-11 · Implementer agent: notes go under `## Notes`
 - What: the implementer's instructions said "append" each step note to the progress file, whose last section is the `## Files` manifest; three tasks in a row put notes there and the commit tool rejected the manifest. The instructions now name the two sections, their order, and where notes go.
 - Files: `.claude/agents/docsearch-implementer.md`.

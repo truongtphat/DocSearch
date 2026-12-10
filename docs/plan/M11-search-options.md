@@ -100,12 +100,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** view-model test of the entry label for default and non-default options; widget test that two such entries show different text; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – recent entries read 'query · options' with the Filtered-line texts (search_options.describe shared with filtered_line); tooltips show query and options; saved entries keep their name (saved_searches_vm entry_state/recent_label/tooltip as module functions taking translate, so no VM constructor change). Review passed first round. CHECK OK.
 
-- [ ] **M11-T08 · CLI = app parity for every option**
+- [x] **M11-T08 · CLI = app parity for every option**
   - **Files:** tests (parity suite)
   - **Depends on:** M11-T05, M11-T07, M11-T13
   - **Do:** extend the CLI/GUI parity test to every match type, every period, browse and each sort, on the synthetic corpus.
   - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – tests/gui/test_parity_options.py: 81 searches agree between docsearch search --json and the app view model on set A (30 match-type cases incl. refusals, 8 sort, 24 words+period, 17 browse incl. oldest and --type pdf, 2 hand-set date ranges); generated files get mtimes spread over ~2 years; guards: 5/5 match types with hits, 20/24 words+period and 8/8 browse periods non-empty. Helpers moved to tests/gui/parity_support.py (test_parity.py tests unchanged). One fix round (stronger period cases). No CLI/app difference found. CHECK OK.
 
 - [ ] **M11-T09 · Golden queries and speed for the new options**
   - **Files:** golden query files (synthetic), `src/docsearch/accuracy/` if a new query field is needed, performance tests
