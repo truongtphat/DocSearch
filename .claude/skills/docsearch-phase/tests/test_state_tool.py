@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -139,3 +141,31 @@ def test_missing_state_file_exit_1(tmp_path: Path, capsys: pytest.CaptureFixture
     (tmp_path / "CLAUDE.md").write_bytes(b"# fake\n")
     assert run(tmp_path, "show") == 1
     assert "STATE.md not found" in capsys.readouterr().out
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "state_tool.py"
+
+
+def test_get_prints_utf8_on_a_cp1252_console(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252"}
+    env.pop("PYTHONUTF8", None)
+    done = subprocess.run(
+        [sys.executable, str(SCRIPT), "--root", str(root), "get", "Milestone"],
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+    assert done.returncode == 0
+    assert done.stdout.decode("utf-8").strip() == "M0 – Fictional milestone"
+
+
+@pytest.mark.parametrize("args", [("set", "Next action=a \x96 b"), ("history", "a \x96 b")])
+def test_control_characters_are_refused(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], args: tuple[str, str]
+) -> None:
+    root = make_root(tmp_path)
+    before = read_state(root)
+    assert run(root, *args) == 1
+    assert "control character" in capsys.readouterr().out
+    assert read_state(root) == before

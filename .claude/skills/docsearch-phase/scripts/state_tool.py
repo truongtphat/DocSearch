@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import re
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -137,7 +138,16 @@ def cmd_get(root: Path, key: str) -> int:
     return 0
 
 
+def check_text(text: str) -> None:
+    """Refuse C1 control characters: an en dash read back through a cp1252 console becomes
+    U+0096, which would corrupt STATE.md silently."""
+    if any(0x80 <= ord(char) <= 0x9F for char in text):
+        raise StateError("value has a control character (U+0080-U+009F); check the encoding")
+
+
 def cmd_set(root: Path, pairs: Sequence[str]) -> int:
+    for pair in pairs:
+        check_text(pair)
     lines = load_lines(root)
     apply_sets(lines, pairs, dt.date.today().isoformat())
     save_lines(root, lines)
@@ -149,6 +159,7 @@ def cmd_history(root: Path, text: str) -> int:
     clean = text.strip()
     if not clean or "\n" in clean:
         raise StateError("history needs one line of text")
+    check_text(clean)
     lines = load_lines(root)
     save_lines(root, insert_history(lines, clean, dt.date.today().isoformat()))
     print("history entry added")
@@ -180,7 +191,15 @@ def dispatch(args: argparse.Namespace) -> int:
     return cmd_history(root, args.text)
 
 
+def use_utf8_output() -> None:
+    """Print UTF-8 whatever the console code page, so ``get`` output can go back into ``set``."""
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
+    use_utf8_output()
     try:
         args = build_parser().parse_args(argv)
     except SystemExit as exc:

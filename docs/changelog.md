@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · Skill fix: state_tool prints UTF-8
+- What: `state_tool.py get` printed in the console code page, so an en dash read back into `set` on Windows became the control character U+0096 in STATE.md (it happened once and was repaired). The tool now always prints UTF-8, and `set` / `history` refuse U+0080–U+009F characters.
+- Files: `.claude/skills/docsearch-phase/scripts/state_tool.py`, its tests.
+
 ## 2026-12-11 · M11-T13 Browse in the app
 - What: in the app, an empty search box with a filter (type, folder, From/To or a quick period) lists the matching files, newest first or oldest first, like `docsearch search --type pdf`. A typed query of filters only (`type:pdf date:last-month`) browses too.
   - Each file is one row: name, folder and "Modified YYYY-MM-DD"; the line above the results says "3 files, newest first" or "No files match these filters."
