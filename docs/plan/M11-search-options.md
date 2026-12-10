@@ -44,7 +44,7 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** tests for every period on fixed dates, including year and quarter boundaries (1 Jan, 31 Mar, 1 Oct, 31 Dec) and leap years; bad values raise `QueryError` naming the accepted forms; `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – Period enum (8 quick periods) in domain; search/periods.py resolves date: values YYYY-MM-DD[..], YYYY-MM, YYYY-Qn and period words against an injected today (QueryParser(today=...), called only for date:); QueryError moved to search/errors.py (re-exported); bad values name the accepted forms; year 0 refused cleanly (fix round 1). CHECK OK.
 
-- [ ] **M11-T03 · Browse by date and sort**
+- [ ] **M11-T03 · Browse by date and sort** _(in progress)_
   - **Files:** `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, `src/docsearch/domain/search_spec.py`, tests
   - **Depends on:** M11-T02
   - **Do:** an empty query with at least one filter lists files (paged in SQL by `mtime_ns`, newest first) instead of raising; an empty query without filters still raises "nothing to search for"; `SortOrder` (relevance, newest, oldest) for every search; browse rows have no snippet.
