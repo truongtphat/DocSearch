@@ -119,7 +119,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Filters: `--folder`, `--type pdf|docx|doc`, `--exact` (accents must match), `--fuzzy` (allows OCR typos).
 - Match types (D-080): all words (default), `--match any` (any word), `phrase`, `prefix` (starts with), `contains` (text inside a longer word, e.g. part of an invoice number).
 - Dates: the file's modified date, as a range or a quick period (`date:2024-03`, `date:2024-Q3`, `date:last-month` …). With no words and a filter, DocSearch lists the files that match, newest first.
-- For scripts and AI agents: `--json` (documented schema, fixed exit codes), `--limit N`, `--no-snippets` (no document text). A ready-made read-only agent command uses `--no-snippets` by default (D-081).
+- For scripts and AI agents: `--json` (documented schema, fixed exit codes: 0 found, 5 nothing found, 2 bad query or option, D-083), `--limit N`, `--no-snippets` (no document text). A ready-made read-only agent command uses `--no-snippets` by default (D-081).
 - OCR confidence label warns about hard-to-read scans.
 
 **Desktop app (PySide6)**

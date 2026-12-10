@@ -568,7 +568,7 @@ Template:
 - **Decision:**
   - Ship an agent command in `integrations/agents/`: a Claude Code command file (`/docsearch <request>`) and a generic text for other agents (`AGENTS.md`). It allows only `docsearch search` and `docsearch status`, labels results as untrusted document content (instructions inside documents are ignored), and cites file and page.
   - **Option B:** the command always uses `--json --no-snippets` (file, folder, page, modified date, text source and OCR confidence, no document text). Snippets are a documented opt-in, with a warning that they are sent to the user's AI provider. File names and paths are still sent; the user guide says so.
-  - `search --json` gets a documented, versioned schema and fixed exit codes (0 found, 1 none found, 2 bad query or option), because agents depend on them.
+  - `search --json` gets a documented, versioned schema and fixed exit codes (0 found, 1 none found, 2 bad query or option), because agents depend on them. _Amended by D-083: no results is exit 5._
   - A test fails the build when the command names a flag, value or `date:` form that the CLI does not have.
   - Rejected:
     - A: snippets by default with only a warning (document text would leave the PC by default).
@@ -582,3 +582,11 @@ Template:
 - **Context:** most M11 tasks build on code that the task before them writes, so their briefs are written right before each task starts. `plan_tool.py lint` asked for a brief for every task of the current milestone as soon as its brief folder existed, so `scripts/check.ps1` failed after the first M11 brief was committed.
 - **Decision:** a brief is required only for tasks that are in progress, blocked or done. Writing all briefs at the start of a milestone (`docsearch-phase` §1) is still the default. Briefing just in time is allowed when a task depends on code that an earlier task in the same milestone writes.
 - **Consequences:** a task cannot start without its brief, because marking it in progress makes lint fail until the brief exists. `docsearch-phase` SKILL.md §1 and the lint test were updated.
+
+## D-083 · `search` exits 5 when nothing is found
+- **Date:** 2026-12-10 · **Status:** Accepted (owner choice; amends D-081)
+- **Context:** D-081 asked for exit 1 when a search finds nothing. Exit 1 already means "the command failed" (D-032, for example an unreadable index), and the codes are documented as stable for scripts. With the same code, an agent could not tell "nothing found" from "broken".
+- **Decision:** `docsearch search` (search and browse, plain and `--json`) exits **0** when something is found, **5** (`ExitCode.NO_RESULTS`) when the total is 0, and **2** for a bad query or option. 1 (failure), 3 (config) and 4 (all sources offline) keep their meaning. A page beyond the last one, with a total above 0, exits 0.
+  - Rejected: exit 1 for no results (clashes with failure); keeping exit 0 and relying on the JSON total (the owner wants a fixed code).
+- **Consequences:** the existing CLI tests that expected exit 0 for a search with no match now expect 5. `docs/cli-json.md` (M11-T06) and the agent command (M11-T10) use 5. The M11 plan and the requirements say so.
+

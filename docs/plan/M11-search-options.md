@@ -26,7 +26,7 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
 
 **App** – one search box; a link **Advanced ▾ (n)** opens a panel with Match, Accents must match, Include OCR typos, Date (quick period + From/To), Type, Folder, Sort, Group by file, and **Reset all**. `(n)` counts options that differ from the defaults; a "Filtered: …" line above the results names them. A new session starts on the defaults; the panel remembers only whether it was open.
 
-**CLI and agents** – `--match`, `--sort`, `--limit N`, `--no-snippets` (file, page, date, source and OCR confidence; no document text). `--json` gets a documented, versioned schema and fixed exit codes (0 found, 1 none found, 2 bad query or option). The agent command (`integrations/agents/`: a Claude Code command file and a generic `AGENTS.md` text) allows only `docsearch search` and `docsearch status`, always uses `--json --no-snippets` unless the user opts in to snippets (with a warning that they are sent to the AI provider), labels results as untrusted document content, and cites file + page.
+**CLI and agents** – `--match`, `--sort`, `--limit N`, `--no-snippets` (file, page, date, source and OCR confidence; no document text). `--json` gets a documented, versioned schema and fixed exit codes (0 found, 5 none found, 2 bad query or option; D-083). The agent command (`integrations/agents/`: a Claude Code command file and a generic `AGENTS.md` text) allows only `docsearch search` and `docsearch status`, always uses `--json --no-snippets` unless the user opts in to snippets (with a warning that they are sent to the AI provider), labels results as untrusted document content, and cites file + page.
 
 ## Tasks
 
@@ -65,10 +65,10 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** CLI tests for each option, bad values (exit 2 with a plain message), browse, and `--no-snippets` printing no document text; `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – docsearch search: --match, --sort, --limit (1-100), --no-snippets (no text in plain or JSON); no words + filter browses (is_browse/browse, open N opens file at page 1); Options line when not default; bad values exit 2. Results carry the filters used. Flat printer moved to search_flat.py. Existing CLI tests unchanged. CHECK OK.
 
-- [ ] **M11-T06 · Stable JSON output and exit codes**
+- [ ] **M11-T06 · Stable JSON output and exit codes** _(in progress)_
   - **Files:** `src/docsearch/cli/output.py`, `docs/cli-json.md` (new), tests
   - **Depends on:** M11-T05
-  - **Do:** a documented, versioned JSON shape for `search --json` (schema version, query echo without text in logs, total, results with file, folder, page, unit, modified date, source text/OCR, OCR confidence, snippet or null) and `status --json`; exit codes 0 found, 1 none found, 2 bad query or option, others unchanged.
+  - **Do:** a documented, versioned JSON shape for `search --json` (schema version, query echo without text in logs, total, results with file, folder, page, unit, modified date, source text/OCR, OCR confidence, snippet or null) and `status --json`; exit codes 0 found, 5 none found, 2 bad query or option, others unchanged (D-083).
   - **Done when:** a test validates real output against the documented shape for every match type, browse and `--no-snippets`; exit-code tests; the doc and the code agree (test reads the field list from the doc); `scripts/check.ps1` passes.
   - **Result:** _–_
 

@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-10
 - **Milestone:** M11 – Search options and agent command
-- **Current task:** M11-T05 · CLI options
-- **Stage:** closing
+- **Current task:** M11-T06 · Stable JSON output and exit codes
+- **Stage:** implementing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M8 (tag M8-done, 2026-12-07)
 - **Fix round:** 0 / 3
 - **Base commit for current task:** 3dbb60d
-- **Last good commit:** 0776c9c
+- **Last good commit:** f2b1798
 - **Last committed task:** M11-T05
-- **Uncommitted work expected:** M11-T05 files (manifest in the progress file)
-- **Progress file:** docs/plan/progress/M11-T05.md
+- **Uncommitted work expected:** M11-T06 files (manifest in the progress file)
+- **Progress file:** docs/plan/progress/M11-T06.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M11-T05)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; Match box 'Include OCR typos' entry; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 2–3, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13); Vietnamese log and resource texts (user-guide.vi.md §7, §11; [activity] resources_* in vi.toml, M10-T07); the log from the second PC (D-077)
-- **Next action:** review M11-T05 when the implementer returns
+- **Next action:** review M11-T06 when the implementer returns
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-10 – M11-T05 CLI options done (CHECK OK); owner chose exit 5 for no results (D-083); M11-T06 brief written
 - 2026-12-10 – M11-T04 service options, saved-search options (migration 0009), browse cache done (CHECK OK); M11-T05 brief written
 - 2026-12-10 – M11-T03 browse + sort done (CHECK OK; migration 0008); M11-T04 brief written
 - 2026-12-10 – M11-T02 quick periods done (one fix round: year 0, CHECK OK); M11-T03 brief written
 - 2026-12-10 – M11-T01 match types done (review passed first round, CHECK OK); plan lint now asks briefs only for started tasks (D-082)
-- 2026-12-10 – Resumed: M11-T01 had no partial work; implementer re-dispatched from base 09ed827
