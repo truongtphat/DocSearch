@@ -121,12 +121,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** a test parses both files and checks that every flag, value and `date:` form they name exists in the CLI and that the allowed-tools line names only search and status; the installer test sees the files; `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – integrations/agents/claude-code/docsearch.md (/docsearch) and AGENTS.md, shipped in the app folder: only docsearch-cli search/status, --json --no-snippets by default (snippets opt-in with privacy warning), exit codes 0/5/2, strategy all → any → all+fuzzy → fewer words, contains for codes, newest for latest, date: forms, untrusted content, cite file + page. allowed-tools: search/status with and without the global --json (prefix matching). tests/test_agent_command.py checks every flag, value, date/year form and command against the CLI (with negative cases) and that --fuzzy is only paired with all. Review: 1 fix round (allowed-tools --json forms, fuzzy step, manifest). CHECK OK.
 
-- [ ] **M11-T11 · Docs**
+- [x] **M11-T11 · Docs**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/dev-guide.md`, `requirements/DocSearch.md`
   - **Depends on:** M11-T14, M11-T10
   - **Do:** user guide EN + VI: the Advanced panel, match types with examples, quick periods, browse, sort; a section "Use DocSearch from an AI agent" with the copy step, what is sent to the AI provider and how to turn snippets on; README features and commands.
   - **Done when:** every new option and flag appears in both guides; the guide screenshots are refreshed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-11 – 2026-12-11 – user guides EN + VI: Advanced panel (match types, accents/spelling and greyed-out combinations, sort, quick periods and quarters, browse, Filtered line, Reset all) and a Privacy sub-section on the AI agent command (copy step, what is sent, snippets opt-in, untrusted content); guide pictures show the open panel; README, requirements and dev guide updated. Agent part kept as a sub-section so both guides keep 12 sections. Review passed first round. CHECK OK.
 
 - [ ] **M11-T12 · Gate: search options and agent command**
   - **Files:** `docs/plan/M11-search-options.md` (gate result)

@@ -20,6 +20,8 @@ Finance and admin teams keep years of contracts, invoices and reports in deeply 
 - **An Overview tab:** shows how many documents and pages are indexed, what is still being read, and which files had problems.
 - **Stays up to date:** only new or changed files are re-read; moved files are never OCR'd twice.
 - **Archives:** on request, `.zip`, `.7z` and `.rar` files are extracted into a new folder next to them so the documents inside can be searched; nothing is overwritten and the archives are not changed.
+- **More ways to search:** find all words, any word, an exact phrase, words that start with your text or text inside a longer word; quick periods and calendar quarters; browse files by date; sort newest or oldest. All of it sits in a folded Advanced panel in the app.
+- **Your own AI agent can search too:** a ready-made command (for example for Claude Code) lets an AI agent search DocSearch read-only. By default the agent sees only file names, folders, pages and dates, never the text of your documents.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
 - **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Overview, Search and Activity) and a command line for IT.
 - **Extensible:** file types and languages are plugins.
@@ -46,7 +48,7 @@ Showing 1–2 of 2 files.  Open: docsearch open 1
 
 Each file is listed once. `--no-group` prints one entry per page instead. The terminal shows the matching words in bold; the brackets above stand for that.
 
-More ways to search: `--match any|phrase|prefix|contains`, `--sort newest|oldest`, `--limit N`, and `--no-snippets` for output without document text. Dates can be months, quarters or periods such as `date:last-quarter`. A search with only a filter lists files, newest first: `docsearch search --type pdf "date:this-month"`.
+More ways to search: the app has an **Advanced** panel with the match types, quick periods, browsing and sorting by date. On the command line: `--match any|phrase|prefix|contains`, `--sort newest|oldest`, `--limit N`, and `--no-snippets` for output without document text. Dates can be months, quarters or periods such as `date:last-quarter`. A search with only a filter lists files, newest first: `docsearch search --type pdf "date:this-month"`. For scripts and AI agents, `--json` prints the results as data, with the layout described in [docs/cli-json.md](docs/cli-json.md); the exit code is 0 when something is found, 5 when nothing is found and 2 for a bad query or option. A ready-made command in `integrations/agents/` lets your own AI agent search read-only.
 
 ## User guide
 

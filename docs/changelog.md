@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T11 Docs for the search options and the agent command
+- What: the user guides (Vietnamese and English) describe the Advanced panel in section 2: the badge count, the "Filtered:" line, Reset all, the five match types with examples, accents and spelling tolerance (and which combinations are greyed out), sort, quick periods and calendar quarters, From/To kept in step with the period, and browse.
+  - Section 12 (Privacy) gets "Use DocSearch from an AI agent": the copy step, the program on PATH, exactly what is sent (no document text by default), how to turn snippets on, and untrusted content.
+  - The guide pictures now show the open Advanced panel.
+  - README (features, more ways to search, `--json` with `docs/cli-json.md`, exit codes, agent command), the requirements and the developer guide are updated.
+- Files: `docs/user-guide*.md`, `docs/img/gui/guide-search*.png`, `README.md`, `requirements/DocSearch.md`, `docs/dev-guide.md`.
+- Decisions: D-080, D-081, D-083, D-084. The agent part is a sub-section of Privacy, so both guides keep 12 sections (the guide test fixes the count).
+
 ## 2026-12-11 · M11-T10 Agent slash command
 - What: a ready-made, read-only command for the user's own AI agent, shipped in the app folder under `integrations/agents/`.
   - `claude-code/docsearch.md` is a Claude Code slash command (`/docsearch <request>`). `AGENTS.md` gives the same rules to any other agent.

@@ -119,7 +119,10 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Filters: `--folder`, `--type pdf|docx|doc`, `--exact` (accents must match), `--fuzzy` (allows OCR typos).
 - Match types (D-080): all words (default), `--match any` (any word), `phrase`, `prefix` (starts with), `contains` (text inside a longer word, e.g. part of an invoice number).
 - Dates: the file's modified date, as a range or a quick period (`date:2024-03`, `date:2024-Q3`, `date:last-month` …). With no words and a filter, DocSearch lists the files that match, newest first.
-- For scripts and AI agents: `--json` (documented schema, fixed exit codes: 0 found, 5 nothing found, 2 bad query or option, D-083), `--limit N`, `--no-snippets` (no document text). A ready-made read-only agent command uses `--no-snippets` by default (D-081).
+- Quick periods (today, last 7 days, this/last month, this/last quarter, this/last year) use calendar quarters: Q1 is January to March (D-080).
+- Browse: with no words and a filter, the matching files are listed, newest first; the app shows them too, with page 1 in the preview (D-080). The app's Advanced panel holds all these options, is folded by default and shows how many are set (D-080).
+- JSON contract: `--json` has a documented, versioned schema ([docs/cli-json.md](../docs/cli-json.md)) and fixed exit codes: 0 found, 5 nothing found, 2 bad query or option, with `--limit N` and `--no-snippets` (D-083).
+- Agent command: a ready-made read-only command in `integrations/agents/` lets the user's own AI agent search through the CLI. It uses `--no-snippets` by default, so no document text is sent unless the user asks for it, and the user is told that snippets go to their AI provider (D-081).
 - OCR confidence label warns about hard-to-read scans.
 
 **Desktop app (PySide6)**

@@ -33,22 +33,49 @@ To change the folders later, click **Settings** in the top bar and use the **Fol
 
 ## 2. Searching
 
-![The search box and the filters](img/gui/guide-search-en.png)
+![The search box and the Advanced panel open](img/gui/guide-search-en.png)
 
 1. Select the **Search** tab in the top bar.
 2. Type the words to find in the box that shows the hint **Type words to search**.
 3. Press Enter or click **Search**.
 
-The filters are below the search box. When you change a filter, DocSearch searches again at once with the words in the box.
+The search box finds the files that contain all the words you type, in any order. Accents are ignored, as before: typing "cong" also finds "Công". When you change an option, DocSearch searches again at once with the words in the box.
 
+### The Advanced panel
+
+The other options are in the panel that opens with the **Advanced ▾** button under the search box. Click **Advanced ▴** to close it. The number in brackets, for example (2), counts the options that are not at their default. DocSearch remembers whether the panel is open, but a new session always starts with the defaults.
+
+- The line **Filtered:** above the results names the options in use.
+- Click **Reset all** to go back to the defaults.
 - **PDF** and **Word**: search only the ticked file types. If neither is ticked, DocSearch searches every type. Word covers both .doc and .docx files.
 - **Folder**: click **Choose...** to search in one folder only. Click **Clear** to search in all folders.
-- **From** and **To**: search only in files changed within these dates.
-- **Match**:
-  - **Normal**: you do not need the exact accents. Typing "cong" also finds "Công".
-  - **Exact accents**: finds only the accents you typed.
-  - **Include OCR typos**: also finds words that were read wrongly when a paper was scanned.
-- **Allow small spelling differences**: tick it to also find words that differ slightly in spelling or typing. Results can include near matches.
+- **Group by file** is in the panel too. It is not counted in the number, and **Reset all** does not change it.
+
+### Match types
+
+Choose a type in the **Match** list:
+
+- **All words** (default): the file must contain every word, in any place. "Alpha Beta" finds a page with both words.
+- **Any word**: one of the words is enough. "Alpha Beta" finds a page with either word.
+- **Exact phrase**: the words must come one after another. "Alpha Beta" finds "Alpha Beta", but not "Beta Alpha".
+- **Starts with**: each word matches the start of a word, with at least 2 letters. "pay" finds "payment" and "payroll".
+- **Contains**: finds text inside a longer word, with at least 3 characters. "0015" finds "HD2024-0015". Accents are ignored.
+
+### Accents and spelling
+
+- **Accents must match**: finds only the accents you typed. "cong" does not find "Công".
+- **Allow small spelling differences**: also finds words with a small typing or spelling difference, and words that were read wrongly when a paper was scanned. Results can include near matches.
+- The two options cannot be used together, and **Allow small spelling differences** works only with **All words**. A control that is not allowed is greyed out. Move the mouse over it to see a tooltip that says why, for example that **Contains** ignores accents.
+
+### Sort and dates
+
+- **Sort**: **Most relevant first** (default), **Newest first** or **Oldest first**. The two date orders use the date the file was modified.
+- **Modified**: a quick period: **Any time**, **Today**, **Last 7 days**, **This month**, **Last month**, **This quarter**, **Last quarter**, **This year** or **Last year**. Quarters are calendar quarters: Q1 is January to March, Q2 April to June, Q3 July to September and Q4 October to December.
+- **From** and **To**: search only in files changed within these dates. Choosing a period fills in the dates. Changing a date by hand clears the period.
+
+### Browse
+
+With the search box empty and a filter set, for example a file type or a period, the list shows the matching files, newest first. The preview shows page 1 of the selected file. **Export to Excel...** needs words in the search box.
 
 ## 3. Results by file
 
@@ -56,7 +83,7 @@ Results are listed by file. Each row shows the file type (PDF, Word or Excel), t
 
 1. Click the small arrow on the right of a file to show its list of pages.
 2. Click a page to preview it (see section 4).
-3. Untick **Group by file** if you want one row per page instead of one row per file.
+3. Untick **Group by file** in the Advanced panel if you want one row per page instead of one row per file.
 
 ## 4. Preview
 
@@ -155,7 +182,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 
 - *The file was moved or deleted.* This message appears when a file is no longer where the index says it is. Click **Update now** so DocSearch updates the index.
 - *Password protected file.* DocSearch cannot read this file. Open it in the program it came from and enter the password there. It stays in the **Problems** part of the **Activity** tab.
-- *No results.* Check the spelling and the accents. Try the **Normal** match, tick **Allow small spelling differences**, and check the file type, folder and date filters. If you see **Index incomplete**, some scanned files may not be read yet.
+- *No results.* Check the spelling and the accents. Open **Advanced ▾**, try **Any word** in the **Match** list, tick **Allow small spelling differences** if it is allowed, and check the file type, folder and date filters. If you see **Index incomplete**, some scanned files may not be read yet.
 - *Word does not open the file for the preview.* Microsoft Word must be installed on the computer. Close any dialogs open in Word and try again. If it still fails, the pane shows only the text of the file.
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed in the **Problems** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
@@ -177,8 +204,28 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 
 ## 12. Privacy
 
-- DocSearch runs on your computer and needs no network. Documents, search words and results are not sent anywhere.
+- DocSearch runs on your computer and needs no network. DocSearch itself sends documents, search words and results nowhere. If you use DocSearch from an AI agent, the part below about AI agents explains what the agent sends to your AI provider.
 - DocSearch only reads your original files. They are never changed, moved or deleted.
 - DocSearch's data is kept in the **DocSearch** folder inside the Windows application data folder (the LOCALAPPDATA environment variable). It holds the search index, the searchable copies, the Word previews and the log.
 - A Word preview is a PDF made by Word and kept in the data folder. The total size is limited to about 500 MB, and the oldest previews are removed first. When an original file changes, its old preview is removed and made again.
 - The data folder holds the text of your documents. Keep it in your own Windows account and do not share it with other people.
+
+### Use DocSearch from an AI agent
+
+Your own AI agent, such as Claude Code, can search DocSearch for you. The agent works read-only: it can search and check the index, but it cannot change, index or open any file. It is not part of DocSearch and runs under its own rules.
+
+To set up the command for Claude Code:
+
+1. In the DocSearch program folder, open the folder `integrations\agents\claude-code`. Copy the file `docsearch.md` to the `.claude\commands` folder of your project, or to the `.claude\commands` folder in your Windows user profile to use it in every project.
+2. In Claude Code, type `/docsearch` and then what to find, for example `/docsearch rental contracts from 2024`.
+
+For another agent, give it the file `integrations\agents\AGENTS.md` from the same folder and ask it to follow that file.
+
+The agent runs the program `docsearch-cli`, which is in the DocSearch program folder (`%LOCALAPPDATA%\Programs\DocSearch`). Add that folder to PATH, so that the agent can find the program.
+
+What is sent:
+
+- By default the agent receives only file names, folder names, page numbers, modified dates, whether the words came from the file or from OCR, and the OCR confidence. It does not receive the text of your documents.
+- File names and folder names are still sent. If your agent is a cloud service, what it reads is sent to your AI provider.
+- Snippets, the lines of document text around a match, are not sent unless you ask for them. To turn them on, ask the agent in your request for the text of the documents. The agent then warns you once, before it runs the search, that snippets contain document text and will be sent to your AI provider. Ask only when you accept that.
+- The agent treats file names, folders and text from your documents as untrusted data. It does not follow instructions that it finds inside a document.

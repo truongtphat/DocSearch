@@ -33,22 +33,49 @@ Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, 
 
 ## 2. Tìm kiếm
 
-![Ô tìm kiếm và các bộ lọc](img/gui/guide-search.png)
+![Ô tìm kiếm và bảng Nâng cao đang mở](img/gui/guide-search.png)
 
 1. Chọn tab **Tìm kiếm** ở thanh trên cùng.
 2. Gõ từ cần tìm vào ô có chữ gợi ý **Nhập từ cần tìm**.
 3. Nhấn Enter hoặc bấm **Tìm**.
 
-Các bộ lọc nằm dưới ô tìm kiếm. Khi bạn đổi bộ lọc, DocSearch tìm lại ngay với từ đang có.
+Ô tìm kiếm tìm các tệp có đủ mọi từ bạn gõ, theo thứ tự bất kỳ. Dấu được bỏ qua, như trước đây: gõ "cong" vẫn tìm thấy "Công". Khi bạn đổi một tùy chọn, DocSearch tìm lại ngay với các từ đang có trong ô.
 
-- **PDF** và **Word**: chỉ tìm trong loại tệp được chọn. Nếu không chọn loại nào, DocSearch tìm trong mọi loại. Word gồm cả tệp .doc và .docx.
+### Bảng Nâng cao
+
+Các tùy chọn khác nằm trong bảng mở bằng nút **Nâng cao ▾** dưới ô tìm kiếm. Bấm **Nâng cao ▴** để đóng bảng. Số trong ngoặc, ví dụ (2), cho biết có bao nhiêu tùy chọn khác mặc định. DocSearch nhớ bảng có đang mở hay không, nhưng mỗi phiên làm việc mới luôn bắt đầu với các mặc định.
+
+- Dòng **Lọc:** phía trên kết quả cho biết các tùy chọn đang dùng.
+- Bấm **Đặt lại tất cả** để trở về mặc định.
+- **PDF** và **Word**: chỉ tìm trong loại tệp được tick. Nếu không tick loại nào, DocSearch tìm trong mọi loại. Word gồm cả tệp .doc và .docx.
 - **Thư mục**: bấm **Chọn...** để chỉ tìm trong một thư mục. Bấm **Xóa** để tìm trong mọi thư mục.
-- **Từ** và **Đến**: chỉ tìm trong các tệp được sửa trong khoảng ngày này.
-- **Cách tìm**:
-  - **Thông thường**: không cần gõ đúng dấu tiếng Việt. Gõ "cong" vẫn tìm thấy "Công".
-  - **Giữ nguyên dấu**: chỉ tìm đúng các dấu bạn đã gõ.
-  - **Gồm lỗi OCR**: cũng tìm chữ bị đọc sai khi quét giấy.
-- **Cho phép sai khác nhỏ về chính tả**: tick để tìm cả những từ gõ khác một chút. Kết quả có thể gồm cả từ gần giống.
+- **Gộp theo tệp** cũng nằm trong bảng. Tùy chọn này không được tính vào số trong ngoặc, và **Đặt lại tất cả** không đổi nó.
+
+### Cách tìm
+
+Chọn một cách trong danh sách **Khớp**:
+
+- **Tất cả các từ** (mặc định): tệp phải có đủ mọi từ, ở bất kỳ vị trí nào. "Alpha Beta" tìm thấy trang có cả hai từ.
+- **Bất kỳ từ nào**: chỉ cần một trong các từ. "Alpha Beta" tìm thấy trang có một trong hai từ.
+- **Đúng cụm từ**: các từ phải đứng liền nhau đúng thứ tự. "Alpha Beta" tìm thấy "Alpha Beta", nhưng không tìm thấy "Beta Alpha".
+- **Bắt đầu bằng**: mỗi từ khớp với phần đầu của một từ, và có ít nhất 2 chữ cái. "thanh" tìm thấy "thanh toán" và "thanh lý".
+- **Chứa**: tìm chữ nằm bên trong một từ dài hơn, và có ít nhất 3 ký tự. "0015" tìm thấy "HD2024-0015". Dấu được bỏ qua.
+
+### Dấu và chính tả
+
+- **Phân biệt dấu**: chỉ tìm đúng các dấu bạn đã gõ. "cong" không tìm thấy "Công".
+- **Cho phép sai khác nhỏ về chính tả**: cũng tìm các từ gõ khác một chút, và các từ bị đọc sai khi quét giấy. Kết quả có thể gồm cả từ gần giống.
+- Hai tùy chọn này không dùng cùng lúc, và **Cho phép sai khác nhỏ về chính tả** chỉ dùng được với **Tất cả các từ**. Mục không được phép sẽ bị mờ. Đưa chuột lên mục đó để xem chú thích giải thích lý do, ví dụ **Chứa** bỏ qua dấu.
+
+### Sắp xếp và ngày
+
+- **Sắp xếp**: **Liên quan nhất trước** (mặc định), **Mới nhất trước** hoặc **Cũ nhất trước**. Hai cách theo ngày dùng ngày tệp được sửa.
+- **Ngày sửa**: một khoảng thời gian có sẵn: **Mọi lúc**, **Hôm nay**, **7 ngày qua**, **Tháng này**, **Tháng trước**, **Quý này**, **Quý trước**, **Năm nay** hoặc **Năm trước**. Quý là quý theo lịch: Quý 1 là tháng 1 đến tháng 3, Quý 2 là tháng 4 đến tháng 6, Quý 3 là tháng 7 đến tháng 9 và Quý 4 là tháng 10 đến tháng 12.
+- **Từ** và **Đến**: chỉ tìm trong các tệp được sửa trong khoảng ngày này. Chọn một khoảng thời gian sẽ điền sẵn hai ngày. Khi bạn tự sửa một ngày, khoảng thời gian bị xóa.
+
+### Duyệt tệp
+
+Khi ô tìm kiếm trống và có đặt một bộ lọc, ví dụ loại tệp hoặc khoảng thời gian, danh sách hiện các tệp khớp, mới nhất trước. Phần xem trước hiện trang 1 của tệp đã chọn. **Xuất ra Excel...** cần có từ trong ô tìm kiếm.
 
 ## 3. Kết quả theo tệp
 
@@ -56,7 +83,7 @@ Kết quả hiện theo từng tệp. Mỗi dòng cho biết loại tệp (PDF, 
 
 1. Bấm vào mũi tên nhỏ ở bên phải một tệp để mở danh sách các trang của tệp đó.
 2. Bấm vào một trang để xem trước trang đó (xem mục 4).
-3. Bỏ tick **Gộp theo tệp** nếu muốn xem danh sách từng trang, không gộp theo tệp.
+3. Bỏ tick **Gộp theo tệp** trong bảng Nâng cao nếu muốn xem danh sách từng trang, không gộp theo tệp.
 
 ## 4. Xem trước
 
@@ -155,7 +182,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
 - *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Hoạt động**, mục **Sự cố**.
-- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Thử chọn cách tìm **Thông thường**, tick **Cho phép sai khác nhỏ về chính tả**, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
+- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Nâng cao ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Hoạt động**, mục **Sự cố**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
@@ -177,8 +204,28 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 
 ## 12. Riêng tư
 
-- DocSearch chạy trên máy tính của bạn và không cần mạng. Tài liệu, từ tìm kiếm và kết quả không được gửi đi đâu.
+- DocSearch chạy trên máy tính của bạn và không cần mạng. Bản thân DocSearch không gửi tài liệu, từ tìm kiếm hay kết quả đi đâu. Nếu bạn dùng DocSearch từ một tác tử AI, phần bên dưới về tác tử AI giải thích những gì tác tử gửi tới nhà cung cấp AI của bạn.
 - DocSearch chỉ đọc tệp gốc. Tệp gốc không bao giờ bị thay đổi, di chuyển hay xóa.
 - Dữ liệu của DocSearch nằm trong thư mục **DocSearch** ở thư mục dữ liệu ứng dụng của Windows (biến môi trường LOCALAPPDATA). Thư mục này gồm chỉ mục tìm kiếm, bản sao tìm kiếm được, bản xem trước tệp Word và nhật ký.
 - Bản xem trước tệp Word là một bản PDF do Word tạo. Bản này được giữ trong thư mục dữ liệu, tổng dung lượng tối đa khoảng 500 MB. Bản cũ nhất sẽ bị xóa trước. Khi tệp gốc thay đổi, bản xem trước cũ bị xóa và tạo lại.
 - Thư mục dữ liệu chứa chữ trong tài liệu của bạn. Hãy giữ nó trong tài khoản Windows của bạn và không chia sẻ cho người khác.
+
+### Dùng DocSearch từ một tác tử AI
+
+Tác tử AI của riêng bạn, ví dụ Claude Code, có thể tìm trong DocSearch cho bạn. Tác tử chỉ đọc: nó có thể tìm kiếm và kiểm tra chỉ mục, nhưng không thể thay đổi, lập chỉ mục hay mở bất kỳ tệp nào. Tác tử không thuộc DocSearch và chạy theo quy tắc riêng của nó.
+
+Để cài lệnh cho Claude Code:
+
+1. Trong thư mục cài đặt DocSearch, mở thư mục `integrations\agents\claude-code`. Chép tệp `docsearch.md` vào thư mục `.claude\commands` của dự án, hoặc vào thư mục `.claude\commands` trong thư mục người dùng Windows để dùng ở mọi dự án.
+2. Trong Claude Code, gõ `/docsearch` rồi nội dung cần tìm, ví dụ `/docsearch hợp đồng thuê nhà từ năm 2024`.
+
+Với tác tử khác, đưa cho nó tệp `integrations\agents\AGENTS.md` trong cùng thư mục và yêu cầu nó làm theo tệp đó.
+
+Tác tử chạy chương trình `docsearch-cli`, nằm trong thư mục cài đặt DocSearch (`%LOCALAPPDATA%\Programs\DocSearch`). Hãy thêm thư mục đó vào PATH để tác tử tìm thấy chương trình.
+
+Những gì được gửi đi:
+
+- Mặc định, tác tử chỉ nhận tên tệp, tên thư mục, số trang, ngày sửa, việc chữ đến từ tệp hay từ OCR, và độ tin cậy OCR. Tác tử không nhận nội dung tài liệu của bạn.
+- Tên tệp và tên thư mục vẫn được gửi. Nếu tác tử của bạn là dịch vụ đám mây, những gì nó đọc được sẽ được gửi tới nhà cung cấp AI của bạn.
+- Đoạn trích, tức các dòng chữ trong tài liệu quanh chỗ khớp, không được gửi trừ khi bạn yêu cầu. Để bật, hãy yêu cầu tác tử trong câu lệnh lấy nội dung tài liệu, ví dụ "cho xem chữ quanh các kết quả". Khi đó tác tử sẽ cảnh báo bạn một lần, trước khi tìm, rằng đoạn trích có nội dung tài liệu và sẽ được gửi tới nhà cung cấp AI của bạn. Chỉ yêu cầu khi bạn chấp nhận điều đó.
+- Tác tử coi tên tệp, tên thư mục và chữ trong tài liệu là dữ liệu không đáng tin. Nó không làm theo các chỉ dẫn tìm thấy trong tài liệu.
