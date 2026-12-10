@@ -72,6 +72,9 @@ class GuiContainer:
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
     load: Callable[[], Settings]
+    # The search tab's Advanced panel: open at start, and the saver of a change (M11-T14).
+    advanced_open: bool = False
+    remember_advanced_open: Callable[[bool], None] | None = None
 
 
 def build_indexer() -> IndexerProcess:
@@ -94,15 +97,27 @@ def config_saver(config_file: Path | None) -> Callable[[Settings], None]:
     return save
 
 
-def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
-    """Stores the "Group by file" choice of the search tab; every other setting is kept."""
+def _flag_saver(
+    config_file: Path | None, update: Callable[[Settings, bool], Settings]
+) -> Callable[[bool], None]:
+    """Stores one boolean setting, changed by ``update``; every other setting is kept."""
     load = config_loader(config_file)
     save = config_saver(config_file)
 
-    def remember(enabled: bool) -> None:
-        save(replace(load(), group_by_file=enabled))
+    def remember(value: bool) -> None:
+        save(update(load(), value))
 
     return remember
+
+
+def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
+    """Stores the "Group by file" choice of the search tab; every other setting is kept."""
+    return _flag_saver(config_file, lambda settings, value: replace(settings, group_by_file=value))
+
+
+def advanced_panel_saver(config_file: Path | None) -> Callable[[bool], None]:
+    """Stores whether the search tab's Advanced panel is open (M11-T14); nothing else."""
+    return _flag_saver(config_file, lambda settings, value: replace(settings, advanced_open=value))
 
 
 def config_loader(config_file: Path | None) -> Callable[[], Settings]:
@@ -166,6 +181,8 @@ def build_gui_container(
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),
         load=config_loader(config_file),
+        advanced_open=settings.advanced_open,
+        remember_advanced_open=advanced_panel_saver(config_file),
     )
 
 

@@ -12,6 +12,8 @@ catalog. The page only draws the view models' state and forwards user actions.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt
 from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtWidgets import (
@@ -61,6 +63,8 @@ class SearchPage(QWidget):
         actions: ActionsViewModel | None = None,
         saved: SavedSearchesViewModel | None = None,
         summary: SummaryViewModel | None = None,
+        advanced_open: bool = False,
+        remember_advanced_open: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__(host)
         # Keep strong references to the view models and the widgets this page holds.
@@ -89,7 +93,15 @@ class SearchPage(QWidget):
             )
         if saved is not None:
             self._saved_view = SavedSearchesView(host, saved, search, catalog)
-        self.filters = FilterBar(search, catalog, host, self, trailing=self._trailing_actions())
+        self.filters = FilterBar(
+            search,
+            catalog,
+            host,
+            self,
+            trailing=self._trailing_actions(),
+            advanced_open=advanced_open,
+            remember_open=remember_advanced_open,
+        )
         self._build_layout()
         self._unsubscribers = [search.subscribe(self._redraw)]
         catalog.subscribe(self._apply_texts)
@@ -114,6 +126,9 @@ class SearchPage(QWidget):
         self._message.setProperty("role", "muted")
         self._results_title = QLabel(self)
         self._results_title.setProperty("role", "title")
+        # "Filtered: ..." names the options in use (M11-T14); hidden when every option is default.
+        self._filtered = QLabel(self)
+        self._filtered.setProperty("role", "muted")
         self._list = ResultListView(self, self._toggle_row)
         self._list.setFrameShape(QFrame.Shape.NoFrame)
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
@@ -172,6 +187,7 @@ class SearchPage(QWidget):
     def _results_card(self) -> Card:
         """The results title, the count on its right, then the list (no frame of its own)."""
         card = Card("", self)
+        card.body().addWidget(self._filtered)
         head = QHBoxLayout()
         head.addWidget(self._results_title)
         head.addStretch(1)
@@ -254,6 +270,13 @@ class SearchPage(QWidget):
         self.filters.redraw()
         self._redraw_banner()
         self._redraw_message()
+        self._redraw_filtered()
+
+    def _redraw_filtered(self) -> None:
+        """The "Filtered: ..." line of the options in use; hidden when there are none."""
+        text = self._search.filtered_text
+        self._filtered.setText("" if text is None else text)
+        self._filtered.setVisible(text is not None)
 
     def _redraw_edit(self) -> None:
         """Show the query; the text change it causes is not a new search (M5-T06)."""

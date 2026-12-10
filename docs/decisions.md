@@ -600,3 +600,4 @@ Template:
   - Editing From/To by hand clears the quick period; choosing a period fills From/To. A saved search with a period re-resolves it against today when it is rerun.
   - *Group by file* is a remembered preference (M8-T12): it is in the panel but not counted in the badge and not changed by Reset all.
 - **Consequences:** M11 has 14 tasks. The parity, docs and gate tasks wait for the new tasks.
+- **Addendum (2026-12-11):** the M11-T14 screenshot review showed that recent searches which differ only in their options look identical in the list; **M11-T15 · Recent and saved searches show their options** was added (M11 has 15 tasks). The M11-T14 panel takes three lines instead of two, because two did not fit 1280 px in the app theme.

@@ -15,7 +15,6 @@ from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.filter_bar import MODES
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.search.query import FilterSpec, SearchMode
 from docsearch.services.daemon import DaemonState
@@ -141,7 +140,7 @@ def test_checkbox_mirrors_the_view_model_without_starting_a_search(qtbot: QtBot)
     assert window.search_page.filters._fuzzy.isChecked() is True
     assert service.calls == []  # showing the state starts no search
 
-    window.search_page.filters._mode.setCurrentIndex(MODES.index(SearchMode.EXACT))
+    window.search_page.filters._accents.setChecked(True)
 
     assert window.search_page.filters._fuzzy.isChecked() is False
 

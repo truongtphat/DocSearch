@@ -69,6 +69,8 @@ class Settings:
     # Show search results one row per file, expandable to its hits (M8-T12); the search tab
     # saves a change of its "Group by file" box here.
     group_by_file: bool = True
+    # The search tab's Advanced panel was open (M11-T14); the tab saves a change of it here.
+    advanced_open: bool = False
     # Index new and changed files once when the indexer starts (M6-T01); read at each start.
     startup_check: bool = True
     # Watch the source folders while the indexer runs and check changed ones (M6-T02).

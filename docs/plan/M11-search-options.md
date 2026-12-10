@@ -86,11 +86,18 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** view-model tests (browse with a date, a type, a folder; no filter → cleared; paging; sort) and widget tests (rows drawn, preview and open of a browsed file); `scripts/check.ps1` passes.
   - **Result:** 2026-12-11 – 2026-12-11 – a blank search box with a filter (type, folder, dates, quick period) or a filters-only query lists the matching files in the app, newest or oldest first: SearchService.browse_hits returns each file as a SearchHit on unit 1 with an empty snippet (browsed_hit), so list, preview (page 1, no match lookup without words) and open work unchanged; browse rows show folder and modified day; message 'N files, newest first' / 'No files match these filters.'; export of a browse refused (error.export_browse); blank-box browse not recorded as recent. Page loading moved to gui/viewmodels/search_loading.py. Review passed first round. CHECK OK.
 
-- [ ] **M11-T14 · Advanced panel in the app**
+- [x] **M11-T14 · Advanced panel in the app**
   - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py`), `src/docsearch/gui/views/search_page.py`, settings for the open/closed state, `src/docsearch/gui/i18n/*.toml`, tests
   - **Depends on:** M11-T07, M11-T13
   - **Do:** the filter row becomes a folded **Advanced ▾ (n)** panel: Match, Accents must match, Include OCR typos, Date (quick period + From/To kept in step), Type, Folder, Sort, Group by file, Reset all; not-allowed combinations disabled with a tooltip; "Filtered: …" line above the results; a new session starts on the defaults, the panel remembers open/closed. Texts in VI and EN (split from M11-T07, D-084).
   - **Done when:** widget tests (folded by default, opens, badge and Filtered line follow the view model, disabled controls carry their tooltip, Reset all, keyboard reachable, open/closed remembered); the layout fits 1280 px; screenshots via `docsearch-gui-screenshot` folded and open; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-11 – 2026-12-11 – the filter row is one line (Advanced ▾ (n), Export, Save); the toggle folds out the panel (gui/views/advanced_panel.py, advanced_rows.py) with Match, Accents, spelling, Sort, Group by file, Modified period + From/To, PDF/Word, Folder, Reset all, drawn from the view model; disabled controls carry their tooltip; Filtered line above the results; advanced_open remembered in the settings. Three lines instead of two to fit 1280 px (measured 1204/1191 px open). Screenshot skill adds <lang>-search-advanced.png; screenshots reviewed EN + VI. Follow-up M11-T15 (recent list shows options). Review passed first round. CHECK OK.
+
+- [ ] **M11-T15 · Recent and saved searches show their options**
+  - **Files:** `src/docsearch/gui/views/saved_searches_view.py` (or the panel widget it uses), `src/docsearch/gui/viewmodels/saved_searches_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
+  - **Depends on:** M11-T14
+  - **Do:** a recent or saved entry whose options differ from the defaults shows them after the text (for example "Công · Any word · Last quarter"), using the same catalog texts as the "Filtered: …" line; two entries that differ only in options no longer look the same (found in the M11-T14 screenshot review, D-084).
+  - **Done when:** view-model test of the entry label for default and non-default options; widget test that two such entries show different text; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M11-T08 · CLI = app parity for every option**
@@ -123,7 +130,7 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
 
 - [ ] **M11-T12 · Gate: search options and agent command**
   - **Files:** `docs/plan/M11-search-options.md` (gate result)
-  - **Depends on:** M11-T01 … M11-T11, M11-T13, M11-T14
+  - **Depends on:** M11-T01 … M11-T11, M11-T13 … M11-T15
   - **Do:** run skill `docsearch-milestone-gate` against the gate above.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

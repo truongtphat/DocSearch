@@ -15,7 +15,6 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.filter_bar import MODES
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.widgets.result_delegate import ROW_HEIGHT
 from docsearch.gui.widgets.row_paint import TAG_COLOR
@@ -78,7 +77,7 @@ def test_mode_choice_runs_the_search_with_that_mode(qtbot: QtBot) -> None:
     window, service, _search = _window(qtbot)
     window.search_page._edit.setText("abc")
 
-    window.search_page.filters._mode.setCurrentIndex(MODES.index(SearchMode.FUZZY))
+    window.search_page.filters._fuzzy.setChecked(True)
 
     assert len(service.calls) == 1
     assert service.calls[-1].mode is SearchMode.FUZZY

@@ -107,6 +107,8 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         on_problems_opened=on_problems_opened,
         on_help=UserGuide(catalog=gui.catalog, actions=gui.actions).open,
         open_archives=lambda parent: _open_archives(parent, gui),
+        advanced_open=gui.advanced_open,
+        remember_advanced_open=gui.remember_advanced_open,
     )
 
 

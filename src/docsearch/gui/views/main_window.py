@@ -64,6 +64,8 @@ class MainWindow(QMainWindow):
         on_problems_opened: Callable[[], None] | None = None,
         on_help: Callable[[], None] | None = None,
         open_archives: Callable[[QWidget], None] | None = None,
+        advanced_open: bool = False,
+        remember_advanced_open: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -89,6 +91,8 @@ class MainWindow(QMainWindow):
             actions=actions,
             saved=saved,
             summary=summary,
+            advanced_open=advanced_open,
+            remember_advanced_open=remember_advanced_open,
         )
         self._build_status_bar(shell, catalog, activity, problems)
         self._build_central()

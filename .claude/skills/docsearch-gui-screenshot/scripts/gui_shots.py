@@ -58,6 +58,7 @@ from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
+from docsearch.search.query import MatchType
 from docsearch.services.indexing import IndexingService, open_default_index
 from docsearch_testkit.archives import write_zip
 from docsearch_testkit.docx_gen import generate_docx_set
@@ -76,7 +77,8 @@ TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY)
 DIALOG_IDS = ("settings", "wizard", "archives")
 PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
-SCREENS = (*TAB_IDS, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD)
+ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
+SCREENS = (*TAB_IDS, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD, ADVANCED_SCREEN)
 DARK_SUFFIX = "-dark"
 PDF_SUFFIX = ".pdf"
 DOCX_SUFFIX = ".docx"
@@ -341,6 +343,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
         PreviewShot(PREVIEW_WORD, words.docx, DOCX_SUFFIX, WORD_PREVIEW_WAIT_S),
     )
     results.extend(_capture_preview(app, window, gui, shots, case) for case in previews)
+    results.append(_capture_advanced(app, window, gui, shots, words.pdf))
     window.close()
     app.processEvents()
     return EXIT_OK if all(results) else EXIT_FAIL
@@ -431,6 +434,21 @@ def _capture_preview(
         print(f"PREVIEW-FAILED {name} {reason}")
         return False
     return _save_grab(app, window, shots.out, name)
+
+
+def _capture_advanced(
+    app: QApplication, window: MainWindow, gui: GuiContainer, shots: ShotSet, query: str
+) -> bool:
+    """The search tab with the Advanced panel open and one option set ("any word"), so the badge
+    and the "Filtered: ..." line show; grabbed as ``<lang>-search-advanced.png`` (M11-T14)."""
+    gui.search.set_query(query)
+    gui.search.set_match(MatchType.ANY)
+    gui.search.run()
+    settle(app)
+    window.show_tab(TAB_SEARCH)
+    window.search_page.filters.set_advanced_open(True)
+    app.processEvents()
+    return _save_grab(app, window, shots.out, shots.name(ADVANCED_SCREEN))
 
 
 def _result_view(window: MainWindow) -> ResultListView:

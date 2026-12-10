@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-11 · M11-T14 Advanced panel in the app
+- What: the search tab's filter row is one line, **Advanced ▾ (n)** plus Export and Save. The toggle folds out a panel with every search option: Match, Accents must match, Allow small spelling differences, Sort, Group by file, Modified (quick period) with From/To, PDF/Word and Folder, and Reset all.
+  - `(n)` counts the options in use, and a "Filtered: …" line above the results names them. A control that is not allowed now is greyed out with a tooltip that says why.
+  - The panel remembers only whether it was open (`advanced_open` in the settings file). Each new session starts on the default options.
+  - The panel takes three lines, because two lines did not fit a 1280 px window in the app theme. It measured 1204 px (EN) and 1191 px (VI) when open; a test checks this.
+  - The screenshot skill also takes `<lang>-search-advanced.png` (the panel open with one option set).
+- Files: `gui/views/advanced_panel.py`, `advanced_rows.py` (new), `filter_bar.py`, `search_page.py`, `main_window.py`, `gui/app.py`, `gui/container.py`, `config/settings.py`, `config/loader.py`, texts EN + VI draft, the screenshot skill, tests (uses of the removed mode box replaced by the checkboxes).
+- Decisions: D-080, D-084.
+
 ## 2026-12-11 · Skill fix: state_tool prints UTF-8
 - What: `state_tool.py get` printed in the console code page, so an en dash read back into `set` on Windows became the control character U+0096 in STATE.md (it happened once and was repaired). The tool now always prints UTF-8, and `set` / `history` refuse U+0080–U+009F characters.
 - Files: `.claude/skills/docsearch-phase/scripts/state_tool.py`, its tests.

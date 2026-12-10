@@ -18,7 +18,6 @@ from docsearch.gui.indexer_process import IndexerProcess, ProcessHandle
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.filter_bar import MODES
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.widgets.saved_searches_panel import SavedSearchesPanel
 from docsearch.services.daemon import DaemonState
@@ -81,7 +80,7 @@ def test_rerun_fills_the_search_box_mode_and_dates_and_runs_once(qtbot: QtBot) -
     saved.rerun(search_id)
 
     assert window.search_page._edit.text() == "tong tien"
-    assert window.search_page.filters._mode.currentIndex() == MODES.index(SearchMode.FUZZY)
+    assert window.search_page.filters._fuzzy.isChecked()
     assert window.search_page.filters._from.date().toString("yyyy-MM-dd") == "2024-03-01"
     assert window.search_page.filters._to.date() == window.search_page.filters._to.minimumDate()
     assert len(search_service.calls) == calls_before + 1
