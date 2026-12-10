@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T02 Quick periods and quarters
+- What: the `date:` filter also takes a month (`date:2024-03`), a quarter (`date:2024-Q3`, Q1 = Jan–Mar) and quick periods: `today`, `last-7-days`, `this-month`, `last-month`, `this-quarter`, `last-quarter`, `this-year`, `last-year` (calendar periods, on the file's modified date).
+  - A wrong value gets a message that lists every accepted form. Existing `date:` and `year:` forms behave as before.
+  - "Today" is passed in, so quick periods are tested on fixed dates (year and quarter boundaries, leap years). The CLI and the app offer the same periods in later tasks.
+- Files: `domain/search_spec.py` (`Period`), `search/periods.py` (new), `search/errors.py` (new, `QueryError` moved), `search/query.py`, tests.
+- Decisions: D-080.
+
 ## 2026-12-10 · M11-T01 Match types in the search engine
 - What: besides the default (all words), the search engine and service can match **any word**, an **exact phrase**, words that **start with** the typed letters (at least 2), or text that **contains** the typed characters anywhere, also inside a word (at least 3, accents ignored, on the existing trigram table).
   - Combinations that cannot work (contains + exact accents, OCR typos + anything but all words) give a plain error.

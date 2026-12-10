@@ -81,7 +81,7 @@ _HOSTILE = (
     "hợp đồng " * 100,
 )
 
-_BAD_FILTER_INPUTS = ("type:", "folder:", "year:", "date:..")
+_BAD_FILTER_INPUTS = ("type:", "folder:", "year:", "date:..", "date:0000-03", "date:0000-Q1")
 
 
 @pytest.fixture(scope="module")

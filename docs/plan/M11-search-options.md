@@ -37,12 +37,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** unit tests per type (Vietnamese with and without accents, quoted phrase inside, short words refused, not-allowed combinations, finance values only expanded for all/any); engine tests on the synthetic corpus return the expected pages per type, grouped and ungrouped; the default search's results are unchanged (existing tests untouched and passing); `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – MatchType (all, any, phrase, prefix, contains) in the engine and service; contains runs on pages_tri; prefix ≥ 2 and contains ≥ 3 characters; not-allowed combinations raise QueryError; finance tokens only for all/any; prefix and contains highlights; default search unchanged (existing tests untouched). Seed note: unicode61 already splits HD2024-0015, so the contains-only test uses the part 015. CHECK OK.
 
-- [ ] **M11-T02 · Quick periods and quarters** _(in progress)_
+- [x] **M11-T02 · Quick periods and quarters**
   - **Files:** `src/docsearch/search/query.py` (or a new `search/periods.py`), `src/docsearch/domain/search_spec.py`, tests
   - **Depends on:** M11-T01
   - **Do:** `date:` accepts `YYYY-MM`, `YYYY-Qn`, `today`, `last-7-days`, `this-month`, `last-month`, `this-quarter`, `last-quarter`, `this-year`, `last-year`, resolved to From/To days against an injected "today" (no clock in pure code); a `Period` enum the app and the CLI share.
   - **Done when:** tests for every period on fixed dates, including year and quarter boundaries (1 Jan, 31 Mar, 1 Oct, 31 Dec) and leap years; bad values raise `QueryError` naming the accepted forms; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-10 – Period enum (8 quick periods) in domain; search/periods.py resolves date: values YYYY-MM-DD[..], YYYY-MM, YYYY-Qn and period words against an injected today (QueryParser(today=...), called only for date:); QueryError moved to search/errors.py (re-exported); bad values name the accepted forms; year 0 refused cleanly (fix round 1). CHECK OK.
 
 - [ ] **M11-T03 · Browse by date and sort**
   - **Files:** `src/docsearch/search/engine.py`, `src/docsearch/search/file_groups.py`, `src/docsearch/index/search_queries.py`, `src/docsearch/domain/search_spec.py`, tests

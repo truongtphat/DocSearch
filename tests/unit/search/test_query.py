@@ -6,13 +6,17 @@ All sample text is synthetic. Ambiguous numbers are read with the Vietnamese pac
 from __future__ import annotations
 
 import unicodedata
+from collections.abc import Callable
 from datetime import date
 
 import pytest
 
+from docsearch.domain import search_spec
+from docsearch.search import errors
 from docsearch.search.query import (
     FilterSpec,
     MatchType,
+    Period,
     Query,
     QueryError,
     QueryParser,
@@ -387,3 +391,40 @@ def test_filters_are_parsed_the_same_for_every_match_type(
 def test_query_carries_match_type_with_all_as_default(parser: QueryParser) -> None:
     bare = Query(terms=(Term(text="a"),), filters=FilterSpec(), mode=SearchMode.NORMAL)
     assert bare.match is MatchType.ALL
+
+
+def _parser_with_today(today: Callable[[], date]) -> QueryParser:
+    packs = builtin_registry().enabled(("vi", "en"))
+    return QueryParser(Normalizer(packs), FinanceTokenizer(packs), today=today)
+
+
+def _no_clock() -> date:
+    raise AssertionError("the clock must not be read for this query")
+
+
+def test_date_period_uses_the_injected_today() -> None:
+    parser = _parser_with_today(lambda: date(2024, 10, 1))
+    query = parser.parse("hop dong date:last-quarter")
+    assert query.filters.modified_from == date(2024, 7, 1)
+    assert query.filters.modified_to == date(2024, 9, 30)
+    assert query.terms == parser.parse("hop dong").terms
+
+
+def test_date_quarter_filter_with_words(parser: QueryParser) -> None:
+    query = parser.parse("thue date:2024-Q1 type:pdf")
+    assert query.filters.modified_from == date(2024, 1, 1)
+    assert query.filters.modified_to == date(2024, 3, 31)
+    assert query.filters.kinds == ("pdf",)
+    assert [term.text for term in query.terms] == ["thue"]
+
+
+def test_parse_without_date_never_calls_today() -> None:
+    parser = _parser_with_today(_no_clock)
+    spec = parser.parse("hop dong year:2024").filters
+    assert spec.modified_from == date(2024, 1, 1)
+    assert spec.modified_to == date(2024, 12, 31)
+
+
+def test_query_error_still_importable_from_query() -> None:
+    assert QueryError is errors.QueryError
+    assert Period is search_spec.Period

@@ -18,15 +18,17 @@ Never log the query text.
 from __future__ import annotations
 
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
 
-from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
 from docsearch.domain.search_spec import FilterSpec as FilterSpec  # noqa: PLC0414 - re-export
 from docsearch.domain.search_spec import MatchType as MatchType  # noqa: PLC0414 - re-export
+from docsearch.domain.search_spec import Period as Period  # noqa: PLC0414 - re-export
 from docsearch.domain.search_spec import SearchMode as SearchMode  # noqa: PLC0414 - re-export
+from docsearch.search.errors import QueryError as QueryError  # noqa: PLC0414 - re-export
+from docsearch.search.periods import date_bounds, year_bounds
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.normalize import Normalizer, to_nfc
 
@@ -37,16 +39,10 @@ _KIND_WORDS: tuple[str, ...] = tuple(
 )
 
 _PIECE = re.compile(r'"([^"]*)"?|([^\s"]+)')
-_YEAR_RANGE = re.compile(r"(\d{4})(?:-(\d{4}))?")
-_DATE_RANGE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?")
 # Shortest word a 'starts with' search accepts (letters or digits), and shortest text a
 # 'contains' search accepts (characters). Shorter ones match too much or nothing (D-080).
 PREFIX_MIN_CHARS = 2
 CONTAINS_MIN_CHARS = 3
-
-
-class QueryError(DocSearchError):
-    """The search text or a filter value is not valid."""
 
 
 @dataclass(frozen=True)
@@ -158,41 +154,16 @@ def normalize_folder(value: str) -> str:
     return cleaned
 
 
-def _iso_day(text: str) -> date:
-    try:
-        return date.fromisoformat(text)
-    except ValueError:
-        raise QueryError("date filter has an invalid calendar date") from None
-
-
-def _year_bounds(value: str) -> tuple[date, date]:
-    match = _YEAR_RANGE.fullmatch(value.strip())
-    if match is None:
-        raise QueryError("year filter must be YYYY or YYYY-YYYY")
-    first = int(match.group(1))
-    last = int(match.group(2) or first)
-    if first > last:
-        raise QueryError("year filter range starts after it ends")
-    return _iso_day(f"{first:04d}-01-01"), _iso_day(f"{last:04d}-12-31")
-
-
-def _date_bounds(value: str) -> tuple[date, date]:
-    match = _DATE_RANGE.fullmatch(value.strip())
-    if match is None:
-        raise QueryError("date filter must be YYYY-MM-DD or YYYY-MM-DD..YYYY-MM-DD")
-    start = _iso_day(match.group(1))
-    end = _iso_day(match.group(2) or match.group(1))
-    if start > end:
-        raise QueryError("date filter range starts after it ends")
-    return start, end
-
-
-def _apply_filter(spec: FilterSpec, key: str, value: str) -> FilterSpec:
+def _apply_filter(spec: FilterSpec, key: str, value: str, today: Callable[[], date]) -> FilterSpec:
+    """``today`` is called only for a ``date:`` value (quick periods need it)."""
     if key == "type":
         return replace(spec, kinds=_union(spec.kinds, _kind(value)))
     if key == "folder":
         return replace(spec, folder=normalize_folder(value))
-    start, end = _year_bounds(value) if key == "year" else _date_bounds(value)
+    if key == "year":
+        start, end = year_bounds(value)
+    else:
+        start, end = date_bounds(value, today())
     return replace(spec, modified_from=start, modified_to=end)
 
 
@@ -203,9 +174,16 @@ class QueryParser:
     injection). Parsing is pure: the same text and settings always give the same query.
     """
 
-    def __init__(self, normalizer: Normalizer, finance: FinanceTokenizer) -> None:
+    def __init__(
+        self,
+        normalizer: Normalizer,
+        finance: FinanceTokenizer,
+        *,
+        today: Callable[[], date] = date.today,
+    ) -> None:
         self._normalizer = normalizer
         self._finance = finance
+        self._today = today
 
     def parse(
         self,
@@ -234,7 +212,7 @@ class QueryParser:
                 if filter_word is not None:
                     key, value = filter_word
                     value, index = _filter_value(value, pieces, index)
-                    spec = _apply_filter(spec, key, value)
+                    spec = _apply_filter(spec, key, value, self._today)
                     continue
                 term = self._word_term(piece.text, mode, match)
             if term is not None:

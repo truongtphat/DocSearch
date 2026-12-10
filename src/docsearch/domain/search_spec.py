@@ -29,6 +29,19 @@ class MatchType(StrEnum):
     CONTAINS = "contains"  # the typed text anywhere, also inside a word (trigram table)
 
 
+class Period(StrEnum):
+    """Quick periods on the file's modified date (D-080). Calendar year; Q1 = Jan-Mar."""
+
+    TODAY = "today"
+    LAST_7_DAYS = "last-7-days"
+    THIS_MONTH = "this-month"
+    LAST_MONTH = "last-month"
+    THIS_QUARTER = "this-quarter"
+    LAST_QUARTER = "last-quarter"
+    THIS_YEAR = "this-year"
+    LAST_YEAR = "last-year"
+
+
 @dataclass(frozen=True)
 class FilterSpec:
     """Filters as plain values (no SQL).
