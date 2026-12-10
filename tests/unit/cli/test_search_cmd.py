@@ -138,7 +138,7 @@ def test_no_match_prints_a_short_message(runner: CliRunner) -> None:
 
     result = runner.invoke(app, ["search", "--no-group", "khong co tu nay"])
 
-    assert result.exit_code == ExitCode.OK
+    assert result.exit_code == ExitCode.NO_RESULTS
     assert "Found 0 results" in result.stdout
     assert "No matches." in result.stdout
 
@@ -211,7 +211,7 @@ def test_search_saves_last_results_without_snippet_text(runner: CliRunner) -> No
 def test_empty_index_gives_zero_results(runner: CliRunner) -> None:
     result = runner.invoke(app, ["search", "--no-group", "hop dong"])
 
-    assert result.exit_code == ExitCode.OK
+    assert result.exit_code == ExitCode.NO_RESULTS
     assert "Found 0 results" in result.stdout
     assert "(searched 0 files, 0 pages)" in result.stdout
 

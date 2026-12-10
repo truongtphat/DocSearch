@@ -13,7 +13,13 @@ import typer
 
 from docsearch.cli.commands.index_cmd import summary_to_dict
 from docsearch.cli.context import get_context, load_container
-from docsearch.cli.output import call_or_exit, print_json, print_status, print_table
+from docsearch.cli.output import (
+    JSON_SCHEMA_VERSION,
+    call_or_exit,
+    print_json,
+    print_status,
+    print_table,
+)
 from docsearch.domain.enums import FileKind
 from docsearch.domain.status import OcrProgress, StatusReport
 
@@ -112,6 +118,7 @@ def report_to_dict(report: StatusReport) -> dict[str, Any]:
     """The status report as JSON-ready data (counts, labels and the run summary; no paths)."""
     ocr = report.ocr
     return {
+        "schema_version": JSON_SCHEMA_VERSION,
         "indexed": report.indexed,
         "files_by_state": {state.value: count for state, count in report.files_by_state.items()},
         "files_by_kind": {kind.value: count for kind, count in report.files_by_kind.items()},

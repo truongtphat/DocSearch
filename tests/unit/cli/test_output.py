@@ -65,7 +65,7 @@ def test_exit_code_mapping() -> None:
 
 
 def test_exit_code_values_are_stable() -> None:
-    assert [int(code) for code in ExitCode] == [0, 1, 2, 3, 4]
+    assert [int(code) for code in ExitCode] == [0, 1, 2, 3, 4, 5]
 
 
 def test_error_string_includes_path_when_given() -> None:

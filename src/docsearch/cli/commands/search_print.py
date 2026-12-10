@@ -8,17 +8,20 @@ are the only document text printed.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from datetime import date, datetime
 from typing import Any
 
 from rich.console import Console
 from rich.markup import escape
 
+from docsearch.cli.output import JSON_SCHEMA_VERSION
 from docsearch.domain.enums import TextSource
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
-from docsearch.domain.search_spec import FilterSpec, MatchType, SortOrder
+from docsearch.domain.search_spec import FilterSpec, MatchType, SearchMode, SortOrder
 from docsearch.ocr.confidence import ocr_label
 from docsearch.services.search import FileSearchResult
 
+_NS_PER_SECOND = 1_000_000_000  # the same unit as ``files.mtime_ns`` (see search/engine.py)
 _HIGHLIGHT_OPEN = "[bold yellow]"
 _HIGHLIGHT_CLOSE = "[/bold yellow]"
 _RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
@@ -30,6 +33,34 @@ MAX_UNITS_LISTED = 10
 def console() -> Console:
     """Plain console: no highlighting of its own, no emoji codes, no hard wrapping."""
     return Console(highlight=False, emoji=False, soft_wrap=True)
+
+
+def local_date(mtime_ns: int) -> date:
+    """Local calendar day of a file's modified time (moved here from search_browse, M11-T06)."""
+    return datetime.fromtimestamp(mtime_ns // _NS_PER_SECOND).date()
+
+
+def query_fields(
+    text: str, mode: SearchMode, match: MatchType, sort: str, filters: FilterSpec, *, snippets: bool
+) -> dict[str, Any]:
+    """The ``query`` object of the JSON: what was asked and the filters actually used."""
+    dates = (filters.modified_from, filters.modified_to)
+    return {
+        "text": text,
+        "mode": str(mode),
+        "match": str(match),
+        "sort": sort,
+        "folder": filters.folder,
+        "kinds": list(filters.kinds),
+        "modified_from": None if dates[0] is None else dates[0].isoformat(),
+        "modified_to": None if dates[1] is None else dates[1].isoformat(),
+        "snippets": snippets,
+    }
+
+
+def envelope(view: str, query: dict[str, Any]) -> dict[str, Any]:
+    """The keys every search view starts with: schema version, view name and the query."""
+    return {"schema_version": JSON_SCHEMA_VERSION, "view": view, "query": query}
 
 
 def ocr_tag(hit: SearchHit) -> str:
@@ -118,6 +149,9 @@ def hit_fields(hit: SearchHit, *, snippets: bool = True) -> dict[str, Any]:
     confidence = None if hit.ocr_confidence is None else round(hit.ocr_confidence, 4)
     return {
         "path": str(hit.file_path),
+        "file_name": hit.file_path.name,
+        "folder": str(hit.file_path.parent),
+        "modified": local_date(hit.file_mtime_ns).isoformat(),
         "kind": str(hit.kind),
         "unit_label": hit.unit_label,
         "unit_number": hit.unit_number,
@@ -143,10 +177,16 @@ def summary_fields(
 
 
 def file_search_to_dict(
-    result: FileSearchResult, counts: CorpusCounts, first: int, *, snippets: bool = True
+    result: FileSearchResult,
+    counts: CorpusCounts,
+    first: int,
+    *,
+    query: dict[str, Any],
+    snippets: bool = True,
 ) -> dict[str, Any]:
     """The grouped search as JSON-ready data: one entry per file, hits inside it."""
     return {
+        **envelope("files", query),
         "total_files": result.total_files,
         "total_hits": result.total_hits,
         **summary_fields(result.page, result.page_size, result.elapsed, counts),
@@ -161,6 +201,9 @@ def _file_to_dict(number: int, group: FileGroup, snippets: bool) -> dict[str, An
     return {
         "number": number,
         "path": str(group.file_path),
+        "file_name": group.file_path.name,
+        "folder": str(group.file_path.parent),
+        "modified": local_date(group.best.file_mtime_ns).isoformat(),
         "kind": str(group.kind),
         "hit_count": group.hit_count,
         "units": list(group.units),

@@ -15,6 +15,7 @@ from rich.markup import escape
 from docsearch.cli.commands.search_print import (
     _snippet_markup,
     console,
+    envelope,
     hit_fields,
     ocr_tag,
     summary_fields,
@@ -69,10 +70,16 @@ def _footer(result: SearchResult, first: int) -> str:
 
 
 def search_to_dict(
-    result: SearchResult, counts: CorpusCounts, first: int, *, snippets: bool = True
+    result: SearchResult,
+    counts: CorpusCounts,
+    first: int,
+    *,
+    query: dict[str, Any],
+    snippets: bool = True,
 ) -> dict[str, Any]:
     """The search result as JSON-ready data. Snippets carry the text; nothing else does."""
     return {
+        **envelope("pages", query),
         "total": result.total,
         **summary_fields(result.page, result.page_size, result.elapsed, counts),
         "hits": [

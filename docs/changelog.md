@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-10 · M11-T06 Stable JSON output and exit codes
+- What: scripts and AI agents get a JSON contract.
+  - `search --json` (pages, files and browse views) and `status --json` carry `schema_version: 1`. Search also echoes the query and the options used (`query`: text, mode, match, sort, folder, types, dates, snippets).
+  - Every result also has its file name, folder and modified date.
+  - [docs/cli-json.md](cli-json.md) lists every key with its type. A test compares real output with it for every match type, browse and `--no-snippets`. Keys are only added, so existing readers keep working.
+  - `docsearch search` exits 5 when it finds nothing (D-083). 0 found, 2 bad query or option, and 1, 3, 4 are unchanged. The JSON is printed before the exit.
+- Files: `cli/output.py` (`ExitCode.NO_RESULTS`, `JSON_SCHEMA_VERSION`), `cli/commands/search_*.py`, `status_cmd.py`, `domain/models.py` (modified time on hits), `index/search_queries.py`, `services/search_support.py`, `docs/cli-json.md` (new), tests (no-result exits now 5; exact key lists include the new keys); dev guide, CLI skill.
+- Decisions: D-081, D-083.
+
 ## 2026-12-10 · M11-T05 CLI options
 - What: `docsearch search` gets `--match all|any|phrase|prefix|contains`, `--sort relevance|newest|oldest`, `--limit N` (1–100 per page) and `--no-snippets` (no document text in plain or JSON output).
   - A search with no words but a filter lists the matching files, newest first (`docsearch search --type pdf "date:last-month"`), and `open N` opens file N at page 1.

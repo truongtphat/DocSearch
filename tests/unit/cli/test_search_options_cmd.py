@@ -234,7 +234,7 @@ def test_browse_with_no_files_says_so(runner: CliRunner) -> None:
 
     result = runner.invoke(app, ["search", "year:1999"])
 
-    assert result.exit_code == ExitCode.OK
+    assert result.exit_code == ExitCode.NO_RESULTS
     assert "No files match these filters." in result.stdout
 
 
@@ -246,6 +246,9 @@ def test_browse_json_has_no_text_fields(runner: CliRunner) -> None:
     assert result.exit_code == ExitCode.OK
     payload = json.loads(result.stdout)
     assert set(payload) == {
+        "schema_version",
+        "view",
+        "query",
         "browse",
         "total_files",
         "page",
@@ -260,10 +263,12 @@ def test_browse_json_has_no_text_fields(runner: CliRunner) -> None:
     assert payload["total_files"] == 4
     assert payload["sort"] == "newest"
     first = payload["files"][0]
-    assert set(first) == {"number", "path", "kind", "modified", "page_count"}
+    assert set(first) == {"number", "path", "file_name", "folder", "kind", "modified", "page_count"}
     assert first == {
         "number": 1,
         "path": _path("ban_09.pdf"),
+        "file_name": "ban_09.pdf",
+        "folder": str(ROOT),
         "kind": "pdf",
         "modified": "2024-09-10",
         "page_count": 1,

@@ -124,6 +124,7 @@ def build_hit(
         ocr_confidence=match.ocr_confidence if is_ocr else None,
         score=match.score,
         needs_ocr=match.file_state is FileState.OCR_PENDING,
+        file_mtime_ns=match.file_mtime_ns,
     )
 
 

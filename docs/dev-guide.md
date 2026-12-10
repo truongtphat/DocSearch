@@ -153,6 +153,9 @@ No problems found.
   "date:last-month"`) the command lists the matching files, newest first, and `open N` opens
   file N at page 1. A line `Options: …` names the match type, sort and dates in use when any is
   not the default (M11, D-080).
+  `search` exits 0 when it finds something, 5 when it finds nothing, 2 for a bad query or option
+  (D-083). The `--json` fields of `search` and `status` are documented in
+  [cli-json.md](cli-json.md); a test checks the output against that page.
 - `docsearch open N [--folder]` opens hit N of the last search: a PDF opens at its page in
   SumatraPDF when it is on PATH, in the per-user folder (%LOCALAPPDATA%) or in Program Files, otherwise in the default viewer. `--folder`
   selects the file in Explorer. A moved or deleted file exits with 1 and asks for `docsearch index`.

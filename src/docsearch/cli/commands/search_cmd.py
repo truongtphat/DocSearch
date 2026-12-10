@@ -15,16 +15,17 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
-from docsearch.cli.commands.search_browse import browse_to_dict, print_browse
+from docsearch.cli.commands.search_browse import browse_to_dict, order_name, print_browse
 from docsearch.cli.commands.search_flat import print_flat, search_to_dict
 from docsearch.cli.commands.search_print import (
     _snippet_markup,  # noqa: F401 - re-exported: the search tests import it from this module
     file_search_to_dict,
     print_groups,
+    query_fields,
     search_options_line,
 )
 from docsearch.cli.context import get_context, load_container
@@ -155,10 +156,13 @@ def _flat(service: SearchService, opening: OpenService, as_json: bool, request: 
     first = first_number(result.page, result.page_size)
     _save_for_open(opening, list(result.hits), first)
     if as_json:
-        print_json(search_to_dict(result, counts, first, snippets=request.snippets))
+        query = _query(request, result.filters, str(request.sort))
+        print_json(search_to_dict(result, counts, first, query=query, snippets=request.snippets))
     else:
         options = search_options_line(request.match, request.sort, result.filters)
         print_flat(result, counts, first, options=options, snippets=request.snippets)
+    if result.total == 0:  # nothing found: exit 5 after the output (D-083)
+        raise typer.Exit(code=ExitCode.NO_RESULTS)
 
 
 def _grouped(
@@ -169,10 +173,14 @@ def _grouped(
     first = first_number(result.page, result.page_size)
     _save_for_open(opening, [group.best for group in result.groups], first)
     if as_json:
-        print_json(file_search_to_dict(result, counts, first, snippets=request.snippets))
+        query = _query(request, result.filters, str(request.sort))
+        data = file_search_to_dict(result, counts, first, query=query, snippets=request.snippets)
+        print_json(data)
     else:
         options = search_options_line(request.match, request.sort, result.filters)
         print_groups(result, counts, first, options=options, snippets=request.snippets)
+    if result.total_files == 0:  # nothing found: exit 5 after the output (D-083)
+        raise typer.Exit(code=ExitCode.NO_RESULTS)
 
 
 def _browse(service: SearchService, opening: OpenService, as_json: bool, request: _Request) -> None:
@@ -192,9 +200,17 @@ def _browse(service: SearchService, opening: OpenService, as_json: bool, request
     first = first_number(result.page, result.page_size)
     _remember_safely(lambda: opening.remember_files(result.files, first_number=first))
     if as_json:
-        print_json(browse_to_dict(result, counts, first, request.sort))
+        query = _query(request, result.filters, order_name(request.sort))
+        print_json(browse_to_dict(result, counts, first, request.sort, query=query))
     else:
         print_browse(result, counts, first, request.sort)
+    if result.total == 0:  # nothing found: exit 5 after the output (D-083)
+        raise typer.Exit(code=ExitCode.NO_RESULTS)
+
+
+def _query(request: _Request, filters: FilterSpec, sort: str) -> dict[str, Any]:
+    text, mode, match = request.query, request.mode, request.match
+    return query_fields(text, mode, match, sort, filters, snippets=request.snippets)
 
 
 def _choose_mode(exact: bool, fuzzy: bool) -> SearchMode:

@@ -1,0 +1,219 @@
+"""The ``--json`` output of search and status matches docs/cli-json.md (M11-T06).
+
+The documented field lists are read from the Markdown tables of ``docs/cli-json.md``, so the
+page is the single source: a key added to the program but not to the page fails here.
+All names and text are invented (seed_default_index).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path, PureWindowsPath
+from typing import Any
+
+import pytest
+from typer.testing import CliRunner
+
+from docsearch.cli.app import app
+from docsearch.cli.output import ExitCode
+from tests.unit.cli._support import install_fake_opener, seed_default_index
+
+DOC = Path(__file__).resolve().parents[3] / "docs" / "cli-json.md"
+MATCH_TYPES = ("all", "any", "phrase", "prefix", "contains")
+QUERY = "hop"
+NULL_SUFFIX = " or null"
+# The pages view numbers its hits across pages; the files view's hits are the Hit keys only.
+PAGE_HIT_EXTRA: dict[str, str] = {"number": "integer"}
+
+
+@pytest.fixture(autouse=True)
+def fake_opener(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Search never opens a viewer; the fake keeps the container away from the real one."""
+    install_fake_opener(monkeypatch)
+
+
+def documented_fields(heading: str) -> dict[str, str]:
+    """``{field: type}`` of the Markdown table that follows ``### heading`` in the doc."""
+    lines = DOC.read_text(encoding="utf-8").splitlines()
+    start = lines.index(f"### {heading}")
+    rows: list[list[str]] = []
+    for line in lines[start + 1 :]:
+        if line.startswith("#"):
+            break
+        if line.startswith("|"):
+            rows.append([cell.strip() for cell in line.strip().strip("|").split("|")])
+        elif rows:
+            break
+    assert rows, f"no table under the heading {heading!r}"
+    assert rows[0] == ["Field", "Type", "Meaning"], f"bad header under {heading!r}"
+    body = [row for row in rows[1:] if not set("".join(row)) <= set("-: ")]
+    return {row[0].strip("`"): row[1] for row in body}
+
+
+def _is_type(value: object, name: str) -> bool:
+    if name == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if name == "number":
+        return isinstance(value, int | float) and not isinstance(value, bool)
+    if name == "boolean":
+        return isinstance(value, bool)
+    if name == "string":
+        return isinstance(value, str)
+    if name == "array":
+        return isinstance(value, list)
+    if name == "object":
+        return isinstance(value, dict)
+    raise AssertionError(f"the doc uses an unknown type: {name}")
+
+
+def value_matches(value: object, documented: str) -> bool:
+    """True when ``value`` has the documented type; ``or null`` also allows ``None``."""
+    if value is None:
+        return documented.endswith(NULL_SUFFIX)
+    return _is_type(value, documented.removesuffix(NULL_SUFFIX))
+
+
+def assert_shape(data: Any, heading: str, extra: dict[str, str] | None = None) -> None:
+    """The object has exactly the documented keys, each with the documented type."""
+    documented = {**documented_fields(heading), **(extra or {})}
+    assert isinstance(data, dict), f"{heading}: not an object"
+    assert set(data) == set(documented), f"{heading}: keys {sorted(data)} != {sorted(documented)}"
+    for field, doc_type in documented.items():
+        assert value_matches(data[field], doc_type), f"{heading}.{field}={data[field]!r}"
+
+
+def assert_search_top(payload: dict[str, Any], view: str, heading: str) -> None:
+    assert payload["view"] == view
+    assert_shape(payload, heading)
+    assert_shape(payload["query"], "Query")
+
+
+def assert_hits(hits: list[Any], *, extra: dict[str, str] | None = None) -> None:
+    for hit in hits:
+        assert_shape(hit, "Hit", extra)
+        assert hit["file_name"] == PureWindowsPath(hit["path"]).name
+        assert hit["folder"] == str(PureWindowsPath(hit["path"]).parent)
+
+
+def assert_file_entries(files: list[Any]) -> None:
+    for entry in files:
+        assert_shape(entry, "File entry")
+        assert entry["file_name"] == PureWindowsPath(entry["path"]).name
+        assert entry["folder"] == str(PureWindowsPath(entry["path"]).parent)
+        assert_hits(entry["hits"])
+
+
+def assert_browse_files(files: list[Any]) -> None:
+    for entry in files:
+        assert_shape(entry, "Browse file")
+        assert entry["file_name"] == PureWindowsPath(entry["path"]).name
+        assert entry["folder"] == str(PureWindowsPath(entry["path"]).parent)
+
+
+def test_doc_lists_exit_codes() -> None:
+    text = DOC.read_text(encoding="utf-8")
+    for code in ExitCode:
+        assert re.search(rf"^\|\s*{int(code)}\s*\|", text, re.MULTILINE), code.name
+
+
+@pytest.mark.parametrize("match", MATCH_TYPES)
+@pytest.mark.parametrize("grouped", [False, True], ids=["no-group", "grouped"])
+def test_search_json_matches_the_doc(runner: CliRunner, match: str, grouped: bool) -> None:
+    seed_default_index()
+    args = ["--json", "search", QUERY, "--match", match]
+    if not grouped:
+        args.insert(2, "--no-group")
+
+    result = runner.invoke(app, args)
+
+    assert result.exit_code == ExitCode.OK
+    payload = json.loads(result.stdout)
+    assert payload["query"]["match"] == match
+    assert payload["query"]["text"] == QUERY
+    if grouped:
+        assert_search_top(payload, "files", "Search: files view")
+        assert payload["files"]
+        assert_file_entries(payload["files"])
+    else:
+        assert_search_top(payload, "pages", "Search: pages view")
+        assert payload["hits"]
+        assert_hits(payload["hits"], extra=PAGE_HIT_EXTRA)
+
+
+def test_browse_json_matches_the_doc(runner: CliRunner) -> None:
+    seed_default_index()
+
+    result = runner.invoke(app, ["--json", "search", "--type", "pdf"])
+
+    assert result.exit_code == ExitCode.OK
+    payload = json.loads(result.stdout)
+    assert_search_top(payload, "browse", "Search: browse view")
+    assert payload["files"]
+    assert_browse_files(payload["files"])
+
+
+@pytest.mark.parametrize("grouped", [False, True], ids=["no-group", "grouped"])
+def test_no_snippets_json_matches_the_doc(runner: CliRunner, grouped: bool) -> None:
+    seed_default_index()
+    args = ["--json", "search", QUERY, "--no-snippets"]
+    if not grouped:
+        args.insert(2, "--no-group")
+
+    payload = json.loads(runner.invoke(app, args).stdout)
+
+    assert payload["query"]["snippets"] is False
+    hits = (
+        [hit for entry in payload["files"] for hit in entry["hits"]] if grouped else payload["hits"]
+    )
+    assert hits
+    for hit in hits:
+        assert hit["snippet"] is None
+        assert hit["highlights"] == []
+    if grouped:
+        assert_file_entries(payload["files"])
+    else:
+        assert_hits(payload["hits"], extra=PAGE_HIT_EXTRA)
+
+
+def test_status_json_matches_the_doc(runner: CliRunner) -> None:
+    seed_default_index()
+
+    result = runner.invoke(app, ["--json", "status"])
+
+    assert result.exit_code == ExitCode.OK
+    payload = json.loads(result.stdout)
+    assert_shape(payload, "Status")
+    assert_shape(payload["ocr"], "Status: ocr")
+    assert payload["indexed"] is True
+    assert payload["pages"] == 4
+
+
+SEEDED_MODIFIED: dict[str, str] = {
+    "HD_thue_nha_Q7.pdf": "2024-02-01",
+    "scan_hop_dong.pdf": "2022-03-03",
+    "Mau_hop_dong.docx": "2023-07-01",
+}
+
+
+def assert_modified_is_the_file_date(items: list[dict[str, Any]]) -> None:
+    """Every hit or file entry carries the seeded modified day of its own file."""
+    for item in items:
+        name = item["file_name"]
+        assert name in SEEDED_MODIFIED, f"unexpected file in the seeded index: {name}"
+        assert item["modified"] == SEEDED_MODIFIED[name], f"{name}: modified={item['modified']}"
+
+
+def test_modified_is_the_file_date(runner: CliRunner) -> None:
+    seed_default_index()
+
+    pages = json.loads(runner.invoke(app, ["--json", "search", QUERY, "--no-group"]).stdout)
+    files = json.loads(runner.invoke(app, ["--json", "search", QUERY]).stdout)
+
+    assert pages["hits"], "the pages view has no hits to check"
+    assert_modified_is_the_file_date(pages["hits"])
+    assert files["files"], "the files view has no file entries to check"
+    assert_modified_is_the_file_date(files["files"])
+    file_hits = [hit for entry in files["files"] for hit in entry["hits"]]
+    assert file_hits, "the files view has no hits to check"
+    assert_modified_is_the_file_date(file_hits)

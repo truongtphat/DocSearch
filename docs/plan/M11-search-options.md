@@ -65,12 +65,12 @@ A combination that is not allowed (e.g. Contains + Exact) is a `QueryError` with
   - **Done when:** CLI tests for each option, bad values (exit 2 with a plain message), browse, and `--no-snippets` printing no document text; `scripts/check.ps1` passes.
   - **Result:** 2026-12-10 – docsearch search: --match, --sort, --limit (1-100), --no-snippets (no text in plain or JSON); no words + filter browses (is_browse/browse, open N opens file at page 1); Options line when not default; bad values exit 2. Results carry the filters used. Flat printer moved to search_flat.py. Existing CLI tests unchanged. CHECK OK.
 
-- [ ] **M11-T06 · Stable JSON output and exit codes** _(in progress)_
+- [x] **M11-T06 · Stable JSON output and exit codes**
   - **Files:** `src/docsearch/cli/output.py`, `docs/cli-json.md` (new), tests
   - **Depends on:** M11-T05
   - **Do:** a documented, versioned JSON shape for `search --json` (schema version, query echo without text in logs, total, results with file, folder, page, unit, modified date, source text/OCR, OCR confidence, snippet or null) and `status --json`; exit codes 0 found, 5 none found, 2 bad query or option, others unchanged (D-083).
   - **Done when:** a test validates real output against the documented shape for every match type, browse and `--no-snippets`; exit-code tests; the doc and the code agree (test reads the field list from the doc); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-10 – 2026-12-10 – search --json (pages, files, browse) and status --json carry schema_version 1; search echoes the query and options; every result has file name, folder and modified date (file_mtime_ns on PageMatch/SearchHit); docs/cli-json.md is the contract, checked against real output for every match type, browse and --no-snippets; search exits 5 when nothing is found (D-083). Files: cli/output.py, cli/commands/search_*.py, status_cmd.py, domain/models.py, index/search_queries.py, services/search_support.py, docs/cli-json.md, tests. Deviation: three exact key-list tests and the GUI parity exit check updated for the added keys / exit 5 (forced, brief said they would pass unchanged). One fix round (modified-date value test).
 
 - [ ] **M11-T07 · Advanced panel in the app**
   - **Files:** `src/docsearch/gui/views/filter_bar.py` (and a new `gui/views/advanced_panel.py` if it grows), `src/docsearch/gui/viewmodels/search_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests

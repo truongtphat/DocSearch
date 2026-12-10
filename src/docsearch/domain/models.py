@@ -81,6 +81,8 @@ class SearchHit:
         score: Ranking score; higher is better.
         needs_ocr: True when the file is still waiting for OCR, so the text may be incomplete
             (the GUI shows "Not fully read yet", M5-T03).
+        file_mtime_ns: Modified time of the file in nanoseconds, as ``files.mtime_ns`` (M11-T06).
+            0 when not read from the index.
     """
 
     file_path: Path
@@ -93,6 +95,7 @@ class SearchHit:
     ocr_confidence: float | None
     score: float
     needs_ocr: bool = False
+    file_mtime_ns: int = 0
 
     def __post_init__(self) -> None:
         for start, end in self.highlights:
@@ -265,6 +268,8 @@ class PageMatch:
         ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer pages.
         score: Relevance; higher is better.
         file_state: Indexing state of the file that holds the page (M5-T03).
+        file_mtime_ns: Modified time of the file in nanoseconds (M11-T06). 0 when not read
+            from the index.
     """
 
     file_path: Path
@@ -276,6 +281,7 @@ class PageMatch:
     ocr_confidence: float | None
     score: float
     file_state: FileState = FileState.COMPLETE
+    file_mtime_ns: int = 0
 
 
 MAX_HITS_PER_FILE = 20

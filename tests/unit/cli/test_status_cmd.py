@@ -81,6 +81,7 @@ def test_status_json_without_index_reports_it(runner: CliRunner, isolated_data_d
     assert result.exit_code == ExitCode.OK
     assert result.stderr == ""
     assert json.loads(result.stdout) == {
+        "schema_version": 1,
         "indexed": False,
         "files_by_state": {},
         "files_by_kind": {},

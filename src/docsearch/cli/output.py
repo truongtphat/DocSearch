@@ -17,15 +17,20 @@ from docsearch.common.errors import ConfigError, DocSearchError, RootOfflineErro
 
 
 class ExitCode(enum.IntEnum):
-    """Process exit codes. Stable: scripts depend on them."""
+    """Process exit codes. Stable: scripts depend on them.
+
+    NO_RESULTS (5) means a search found nothing (D-083); it is not an error.
+    """
 
     OK = 0
     FAILURE = 1
     USAGE = 2
     CONFIG = 3
     OFFLINE = 4
+    NO_RESULTS = 5
 
 
+JSON_SCHEMA_VERSION = 1  # of the --json output of search and status; see docs/cli-json.md
 _COLUMN_GAP = "  "
 
 log = logging.getLogger("docsearch.cli")

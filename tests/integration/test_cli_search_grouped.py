@@ -110,6 +110,9 @@ def test_grouped_json_has_one_entry_per_file(runner: CliRunner, seeded: dict[str
     payload = _grouped_json(runner)
 
     assert set(payload) == {
+        "schema_version",
+        "view",
+        "query",
         "total_files",
         "total_hits",
         "page",

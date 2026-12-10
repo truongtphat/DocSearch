@@ -7,7 +7,6 @@ JSON. A browse shows file names, kinds and dates, never document text.
 
 from __future__ import annotations
 
-from datetime import date, datetime
 from typing import Any
 
 from rich.console import Console
@@ -17,26 +16,23 @@ from docsearch.cli.commands.search_print import (
     _plural,
     browse_options_line,
     console,
+    envelope,
+    local_date,
     summary_fields,
 )
 from docsearch.domain.models import CorpusCounts
 from docsearch.domain.search_spec import BrowsedFile, SortOrder
 from docsearch.services.search import BrowseResult
 
-_NS_PER_SECOND = 1_000_000_000  # the same unit as ``files.mtime_ns`` (see search/engine.py)
 _RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
-
-
-def _local_date(mtime_ns: int) -> date:
-    """Local calendar day of a file's modified time."""
-    return datetime.fromtimestamp(mtime_ns // _NS_PER_SECOND).date()
 
 
 def _order_text(sort: SortOrder) -> str:
     return "oldest first" if sort is SortOrder.OLDEST else "newest first"
 
 
-def _order_name(sort: SortOrder) -> str:
+def order_name(sort: SortOrder) -> str:
+    """The effective order of a browse as JSON text: ``newest`` or ``oldest``."""
     return "oldest" if sort is SortOrder.OLDEST else "newest"
 
 
@@ -65,7 +61,7 @@ def _header(result: BrowseResult, sort: SortOrder) -> str:
 
 
 def _print_file(out: Console, number: int, file: BrowsedFile) -> None:
-    modified = _local_date(file.mtime_ns).isoformat()
+    modified = local_date(file.mtime_ns).isoformat()
     out.print(f"{number:>2}. {escape(str(file.path))}   {file.kind} · modified {modified}")
 
 
@@ -79,14 +75,20 @@ def _footer(result: BrowseResult, first: int) -> str:
 
 
 def browse_to_dict(
-    result: BrowseResult, counts: CorpusCounts, first: int, sort: SortOrder
+    result: BrowseResult,
+    counts: CorpusCounts,
+    first: int,
+    sort: SortOrder,
+    *,
+    query: dict[str, Any],
 ) -> dict[str, Any]:
     """The browse as JSON-ready data: file names and dates, no text fields."""
     return {
+        **envelope("browse", query),
         "browse": True,
         "total_files": result.total,
         **summary_fields(result.page, result.page_size, result.elapsed, counts),
-        "sort": _order_name(sort),
+        "sort": order_name(sort),
         "files": [_file_to_dict(first + offset, file) for offset, file in enumerate(result.files)],
     }
 
@@ -95,7 +97,9 @@ def _file_to_dict(number: int, file: BrowsedFile) -> dict[str, Any]:
     return {
         "number": number,
         "path": str(file.path),
+        "file_name": file.path.name,
+        "folder": str(file.path.parent),
         "kind": str(file.kind),
-        "modified": _local_date(file.mtime_ns).isoformat(),
+        "modified": local_date(file.mtime_ns).isoformat(),
         "page_count": file.page_count,
     }

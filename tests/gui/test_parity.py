@@ -182,10 +182,12 @@ def cli_outcome(
     page = 1
     while True:
         result = runner.invoke(app, [*_cli_args(root, case, grouped=grouped), "--page", str(page)])
-        assert result.exit_code == ExitCode.OK, case.case_id
         payload = json.loads(result.stdout)
         rows = payload["files"] if grouped else payload["hits"]
         total = int(payload["total_files"] if grouped else payload["total"])
+        # D-083: a search with nothing found exits 5; the JSON is still complete.
+        expected = ExitCode.NO_RESULTS if total == 0 else ExitCode.OK
+        assert result.exit_code == expected, case.case_id
         for item in rows:
             unit = item["best_unit"] if grouped else item["unit_number"]
             pairs.append(_pair(item["path"], unit))
