@@ -90,21 +90,21 @@
     - `scripts/check.ps1` passes.
   - **Result:** 2026-12-15 – agent tools: agent_tools package (Tool protocol + ToolRegistry listing/calling per AgentAccess, stdlib argument validator with plain messages that never echo values, shaping with relative folder + indexed_folder number and the document-content notice), search_documents (search/browse, limit ≤ 50), read_page (text access only, 8,000-char cap, truncated flag), index_status (same numbers as docsearch status); SearchHit/PageMatch.file_id; services/page_text.py; local_date moved to common/dates.py; import-linter layer + contract (no infrastructure, incl. search). Canary test proves details results hold no text, no full path. Review passed first round (orchestrator fixed the direct search import and an unused parameter); CHECK OK. Decision D-087.
 
-- [ ] **M12-T03 · MCP stdio server**
-  - **Files:** `src/docsearch/mcp/__init__.py`, `framing.py` (line-delimited JSON-RPC over binary stdin/stdout, 1 MB cap), `session.py` (initialize, version negotiation, initialized notification, ping, tools/list, tools/call, unknown method, cancelled), `limits.py` (call rate), `pyproject.toml` (layer contract), tests
+- [x] **M12-T03 · MCP stdio server**
+  - **Files:** `src/docsearch/mcp/__init__.py`, `framing.py` (line-delimited JSON-RPC over binary stdin/stdout, 1 MB cap), `protocol.py`, `session.py` (server/discover, initialize, version negotiation, initialized notification, ping, tools/list, tools/call, unknown method, cancelled), `audit.py`, `server.py`, `__main__.py`, `limits.py` (call rate), `pyproject.toml` (layer contract), tests
   - **Depends on:** M12-T02
   - **Do:**
-    - A stdlib-only MCP server. It supports the current MCP protocol revision plus the previous one, picked at `initialize`.
-    - Calls `seen()` at `initialize`, and `access_for()` and `touch()` on every tools/call.
+    - A stdlib-only MCP server. It supports the current MCP protocol revision (2026-07-28: no handshake, `_meta` on every request, `server/discover`) plus the previous one (2025-11-25: `initialize`, `ping`) (D-088).
+    - Calls `seen()` when a client name first appears (at `initialize` or in a request's `_meta`), and `access_for()` and `touch()` on every tools/call. An app without a name is refused.
     - A refused call returns a tool error with the plain reason, not a protocol error.
     - Logs one audit line per call: client, tool, count, duration, text yes/no. Never the arguments' text.
     - Nothing but protocol messages is written to stdout.
   - **Done when:**
     - Protocol tests drive the session with scripted JSON lines and cover every method, a malformed line, an oversize line, rate limiting, and a revoke between two calls.
-    - A subprocess test runs `python -m docsearch mcp serve` and completes initialize → tools/list → tools/call.
-    - A test asserts that no socket module is imported.
+    - A subprocess test runs `python -m docsearch.mcp` and completes initialize → tools/list → tools/call, and server/discover → tools/call (`docsearch mcp serve` follows in T04).
+    - A test with a Python audit hook asserts that no socket is created during a session (D-088).
     - `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-15 – MCP stdio server: docsearch.mcp (framing with 1 MB cap, protocol, session, calls, limits 30/10 s, audit, server + __main__), dual-era 2026-07-28 (_meta, server/discover, -32602/-32022) and 2025-11-25 (initialize, ping); seen on first name+version, decide + touch on every tools/call; refusals and no-name as tool errors; one audit line per call, no argument text; DB errors fail the call, not the server; subprocess tests (both eras, malformed/oversize lines) and an audit-hook test that no socket is created. Review: 1 fix round (DB errors could end the server); CHECK OK. Decision D-088.
 
 - [ ] **M12-T04 · `docsearch mcp` commands**
   - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)

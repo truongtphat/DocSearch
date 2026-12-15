@@ -256,9 +256,12 @@ docsearch.agent_tools/    interface layer: Tool protocol + registry, input schem
                           search_documents, read_page, index_status – thin adapters over services/,
                           same results as CLI and GUI. Later milestones add theirs (get_invoices M13-T16,
                           checks M15).
-docsearch.mcp/            interface layer: MCP over stdio only (newline-delimited JSON-RPC 2.0, stdlib,
-                          no listener), session (initialize/version negotiation, tools/list, tools/call,
-                          ping), call-rate limits. Started by the agent app as `docsearch mcp serve`.
+docsearch.mcp/            interface layer above agent_tools: MCP over stdio only (newline-delimited
+                          JSON-RPC 2.0, stdlib, no listener). Two eras (D-088): 2026-07-28 (`_meta` on
+                          every request, server/discover) and 2025-11-25 (initialize, ping). framing
+                          (1 MB cap), protocol, session (dispatch, listing), calls (rate limit, name,
+                          access, tool run), audit, server (`python -m docsearch.mcp`; the agent app
+                          starts it as `docsearch mcp serve`, T04).
 services/agent_access.py  the access rules shared by CLI, GUI and server: MCP on/off with the accepted
                           warning version (config [agents]), agent clients (table agent_clients,
                           migration 0010: pending / approved / revoked, text allowed, last used)

@@ -664,6 +664,20 @@ Template:
   - Rejected: sending the indexed folder's name (it can carry a person's or client's name); one flat folder text across all indexed folders (ambiguous).
 - **Consequences:** the number changes if the user reorders indexed folders, so an agent should not keep it between sessions; `docs/agent-tools.md` (M12-T10) documents this.
 
+## D-088 · The MCP server speaks the 2026-07-28 revision and the 2025-11-25 one
+- **Date:** 2026-12-15 · **Status:** Accepted (orchestrator, M12-T03 briefing)
+- **Context:** the plan (D-086) asks for "the current MCP revision plus the previous one, picked at `initialize`". The current revision, **2026-07-28**, is stateless: `initialize`, `notifications/initialized` and `ping` are gone; every request carries `params._meta` with the protocol version, client capabilities and (optionally) `clientInfo`; servers must answer `server/discover`; an unsupported version gets error `-32022` with the supported list. The previous revision is **2025-11-25** (handshake with `initialize`). Agent apps in use today speak one or the other.
+- **Decision:**
+  - The server is dual-era. Modern requests are checked per request (`_meta` required, else `-32602`; version must be `2026-07-28`, else `-32022` listing every supported version). An `initialize` request switches the session to legacy rules; it negotiates `2025-11-25` (also accepting `2025-06-18`, which has the same tool messages).
+  - The client name comes from `initialize.clientInfo` (legacy) or from `_meta` `clientInfo` of each request (modern). `seen()` runs the first time a name and version appear in a process.
+  - An app that sends no name cannot be approved: its tool calls are refused with a plain reason. Approving an anonymous name would let every unnamed program in.
+  - `tools/list` lists the file-details tools to apps without access (off, pending, revoked, no name), so the agent can call one and show the user the plain reason; `read_page` is listed only with text access.
+  - Tools carry annotations `readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`.
+  - The test "no socket module is imported" becomes "no socket is created": the standard library already imports `socket` indirectly, so the subprocess test installs a Python audit hook that fails on any `socket.*` event during a full session. The static network-ban test still forbids importing it in DocSearch code.
+  - `python -m docsearch.mcp` runs the server in T03 (subprocess test); `docsearch mcp serve` (T04) calls the same `main()`.
+  - Rejected: modern only (the many apps still on 2025-11-25 could not connect); legacy only (apps on 2026-07-28 could not connect).
+- **Consequences:** the gate's protocol tests cover both eras; `docs/agent-tools.md` (T10) names both revisions. When the next revision ships (planned 2027-03-30), the oldest era is dropped in a later task.
+
 ## D-089 · Commit messages follow Conventional Commits
 - **Date:** 2026-12-15 · **Status:** Accepted (owner)
 - **Context:** task commits were `<ID>: <title>` with no body (a noun phrase, no type, nothing on what changed or why); hand-made commits used `plan: …`, `agents: …` or free text. The owner asked for best-practice messages with a type prefix.
