@@ -40,11 +40,11 @@ FUZZY_CANDIDATE_CAP = 2000
 _FROM = "FROM {table} JOIN pages ON pages.id = {table}.rowid JOIN files ON files.id = pages.file_id"
 _SELECT_COLUMNS = (
     "files.path, files.kind, pages.number, pages.text_original, pages.text_search, "
-    "pages.source, pages.ocr_conf, files.state, files.mtime_ns"
+    "pages.source, pages.ocr_conf, files.state, files.mtime_ns, files.id"
 )
 # Position of the bm25 rank in a ``fetch`` row: the page columns come first (M5-T03 added state,
-# M11-T06 added the modified time before the rank).
-_RANK_INDEX = 9
+# M11-T06 added the modified time, M12-T02 added the file id before the rank).
+_RANK_INDEX = 10
 # Fixed ORDER BY texts per sort order (D-080). Never built from user text. Ties end on ids.
 _PAGE_ORDER = {
     SortOrder.RELEVANCE: "rank, pages.id",
@@ -69,6 +69,7 @@ def _match_row(row: tuple[object, ...], score: float) -> PageMatch:
     return PageMatch(
         file_state=FileState(str(row[7])),
         file_mtime_ns=int(str(row[8])),
+        file_id=int(str(row[9])),
         file_path=Path(str(row[0])),
         kind=FileKind(str(row[1])),
         number=int(str(row[2])),
@@ -254,14 +255,15 @@ class SqlMatchStore:
         )
         sql = (
             f"WITH ranked AS MATERIALIZED ({inner}) "
-            "SELECT fid, path, kind, number, text_original, text_search, source, ocr_conf, state, "
-            "mtime_ns, rank FROM (SELECT *, ROW_NUMBER() OVER "
+            "SELECT path, kind, number, text_original, text_search, source, ocr_conf, state, "
+            "mtime_ns, fid, rank FROM (SELECT *, ROW_NUMBER() OVER "
             "(PARTITION BY fid ORDER BY rank, pid) AS pos FROM ranked) "
             "WHERE pos <= ? ORDER BY fid, pos"
         )
         params = (match, *scope_params, *file_ids, per_file)
         rows = self._conn.execute(sql, params).fetchall()
-        return tuple((int(str(row[0])), _match_row(row[1:], -float(str(row[10])))) for row in rows)
+        # Columns: the page columns of _match_row (file id at 9), then the rank.
+        return tuple((int(str(row[9])), _match_row(row, -float(str(row[10])))) for row in rows)
 
     def file_ids_with_match(
         self, table: str, match: str, scope: MatchScope, file_ids: Sequence[int]

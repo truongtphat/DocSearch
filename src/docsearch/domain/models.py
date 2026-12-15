@@ -83,6 +83,7 @@ class SearchHit:
             (the GUI shows "Not fully read yet", M5-T03).
         file_mtime_ns: Modified time of the file in nanoseconds, as ``files.mtime_ns`` (M11-T06).
             0 when not read from the index.
+        file_id: Index id of the file (M12-T02); 0 when not read from the index.
     """
 
     file_path: Path
@@ -96,6 +97,7 @@ class SearchHit:
     score: float
     needs_ocr: bool = False
     file_mtime_ns: int = 0
+    file_id: int = 0
 
     def __post_init__(self) -> None:
         for start, end in self.highlights:
@@ -270,6 +272,7 @@ class PageMatch:
         file_state: Indexing state of the file that holds the page (M5-T03).
         file_mtime_ns: Modified time of the file in nanoseconds (M11-T06). 0 when not read
             from the index.
+        file_id: Index id of the file (M12-T02). 0 when not read from the index.
     """
 
     file_path: Path
@@ -282,6 +285,34 @@ class PageMatch:
     score: float
     file_state: FileState = FileState.COMPLETE
     file_mtime_ns: int = 0
+    file_id: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class PageText:
+    """One stored page of a file, read by file id and number (M12-T02).
+
+    Attributes:
+        file_id: Index id of the file.
+        file_path: Absolute path of the original file.
+        kind: File kind of the file.
+        number: 1-based page, section or sheet number.
+        page_count: Pages, sections or sheets the file has in the index.
+        text: NFC text of the page, with accents.
+        source: Whether the text came from the text layer or from OCR.
+        ocr_confidence: Mean OCR confidence in 0..1, or ``None`` for text-layer pages.
+        file_mtime_ns: Modified time of the file in nanoseconds.
+    """
+
+    file_id: int
+    file_path: Path
+    kind: FileKind
+    number: int
+    page_count: int
+    text: str
+    source: TextSource
+    ocr_confidence: float | None
+    file_mtime_ns: int
 
 
 MAX_HITS_PER_FILE = 20

@@ -24,6 +24,7 @@ EXPECTED_PACKAGES = frozenset(
         "platform",
         "accuracy",
         "archives",
+        "agent_tools",
         "services",
         "cli",
         "gui",

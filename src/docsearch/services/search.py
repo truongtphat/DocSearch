@@ -33,10 +33,10 @@ from docsearch.search.query import (
     FilterSpec,
     MatchType,
     Query,
-    QueryError,
     QueryParser,
     SearchMode,
 )
+from docsearch.search.query import QueryError as QueryError  # noqa: PLC0414 - re-export
 from docsearch.services.indexing import open_default_index
 from docsearch.services.search_support import (
     browsed_hit,

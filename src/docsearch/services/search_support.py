@@ -125,6 +125,7 @@ def build_hit(
         score=match.score,
         needs_ocr=match.file_state is FileState.OCR_PENDING,
         file_mtime_ns=match.file_mtime_ns,
+        file_id=match.file_id,
     )
 
 
@@ -146,6 +147,7 @@ def browsed_hit(file: BrowsedFile) -> SearchHit:
         score=0.0,
         needs_ocr=file.state is FileState.OCR_PENDING,
         file_mtime_ns=file.mtime_ns,
+        file_id=file.file_id,
     )
 
 

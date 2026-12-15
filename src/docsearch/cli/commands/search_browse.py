@@ -17,9 +17,9 @@ from docsearch.cli.commands.search_print import (
     browse_options_line,
     console,
     envelope,
-    local_date,
     summary_fields,
 )
+from docsearch.common.dates import local_date
 from docsearch.domain.models import CorpusCounts
 from docsearch.domain.search_spec import BrowsedFile, SortOrder
 from docsearch.services.search import BrowseResult

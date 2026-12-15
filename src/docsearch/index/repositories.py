@@ -222,6 +222,14 @@ class PageRepository:
         for row in cursor:
             yield _page_from_row(tuple(row))
 
+    def get_page(self, file_id: int, number: int) -> PageRecord | None:
+        """Return the stored page ``number`` of ``file_id``, or ``None`` (M12-T02)."""
+        row = self._conn.execute(
+            f"SELECT {_PAGE_COLUMNS} FROM pages WHERE file_id = ? AND number = ?",
+            (file_id, number),
+        ).fetchone()
+        return None if row is None else _page_from_row(tuple(row))
+
     def upsert_page(self, file_id: int, page: PageRecord) -> None:
         """Insert the page, or overwrite the stored page with the same number (one row per page).
 

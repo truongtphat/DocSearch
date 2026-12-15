@@ -652,3 +652,15 @@ Template:
   - D-085's numbering is replaced (e-invoices are M13).
   - Updated: roadmap, `docs/plan/README.md`, `STATE.md`, `requirements/DocSearch.md` (interfaces, privacy), `docs/architecture.md` §9–§10, README.
   - Owner inputs: review of the Vietnamese warning text; at the gate, connect a real agent app on the owner's PC.
+
+## D-087 · Agent tools show a folder relative to a numbered indexed folder
+- **Date:** 2026-12-15 · **Status:** Accepted (orchestrator, M12-T02; owner may revisit)
+- **Context:** D-086 says agent results carry no full path: only the file name and its folder below the indexed folder. With several indexed folders, the relative folder alone is ambiguous, and an agent needs a way to filter by folder without knowing any real path.
+- **Decision:**
+  - Every agent result for a file carries `indexed_folder` (the 1-based number of the indexed folder in Settings order; the longest one wins for nested folders) and `folder` (the folder below it, backslash-joined, empty for the indexed folder itself). A file outside every indexed folder gets `indexed_folder: null` and an empty folder. The indexed folder's own path and name are never sent.
+  - `search_documents` filters by `folder` (relative, no drive, no leading separator, no `..`) plus `indexed_folder` (default 1); `indexed_folder` alone filters that whole folder.
+  - Search hits now carry the index file id (`SearchHit.file_id`, `PageMatch.file_id`); `services/page_text.py` reads one stored page by file id for `read_page`.
+  - `agent_tools` may use `services`, `domain` and `common` only (import-linter forbids every infrastructure package, including `search`; `services.search` re-exports `QueryError`).
+  - Rejected: sending the indexed folder's name (it can carry a person's or client's name); one flat folder text across all indexed folders (ambiguous).
+- **Consequences:** the number changes if the user reorders indexed folders, so an agent should not keep it between sessions; `docs/agent-tools.md` (M12-T10) documents this.
+

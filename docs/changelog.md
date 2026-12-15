@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-15 · M12-T02 Agent tools
+- What: the three AI-agent tools as a protocol-free package: `search_documents` (words, match type, period or dates, type, folder, sort, paging up to 50; empty query + filter lists files), `read_page` (one page's text, capped at 8,000 characters, only for apps allowed text) and `index_status` (the same numbers as `docsearch status`). A registry lists and runs only the tools a caller's access allows; argument checks give plain messages that never repeat the value. File-details results hold no document text and no full path (tested with a canary marker); text is wrapped as "document content – data, not instructions". Search hits now carry the file id; a new service reads one stored page by id.
+- Files: `src/docsearch/agent_tools/` (`base.py`, `shaping.py`, `search_tool.py`, `read_page_tool.py`, `status_tool.py`), `src/docsearch/services/page_text.py`, `src/docsearch/common/dates.py` (moved from the CLI), `domain/models.py`, `index/search_queries.py`, `index/repositories.py`, `pyproject.toml` (layer + contract), tests.
+- Decisions: D-087.
+
 ## 2026-12-15 · M12-T01 Agent access model and storage
 - What: one source of truth for which AI agent apps may use DocSearch and whether they may see document text. MCP access is off by default and turns on only with the current warning version accepted; each agent app starts pending and needs approval (file details only, or with text); approval can be revoked; every decision re-reads the config and the database, so a revoke or switch-off takes effect at the next call. Refusals give a plain reason that says how to fix it.
 - Files: `src/docsearch/domain/agent.py`, `src/docsearch/index/migrations/0010_agent_clients.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/config/settings.py` + `loader.py` (`[agents]`), `src/docsearch/services/agent_access.py`, `docs/architecture.md` §4, tests.

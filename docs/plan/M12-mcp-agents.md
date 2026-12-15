@@ -76,7 +76,7 @@
   - **Done when:** unit tests cover every state change and `access_for` for every combination; the migration test passes; `scripts/check.ps1` passes.
   - **Result:** 2026-12-15 – agent access model: domain/agent.py (states, access levels, refusal codes, warning texts + WARNING_VERSION), migration 0010 agent_clients + index/agent_repository.py, config [agents] (enabled, warning_version), services/agent_access.py (enable/disable with warning check, seen/approve/revoke/touch, decide/access_for read config and DB on every call, plain refusal messages); 20-case access table tested; schema version 10. Review passed first round; CHECK OK.
 
-- [ ] **M12-T02 · Agent tools**
+- [x] **M12-T02 · Agent tools**
   - **Files:** `src/docsearch/agent_tools/__init__.py`, `base.py` (Tool protocol + registry, input schema, `ToolResult`), `search_tool.py`, `read_page_tool.py`, `status_tool.py`, `shaping.py` (hit → result dict, relative folder, untrusted label, caps), `pyproject.toml` (import-linter: `agent_tools` is an interface), tests
   - **Depends on:** M12-T01
   - **Do:**
@@ -88,7 +88,7 @@
     - Unit tests cover each tool, each access level, the caps and the error messages.
     - A test proves that no result built with `details` holds a field that carries document text.
     - `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-15 – agent tools: agent_tools package (Tool protocol + ToolRegistry listing/calling per AgentAccess, stdlib argument validator with plain messages that never echo values, shaping with relative folder + indexed_folder number and the document-content notice), search_documents (search/browse, limit ≤ 50), read_page (text access only, 8,000-char cap, truncated flag), index_status (same numbers as docsearch status); SearchHit/PageMatch.file_id; services/page_text.py; local_date moved to common/dates.py; import-linter layer + contract (no infrastructure, incl. search). Canary test proves details results hold no text, no full path. Review passed first round (orchestrator fixed the direct search import and an unused parameter); CHECK OK. Decision D-087.
 
 - [ ] **M12-T03 · MCP stdio server**
   - **Files:** `src/docsearch/mcp/__init__.py`, `framing.py` (line-delimited JSON-RPC over binary stdin/stdout, 1 MB cap), `session.py` (initialize, version negotiation, initialized notification, ping, tools/list, tools/call, unknown method, cancelled), `limits.py` (call rate), `pyproject.toml` (layer contract), tests

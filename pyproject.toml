@@ -67,12 +67,20 @@ name = "Layered architecture"
 type = "layers"
 layers = [
   "docsearch.cli | docsearch.gui",
+  "docsearch.agent_tools",
   "docsearch.services",
   "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy : docsearch.archives",
   "docsearch.text | docsearch.config",
   "docsearch.domain",
   "docsearch.common",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Agent tools do not reach infrastructure"
+type = "forbidden"
+source_modules = ["docsearch.agent_tools"]
+forbidden_modules = ["docsearch.index", "docsearch.search", "docsearch.extractors", "docsearch.ocr", "docsearch.jobs", "docsearch.scanning", "docsearch.platform", "docsearch.archives"]
+allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
 name = "Extractors do not depend on other infrastructure"

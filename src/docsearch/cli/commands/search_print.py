@@ -8,20 +8,19 @@ are the only document text printed.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, datetime
 from typing import Any
 
 from rich.console import Console
 from rich.markup import escape
 
 from docsearch.cli.output import JSON_SCHEMA_VERSION
+from docsearch.common.dates import local_date
 from docsearch.domain.enums import TextSource
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
 from docsearch.domain.search_spec import FilterSpec, MatchType, SearchMode, SortOrder
 from docsearch.ocr.confidence import ocr_label
 from docsearch.services.search import FileSearchResult
 
-_NS_PER_SECOND = 1_000_000_000  # the same unit as ``files.mtime_ns`` (see search/engine.py)
 _HIGHLIGHT_OPEN = "[bold yellow]"
 _HIGHLIGHT_CLOSE = "[/bold yellow]"
 _RANGE_DASH = chr(0x2013)  # en dash between the first and last number shown
@@ -33,11 +32,6 @@ MAX_UNITS_LISTED = 10
 def console() -> Console:
     """Plain console: no highlighting of its own, no emoji codes, no hard wrapping."""
     return Console(highlight=False, emoji=False, soft_wrap=True)
-
-
-def local_date(mtime_ns: int) -> date:
-    """Local calendar day of a file's modified time (moved here from search_browse, M11-T06)."""
-    return datetime.fromtimestamp(mtime_ns // _NS_PER_SECOND).date()
 
 
 def query_fields(

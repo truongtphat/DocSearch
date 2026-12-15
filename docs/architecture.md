@@ -8,6 +8,8 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 ```
  Interfaces     cli/            gui/                       (no business logic)
                    \             /
+                  agent_tools/                             (agent tools, M12; cli/gui may use them)
+                        |
  Application        services/                              (use cases; the only API for cli/gui)
                  /    |     |     \        \
  Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/
@@ -264,8 +266,8 @@ docsearch.workflows/      (M19) workflow recipes (deterministic steps + AI steps
 ```
 
 Rules:
-- Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI).
+- Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI). Import-linter puts `agent_tools` between `cli | gui` and `services` and forbids it every infrastructure package (M12-T02).
 - Access is checked on every tool call (`AgentAccessService.access_for`): `none` when MCP is off, the warning version is outdated, or the client is pending or revoked; `details` (file details, no document text) by default; `text` (snippets, `read_page`) only when the user allowed it after a second warning. Until the privacy gateway exists (M18) there is no redaction; afterwards it becomes the default for `text` clients.
 - Tools are read-only. Side effects (exports) become pending requests approved in the GUI.
-- Tool results carry document ids (the index file id), the file name and the folder below its indexed folder – never full paths; document text is wrapped and labelled as untrusted content.
+- Tool results carry document ids (the index file id), the file name, the number of its indexed folder and the folder below it (D-087) – never full paths; `read_page` reads through `services/page_text.py`; document text is wrapped and labelled as untrusted content.
 - The server is hand-written on the standard library (the official MCP SDK needs HTTP libraries) and stays inside `docsearch`, so the network-ban test covers it; it opens no socket. stdout carries protocol messages only; the audit line per call (client, tool, count, duration, text yes/no) goes to the log, never the query or document text.
