@@ -142,3 +142,24 @@ def test_main_exit_1_on_violation(tmp_path: Path, capsys: pytest.CaptureFixture[
 def test_real_repo_passes(capsys: pytest.CaptureFixture[str]) -> None:
     assert skill_lint.main(["--root", str(skill_lint.default_root())]) == 0
     assert "skill lint OK" in capsys.readouterr().out
+
+
+def test_long_description_is_reported(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    md = root / ".claude" / "skills" / "docsearch-demo" / "SKILL.md"
+    put(md, "---\nname: docsearch-demo\ndescription: " + "x" * 301 + "\n---\n")
+    assert "description 301 chars (max 300)" in lint_text(root)
+
+
+def test_oversized_skill_md_is_reported(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    md = root / ".claude" / "skills" / "docsearch-demo" / "SKILL.md"
+    put(md, GOOD_SKILL.format(name="docsearch-demo") + "y" * skill_lint.SKILL_MD_MAX_BYTES)
+    assert "move detail to references/" in lint_text(root)
+
+
+def test_oversized_agent_is_reported(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    put(root / ".claude" / "agents" / "demo-agent.md", GOOD_AGENT + "z" * 7000)
+    assert "demo-agent.md: " in lint_text(root)
+    assert "(max 6144)" in lint_text(root)

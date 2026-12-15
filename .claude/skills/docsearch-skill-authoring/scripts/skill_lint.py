@@ -33,6 +33,11 @@ LINK_RE = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 KEY_RE = re.compile(r"^([A-Za-z_-]+):\s*(.*)$")
 AGENT_KEYS = ("name", "description", "model")
 EXTERNAL_PREFIXES = ("http://", "https://", "mailto:", "#")
+# Token budgets (D-090). Descriptions are loaded in every session; SKILL.md and agent files on
+# every use. Long material belongs in references/, which is read only when a step needs it.
+DESCRIPTION_MAX_CHARS = 300
+SKILL_MD_MAX_BYTES = 6144
+AGENT_MD_MAX_BYTES = 6144
 
 
 def default_root() -> Path:
@@ -90,6 +95,23 @@ def check_skill_md(skill: Path, root: Path) -> list[str]:
         problems.append(f"{rel(md, root)}: frontmatter name must equal folder '{skill.name}'")
     if not fm.get("description"):
         problems.append(f"{rel(md, root)}: frontmatter description missing")
+    problems.extend(budget_problems(md, fm, root, SKILL_MD_MAX_BYTES))
+    return problems
+
+
+def budget_problems(md: Path, fm: dict[str, str], root: Path, max_bytes: int) -> list[str]:
+    """Token budget: description length and file size."""
+    problems: list[str] = []
+    description = fm.get("description", "")
+    if len(description) > DESCRIPTION_MAX_CHARS:
+        problems.append(
+            f"{rel(md, root)}: description {len(description)} chars (max {DESCRIPTION_MAX_CHARS})"
+        )
+    size = md.stat().st_size
+    if size > max_bytes:
+        problems.append(
+            f"{rel(md, root)}: {size} bytes (max {max_bytes}); move detail to references/"
+        )
     return problems
 
 
@@ -178,6 +200,7 @@ def check_agents(root: Path) -> list[str]:
         for key in AGENT_KEYS:
             if not fm.get(key):
                 problems.append(f"{rel(agent, root)}: frontmatter '{key}' missing")
+        problems.extend(budget_problems(agent, fm, root, AGENT_MD_MAX_BYTES))
     return problems
 
 

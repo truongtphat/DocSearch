@@ -17,26 +17,28 @@ Harness tool: `.claude/skills/docsearch-commit/scripts/commit_tool.py` (built in
 
 ## Commit a task (at the end of `docsearch-phase` §2g)
 ```
-py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py task <ID>
+py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py task <ID> [--type <type>] [--summary "<imperative text>"]
 ```
+`--type` defaults to `feat`; pick the one that fits the task (see [Commit messages](#commit-messages)). `--summary` defaults to the task title with a lower-case first letter; pass one when the title is not an imperative phrase or is too long.
+
 What it does, in order, stopping at the first failure:
 1. Reads the manifest and the task title from the milestone file.
 2. Runs `git status --porcelain` **once**; every changed path must be in the manifest or the orchestrator-doc paths. Anything else → `FAIL unexpected: <paths>` (nothing staged).
 3. Manifest paths that show no change → `WARN listed-but-unchanged` (not fatal; reported).
 4. Appends the task entry to `docs/plan/changes/<M>.md`; sets STATE `Last committed task: <ID>`.
-5. `git add -- <exact paths>` (never `git add -A`), then `git commit` with message `<ID>: <title>` + the attribution line from `.claude/skills/docsearch-commit/references/attribution.txt`. The pre-commit hook runs the repo hygiene scan; if it fails, the commit is aborted and the tool prints the hook output.
+5. `git add -- <exact paths>` (never `git add -A`), then `git commit` with message `<type>(<ID>): <summary>`, a blank line, the task's **Result** text (date removed, wrapped at 72) as the body, a blank line and the attribution line from `.claude/skills/docsearch-commit/references/attribution.txt`. The pre-commit hook runs the repo hygiene scan; if it fails, the commit is aborted and the tool prints the hook output.
 6. Prints `OK <sha> <n> files` and deletes the progress file.
 
-Exit codes: `0` committed · `1` check failed (read the message, fix, re-run) · `2` nothing to commit.
+Exit codes: `0` committed · `1` check failed, unknown type or subject over 72 characters (read the message, fix, re-run) · `2` nothing to commit.
 Dry run for review: `commit_tool.py check <ID>` runs steps 1–3 only.
 
-## Push a milestone (`docsearch-phase` §3a, after the gate commit)
+## Push a milestone (`docsearch-phase` §3 [gate-and-push](../docsearch-phase/gate-and-push.md), after the gate commit)
 ```
 py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py push <M>
 ```
 Checks, all inside the tool, then pushes:
 1. Branch is `main`; working tree clean.
-2. Every task in `docs/plan/changes/<M>.md` – including the gate task – has its `<ID>: …` commit in `origin/main..HEAD`, and every non-dropped task of the milestone file is in the ledger.
+2. Every task in `docs/plan/changes/<M>.md` – including the gate task – has its `<type>(<ID>): …` commit in `origin/main..HEAD` (legacy `<ID>: …` subjects still count), and every non-dropped task of the milestone file is in the ledger.
 3. `git fetch origin`; local is ahead only (behind/diverged → `FAIL` – never rebase, merge or force).
 4. Outgoing files contain no office documents, databases, logs, generated or real data.
 5. Every outgoing author email is on `users.noreply.github.com` (prints domains only).
@@ -54,7 +56,10 @@ Run `scripts/check.ps1` before `push` (the gate already did; re-run only if anyt
 - Push check failure: set STATE `blocked: <check> – <message>` and tell the user.
 
 ## Manual fallback
-Only if the tool itself is broken: same rules by hand (read the manifest, one `git status --porcelain`, `git add -- <paths>`, commit `<ID>: <title>` + attribution, append the ledger entry). Never `git add -A`, never force.
+Only if the tool itself is broken: same rules by hand (read the manifest, one `git status --porcelain`, `git add -- <paths>`, commit `<type>(<ID>): <summary>` + body + attribution, append the ledger entry). Never `git add -A`, never force.
 
 ## Very first commit
-If the planning files (CLAUDE.md, docs/, .claude/, README.md, requirements/) are not committed yet, commit them first as `plan: project plan and workflow` before M0-T01's commit.
+If the planning files (CLAUDE.md, docs/, .claude/, README.md, requirements/) are not committed yet, commit them first as `docs(plan): add project plan and workflow` before M0-T01's commit.
+
+## Commit messages
+`<type>(<scope>): <imperative summary>` ≤ 72 chars, body wrapped at 72 (what and why), then trailers (D-089). Types, scopes and examples: [references/commit-messages.md](references/commit-messages.md) – read it before any commit made by hand.

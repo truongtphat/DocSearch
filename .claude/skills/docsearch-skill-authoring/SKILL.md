@@ -26,6 +26,14 @@ Policy: [CLAUDE.md](../../../CLAUDE.md) "Skill policy" (D-012). Skills hold repe
 - For each script step: the exact command (`py -3 .claude/skills/<name>/scripts/<tool>.py <args>`), what success looks like, and what to do on each failure exit code.
 - Link every file you mention with a relative link; keep it short (move long material to `references/`).
 
+## Token budget (D-090)
+Descriptions load in every session; SKILL.md and agent files on every use. `skill_lint.py` fails the build above the limits.
+- Description ≤ 300 characters: what + when, no detail.
+- SKILL.md and `.claude/agents/*.md` ≤ 6 KB. Keep only the path run every time; move once-per-milestone steps, templates, tables and examples to linked files (`references/*.md` or beside SKILL.md) read on demand.
+- Don't restate CLAUDE.md or another skill – link to it.
+- A script beats prose: a deterministic step written as a script costs one command instead of paragraphs of instructions.
+- Script output: one line per result (`PASS`/`FAIL`/`OK …`), details only on failure; never dump files.
+
 ## Writing a harness script
 - `argparse` CLI with `--help`; subcommands for related actions; `--root` option (default: repo root) so tests can point at a temp folder.
 - Exit codes: `0` success, `1` check failed / invalid input, `2` nothing to do or waiting (document any others in SKILL.md).
@@ -44,8 +52,9 @@ Policy: [CLAUDE.md](../../../CLAUDE.md) "Skill policy" (D-012). Skills hold repe
 1. Add the skill to the table in CLAUDE.md "Repeated work → skills".
 2. If other skills should call it, update them to use the script instead of manual steps.
 3. Changelog entry; decision entry if it changes how the workflow runs.
-4. Commit with the task that needed it (or as `skill: <name>` if standalone).
+4. Commit with the task that needed it (or as `chore(skills): <imperative summary>` if standalone).
 
 ## Maintaining
+- While working, not only at gates: when a skill misled you, missed a step, or made you read more than needed, fix it in the same change.
 - When a script's output format or commands change, update SKILL.md and every skill that calls it.
 - Remove dead skills (and their table row) rather than leaving them stale.

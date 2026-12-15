@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import re
 import subprocess
+import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
@@ -47,6 +48,24 @@ LEDGER_HEADING_RE = re.compile(r"^## (M\d+-T\d+) · ")
 LAST_COMMITTED_RE = re.compile(r"^- \*\*Last committed task:\*\*")
 MILESTONE_RE = re.compile(r"M\d+")
 ATTRIBUTION_PATH = Path("references") / "attribution.txt"
+RESULT_LINE_RE = re.compile(r"^\s*-\s\*\*Result:\*\*\s*(.+)$")
+RESULT_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\s*[–-]\s*")
+COMMIT_TYPES = (
+    "feat",
+    "fix",
+    "docs",
+    "test",
+    "refactor",
+    "perf",
+    "build",
+    "ci",
+    "chore",
+    "style",
+    "revert",
+)
+DEFAULT_TYPE = "feat"
+SUBJECT_MAX = 72
+BODY_WIDTH = 72
 
 
 class ToolError(Exception):
@@ -194,6 +213,22 @@ def find_title(root: Path, task_id: str) -> str:
     raise ToolError(f"ERROR: task {task_id} not found in docs/plan/{milestone}-*.md")
 
 
+def find_result(root: Path, task_id: str) -> str | None:
+    """The task's **Result** text without its leading date, or None if not written yet."""
+    for path in sorted((root / "docs" / "plan").glob(f"{milestone_of(task_id)}-*.md")):
+        inside = False
+        for raw in read_lines(path):
+            line = raw.rstrip("\r")
+            task = TASK_LINE_RE.match(line)
+            if task is not None:
+                inside = task.group(2) == task_id
+                continue
+            result = RESULT_LINE_RE.match(line) if inside else None
+            if result is not None:
+                return RESULT_DATE_RE.sub("", result.group(1).strip())
+    return None
+
+
 def plan_tasks(root: Path, milestone: str) -> list[tuple[str, str]]:
     """(ID, title) of every task line in the milestone file(s); dropped tasks are skipped."""
     found: list[tuple[str, str]] = []
@@ -289,11 +324,48 @@ def set_last_committed(text: str, task_id: str) -> str:
     raise ToolError("ERROR: docs/plan/STATE.md has no 'Last committed task' line")
 
 
-def commit_message(task_id: str, title: str) -> str:
+def summary_from_title(title: str) -> str:
+    """Conventional-commit summary: lower-case first letter (keep acronyms), no final period."""
+    text = title.strip().rstrip(".").strip()
+    if len(text) > 1 and text[0].isupper() and not text[1].isupper():
+        text = text[0].lower() + text[1:]
+    return text
+
+
+def commit_subject(commit_type: str, task_id: str, summary: str) -> str:
+    """`<type>(<ID>): <summary>`, at most SUBJECT_MAX characters."""
+    if commit_type not in COMMIT_TYPES:
+        raise ToolError(f"ERROR: type '{commit_type}' is not one of: " + ", ".join(COMMIT_TYPES))
+    text = summary_from_title(summary)
+    if not text or "\n" in text:
+        raise ToolError("ERROR: summary must be one non-empty line")
+    subject = f"{commit_type}({task_id}): {text}"
+    if len(subject) > SUBJECT_MAX:
+        raise ToolError(
+            f"ERROR: subject is {len(subject)} characters (max {SUBJECT_MAX}); "
+            "pass a shorter --summary"
+        )
+    return subject
+
+
+def commit_message(subject: str, body: str | None) -> str:
+    """Subject, blank line, body wrapped at BODY_WIDTH (if any), blank line, attribution."""
     attribution = (Path(__file__).resolve().parent.parent / ATTRIBUTION_PATH).read_text(
         encoding="utf-8"
     )
-    return f"{task_id}: {title}\n\n{attribution.strip()}\n"
+    parts = [subject]
+    if body:
+        parts.append(
+            textwrap.fill(body, width=BODY_WIDTH, break_long_words=False, break_on_hyphens=False)
+        )
+    parts.append(attribution.strip())
+    return "\n\n".join(parts) + "\n"
+
+
+def is_task_subject(subject: str, task_id: str) -> bool:
+    """`<type>(<ID>): …` or `<type>(<ID>)!: …`; the legacy `<ID>: …` still counts."""
+    tid = re.escape(task_id)
+    return re.match(rf"^(?:[a-z]+\({tid}\)!?|{tid}): ", subject) is not None
 
 
 def _optional_bytes(path: Path) -> bytes | None:
@@ -320,8 +392,11 @@ def _head_summary(root: Path) -> tuple[str, int]:
     return sha, len([line for line in files.splitlines() if line.strip()])
 
 
-def cmd_task(root: Path, task_id: str) -> int:
+def cmd_task(
+    root: Path, task_id: str, commit_type: str = DEFAULT_TYPE, summary: str | None = None
+) -> int:
     evaluation = evaluate(root, task_id)
+    subject = commit_subject(commit_type, task_id, summary or evaluation.title)
     for path in evaluation.unchanged_listed:
         print(f"WARN listed-but-unchanged: {path}")
     if not evaluation.changed:
@@ -343,7 +418,7 @@ def cmd_task(root: Path, task_id: str) -> int:
     ledger.parent.mkdir(parents=True, exist_ok=True)
     ledger.write_bytes(ledger_text(old_ledger_text, milestone, entry).encode("utf-8"))
     state.write_bytes(new_state.encode("utf-8"))
-    message = commit_message(task_id, evaluation.title)
+    message = commit_message(subject, find_result(root, task_id))
     try:
         _stage_and_commit(root, stage, message)
     except BaseException:  # any failure: undo the ledger/STATE edits so a re-run works
@@ -408,7 +483,7 @@ def check_ledger(root: Path, milestone: str) -> list[str]:
     if missing_ledger:
         problems.append("not in ledger: " + ", ".join(missing_ledger))
     missing_commit = [
-        tid for tid in ledger_ids if not any(s.startswith(f"{tid}: ") for s in subjects)
+        tid for tid in ledger_ids if not any(is_task_subject(s, tid) for s in subjects)
     ]
     if missing_commit:
         problems.append("no commit on main: " + ", ".join(missing_commit))
@@ -539,6 +614,16 @@ def build_parser() -> argparse.ArgumentParser:
     add.add_argument("paths", nargs="+")
     task = sub.add_parser("task", help="commit exactly the manifest files of one task")
     task.add_argument("task_id")
+    task.add_argument(
+        "--type",
+        dest="commit_type",
+        default=DEFAULT_TYPE,
+        choices=COMMIT_TYPES,
+        help=f"conventional-commit type (default {DEFAULT_TYPE})",
+    )
+    task.add_argument(
+        "--summary", help="imperative subject text (default: the task title, lower-cased)"
+    )
     push = sub.add_parser("push", help="check and push a finished milestone")
     push.add_argument("milestone", help="for example M0")
     push.add_argument("--dry-run", action="store_true", help="run the checks only")
@@ -552,7 +637,7 @@ def dispatch(args: argparse.Namespace) -> int:
     if args.command == "add-files":
         return cmd_add_files(root, args.task_id, args.paths)
     if args.command == "task":
-        return cmd_task(root, args.task_id)
+        return cmd_task(root, args.task_id, args.commit_type, args.summary)
     return cmd_push(root, args.milestone, args.dry_run)
 
 

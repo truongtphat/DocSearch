@@ -138,8 +138,89 @@ def test_task_commits_exactly_manifest_files(
         "docs/plan/STATE.md",
     }
     message = git(env.repo, "log", "-1", "--format=%B")
-    assert message.startswith("M0-T01: First task\n\n")
-    assert "Co-Authored-By: Claude" in message
+    assert message.startswith("feat(M0-T01): first task\n\nCo-Authored-By: Claude")
+
+
+def test_task_type_and_summary_options(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "docs" / "plan" / "progress" / "M0-T01.md", "# p\n\n## Files\nA src/new.py\n")
+    put(env.repo / "src" / "new.py", "NEW = 1\n")
+    argv = ["--root", str(env.repo), "task", "M0-T01", "--type", "fix", "--summary", "Fix it."]
+    assert commit_tool.main(argv) == 0
+    assert git(env.repo, "log", "-1", "--format=%s").strip() == "fix(M0-T01): fix it"
+
+
+def test_task_body_is_the_wrapped_result_line(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    result = "2026-01-02 – " + " ".join(["word"] * 40) + " `src/a_long_path.py`"
+    milestone = MILESTONE.replace(
+        "  - **Files:** src/a.py\n", f"  - **Files:** src/a.py\n  - **Result:** {result}\n"
+    )
+    put(env.repo / "docs" / "plan" / "M0-fake.md", milestone)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    message = git(env.repo, "log", "-1", "--format=%B")
+    subject, body, trailer = message.strip().split("\n\n")
+    assert subject == "feat(M0-T01): first task"
+    assert body.startswith("word word") and "2026-01-02" not in body
+    assert body.endswith("`src/a_long_path.py`")
+    assert all(len(line) <= 72 for line in body.splitlines())
+    assert trailer.startswith("Co-Authored-By: Claude")
+
+
+def test_task_result_of_another_task_is_not_used(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    milestone = MILESTONE + "  - **Result:** 2026-01-02 – second task result\n"
+    put(env.repo / "docs" / "plan" / "M0-fake.md", milestone)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    assert "second task result" not in git(env.repo, "log", "-1", "--format=%B")
+
+
+def test_task_rejects_long_subject_exit_1(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    before = head_sha(env.repo)
+    put(env.repo / "docs" / "plan" / "progress" / "M0-T01.md", "# p\n\n## Files\nA src/new.py\n")
+    put(env.repo / "src" / "new.py", "NEW = 1\n")
+    argv = ["--root", str(env.repo), "task", "M0-T01", "--summary", "x" * 70]
+    assert commit_tool.main(argv) == 1
+    assert "pass a shorter --summary" in capsys.readouterr().out
+    assert head_sha(env.repo) == before
+    assert not (env.repo / "docs" / "plan" / "changes" / "M0.md").exists()
+
+
+def test_task_rejects_unknown_type_exit_1(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    argv = ["--root", str(env.repo), "task", "M0-T01", "--type", "feature"]
+    assert commit_tool.main(argv) == 1
+
+
+@pytest.mark.parametrize(
+    ("title", "summary"),
+    [
+        ("Agent tools", "agent tools"),
+        ("CLI = app parity", "CLI = app parity"),
+        ("Docs.", "docs"),
+        ("x", "x"),
+    ],
+)
+def test_summary_from_title(title: str, summary: str) -> None:
+    assert commit_tool.summary_from_title(title) == summary
+
+
+@pytest.mark.parametrize(
+    ("subject", "expected"),
+    [
+        ("feat(M0-T01): first task", True),
+        ("chore(M0-T01)!: gate", True),
+        ("M0-T01: First task", True),
+        ("feat(M0-T011): other", False),
+        ("feat: M0-T01 mentioned", False),
+        ("docs(plan): M0-T01 brief", False),
+    ],
+)
+def test_is_task_subject(subject: str, expected: bool) -> None:
+    assert commit_tool.is_task_subject(subject, "M0-T01") is expected
 
 
 def test_task_never_stages_unlisted_files(tmp_path: Path) -> None:

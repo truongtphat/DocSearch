@@ -664,3 +664,23 @@ Template:
   - Rejected: sending the indexed folder's name (it can carry a person's or client's name); one flat folder text across all indexed folders (ambiguous).
 - **Consequences:** the number changes if the user reorders indexed folders, so an agent should not keep it between sessions; `docs/agent-tools.md` (M12-T10) documents this.
 
+## D-089 · Commit messages follow Conventional Commits
+- **Date:** 2026-12-15 · **Status:** Accepted (owner)
+- **Context:** task commits were `<ID>: <title>` with no body (a noun phrase, no type, nothing on what changed or why); hand-made commits used `plan: …`, `agents: …` or free text. The owner asked for best-practice messages with a type prefix.
+- **Decision:**
+  - Every commit is `<type>(<scope>): <summary>` – types `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, `revert`; `!` after the scope marks a breaking change. Subject ≤ 72 characters, imperative, lower-case first letter, no final period; blank line; body wrapped at 72 (what and why); blank line; trailers.
+  - Task commits: scope is the task ID. `commit_tool.py task <ID>` takes `--type` (default `feat`) and `--summary` (default: the task title, first letter lower-cased), refuses an unknown type or a subject over 72 characters (exit 1), and uses the task's **Result** line (date removed, wrapped) as the body.
+  - Other commits use an area scope: `plan`, `skills`, `agents`, `readme`, `decisions`, `release`.
+  - The push check finds a task's commit by `<type>(<ID>)` and still accepts the legacy `<ID>: …` subject.
+  - Rejected: rewriting existing history (the repo is public and pushed; tags point at it); keeping the task ID as the prefix without a type (the owner wants type prefixes).
+- **Consequences:** history before this decision keeps the old forms. Rules and examples live in the `docsearch-commit` skill and `docs/dev-guide.md` § Conventions.
+
+## D-090 · Skills are maintained during work and kept within a token budget
+- **Date:** 2026-12-15 · **Status:** Accepted (owner)
+- **Context:** D-012 asks for skills maintained like code. Skill descriptions are loaded in every session and a SKILL.md on every use, so long skills cost tokens on every task; the phase skill had grown to 8 KB, mostly steps run once per milestone. The owner asked that skills be kept suited to the project and token-saving as work goes on.
+- **Decision:**
+  - At every task close (docsearch-phase §2g step 3) the orchestrator fixes any skill that was stale, misled, missed a step or made it read more than needed – in the same commit, not later.
+  - Budgets, enforced by `skill_lint.py` (run by `scripts/check.ps1`): description ≤ 300 characters; SKILL.md and agent files ≤ 6,144 bytes. Rarely used steps, templates and examples live in linked files read on demand.
+  - Applied now: phase skill briefing and gate/push steps moved to `briefing.md` and `gate-and-push.md`; commit-message rules to `docsearch-commit/references/commit-messages.md`; phase and resume descriptions shortened.
+  - Rejected: a budget for CLAUDE.md in the linter (it is the project's rule book, kept short by review instead).
+- **Consequences:** a skill that grows past its budget fails the build and must be split before the change lands.

@@ -253,3 +253,5 @@ Every test under `tests/gui/` gets the `gui` marker automatically (`tests/gui/co
 
 ## Conventions
 See [../CLAUDE.md](../CLAUDE.md) and [architecture.md](architecture.md).
+
+**Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/) (D-089): `<type>(<scope>): <imperative summary>` (≤ 72 characters, lower-case, no final period), a blank line, a body wrapped at 72 that says what and why, then the trailer. Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, `revert`. Task commits are written by `commit_tool.py task <ID> --type <type>` with the task ID as scope, e.g. `feat(M12-T02): add agent tools`; other commits use an area scope, e.g. `docs(plan): add briefs for M12`, `chore(skills): …`. Full rules and examples: [docsearch-commit](../.claude/skills/docsearch-commit/SKILL.md#commit-messages).

@@ -105,6 +105,7 @@ Throughout implementation, anything repeatable is packed into a skill, and skill
     references/     # optional longer docs/templates loaded on demand
   ```
   Script rules: stdlib only (so they run with `py -3` before the venv exists) unless the skill states it needs the venv; offline; idempotent where possible; never print document text or personal data; typed; script and test file names unique across all skills. They are linted, type-checked and tested by `scripts/check.ps1`.
-- **Maintain skills**: when code, docs, formats or commands a skill relies on change, update the skill (and its scripts/tests) in the same change. A stale skill is a bug.
+- **Maintain skills while working**: when code, docs, formats or commands a skill relies on change, or a skill misled you, missed a step or made you read more than needed, fix the skill (and its scripts/tests) in the same change. A stale skill is a bug.
+- **Save tokens (D-090)**: SKILL.md and agent files ≤ 6 KB, descriptions ≤ 300 chars (`skill_lint.py` enforces). Keep the per-use path short; move rare steps, templates and examples to linked files read on demand; don't repeat CLAUDE.md; scripts print one line per result and details only on failure.
 - **Register** every new skill in the table above and note it in the changelog. Follow `docsearch-skill-authoring`.
 - The orchestrator checks for skill candidates at every task close and in every milestone gate retrospective.

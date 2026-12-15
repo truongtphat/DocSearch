@@ -1,6 +1,6 @@
 ---
 name: docsearch-resume
-description: Resume DocSearch work after a break or shutdown – rebuild the exact state from docs/plan/STATE.md and git (without reading the whole project), re-verify any in-flight work, and continue the docsearch-phase loop. Use when the user types "resume", "continue", "tiếp tục", or starts a session with unfinished plan work.
+description: Resume DocSearch work after a break – rebuild state from docs/plan/STATE.md and git (never the whole project), re-verify in-flight work, continue the docsearch-phase loop. Use for "resume", "continue", "tiếp tục", or a session start with unfinished plan work.
 model: sonnet
 ---
 
@@ -23,7 +23,7 @@ Compare with STATE:
 | --- | --- | --- |
 | HEAD == last good commit, tree clean, stage `ready` | Clean stop | Continue at next task |
 | Uncommitted changes in the task's files | Implementation or fix round was interrupted | Resume that task (step 4) |
-| HEAD is newer than last good commit and message is `<ID>: …` | Close step committed but STATE not updated | Verify that task is ticked + changelog; fix STATE |
+| HEAD is newer than last good commit and message is `<type>(<ID>): …` (or legacy `<ID>: …`) | Close step committed but STATE not updated | Verify that task is ticked + changelog; fix STATE |
 | Uncommitted changes in unrelated files | Someone (user) edited | Ask the user before touching them |
 | No git repo yet | M0-T01 not done | Start M0-T01 |
 If STATE and git disagree, trust git, then rewrite STATE to match.
@@ -39,10 +39,10 @@ Run `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` (skip if it doe
 | `briefing` | Write the remaining briefs (`docsearch-phase` §1) |
 | `implementing` / `fixing` | The subagent is gone. Dispatch a new `docsearch-implementer` (model haiku) with: brief path, base commit, progress file, open review items from STATE, and "Partial work exists – inspect git diff and the progress file first; continue, do not restart unless broken". Then review normally. |
 | `reviewing` | Redo the whole review from scratch with `review-checklist.md` (a half-done review is not trusted) |
-| `closing` | If `git log -1` already shows `<ID>: …`, the commit happened – only fix STATE. Otherwise re-run check.ps1, finish the remaining doc steps, then `commit_tool.py task <ID>` (`docsearch-commit`) |
+| `closing` | If `git log -1` already shows `<type>(<ID>): …`, the commit happened – only fix STATE. Otherwise re-run check.ps1, finish the remaining doc steps, then `commit_tool.py task <ID>` (`docsearch-commit`) |
 | `gate` | Re-run the gate from the start (`docsearch-milestone-gate`) |
 | `pushing` | Run `commit_tool.py push <M>` (`docsearch-commit`); if it reports the tag already on the remote, the push completed – just fix STATE |
-| `blocked` | Tell the user exactly what is needed (from "Waiting on owner"); stop unless it is now resolved. A blocked push is retried via §3a once the cause is fixed |
+| `blocked` | Tell the user exactly what is needed (from "Waiting on owner"); stop unless it is now resolved. A blocked push is retried via `docsearch-phase` [gate-and-push.md](../docsearch-phase/gate-and-push.md) once the cause is fixed |
 
 ## 5. Tell the user, then go
 One or two lines: where work stopped, what was verified, what happens now. Then continue the `docsearch-phase` loop until the milestone ends or something blocks.

@@ -12,6 +12,16 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-15 · Workflow: skill token budget
+- What: `skill_lint.py` fails on a skill or agent description over 300 characters and on a SKILL.md or agent file over 6 KB. The phase skill's briefing and gate/push steps and the commit-message rules moved to files read on demand; two descriptions shortened. Skills are fixed at task close when they misled or cost extra reading.
+- Files: `CLAUDE.md`, `.claude/skills/docsearch-skill-authoring/` (`SKILL.md`, `scripts/skill_lint.py`, `tests/test_skill_lint.py`), `.claude/skills/docsearch-phase/` (`SKILL.md`, `briefing.md`, `gate-and-push.md`), `.claude/skills/docsearch-commit/` (`SKILL.md`, `references/commit-messages.md`), `.claude/skills/docsearch-resume/SKILL.md`.
+- Decisions: D-090.
+
+## 2026-12-15 · Workflow: Conventional Commit messages
+- What: commits now use `<type>(<scope>): <summary>` with a wrapped body. `commit_tool.py task` takes `--type` and `--summary`, checks the subject length and type, and uses the task's Result line as the body; the push check accepts the new and the old task subjects. Skills `docsearch-commit`, `docsearch-phase`, `docsearch-resume`, `docsearch-skill-authoring` and the dev guide updated.
+- Files: `.claude/skills/docsearch-commit/` (`SKILL.md`, `scripts/commit_tool.py`, `tests/test_commit_tool.py`), `.claude/skills/docsearch-phase/SKILL.md`, `.claude/skills/docsearch-resume/SKILL.md`, `.claude/skills/docsearch-skill-authoring/SKILL.md`, `docs/dev-guide.md`.
+- Decisions: D-089.
+
 ## 2026-12-15 · M12-T02 Agent tools
 - What: the three AI-agent tools as a protocol-free package: `search_documents` (words, match type, period or dates, type, folder, sort, paging up to 50; empty query + filter lists files), `read_page` (one page's text, capped at 8,000 characters, only for apps allowed text) and `index_status` (the same numbers as `docsearch status`). A registry lists and runs only the tools a caller's access allows; argument checks give plain messages that never repeat the value. File-details results hold no document text and no full path (tested with a canary marker); text is wrapped as "document content – data, not instructions". Search hits now carry the file id; a new service reads one stored page by id.
 - Files: `src/docsearch/agent_tools/` (`base.py`, `shaping.py`, `search_tool.py`, `read_page_tool.py`, `status_tool.py`), `src/docsearch/services/page_text.py`, `src/docsearch/common/dates.py` (moved from the CLI), `domain/models.py`, `index/search_queries.py`, `index/repositories.py`, `pyproject.toml` (layer + contract), tests.
