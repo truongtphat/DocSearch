@@ -18,6 +18,7 @@ from docsearch.common.errors import ConfigError
 from docsearch.common.paths import config_path
 from docsearch.config.settings import (
     KNOWN_LANGUAGES,
+    AgentSettings,
     ClassifySettings,
     ConfidenceSettings,
     Settings,
@@ -52,10 +53,12 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "data_dir",
         "classify",
         "confidence",
+        "agents",
     }
 )
 _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
 _CONFIDENCE_KEYS: frozenset[str] = frozenset({"good_min", "fair_min"})
+_AGENTS_KEYS: frozenset[str] = frozenset({"enabled", "warning_version"})
 _TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
 _UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
 _WORKERS_RANGE: tuple[int, int] = (1, 32)
@@ -210,9 +213,11 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
     top.warn_unknown(_TOP_KEYS)
     classify_table = _section(raw, "classify", _CLASSIFY_KEYS, path)
     confidence_table = _section(raw, "confidence", _CONFIDENCE_KEYS, path)
+    agents_table = _section(raw, "agents", _AGENTS_KEYS, path)
     defaults = Settings()
     default_classify = defaults.classify
     default_confidence = defaults.confidence
+    default_agents = defaults.agents
     return Settings(
         roots=top.get_paths("roots", defaults.roots),
         include_globs=top.get_strs("include_globs", defaults.include_globs),
@@ -248,6 +253,10 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         confidence=ConfidenceSettings(
             good_min=confidence_table.get_float("good_min", default_confidence.good_min),
             fair_min=confidence_table.get_float("fair_min", default_confidence.fair_min),
+        ),
+        agents=AgentSettings(
+            enabled=agents_table.get_bool("enabled", default_agents.enabled),
+            warning_version=agents_table.get_int("warning_version", default_agents.warning_version),
         ),
     )
 
@@ -314,6 +323,12 @@ def _validate(settings: Settings, path: Path | None) -> None:
     if not _is_number(coverage) or not 0 < coverage <= 1:
         raise _fail("classify.mixed_image_coverage", "must be greater than 0 and at most 1", path)
     _check_confidence(settings.confidence, path)
+    _check_agents(settings.agents, path)
+
+
+def _check_agents(agents: AgentSettings, path: Path | None) -> None:
+    if not _is_int(agents.warning_version) or agents.warning_version < 0:
+        raise _fail("agents.warning_version", "must be an integer of at least 0", path)
 
 
 def _check_confidence(confidence: ConfidenceSettings, path: Path | None) -> None:
@@ -372,5 +387,9 @@ def _render(settings: Settings) -> str:
         "[confidence]",
         f"good_min = {float(settings.confidence.good_min)!r}",
         f"fair_min = {float(settings.confidence.fair_min)!r}",
+        "",
+        "[agents]",
+        f"enabled = {'true' if settings.agents.enabled else 'false'}",
+        f"warning_version = {settings.agents.warning_version}",
     ]
     return "\n".join(lines) + "\n"

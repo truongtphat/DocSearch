@@ -60,7 +60,7 @@
 
 ## Tasks
 
-- [ ] **M12-T01 · Agent access model and storage**
+- [x] **M12-T01 · Agent access model and storage**
   - **Files:** `src/docsearch/domain/agent.py`, `src/docsearch/index/migrations/0010_agent_clients.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/config/settings.py` (`[agents]`), `src/docsearch/services/agent_access.py`, `docs/architecture.md` §4, tests
   - **Depends on:** M11-T12
   - **Do:**
@@ -74,7 +74,7 @@
       - `touch(name)` updates the last-used time.
     - Map errors to new `FailureReason`-style codes for agent refusals: `agents_off`, `agent_pending`, `agent_revoked`, `warning_outdated`.
   - **Done when:** unit tests cover every state change and `access_for` for every combination; the migration test passes; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-15 – agent access model: domain/agent.py (states, access levels, refusal codes, warning texts + WARNING_VERSION), migration 0010 agent_clients + index/agent_repository.py, config [agents] (enabled, warning_version), services/agent_access.py (enable/disable with warning check, seen/approve/revoke/touch, decide/access_for read config and DB on every call, plain refusal messages); 20-case access table tested; schema version 10. Review passed first round; CHECK OK.
 
 - [ ] **M12-T02 · Agent tools**
   - **Files:** `src/docsearch/agent_tools/__init__.py`, `base.py` (Tool protocol + registry, input schema, `ToolResult`), `search_tool.py`, `read_page_tool.py`, `status_tool.py`, `shaping.py` (hit → result dict, relative folder, untrusted label, caps), `pyproject.toml` (import-linter: `agent_tools` is an interface), tests

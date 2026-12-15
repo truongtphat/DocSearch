@@ -16,7 +16,12 @@ from docsearch.config.loader import (
     validate_settings,
     write_settings,
 )
-from docsearch.config.settings import ClassifySettings, ConfidenceSettings, Settings
+from docsearch.config.settings import (
+    AgentSettings,
+    ClassifySettings,
+    ConfidenceSettings,
+    Settings,
+)
 from docsearch.domain.enums import OcrMode
 
 CUSTOM = Settings(
@@ -246,3 +251,51 @@ def test_write_rejects_invalid_settings(tmp_path: Path) -> None:
         write_settings(Settings(ocr_dpi=50), target)
 
     assert not target.exists()
+
+
+def test_missing_agents_section_gives_defaults(tmp_path: Path) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text("workers = 3\n", encoding="utf-8")
+
+    loaded = load_settings(path)
+
+    assert loaded.agents == AgentSettings()
+    assert loaded.agents.enabled is False
+    assert loaded.agents.warning_version == 0
+
+
+def test_agents_section_round_trip(tmp_path: Path) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    settings = Settings(agents=AgentSettings(enabled=True, warning_version=1))
+
+    write_settings(settings, path)
+
+    text = path.read_text(encoding="utf-8")
+    assert "[agents]\nenabled = true\nwarning_version = 1\n" in text
+    assert load_settings(path).agents == AgentSettings(enabled=True, warning_version=1)
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["warning_version = -1\n", 'warning_version = "x"\n'],
+    ids=["negative", "text"],
+)
+def test_bad_agents_warning_version_names_the_key(tmp_path: Path, body: str) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text(f"[agents]\n{body}", encoding="utf-8")
+
+    with pytest.raises(ConfigError, match=r"agents\.warning_version"):
+        load_settings(path)
+
+
+def test_unknown_agents_key_is_warned_not_an_error(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    path = tmp_path / CONFIG_FILE_NAME
+    path.write_text("[agents]\nenabled = false\nmystery = 1\n", encoding="utf-8")
+
+    with caplog.at_level(logging.WARNING, logger="docsearch.config"):
+        loaded = load_settings(path)
+
+    assert loaded.agents == AgentSettings()
+    assert "agents.mystery" in caplog.text

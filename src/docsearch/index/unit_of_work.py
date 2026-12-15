@@ -11,6 +11,7 @@ import sqlite3
 from types import TracebackType
 from typing import Self
 
+from docsearch.index.agent_repository import AgentClientRepository
 from docsearch.index.bookkeeping import FailureRepository, RunRepository
 from docsearch.index.db import IndexDatabaseError
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
@@ -32,6 +33,7 @@ class UnitOfWork:
         self.failures = FailureRepository(conn)
         self.runs = RunRepository(conn)
         self.saved = SavedSearchRepository(conn)
+        self.agents = AgentClientRepository(conn)
 
     def __enter__(self) -> Self:
         if self._conn.in_transaction:

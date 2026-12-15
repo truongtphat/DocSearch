@@ -41,6 +41,14 @@ class ConfidenceSettings:
     fair_min: float = 65.0
 
 
+@dataclass(frozen=True, slots=True)
+class AgentSettings:
+    """[agents] (M12, D-086). MCP stays off until the user accepts the cloud warning."""
+
+    enabled: bool = False
+    warning_version: int = 0  # the WARNING_VERSION the user accepted; 0 = never
+
+
 def is_clock_time(text: str) -> bool:
     """True when ``text`` is a 24-hour time written ``HH:MM`` (for example ``02:00``)."""
     if len(text) != 5 or text[2] != ":":
@@ -90,3 +98,5 @@ class Settings:
     confidence: ConfidenceSettings = field(default_factory=ConfidenceSettings)
     # Limits for extracting archives (M9-T06, D-073). The config file cannot set them yet.
     archives: ArchiveLimits = field(default_factory=ArchiveLimits)
+    # AI agent access through MCP (M12-T01, D-086). Off until the warning is accepted.
+    agents: AgentSettings = field(default_factory=AgentSettings)

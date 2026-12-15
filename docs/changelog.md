@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-15 · M12-T01 Agent access model and storage
+- What: one source of truth for which AI agent apps may use DocSearch and whether they may see document text. MCP access is off by default and turns on only with the current warning version accepted; each agent app starts pending and needs approval (file details only, or with text); approval can be revoked; every decision re-reads the config and the database, so a revoke or switch-off takes effect at the next call. Refusals give a plain reason that says how to fix it.
+- Files: `src/docsearch/domain/agent.py`, `src/docsearch/index/migrations/0010_agent_clients.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/config/settings.py` + `loader.py` (`[agents]`), `src/docsearch/services/agent_access.py`, `docs/architecture.md` §4, tests.
+- Decisions: D-086.
+
 ## 2026-12-15 · Plan: M12 tool server for AI agents (MCP), with a cloud warning (D-086)
 - What: the owner moved the MCP tool server to the front as the new M12. Agent apps can search DocSearch read-only over stdio. MCP is off by default, needs an accepted cloud-leak warning to turn on, needs the user's approval for each agent app, and gives no document text unless the user allows it for that app. E-invoices move to M13 (tasks renumbered before any started; new M13-T16 `get_invoices` agent tool); the later milestones move up by one, and the separate MCP milestone is folded into M12 and the gateway milestone (M18).
 - Files: `docs/plan/M12-mcp-agents.md` (new), `docs/plan/M13-einvoice-data.md` (renamed from M12), `docs/plan/README.md`, `docs/plan/STATE.md`, `docs/roadmap.md`, `docs/architecture.md` §9–§10, `requirements/DocSearch.md`, `README.md`, `docs/decisions.md`.
