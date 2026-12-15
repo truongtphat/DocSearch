@@ -31,6 +31,11 @@ MILESTONE = (
     "- [ ] **M0-T01 · First task**\n  - **Files:** src/a.py\n\n"
     "- [ ] **M0-T02 · Second task**\n  - **Files:** src/b.py\n"
 )
+PYPROJECT = '[project]\nname = "fake"\nversion = "0.1.0"\n'
+INIT = '__version__ = "0.1.0"\n'
+ISS = '#define MyAppVersion "0.1.0"\n'
+CHANGELOG = "# Changelog\n\n## 2026-12-15 · M0-T01 First task\n\n- Fake entry.\n"
+VERSION_FILES = ("pyproject.toml", "src/docsearch/__init__.py", "build/installer.iss")
 STATE = (
     "# Execution state\n\n- **Stage:** implementing\n- **Last committed task:** none\n\n"
     "## Recent history (last 5, newest first)\n\n"
@@ -78,6 +83,10 @@ def make_env(tmp_path: Path) -> Env:
     put(repo / "docs" / "plan" / "M0-fake.md", MILESTONE)
     put(repo / "docs" / "plan" / "STATE.md", STATE)
     put(repo / "src" / "base.py", "BASE = 1\n")
+    put(repo / "pyproject.toml", PYPROJECT)
+    put(repo / "src" / "docsearch" / "__init__.py", INIT)
+    put(repo / "build" / "installer.iss", ISS)
+    put(repo / "docs" / "changelog.md", CHANGELOG)
     git(repo, "add", "-A")
     git(repo, "commit", "-q", "-m", "base")
     git(repo, "remote", "add", "origin", str(origin))
@@ -85,7 +94,7 @@ def make_env(tmp_path: Path) -> Env:
     return Env(repo, origin)
 
 
-def commit_task(env: Env, task_id: str, files: dict[str, str]) -> int:
+def commit_task(env: Env, task_id: str, files: dict[str, str], *extra: str) -> int:
     """Write files, record them in the task manifest, run `task`; return the exit code."""
     lines = ["# progress", "", "## Files"]
     for rel, text in files.items():
@@ -93,7 +102,7 @@ def commit_task(env: Env, task_id: str, files: dict[str, str]) -> int:
         lines.append(f"{action} {rel}")
         put(env.repo / rel, text)
     put(env.repo / "docs" / "plan" / "progress" / f"{task_id}.md", "\n".join(lines) + "\n")
-    return commit_tool.main(["--root", str(env.repo), "task", task_id])
+    return commit_tool.main(["--root", str(env.repo), "task", task_id, *extra])
 
 
 def head_files(repo: Path) -> set[str]:
@@ -136,9 +145,13 @@ def test_task_commits_exactly_manifest_files(
         "src/base.py",
         "docs/plan/changes/M0.md",
         "docs/plan/STATE.md",
+        *VERSION_FILES,
+        "docs/changelog.md",
     }
     message = git(env.repo, "log", "-1", "--format=%B")
-    assert message.startswith("feat(M0-T01): first task\n\nCo-Authored-By: Claude")
+    assert message.startswith(
+        "feat(M0-T01): first task\n\nVersion 0.1.0 → 0.2.0.\n\nCo-Authored-By: Claude"
+    )
 
 
 def test_task_type_and_summary_options(tmp_path: Path) -> None:
@@ -159,11 +172,12 @@ def test_task_body_is_the_wrapped_result_line(tmp_path: Path) -> None:
     put(env.repo / "docs" / "plan" / "M0-fake.md", milestone)
     assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
     message = git(env.repo, "log", "-1", "--format=%B")
-    subject, body, trailer = message.strip().split("\n\n")
+    subject, body, version, trailer = message.strip().split("\n\n")
     assert subject == "feat(M0-T01): first task"
     assert body.startswith("word word") and "2026-01-02" not in body
     assert body.endswith("`src/a_long_path.py`")
     assert all(len(line) <= 72 for line in body.splitlines())
+    assert version == "Version 0.1.0 → 0.2.0."
     assert trailer.startswith("Co-Authored-By: Claude")
 
 
@@ -230,7 +244,7 @@ def test_task_never_stages_unlisted_files(tmp_path: Path) -> None:
     files = head_files(env.repo)
     assert "build/out/ignored.bin" not in files
     assert not any(f.startswith("docs/plan/progress/") for f in files)
-    assert git(env.repo, "ls-files", "build").strip() == ""
+    assert git(env.repo, "ls-files", "build/out").strip() == ""
 
 
 def test_task_refuses_unexpected_changes_exit_1(
@@ -264,7 +278,7 @@ def test_task_writes_ledger_and_state(tmp_path: Path) -> None:
     env = make_env(tmp_path)
     assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
     ledger = (env.repo / "docs" / "plan" / "changes" / "M0.md").read_text(encoding="utf-8")
-    assert ledger.startswith("# M0 change ledger\n\n## M0-T01 · First task\n")
+    assert ledger.startswith("# M0 change ledger\n\n## M0-T01 · First task (v0.2.0)\n")
     assert "- src/new.py\n" in ledger
     state = (env.repo / "docs" / "plan" / "STATE.md").read_text(encoding="utf-8")
     assert "- **Last committed task:** M0-T01\n" in state
@@ -486,3 +500,90 @@ def test_add_files_records_action_letters(tmp_path: Path) -> None:
     assert "A src/new.py" in manifest
     assert "M src/base.py" in manifest
     assert commit_tool.main(["--root", str(env.repo), "add-files", "M0-T01", "../escape.py"]) == 1
+
+
+def version_at(repo: Path, rel: str, ref: str = "HEAD") -> str:
+    return git(repo, "show", f"{ref}:{rel}")
+
+
+def version_bytes(env: Env) -> dict[str, bytes]:
+    names = [*VERSION_FILES, "docs/changelog.md"]
+    return {name: (env.repo / name).read_bytes() for name in names}
+
+
+def test_feat_bumps_minor_in_the_commit(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    assert "VERSION 0.1.0 -> 0.2.0" in capsys.readouterr().out
+    assert '\nversion = "0.2.0"\n' in version_at(env.repo, "pyproject.toml")
+    assert '__version__ = "0.2.0"' in version_at(env.repo, "src/docsearch/__init__.py")
+    assert '#define MyAppVersion "0.2.0"' in version_at(env.repo, "build/installer.iss")
+    ledger = (env.repo / "docs" / "plan" / "changes" / "M0.md").read_text(encoding="utf-8")
+    assert "## M0-T01 · First task (v0.2.0)\n" in ledger
+    changelog = (env.repo / "docs" / "changelog.md").read_text(encoding="utf-8")
+    assert "## 2026-12-15 · M0-T01 First task · v0.2.0\n" in changelog
+    assert "docs/changelog.md" in head_files(env.repo)
+
+
+def test_fix_bumps_patch(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    argv = ["--type", "fix", "--summary", "fix it"]
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}, *argv) == 0
+    assert '__version__ = "0.1.1"' in version_at(env.repo, "src/docsearch/__init__.py")
+    assert "Version 0.1.0 → 0.1.1." in git(env.repo, "log", "-1", "--format=%B")
+
+
+@pytest.mark.parametrize("commit_type", ["docs", "chore"])
+def test_other_types_do_not_bump(tmp_path: Path, commit_type: str) -> None:
+    env = make_env(tmp_path)
+    before = version_bytes(env)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}, "--type", commit_type) == 0
+    assert set(VERSION_FILES).isdisjoint(head_files(env.repo))
+    assert "docs/changelog.md" not in head_files(env.repo)
+    assert version_bytes(env) == before
+    assert "Version 0.1.0" not in git(env.repo, "log", "-1", "--format=%B")
+
+
+def test_bump_none_overrides_feat(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}, "--bump", "none") == 0
+    assert set(VERSION_FILES).isdisjoint(head_files(env.repo))
+    assert '__version__ = "0.1.0"' in version_at(env.repo, "src/docsearch/__init__.py")
+
+
+def test_bump_major_overrides_chore(tmp_path: Path) -> None:
+    env = make_env(tmp_path)
+    args = ["--type", "chore", "--bump", "major"]
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}, *args) == 0
+    assert '__version__ = "1.0.0"' in version_at(env.repo, "src/docsearch/__init__.py")
+    assert 'version = "1.0.0"' in version_at(env.repo, "pyproject.toml")
+    assert "Version 0.1.0 → 1.0.0." in git(env.repo, "log", "-1", "--format=%B")
+
+
+def test_missing_changelog_heading_warns_and_still_bumps(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    put(env.repo / "docs" / "changelog.md", "# Changelog\n\n## 2026-12-15 · M0-T02 Other\n")
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    assert "WARN changelog heading for M0-T01 not found" in capsys.readouterr().out
+    assert '__version__ = "0.2.0"' in version_at(env.repo, "src/docsearch/__init__.py")
+
+
+def test_failed_commit_restores_version_files_and_changelog(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    before_head = head_sha(env.repo)
+    before = version_bytes(env)
+    hook = env.repo / ".git" / "hooks" / "pre-commit"
+    hook.write_bytes(b"#!/bin/sh\necho hygiene-check-failed\nexit 1\n")
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 1
+    assert "hygiene-check-failed" in capsys.readouterr().out
+    assert version_bytes(env) == before
+    assert head_sha(env.repo) == before_head
+    assert staged(env.repo) == []
+    assert not (env.repo / "docs" / "plan" / "changes" / "M0.md").exists()
+    hook.unlink()
+    assert commit_task(env, "M0-T01", {"src/new.py": "NEW = 1\n"}) == 0
+    assert '__version__ = "0.2.0"' in version_at(env.repo, "src/docsearch/__init__.py")

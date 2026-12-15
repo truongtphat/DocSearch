@@ -9,12 +9,28 @@ Never stages with `git add -A`, never pushes with --force, never bypasses hooks.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import re
 import subprocess
 import textwrap
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
+from types import ModuleType
+
+
+def _load_version_tool() -> ModuleType:
+    """Load version_tool.py from this folder by path (skill_lint allows stdlib imports only)."""
+    path = Path(__file__).resolve().parent / "version_tool.py"
+    spec = importlib.util.spec_from_file_location("version_tool", path)
+    if spec is None or spec.loader is None:
+        raise ImportError("version_tool.py cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+version_tool = _load_version_tool()
 
 ORCHESTRATOR_PREFIXES = ("docs/", "requirements/", ".claude/skills/", ".claude/agents/")
 ORCHESTRATOR_FILES = frozenset({"README.md", "CLAUDE.md"})
@@ -64,6 +80,9 @@ COMMIT_TYPES = (
     "revert",
 )
 DEFAULT_TYPE = "feat"
+BUMP_AUTO = "auto"
+BUMP_CHOICES = (BUMP_AUTO, "major", "minor", "patch", "none")
+CHANGELOG_REL = "docs/changelog.md"
 SUBJECT_MAX = 72
 BODY_WIDTH = 72
 
@@ -92,10 +111,8 @@ class Evaluation:
 
 def default_root() -> Path:
     """Repo root: the first ancestor of this script that contains CLAUDE.md."""
-    for candidate in Path(__file__).resolve().parents:
-        if (candidate / "CLAUDE.md").is_file():
-            return candidate
-    return Path.cwd()
+    root: Path = version_tool.default_root()
+    return root
 
 
 def run_git(root: Path, *args: str, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -310,6 +327,15 @@ def ledger_text(existing: str | None, milestone: str, entry: list[str]) -> str:
     return base + "\n".join(entry) + "\n"
 
 
+def ledger_entry(
+    task_id: str, title: str, bumped: tuple[str, str] | None, files: list[str]
+) -> list[str]:
+    heading = f"## {task_id} · {title}"
+    if bumped is not None:
+        heading += f" (v{bumped[1]})"
+    return [heading, *[f"- {p}" for p in files]]
+
+
 def has_ledger_entry(text: str, task_id: str) -> bool:
     return any(line.startswith(f"## {task_id} · ") for line in text.split("\n"))
 
@@ -348,8 +374,8 @@ def commit_subject(commit_type: str, task_id: str, summary: str) -> str:
     return subject
 
 
-def commit_message(subject: str, body: str | None) -> str:
-    """Subject, blank line, body wrapped at BODY_WIDTH (if any), blank line, attribution."""
+def commit_message(subject: str, body: str | None, footer: str | None = None) -> str:
+    """Subject, body wrapped at BODY_WIDTH (if any), optional footer paragraph, attribution."""
     attribution = (Path(__file__).resolve().parent.parent / ATTRIBUTION_PATH).read_text(
         encoding="utf-8"
     )
@@ -358,6 +384,8 @@ def commit_message(subject: str, body: str | None) -> str:
         parts.append(
             textwrap.fill(body, width=BODY_WIDTH, break_long_words=False, break_on_hyphens=False)
         )
+    if footer:
+        parts.append(footer)
     parts.append(attribution.strip())
     return "\n\n".join(parts) + "\n"
 
@@ -392,8 +420,60 @@ def _head_summary(root: Path) -> tuple[str, int]:
     return sha, len([line for line in files.splitlines() if line.strip()])
 
 
+def bump_part(commit_type: str, bump: str) -> str | None:
+    """Version part for this task: the type rule (auto), an override, or None (no bump)."""
+    if bump == BUMP_AUTO:
+        part: str | None = version_tool.part_for_type(commit_type)
+        return part
+    return None if bump == "none" else bump
+
+
+def stamp_changelog(text: str, task_id: str, version: str) -> str | None:
+    """Append ` · v<version>` to the first unstamped `## ` heading of the task; None if absent."""
+    lines = text.split("\n")
+    for idx, line in enumerate(lines):
+        if line.startswith("## ") and f"· {task_id} " in line and " · v" not in line:
+            ending = "\r" if line.endswith("\r") else ""
+            body = line[: len(line) - len(ending)]
+            lines[idx] = f"{body} · v{version}{ending}"
+            return "\n".join(lines)
+    return None
+
+
+def _stamp_changelog_file(root: Path, task_id: str, version: str) -> None:
+    changelog = root / CHANGELOG_REL
+    if not changelog.is_file():
+        print(f"WARN changelog {CHANGELOG_REL} not found")
+        return
+    stamped = stamp_changelog(changelog.read_bytes().decode("utf-8"), task_id, version)
+    if stamped is None:
+        print(f"WARN changelog heading for {task_id} not found")
+        return
+    changelog.write_bytes(stamped.encode("utf-8"))
+
+
+def _apply_version(root: Path, task_id: str, part: str | None) -> tuple[str, str] | None:
+    """Bump the three version files and stamp the changelog; (old, new) or None if no bump."""
+    if part is None:
+        return None
+    try:
+        old, new = version_tool.bump(root, part)
+    except version_tool.VersionError as exc:
+        raise ToolError(f"ERROR: version: {exc}") from exc
+    _stamp_changelog_file(root, task_id, new)
+    return old, new
+
+
+def version_footer(bumped: tuple[str, str] | None) -> str | None:
+    return None if bumped is None else f"Version {bumped[0]} → {bumped[1]}."
+
+
 def cmd_task(
-    root: Path, task_id: str, commit_type: str = DEFAULT_TYPE, summary: str | None = None
+    root: Path,
+    task_id: str,
+    commit_type: str = DEFAULT_TYPE,
+    summary: str | None = None,
+    bump: str = BUMP_AUTO,
 ) -> int:
     evaluation = evaluate(root, task_id)
     subject = commit_subject(commit_type, task_id, summary or evaluation.title)
@@ -412,22 +492,32 @@ def cmd_task(
     if old_ledger_text is not None and has_ledger_entry(old_ledger_text, task_id):
         raise ToolError(f"ERROR: {task_id} already has a ledger entry")
     new_state = set_last_committed(old_state.decode("utf-8"), task_id)
+    part = bump_part(commit_type, bump)
+    version_files = [*version_tool.VERSION_PATHS, CHANGELOG_REL] if part is not None else []
+    originals = {rel: _optional_bytes(root / rel) for rel in version_files}
     recorded = [p for p in evaluation.changed if p != STATE_REL]
-    entry = [f"## {task_id} · {evaluation.title}", *[f"- {p}" for p in recorded]]
-    stage = sorted({*evaluation.changed, STATE_REL, ledger.relative_to(root).as_posix()})
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    ledger.write_bytes(ledger_text(old_ledger_text, milestone, entry).encode("utf-8"))
-    state.write_bytes(new_state.encode("utf-8"))
-    message = commit_message(subject, find_result(root, task_id))
+    stage = sorted(
+        {*evaluation.changed, STATE_REL, ledger.relative_to(root).as_posix(), *version_files}
+    )
     try:
+        bumped = _apply_version(root, task_id, part)
+        entry = ledger_entry(task_id, evaluation.title, bumped, recorded)
+        ledger.parent.mkdir(parents=True, exist_ok=True)
+        ledger.write_bytes(ledger_text(old_ledger_text, milestone, entry).encode("utf-8"))
+        state.write_bytes(new_state.encode("utf-8"))
+        message = commit_message(subject, find_result(root, task_id), version_footer(bumped))
         _stage_and_commit(root, stage, message)
-    except BaseException:  # any failure: undo the ledger/STATE edits so a re-run works
+    except BaseException:  # any failure: undo the ledger/STATE/version edits so a re-run works
         _restore(ledger, old_ledger)
         state.write_bytes(old_state)
+        for rel, data in originals.items():
+            _restore(root / rel, data)
         run_git(root, "reset", "-q", "--", *stage)
         raise
     sha, count = _head_summary(root)
     progress_path(root, task_id).unlink(missing_ok=True)
+    if bumped is not None:
+        print(f"VERSION {bumped[0]} -> {bumped[1]}")
     print(f"OK {sha} {count} files")
     return 0
 
@@ -624,6 +714,13 @@ def build_parser() -> argparse.ArgumentParser:
     task.add_argument(
         "--summary", help="imperative subject text (default: the task title, lower-cased)"
     )
+    task.add_argument(
+        "--bump",
+        choices=BUMP_CHOICES,
+        default=BUMP_AUTO,
+        help="version part to raise: auto (feat minor, fix patch, others none), major, minor, "
+        "patch or none (default auto)",
+    )
     push = sub.add_parser("push", help="check and push a finished milestone")
     push.add_argument("milestone", help="for example M0")
     push.add_argument("--dry-run", action="store_true", help="run the checks only")
@@ -637,7 +734,7 @@ def dispatch(args: argparse.Namespace) -> int:
     if args.command == "add-files":
         return cmd_add_files(root, args.task_id, args.paths)
     if args.command == "task":
-        return cmd_task(root, args.task_id, args.commit_type, args.summary)
+        return cmd_task(root, args.task_id, args.commit_type, args.summary, args.bump)
     return cmd_push(root, args.milestone, args.dry_run)
 
 

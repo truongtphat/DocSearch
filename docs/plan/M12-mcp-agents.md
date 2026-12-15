@@ -106,6 +106,23 @@
     - `scripts/check.ps1` passes.
   - **Result:** 2026-12-15 – MCP stdio server: docsearch.mcp (framing with 1 MB cap, protocol, session, calls, limits 30/10 s, audit, server + __main__), dual-era 2026-07-28 (_meta, server/discover, -32602/-32022) and 2025-11-25 (initialize, ping); seen on first name+version, decide + touch on every tools/call; refusals and no-name as tool errors; one audit line per call, no argument text; DB errors fail the call, not the server; subprocess tests (both eras, malformed/oversize lines) and an audit-hook test that no socket is created. Review: 1 fix round (DB errors could end the server); CHECK OK. Decision D-088.
 
+- [x] **M12-T12 · Version bump for every finished feature or fix**
+  - **Files:** `.claude/skills/docsearch-commit/scripts/version_tool.py` (+ tests), `scripts/commit_tool.py` (`--bump`), `SKILL.md` + `references/versioning.md`, `tests/test_version_sync.py`, `docs/dev-guide.md`
+  - **Depends on:** M12-T03
+  - **Do:**
+    - The version lives in `pyproject.toml`, `src/docsearch/__init__.py` and `build/installer.iss`; a test keeps the three equal.
+    - `version_tool.py show | check | bump major|minor|patch` updates all three at once.
+    - `commit_tool.py task` bumps by commit type: `feat` → minor, `fix` → patch, other types → none; `--bump` overrides. The new version goes into the commit body, the ledger entry and the task's changelog heading (D-091).
+  - **Done when:** tool tests cover show/check/bump, each type rule, the override, and a failed commit leaving the three files unchanged; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-16 – version bump per finished feature or fix: version_tool.py (show/check/bump, keeps pyproject.toml, src/docsearch/__init__.py and build/installer.iss equal, line endings kept), commit_tool.py task --bump auto|major|minor|patch|none (feat → minor, fix → patch, else none) inside the task commit with the new version in body, ledger and changelog heading, restored on failure; tests/test_version_sync.py; skill + dev-guide. Review passed first round; CHECK OK. Decision D-091.
+
+- [ ] **M12-T13 · App footer: version, author and GitHub link**
+  - **Files:** `src/docsearch/common/about.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/i18n/vi.toml`, `en.toml`, tests
+  - **Depends on:** M12-T12
+  - **Do:** at the right of the main window's status bar: "DocSearch <version> · by truongtphat · GitHub", where "GitHub" opens https://github.com/truongtphat/DocSearch in the default browser (D-092). DocSearch itself makes no connection. Theme tokens only; VI and EN text.
+  - **Done when:** GUI tests check the text, the version and the link; screenshots in VI and EN (skill `docsearch-gui-screenshot`); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M12-T04 · `docsearch mcp` commands**
   - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)
   - **Depends on:** M12-T03
@@ -199,7 +216,7 @@
 
 - [ ] **M12-T11 · Gate: tool server for AI agents**
   - **Files:** `docs/plan/M12-mcp-agents.md` (gate result)
-  - **Depends on:** M12-T01 … M12-T10
+  - **Depends on:** M12-T01 … M12-T10, M12-T12, M12-T13
   - **Do:** run skill `docsearch-milestone-gate` against the gate above, including the owner's check that a real agent app connects, shows as pending, and works after approval.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

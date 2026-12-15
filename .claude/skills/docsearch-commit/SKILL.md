@@ -32,6 +32,8 @@ What it does, in order, stopping at the first failure:
 Exit codes: `0` committed · `1` check failed, unknown type or subject over 72 characters (read the message, fix, re-run) · `2` nothing to commit.
 Dry run for review: `commit_tool.py check <ID>` runs steps 1–3 only.
 
+**Version (D-091):** `--bump` (default `auto`: feat → minor, fix → patch, other types → none) raises the app version in the same commit; see [references/versioning.md](references/versioning.md).
+
 ## Push a milestone (`docsearch-phase` §3 [gate-and-push](../docsearch-phase/gate-and-push.md), after the gate commit)
 ```
 py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py push <M>

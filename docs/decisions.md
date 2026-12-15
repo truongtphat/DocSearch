@@ -698,3 +698,21 @@ Template:
   - Applied now: phase skill briefing and gate/push steps moved to `briefing.md` and `gate-and-push.md`; commit-message rules to `docsearch-commit/references/commit-messages.md`; phase and resume descriptions shortened.
   - Rejected: a budget for CLAUDE.md in the linter (it is the project's rule book, kept short by review instead).
 - **Consequences:** a skill that grows past its budget fails the build and must be split before the change lands.
+
+## D-091 · The version goes up with every finished feature or fix
+- **Date:** 2026-12-15 · **Status:** Accepted (owner: "bump after a feature or bug is done")
+- **Context:** the version was 0.1.0 from the first commit through eleven milestones, in three places (`pyproject.toml`, `src/docsearch/__init__.py`, `build/installer.iss`), with no rule. The app footer (D-092) and the MCP server info now show it.
+- **Decision:**
+  - Semantic versions, still below 1.0: a task committed as `feat` raises the minor number (0.1.0 → 0.2.0), a `fix` raises the patch number (0.2.0 → 0.2.1); `docs`, `test`, `refactor`, `chore` and the other types do not change it. `commit_tool.py task --bump major|minor|patch|none` overrides the rule.
+  - The commit tool does the bump in the task commit itself (all three files), writes the new version into the commit body, the ledger entry and the task's changelog heading, and restores the files if the commit fails.
+  - 1.0.0 is set by hand (`--bump major`) for the first installer the owner releases to staff.
+  - Rejected: one bump per milestone (the owner wants one per feature or fix); reading the version from package metadata at run time (the frozen build may not carry it).
+- **Consequences:** the first bump is M12-T13 (0.2.0). Skill `docsearch-commit` and `docs/dev-guide.md` describe the rule.
+
+## D-092 · The app shows its version, author and source link at the bottom
+- **Date:** 2026-12-15 · **Status:** Accepted (owner)
+- **Context:** the owner wants the author and the GitHub repository shown in the app.
+- **Decision:** the right end of the main window's status bar shows "DocSearch <version> · by truongtphat · GitHub". "GitHub" opens https://github.com/truongtphat/DocSearch in the user's default browser. The author name is the owner's GitHub name, which the public repository address already shows; the owner chose to show it. The constants live in `common/about.py`.
+  - Opening the browser is a user's click handed to Windows. DocSearch itself opens no connection, so the offline rule and the network-ban test still hold.
+  - Rejected: an address to copy instead of a link (owner chose a link).
+

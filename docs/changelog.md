@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T12 Version bump for every finished feature or fix
+- What: the app version now goes up when a task is committed: a feature raises the middle number (0.1.0 → 0.2.0), a bug fix the last (0.2.0 → 0.2.1), docs and tooling leave it. `version_tool.py show | check | bump` keeps `pyproject.toml`, `src/docsearch/__init__.py` and `build/installer.iss` equal; `commit_tool.py task` bumps in the same commit (override with `--bump`), writes the new version into the commit body, the ledger and this changelog's heading, and restores everything if the commit fails. A test keeps the three places equal. The version is still 0.1.0; the first bump comes with the next feature.
+- Files: `.claude/skills/docsearch-commit/` (`scripts/version_tool.py`, `scripts/commit_tool.py`, tests, `SKILL.md`, `references/versioning.md`), `tests/test_version_sync.py`, `docs/dev-guide.md`.
+- Decisions: D-091.
+
 ## 2026-12-15 · Workflow: skill token budget
 - What: `skill_lint.py` fails on a skill or agent description over 300 characters and on a SKILL.md or agent file over 6 KB. The phase skill's briefing and gate/push steps and the commit-message rules moved to files read on demand; two descriptions shortened. Skills are fixed at task close when they misled or cost extra reading.
 - Files: `CLAUDE.md`, `.claude/skills/docsearch-skill-authoring/` (`SKILL.md`, `scripts/skill_lint.py`, `tests/test_skill_lint.py`), `.claude/skills/docsearch-phase/` (`SKILL.md`, `briefing.md`, `gate-and-push.md`), `.claude/skills/docsearch-commit/` (`SKILL.md`, `references/commit-messages.md`), `.claude/skills/docsearch-resume/SKILL.md`.
