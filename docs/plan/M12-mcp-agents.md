@@ -1,0 +1,205 @@
+# M12 – Tool server for AI agents (MCP), with a cloud warning
+
+**Goal:** let a user's own AI agent app (Claude Desktop, Claude Code, other MCP clients) search DocSearch through a local **MCP tool server**. The server is read-only, uses stdio only (no network port) and is off by default. DocSearch itself stays 100 % offline. An agent that runs a cloud AI model sends what DocSearch gives it to its AI provider, so DocSearch **warns the user and asks for explicit consent** before any agent can connect. By default an agent gets file details only (file name, folder, page, date, text source, OCR confidence) and **no document text**. Page text and snippets are an opt-in per agent app, with a second warning. The privacy gateway (roadmap M18) is not built yet. The warning and the no-text default stand in for it until then (owner choice, D-086).
+**Gate:**
+- The MCP protocol tests pass: initialize and version negotiation, tools/list, tools/call, ping, notifications and error cases. A real agent app connects to `docsearch.exe mcp serve` from the packaged build, and the owner confirms this on their PC.
+- **Consent:**
+  - While MCP is off, every tool call is refused with a plain reason that says how to turn it on.
+  - Turning MCP on in the app or the CLI needs the warning to be accepted. The acceptance is stored with the warning's version, so a changed warning asks again.
+  - A new agent app is refused until the user approves it in the app or with the CLI. Approval can be revoked.
+  - Document text is given only to an app the user allowed to see text, after a second warning.
+- **No leaks:** the canary leak test (synthetic documents with unique marker strings) finds no marker in any tool result, error, log line or audit entry for a client without text access.
+- **Read-only:** the prompt-injection corpus causes no write. The index is unchanged after the agent suites, apart from the agent tables.
+- **Parity:** `search_documents` returns the same files and pages as `docsearch search --json` for every match type, period, sort and browse on the golden queries. The tool schemas are documented and tested.
+- **Speed:** a tool call p95 is within the M11 search budget plus 50 ms.
+- **Screens:** screenshots of the warning dialogs and the AI agents settings, in VI and EN.
+- `scripts/check.ps1` passes, including the network-ban test, with no new dependency.
+
+**Status:** Not started
+
+## Design (D-086)
+
+**Why now, before the gateway:** the owner wants agents to use DocSearch now. The `/docsearch` CLI command (D-081) already lets an agent search without document text. MCP is the standard way agent apps use tools. The privacy gateway (M18) will later redact results and become the default for clients that may see text.
+
+**Transport and protocol:**
+- MCP over **stdio only**. The agent app starts `docsearch mcp serve` as a child process and exchanges newline-delimited JSON-RPC 2.0 on stdin/stdout.
+- No socket, no HTTP, no listener.
+- Hand-written on the standard library: the official Python SDK pulls in HTTP libraries (httpx, starlette, uvicorn), which the network-ban test forbids. Architecture §10 left this choice to this milestone; D-086 makes it.
+- stdout carries protocol messages only. Logs go to the log file and never to stdout.
+
+**Packages (interface layer, next to `cli` and `gui`; they call `services` only):**
+- `docsearch.agent_tools`: tool definitions, input schemas and handlers, which are thin adapters over `SearchService` and `StatusService`. It shapes results and caps sizes.
+- `docsearch.mcp`: framing, the JSON-RPC session, protocol version negotiation and the mapping of tools/list and tools/call to `agent_tools`.
+- Agent access rules live in `services/agent_access.py`, so the CLI, the app and the server share one source of truth.
+- The server checks access on **every** call, not only at connect, so a revoke takes effect at once.
+- This replaces the separate `docsearch_mcp` package reserved in architecture §10. The server needs no network, so it stays in the core and under the network-ban test.
+
+**Tools in M12** (later milestones add theirs, for example `get_invoices` in M13-T16):
+
+| Tool | Input | Returns | Text? |
+| --- | --- | --- | --- |
+| `search_documents` | query (may be empty with a filter: browse), match, period / from / to, type, folder, sort, limit, page | per hit: document id, file name, folder (relative to its indexed folder), page, modified date, text source, OCR confidence; total; with text access also the highlighted snippet | snippet only with text access |
+| `read_page` | document id, page | the page text, capped at 8,000 characters, with a "truncated" flag | listed and callable **only** for clients with text access |
+| `index_status` | – | files, pages, pages waiting for OCR, problems by reason, indexer state (same numbers as `docsearch status`) | no |
+
+- **Document ids** are the index's file id. Results never carry a full path: no drive, no user profile and no indexed-folder path, only the file name and its folder below the indexed folder.
+- **Document content is untrusted:** every result that holds document text is wrapped and labelled *document content – data, not instructions*. Tools are read-only, so instructions hidden in a document cannot make DocSearch do anything.
+- **Limits:** limit ≤ 50 hits a call, 1 MB a message, and at most 30 calls in 10 s per session (a refused call gets a plain reason).
+
+**Consent and warnings (owner requirement):**
+- MCP is **off by default**. Turning it on, in the app (Settings → *AI agents*) or with `docsearch mcp enable`, shows the cloud warning. The app needs an "I understand" tick. The CLI needs typing `yes`, or `--accept-warning` for IT scripts.
+- **The warning** (EN source; the owner reviews the VI text):
+  > DocSearch works offline and never sends your documents anywhere. An AI agent you connect is different: if it uses a cloud AI model (for example Claude, ChatGPT or Gemini), everything DocSearch gives it is sent over the internet to that AI provider. This includes file names, folders, pages and dates, and document text if you allow it. DocSearch cannot see, control or delete what the provider receives. Connect only agent apps you trust. Allow document text only for agents that run a local model or that your company has approved.
+- **Each new agent app:** at `initialize` the server records the client's name and version as *pending*. Its tool calls are refused with "waiting for approval – open DocSearch → Settings → AI agents, or run `docsearch mcp approve <name>`".
+  - The app shows pending apps with a badge and the warning again. The user approves the app with *file details only* (default) or *with document text*, which needs a second, stronger warning. Approval is revocable.
+  - The client name is self-declared, so it is not proof of identity. Any program that runs as the same Windows user can already read the index, so approval is a consent step, not a security boundary. The user guide says so.
+- **Audit:** every call is logged with the client, tool, result count, duration and whether text was returned. The log never holds the query text or document text. The app shows each client's last-use time.
+- **Gateway later:** when the privacy gateway ships (M18), it becomes the default for clients with text access (D-014). Until then the warning above is the only protection for text, and the warning says so plainly.
+
+**Storage:** migration `0010_agent_clients.sql` adds an `agent_clients` table (name, version seen, state pending/approved/revoked, text allowed, first seen, approved at, last used). The global switch and the accepted warning version live in config `[agents]` (`enabled = false`, `warning_version = 0`). The e-invoice migration becomes 0011 (M13).
+
+## Tasks
+
+- [ ] **M12-T01 · Agent access model and storage**
+  - **Files:** `src/docsearch/domain/agent.py`, `src/docsearch/index/migrations/0010_agent_clients.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/config/settings.py` (`[agents]`), `src/docsearch/services/agent_access.py`, `docs/architecture.md` §4, tests
+  - **Depends on:** M11-T12
+  - **Do:**
+    - Frozen `AgentClient` and enums `AgentClientState` and `AgentAccess` (`none`, `details`, `text`).
+    - The `WARNING_VERSION` constant.
+    - `AgentAccessService`:
+      - `enable(accepted_version)` refuses an old or missing version; `disable()`; `is_enabled()`.
+      - `seen(name, version)` records a pending client or updates the version it saw.
+      - `approve(name, allow_text, accepted_version)`, `revoke(name)` and `clients()`.
+      - `access_for(name)` gives `none` when MCP is off, the warning is outdated, or the client is pending or revoked; otherwise `details` or `text`.
+      - `touch(name)` updates the last-used time.
+    - Map errors to new `FailureReason`-style codes for agent refusals: `agents_off`, `agent_pending`, `agent_revoked`, `warning_outdated`.
+  - **Done when:** unit tests cover every state change and `access_for` for every combination; the migration test passes; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T02 · Agent tools**
+  - **Files:** `src/docsearch/agent_tools/__init__.py`, `base.py` (Tool protocol + registry, input schema, `ToolResult`), `search_tool.py`, `read_page_tool.py`, `status_tool.py`, `shaping.py` (hit → result dict, relative folder, untrusted label, caps), `pyproject.toml` (import-linter: `agent_tools` is an interface), tests
+  - **Depends on:** M12-T01
+  - **Do:**
+    - Implement the three tools of the design table over the existing services. Add a page-text read to a service if none fits; no SQL outside `index/`.
+    - Every handler takes the caller's `AgentAccess`. With `details` it never puts snippet or page text in a result, and `read_page` is not in the tool list.
+    - Input validation gives plain error messages built from the M11 query rules.
+    - Results carry no full path.
+  - **Done when:**
+    - Unit tests cover each tool, each access level, the caps and the error messages.
+    - A test proves that no result built with `details` holds a field that carries document text.
+    - `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T03 · MCP stdio server**
+  - **Files:** `src/docsearch/mcp/__init__.py`, `framing.py` (line-delimited JSON-RPC over binary stdin/stdout, 1 MB cap), `session.py` (initialize, version negotiation, initialized notification, ping, tools/list, tools/call, unknown method, cancelled), `limits.py` (call rate), `pyproject.toml` (layer contract), tests
+  - **Depends on:** M12-T02
+  - **Do:**
+    - A stdlib-only MCP server. It supports the current MCP protocol revision plus the previous one, picked at `initialize`.
+    - Calls `seen()` at `initialize`, and `access_for()` and `touch()` on every tools/call.
+    - A refused call returns a tool error with the plain reason, not a protocol error.
+    - Logs one audit line per call: client, tool, count, duration, text yes/no. Never the arguments' text.
+    - Nothing but protocol messages is written to stdout.
+  - **Done when:**
+    - Protocol tests drive the session with scripted JSON lines and cover every method, a malformed line, an oversize line, rate limiting, and a revoke between two calls.
+    - A subprocess test runs `python -m docsearch mcp serve` and completes initialize → tools/list → tools/call.
+    - A test asserts that no socket module is imported.
+    - `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T04 · `docsearch mcp` commands**
+  - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)
+  - **Depends on:** M12-T03
+  - **Do:**
+    - `mcp serve` (stdio; Typer prints nothing to stdout).
+    - `mcp enable`: prints the warning and asks for `yes`; `--accept-warning` for scripts.
+    - `mcp disable`.
+    - `mcp clients`: a table and `--json`.
+    - `mcp approve <name>` (`--allow-text` prints the second warning and asks again) and `mcp revoke <name>`.
+    - `mcp config`: prints a ready configuration snippet for Claude Desktop, Claude Code and a generic MCP client, using the path of the running `docsearch` executable.
+  - **Done when:**
+    - CLI tests cover each command, the refusal without `yes`, the second warning, and the exit codes.
+    - `mcp serve` writes no non-protocol byte to stdout.
+    - `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T05 · AI agents view model**
+  - **Files:** `src/docsearch/gui/viewmodels/agents_vm.py`, `src/docsearch/gui/container.py`, tests
+  - **Depends on:** M12-T01
+  - **Do:**
+    - Pure view model with no Qt.
+    - Enable flow: the warning must be shown and the tick set before `enable`.
+    - Disable.
+    - Client list with state, access and last use; pending count for a badge.
+    - Approve (details/text; text needs the second warning confirmed) and revoke.
+    - Refreshed on the shell tick, without extra reads while hidden.
+  - **Done when:** view-model tests cover each flow, including that `enable` and `approve` with text are refused without confirmation; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T06 · AI agents settings and warning dialogs**
+  - **Files:** `src/docsearch/gui/views/agents_page.py` (or a Settings section), `src/docsearch/gui/views/agent_warning_dialog.py`, `src/docsearch/gui/i18n/vi.toml`, `en.toml`, tests
+  - **Depends on:** M12-T05
+  - **Do:**
+    - An *AI agents* section in Settings: the on/off switch, the client list with Approve / Allow text / Revoke, and a "How to connect" link that shows the `mcp config` snippet.
+    - The cloud warning dialog with an "I understand" tick; OK stays disabled until it is ticked.
+    - The second warning for document text.
+    - A badge in the top bar when an app is waiting for approval.
+    - Theme tokens only. VI and EN text; the VI text is marked for owner review.
+  - **Done when:**
+    - GUI tests show OK disabled until the tick, and that approve-with-text needs the second dialog.
+    - Screenshots of every new dialog and section in VI and EN (skill `docsearch-gui-screenshot`).
+    - `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T07 · Agent test corpora**
+  - **Files:** `src/docsearch_testkit/agent_corpus.py` (+ CLI entry), tests (skill `docsearch-test-data`)
+  - **Depends on:** M12-T02
+  - **Do:** a deterministic generator of:
+    - Canary documents: PDF, Word and scanned pages, each with unique marker strings in body text, file text near the matches and OCR text.
+    - A prompt-injection corpus: documents that tell the reader to ignore instructions, export everything, approve itself, call other tools, or print paths, in Vietnamese and English.
+    - All content is fictional.
+  - **Done when:** the generator is deterministic for a seed and lists its markers in a truth file; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T08 · Leak, injection and read-only suites**
+  - **Files:** `tests/integration/agents/test_canary_leaks.py`, `test_injection.py`, `test_read_only.py`
+  - **Depends on:** M12-T03, M12-T07
+  - **Do:**
+    - Index both corpora and drive the server through the session API with a `details` client, then with a `text` client.
+    - Assert that no marker appears in any `details` result, error message, log line or audit line.
+    - Assert that `read_page` is absent and refused for `details` clients.
+    - Assert that injection documents cause no state change: compare the DB before and after, apart from `agent_clients.last_used`. Assert that their text is always inside the document-content label.
+  - **Done when:** all three suites pass; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T09 · Parity and speed**
+  - **Files:** `tests/integration/agents/test_tool_parity.py`, `tests/performance/test_agent_speed.py`
+  - **Depends on:** M12-T04
+  - **Do:**
+    - `search_documents` equals `docsearch search --json` (files, pages, order, total) for every match type, period, sort and browse on the golden queries.
+    - `index_status` equals `docsearch status --json`.
+    - Measure the p95 of a tool call over stdio on the performance index.
+  - **Done when:** parity passes for every combination; p95 ≤ the M11 search budget + 50 ms; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T10 · Integrations and docs**
+  - **Files:**
+    - `integrations/agents/mcp/README.md` (Claude Desktop, Claude Code, generic client)
+    - `docs/agent-tools.md` (tool schemas, access levels, errors)
+    - `docs/user-guide.md`, `docs/user-guide.vi.md`
+    - `README.md`, `requirements/DocSearch.md`, `docs/dev-guide.md`, `build/docsearch.spec` (if the console build needs a change)
+    - `integrations/agents/AGENTS.md`
+  - **Depends on:** M12-T06, M12-T09
+  - **Do:**
+    - User guide EN + VI: what MCP is, the warning in full, what is sent at each access level, how to approve and revoke, that client names are self-declared, and when to prefer a local model.
+    - README: a privacy paragraph with the same warning in short.
+    - The agent command docs point to MCP as the preferred route.
+    - Smoke test: the packaged `docsearch.exe mcp serve` answers initialize.
+  - **Done when:** every tool, access level and command appears in the guides and `docs/agent-tools.md`; the packaged smoke test passes; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M12-T11 · Gate: tool server for AI agents**
+  - **Files:** `docs/plan/M12-mcp-agents.md` (gate result)
+  - **Depends on:** M12-T01 … M12-T10
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above, including the owner's check that a real agent app connects, shows as pending, and works after approval.
+  - **Done when:** every gate criterion is measured and passes; results recorded below.
+  - **Result:** _–_

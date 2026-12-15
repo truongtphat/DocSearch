@@ -20,11 +20,12 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M9 | Installer prerequisites and archive extraction | [M9-installer-prereqs.md](M9-installer-prereqs.md) | Done (2026-12-07) | Setup offers SumatraPDF from a bundled copy with the user's approval, offline; per-user install found by the app; Windows 10+ check; licence notices; on request, .zip/.7z/.rar extracted into new folders next to them (CLI = GUI), nothing overwritten, archives unchanged |
 | M10 | Installer build in GitHub CI | [M10-ci-installer.md](M10-ci-installer.md) | Done (2026-12-07) | Every build input downloaded from its official source and refused unless its SHA-256 matches; GitHub builds and compiles the installer on milestone tags and on request; artifact kept 90 days; draft release published by the owner (D-076) |
 | M11 | Search options and agent command | [M11-search-options.md](M11-search-options.md) | Done (2026-12-11) | Every match type, period, browse and sort identical in CLI and app; golden queries pass, default recall unchanged, speed budget kept; JSON schema and exit codes tested; agent command names only real flags (D-080, D-081) |
-| M12 | E-invoice data and the Invoices view | [M12-einvoice-data.md](M12-einvoice-data.md) | Not started | Every e-invoice XML field read exactly on the synthetic set, broken invoices carry exactly the expected flags, unsafe XML refused with a reason; every real XML read or recorded; owner spot-check of 20 invoices; CLI = app for every invoice filter; JSON schema tested; speed budgets kept (D-085) |
+| M12 | Tool server for AI agents (MCP) | [M12-mcp-agents.md](M12-mcp-agents.md) | Not started | MCP protocol tests pass; a real agent app connects over stdio; off by default, cloud warning accepted before enabling, each agent app approved and revocable; no document text without text access (canary leak test); injection corpus causes no write; tools = CLI on the golden queries; speed budget kept (D-086) |
+| M13 | E-invoice data and the Invoices view | [M13-einvoice-data.md](M13-einvoice-data.md) | Not started | Every e-invoice XML field read exactly on the synthetic set, broken invoices carry exactly the expected flags, unsafe XML refused with a reason; every real XML read or recorded; owner spot-check of 20 invoices; CLI = app for every invoice filter; JSON schema tested; speed budgets kept (D-085, D-086) |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
-Beyond M12 (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075, D-080 and D-085): M13 invoice and contract fields from PDFs and scans, M14 finance checks, M15 meaning-based search, M16 cited local AI assistant, M17 optional cloud AI behind a privacy gateway, M18 local MCP tool server for AI agents, M19 built-in finance agent, M20 small-team use and data exchange, M21 plugin ecosystem – see [../roadmap.md](../roadmap.md). When one starts, create its milestone file here with tasks and gate, then briefs.
+Beyond M13 (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075, D-080, D-085 and D-086): M14 invoice and contract fields from PDFs and scans, M15 finance checks, M16 meaning-based search, M17 cited local AI assistant, M18 optional cloud AI behind a privacy gateway (also the default for agent apps with text access), M19 built-in finance agent, M20 small-team use and data exchange, M21 plugin ecosystem – see [../roadmap.md](../roadmap.md). Each milestone adds agent tools for what it builds. When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)
 
@@ -85,5 +86,7 @@ These block specific tasks. Tick when received.
 - [x] SumatraPDF 64-bit installer downloaded once from the official site to `%LOCALAPPDATA%\DocSearchDev\sumatra\SumatraPDF-install.exe` – blocks M9-T02 (D-072)
 - [x] A Windows user account without SumatraPDF for the install test – blocks M9-T05 (the owner's account, 2026-12-07)
 - [x] 7-Zip console files `7z.exe` + `7z.dll` (64-bit, from an official 7-Zip install) copied once to `%LOCALAPPDATA%\DocSearchDev\7zip\` – blocks M9-T07 (D-073)
-- [ ] A copy of real e-invoice XML files (with their PDFs) in a folder under `DOCSEARCH_REAL_DATA` – blocks the real-data part of M12-T13 (D-085)
-- [ ] Spot check of 20 real invoices against their PDFs (sheet prepared by M12-T13) – needed for the M12 gate (D-085)
+- [ ] A copy of real e-invoice XML files (with their PDFs) in a folder under `DOCSEARCH_REAL_DATA` – blocks the real-data part of M13-T13 (D-085)
+- [ ] Spot check of 20 real invoices against their PDFs (sheet prepared by M13-T13) – needed for the M13 gate (D-085)
+- [ ] Review of the Vietnamese cloud-warning text for AI agents (M12-T06, D-086)
+- [ ] An MCP agent app (e.g. Claude Desktop or Claude Code) on the owner's PC to connect at the M12 gate (D-086)

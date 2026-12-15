@@ -99,7 +99,7 @@ Template:
 - **Consequences:** requirements privacy section amended with this single exception; roadmap 3.0 is now M10–M12 and 4.0 M13–M14 (later renumbered by D-015); architecture §9 reserves the design; the network-ban test keeps covering the core and exempts only `docsearch_cloud`.
 
 ## D-015 · DocSearch as a harness for AI agents (MCP tool server + built-in agent)
-- **Date:** 2026-12-03 · **Status:** Accepted (owner direction)
+- **Date:** 2026-12-03 · **Status:** Accepted (owner direction); partly superseded by D-086 (MCP server first, as M12, without the gateway)
 - **Context:** the search engine, validated finance data and privacy gateway are exactly what AI agents need to work with company documents; the owner wants to position DocSearch as an agent harness.
 - **Decision:** roadmap 4.0 = M13 local MCP tool server (stdio only, read-only narrow tools, opaque ids, privacy gateway on by default, per-client approval, folder collections, untrusted-content labelling, audit log, injection corpus gate) and M14 built-in finance agent (workflow recipes first, autonomy only where tested; local model default, cloud only via gateway; when Claude is the cloud provider, the SDK tool runner limited to DocSearch tools – no shell/file-write/web tools). Teams and ecosystem move to 5.0 (M15–M16). Agent tools are a third interface over `services`, like CLI and GUI.
 - **Consequences:** requirements Interfaces row mentions the future agent interfaces; architecture §10 reserves `docsearch.agent_tools`, `docsearch.workflows`, separate `docsearch_mcp`; plugin interfaces include agent tools and workflow recipes.
@@ -603,7 +603,7 @@ Template:
 - **Addendum (2026-12-11):** the M11-T14 screenshot review showed that recent searches which differ only in their options look identical in the list; **M11-T15 · Recent and saved searches show their options** was added (M11 has 15 tasks). The M11-T14 panel takes three lines instead of two, because two did not fit 1280 px in the app theme.
 
 ## D-085 · M12 is e-invoice XML data and an Invoices view; PDF and scan fields move to M13
-- **Date:** 2026-12-11 · **Status:** Accepted (owner choice)
+- **Date:** 2026-12-11 · **Status:** Accepted (owner choice); numbering replaced by D-086 (e-invoices are M13)
 - **Context:** the roadmap's M12 "Structured finance data" held four parts: e-invoice XML, field extraction from PDFs and scans (invoices and contracts), validation, and finance views. That is too much for one gate, and extraction from scans can only be measured well against exact data. The owner's folders contain many e-invoice XML files.
 - **Decision:**
   - **M12 · E-invoice data and the Invoices view** (`docs/plan/M12-einvoice-data.md`, 15 tasks): read the official XML (Decree 123/2020, Circular 78/2021) exactly, link it to its PDF, check it with rule plugins (tax code, line amount, rate sums, total, VAT rate, dates, amount in words, currency), and show it in a new **Invoices** tab and a `docsearch invoices` command (filters, totals, Excel export, `--json`), CLI = app.
@@ -616,3 +616,39 @@ Template:
   - The later roadmap milestones move up by one: finance checks M14, meaning-based search M15, local assistant M16, cloud AI M17, MCP server M18, finance agent M19, small teams M20, plugins M21 (`docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`).
   - New infrastructure package `invoices` (with its import-linter contract), migration 0010, new `FailureReason` codes `einvoice_invalid` and `xml_unsafe`.
   - Owner inputs: a folder of real e-invoice XML under `DOCSEARCH_REAL_DATA`, and a spot check of 20 real invoices against their PDFs at the gate.
+
+## D-086 · MCP tool server first (new M12), with a cloud warning and no document text by default
+- **Date:** 2026-12-15 · **Status:** Accepted (owner choice: timing "now, before e-invoices", privacy option "warning + no text by default", warning in the app, for each new agent app, in the CLI and in the docs)
+- **Context:** the owner wants AI agents to use DocSearch through MCP now. The roadmap had the MCP server at M18, after the privacy gateway (M17), with the gateway on by default for every result (D-015). The gateway does not exist yet. DocSearch is 100 % offline, but an agent app that uses a cloud model sends what DocSearch gives it to its AI provider. The owner wants the user warned before that can happen.
+- **Decision:**
+  - **New M12 · Tool server for AI agents (MCP)** (`docs/plan/M12-mcp-agents.md`, 11 tasks): a read-only MCP server over stdio only (`docsearch mcp serve`) with the tools `search_documents`, `read_page` and `index_status`, as thin adapters over `services` (parity with the CLI).
+  - **Privacy before the gateway, same rule as D-081 option B:**
+    - Agents get file details (document id, file name, folder below the indexed folder, page, date, text source, OCR confidence) and no document text by default.
+    - Snippets and `read_page` are given only to an agent app the user allowed to see text, after a second warning.
+    - No full paths.
+  - **Warnings and consent:**
+    - MCP is off by default. Turning it on needs the cloud warning to be accepted: an "I understand" tick in the app, or `yes` / `--accept-warning` in `docsearch mcp enable`. The acceptance is stored with the warning's version.
+    - Each new agent app is pending until the user approves it in the app or with `docsearch mcp approve`. Approval is revocable, and access is checked on every call.
+    - The user guide and README state what is sent.
+  - **Implementation:**
+    - Hand-written stdlib JSON-RPC; the official MCP SDK depends on HTTP libraries, which the network-ban test forbids.
+    - Packages `docsearch.agent_tools` and `docsearch.mcp` in the interface layer, plus `services/agent_access.py`. They are in the core and under the network-ban test, instead of the separate `docsearch_mcp` package reserved in architecture §10.
+    - Migration 0010 `agent_clients`; config `[agents]`.
+    - The audit log records the client, tool, count, duration and whether text was returned, never the query or document text.
+  - **Renumbering:**
+    - E-invoices move from M12 to **M13** (file `M13-einvoice-data.md`; task IDs M12-T01…T15 become M13-T01…T15). No task had started; no brief or commit refers to the old IDs.
+    - The invoice migration becomes 0011. The new **M13-T16** adds the `get_invoices` agent tool.
+    - Later milestones: PDF/scan fields M14, finance checks M15, meaning-based search M16, local assistant M17, cloud AI + privacy gateway M18, finance agent M19, small teams M20, plugins M21.
+    - The old separate MCP milestone is gone: each milestone adds the agent tools for what it builds, and M18 makes the gateway the default for agent clients with text access.
+  - Client names in MCP are self-declared, and any program of the same Windows user can read the index, so approval is a consent step, not a security boundary. The user guide says so.
+  - Rejected:
+    - Warning only with full text by default: document text would leave the PC by default.
+    - Local-model agents only until the gateway exists: it would block most agent apps.
+    - Keeping MCP at M18: the owner wants it now.
+    - The official MCP SDK: it needs HTTP dependencies.
+- **Consequences:**
+  - D-015 is partly superseded: MCP comes before the gateway, the gateway is not on by default until M18, and the server lives in the core.
+  - D-014 still governs DocSearch's own AI features. D-081's agent command stays, and MCP becomes the preferred route.
+  - D-085's numbering is replaced (e-invoices are M13).
+  - Updated: roadmap, `docs/plan/README.md`, `STATE.md`, `requirements/DocSearch.md` (interfaces, privacy), `docs/architecture.md` §9–§10, README.
+  - Owner inputs: review of the Vietnamese warning text; at the gate, connect a real agent app on the owner's PC.

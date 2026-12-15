@@ -226,7 +226,7 @@ Everything language-specific lives in a **language pack**; core code never hard-
 
 Adding a language later = one pack folder + its tessdata + tests + golden queries for that language; no change to services, index or search. Conflicting fold rules between enabled packs are rejected at startup with a clear error.
 
-## 9. AI providers and the privacy gateway (future – roadmap M15–M17, D-014)
+## 9. AI providers and the privacy gateway (future – roadmap M16–M18, D-014)
 
 Reserved design so earlier code does not block it:
 
@@ -245,20 +245,26 @@ Rules:
 - Cloud providers accept only a `RedactedPayload` type that can be created solely by the privacy gateway – raw text cannot be passed by mistake (enforced by types and a test).
 - Gateway fails closed; IT policy setting can disable cloud AI entirely; API keys live in Windows Credential Manager.
 
-## 10. Agent interfaces (future – roadmap M18–M19, D-015)
+## 10. Agent interfaces (M12 MCP tool server, D-086; finance agent roadmap M19, D-015)
 
 ```
-docsearch.agent_tools/    core: tool definitions (search_documents, read_page, list_documents,
-                          get_invoice_data, get_contract_data, run_check, index_status) as thin
-                          adapters over services/ – same results as CLI and GUI
-docsearch.workflows/      workflow recipes (deterministic steps + AI steps via AiProvider), approvals
-src/docsearch_mcp/        SEPARATE optional package: MCP server, stdio transport only (no listener);
-                          calls docsearch.agent_tools; every result passes docsearch.privacy unless the
-                          client is marked "local model only" by IT
+docsearch.agent_tools/    interface layer: Tool protocol + registry, input schemas, result shaping
+                          (relative folder, untrusted-content label, size caps); M12 tools:
+                          search_documents, read_page, index_status – thin adapters over services/,
+                          same results as CLI and GUI. Later milestones add theirs (get_invoices M13-T16,
+                          checks M15).
+docsearch.mcp/            interface layer: MCP over stdio only (newline-delimited JSON-RPC 2.0, stdlib,
+                          no listener), session (initialize/version negotiation, tools/list, tools/call,
+                          ping), call-rate limits. Started by the agent app as `docsearch mcp serve`.
+services/agent_access.py  the access rules shared by CLI, GUI and server: MCP on/off with the accepted
+                          warning version (config [agents]), agent clients (table agent_clients,
+                          migration 0010: pending / approved / revoked, text allowed, last used)
+docsearch.workflows/      (M19) workflow recipes (deterministic steps + AI steps via AiProvider), approvals
 ```
 
 Rules:
 - Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI).
+- Access is checked on every tool call (`AgentAccessService.access_for`): `none` when MCP is off, the warning version is outdated, or the client is pending or revoked; `details` (file details, no document text) by default; `text` (snippets, `read_page`) only when the user allowed it after a second warning. Until the privacy gateway exists (M18) there is no redaction; afterwards it becomes the default for `text` clients.
 - Tools are read-only. Side effects (exports) become pending requests approved in the GUI.
-- Tool results carry opaque document ids, never paths; document text is marked as untrusted content.
-- `docsearch_mcp` opens no network sockets (stdio only); a test asserts no listener is created. Whether it uses the official MCP SDK or a minimal JSON-RPC implementation is decided at M18 by the network-ban and dependency review.
+- Tool results carry document ids (the index file id), the file name and the folder below its indexed folder – never full paths; document text is wrapped and labelled as untrusted content.
+- The server is hand-written on the standard library (the official MCP SDK needs HTTP libraries) and stays inside `docsearch`, so the network-ban test covers it; it opens no socket. stdout carries protocol messages only; the audit line per call (client, tool, count, duration, text yes/no) goes to the log, never the query or document text.

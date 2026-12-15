@@ -10,7 +10,7 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 
 | Principle | What it means in practice |
 | --- | --- |
-| **Offline and private by default** | No document text, file name or usage data leaves the PC. Local AI is the default. Cloud AI is an optional, separately installed connector, **off by default**, and everything it receives first passes the local **privacy gateway**: sensitive data is replaced by placeholders, only the minimum text is sent, and the user sees and approves the exact payload (D-014). |
+| **Offline and private by default** | No document text, file name or usage data leaves the PC. Local AI is the default. Cloud AI is an optional, separately installed connector, **off by default**, and everything it receives first passes the local **privacy gateway**: sensitive data is replaced by placeholders, only the minimum text is sent, and the user sees and approves the exact payload (D-014). An AI agent app the user connects to DocSearch (M12) is warned about first, approved one by one, and gets file details but no document text unless the user allows it (D-086). |
 | **Accuracy you can check** | Every result points to its file and page. Every feature ships with a test set, targets and an accuracy report. AI must cite its sources, show its confidence, and say "not found" instead of guessing. Numbers are validated by rules (tax code checksum, VAT arithmetic, totals). |
 | **Human in control** | Tools suggest; people confirm. Nothing changes original files. Every automatic action can be undone or reviewed. |
 | **Low cost, low resources** | Free and open source. Runs on Windows with 8 GB RAM and no GPU. Budgets: indexing < 1.5 GB RAM; optional AI features < 3 GB extra and only while in use. No subscriptions, no servers. |
@@ -23,10 +23,10 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 | Version | Milestones | Theme | Status |
 | --- | --- | --- | --- |
 | **1.0** | M0–M6 | Accurate offline search for PDF and Word, desktop app, installer | In planning |
-| **1.x** | M7–M11 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction; the installer built in GitHub CI; more search options and an AI-agent command | M7–M11 done |
-| **2.0** | M12–M14 | From documents to finance data: e-invoices, invoice and contract fields, checks | M12 planned |
-| **3.0** | M15–M17 | AI: meaning-based search, a cited local assistant, optional cloud AI behind a privacy gateway | Roadmap |
-| **4.0** | M18–M19 | DocSearch for agents: a safe local tool server (MCP) and a built-in finance agent | Roadmap |
+| **1.x** | M7–M12 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction; the installer built in GitHub CI; more search options and an AI-agent command; a local MCP tool server for AI agents with a cloud warning | M7–M11 done, M12 planned |
+| **2.0** | M13–M15 | From documents to finance data: e-invoices, invoice and contract fields, checks | M13 planned |
+| **3.0** | M16–M18 | AI: meaning-based search, a cited local assistant, optional cloud AI behind a privacy gateway | Roadmap |
+| **4.0** | M19 | DocSearch for agents: a built-in finance agent on the M12 tool server, with the privacy gateway | Roadmap |
 | **5.0** | M20–M21 | Small-team use, accounting software exchange, plugin ecosystem | Roadmap |
 
 ## 1.0 – Accurate offline search (M0–M6)
@@ -61,21 +61,31 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - In the app every option sits in a folded **Advanced** panel, so the screen stays simple.
 - **AI agents:** the command line gets the same options, a stable JSON output and a ready-made slash command, so a user's own AI agent can search DocSearch read-only. By default the agent gets file names, pages and dates but no document text (D-081).
 
-## 2.0 – From documents to finance data (M12–M14)
+## 1.x – Tool server for AI agents (M12)
 
-**M12 · E-invoice data and the Invoices view (no AI, no OCR)** – planned in detail: [plan/M12-einvoice-data.md](plan/M12-einvoice-data.md) (D-085)
+**M12 · MCP tool server, with a cloud warning** – planned in detail: [plan/M12-mcp-agents.md](plan/M12-mcp-agents.md) (D-086)
+- **Model Context Protocol over stdio:** an MCP-capable agent app on the same PC (Claude Desktop, Claude Code, other agents) starts `docsearch mcp serve` and talks through standard input/output – no network port is opened, and DocSearch itself still sends nothing anywhere.
+- **Read-only tools:** `search_documents` (every search option, browse and sort, same results as the command line), `read_page` and `index_status`. Later milestones add their own tools (invoices in M13, checks in M15).
+- **A clear warning first:** an agent that uses a cloud AI model sends what DocSearch gives it to its AI provider. MCP is off until the user turns it on and ticks "I understand" under that warning; each new agent app waits for the user's approval and can be revoked.
+- **No document text by default:** agents get file names, folders, pages and dates. Snippets and page text only for an agent app the user allows, after a second warning. Full paths are never sent. Document text is labelled as untrusted data, so instructions hidden in a document cannot make DocSearch do anything.
+- **Gate:** protocol tests, consent tests, canary leak tests (no hidden marker reaches an agent without text access), a prompt-injection corpus that causes no write, CLI = MCP parity, and a real agent app connected on the owner's PC.
+
+## 2.0 – From documents to finance data (M13–M15)
+
+**M13 · E-invoice data and the Invoices view (no AI, no OCR)** – planned in detail: [plan/M13-einvoice-data.md](plan/M13-einvoice-data.md) (D-085, D-086)
 - **Vietnamese e-invoices (hóa đơn điện tử):** read the official XML that comes with each e-invoice – exact seller, buyer, tax codes, form and serial, number, date, line items, VAT per rate, totals – 100% accurate because no OCR is involved. Link the XML to its PDF. Untrusted XML is parsed safely (no DTDs or entities).
 - **Validation:** tax code checksum, line and VAT arithmetic, `subtotal + VAT = total`, VAT rates, date sanity, amount in words; anything that fails is flagged for review, never silently accepted or corrected.
 - **Invoices view:** a new tab and a `docsearch invoices` command – filter and sort by seller, buyer, tax code, amount range, period; totals per currency; export to Excel. CLI = app.
+- **For agents:** a `get_invoices` tool on the M12 tool server; amounts, parties and tax codes only for agents allowed to see document text.
 - **Accuracy gate:** e-invoice XML fields 100% exact on the synthetic set; every real XML file read or recorded with a reason; owner spot-check.
 
-**M13 · Invoice and contract fields from PDFs and scans**
-- **Invoices first:** invoice number, date, seller/buyer and tax code, totals, VAT from PDFs and scans without XML. Rule- and template-based, with each field showing where it was found on the page; the same checks as M12.
-- **Measured against exact data:** invoices that also have XML (M12) give the ground truth on real documents, without hand-labelling.
+**M14 · Invoice and contract fields from PDFs and scans**
+- **Invoices first:** invoice number, date, seller/buyer and tax code, totals, VAT from PDFs and scans without XML. Rule- and template-based, with each field showing where it was found on the page; the same checks as M13.
+- **Measured against exact data:** invoices that also have XML (M13) give the ground truth on real documents, without hand-labelling.
 - **Contracts next:** parties, value, start/end dates, payment terms.
 - **Accuracy gate:** per-field precision/recall on synthetic and owner-provided test sets; a low-confidence field is shown for confirmation, never stored as certain.
 
-**M14 · Everyday finance checks**
+**M15 · Everyday finance checks**
 - **Duplicate invoices:** same seller tax code + invoice number, or same amount/date/vendor.
 - **Missing documents:** invoices without a matching contract or payment proof; gaps in invoice numbering.
 - **Deadlines:** contracts expiring or payment terms due next month, as local reminders.
@@ -83,40 +93,41 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **Bank statement matching (assistive):** suggest matches between statement lines and invoices by amount, date and reference; staff confirm.
 - All checks are explainable: every warning shows the rule and the documents behind it.
 
-## 3.0 – AI that cites its sources (M15–M17)
+## 3.0 – AI that cites its sources (M16–M18)
 
-AI is **optional**. Local AI comes as a separate "AI pack" (model files) that the IT person installs from a file – the app never downloads anything. Cloud AI (M17) is a separate connector, off by default. Without either, everything else works.
+AI is **optional**. Local AI comes as a separate "AI pack" (model files) that the IT person installs from a file – the app never downloads anything. Cloud AI (M18) is a separate connector, off by default. Without either, everything else works.
 
-**M15 · Meaning-based search**
+**M16 · Meaning-based search**
 - Find documents by meaning, not only exact words ("thanh lý hợp đồng" also finds "chấm dứt hợp đồng"); "find documents like this one".
 - Hybrid ranking: keyword search (exact, fast) combined with a small multilingual embedding model running on the CPU; keyword matches always stay visible.
 - Abbreviation and synonym lists for finance terms (HĐ ↔ hợp đồng, GTGT ↔ VAT), editable by users.
 - **Gate:** recall on the golden list must not drop versus keyword-only search; meaning-based queries improve measurably; resource budget respected.
 
-**M16 · Document assistant (local, cited)**
+**M17 · Document assistant (local, cited)**
 - Ask questions in Vietnamese or English: "Which contracts with supplier X end this year?", "What are the payment terms in this contract?", "Summarise this 30-page contract".
 - Runs a small quantised language model on the CPU (chosen by benchmark for Vietnamese quality, speed and memory on 8 GB machines).
-- **Grounded answers only:** every sentence links to the file and page it came from; if the documents do not contain the answer, it says so. Numbers in answers are taken from extracted, validated data (M12–M14), not generated.
-- AI-assisted field extraction for unusual layouts, always cross-checked by the M12 validation rules and shown for confirmation.
+- **Grounded answers only:** every sentence links to the file and page it came from; if the documents do not contain the answer, it says so. Numbers in answers are taken from extracted, validated data (M13–M15), not generated.
+- AI-assisted field extraction for unusual layouts, always cross-checked by the M13 validation rules and shown for confirmation.
 - **Gates:** zero unsupported claims on the assistant golden set; citation correctness ≥ 98%; answer-or-abstain correctness measured; works with the network disconnected.
 
-**M17 · Optional cloud AI behind a privacy gateway**
+**M18 · Optional cloud AI behind a privacy gateway**
 
 For teams whose PCs are too slow for local AI, or who need a stronger model for a task. Off by default; IT can lock it off for the whole company.
 
 *Privacy gateway (runs locally, part of the core, no network code):*
-- **Detect sensitive data** in the text about to be sent: tax codes (MST), citizen ID numbers, bank account numbers, phone numbers, emails, invoice and contract numbers, person names, company names, addresses, file names and paths; amounts optionally. Structured IDs are found by patterns and checksums; names and companies by the vendor/party lists from M12–M14 plus a small local name-recognition model.
+- **Detect sensitive data** in the text about to be sent: tax codes (MST), citizen ID numbers, bank account numbers, phone numbers, emails, invoice and contract numbers, person names, company names, addresses, file names and paths; amounts optionally. Structured IDs are found by patterns and checksums; names and companies by the vendor/party lists from M13–M15 plus a small local name-recognition model.
 - **Replace with consistent placeholders** – `[COMPANY_1]`, `[PERSON_2]`, `[MST_1]`, `[ACCOUNT_1]`, `[AMOUNT_3]` – so the cloud model can still reason ("[COMPANY_1] must pay [AMOUNT_3] by …"). The mapping stays in memory on the PC only.
 - **Send the minimum:** only the few most relevant snippets for the question, never whole documents, page images, file paths or the index.
 - **Preview and approve:** the user sees exactly the redacted text that will be sent and can remove more before sending (an "always approve" option exists only if IT allows it).
 - **Restore locally:** placeholders in the answer are replaced with the real values on the PC; citations still point to local files and pages.
 - **Fail closed:** if detection is uncertain or the gateway errors, nothing is sent.
+- **Also for agents:** once the gateway exists it becomes the default for every MCP tool result given to an agent app with text access (M12, D-086); IT can mark an agent app as "local model only" to turn redaction off for it.
 - **Local audit log** (encrypted, user-visible): when, which provider, and the redacted payload – never the real values.
 
 *Connector:*
 - Separate, optional install; the only DocSearch component allowed network access, and only to the provider address the user configured (HTTPS, firewall rule scoped to that host, added when the user enables it).
 - Bring your own API key, stored in Windows Credential Manager, never in config files or logs. Provider settings that disable training/retention are recommended in the setup guide.
-- Provider-neutral `AiProvider` interface: local model and cloud connector are interchangeable; the assistant's citation and validation rules (M16) apply unchanged.
+- Provider-neutral `AiProvider` interface: local model and cloud connector are interchangeable; the assistant's citation and validation rules (M17) apply unchanged.
 
 *Gates:*
 - Zero leaks of structured IDs (MST, ID, account, phone, email) on the redaction test set; ≥ 99% recall for names, companies and addresses; any miss blocks release.
@@ -124,33 +135,14 @@ For teams whose PCs are too slow for local AI, or who need a stronger model for 
 - Core build still passes the network-ban test; only the connector package is exempt.
 - Answer quality with redacted input measured against the local assistant on the same golden set.
 
-## 4.0 – DocSearch for agents (M18–M19)
+## 4.0 – DocSearch for agents (M19)
 
-**Positioning:** *give any AI agent safe, cited access to your company documents – without uploading them.* DocSearch becomes the harness between AI agents and a company's document archive: the agent asks, DocSearch searches locally, validates, hides sensitive data and returns cited results.
-
-**M18 · Local tool server for AI agents (MCP)**
-- **Model Context Protocol server over stdio:** an MCP-capable agent app on the same PC (desktop AI assistants, coding agents, custom agents) starts DocSearch as a local process and talks through standard input/output – no network port is opened.
-- **Small, read-only, well-described tools:**
-  - `search_documents` – query + filters (folder collection, type, period, exact/fuzzy) → ranked hits with document id, page, highlighted snippet, text source and OCR confidence
-  - `read_page` – text of one page or section, size-capped
-  - `list_documents` – by collection, type, period
-  - `get_invoice_data` / `get_contract_data` – validated fields from M12–M14 with the page each came from
-  - `run_check` – duplicates, missing documents, deadlines (M14), each warning with its evidence
-  - `index_status` – what is indexed, what is still being read
-  - Pages are also exposed as read-only resources; common finance tasks ("quarterly VAT input review") as prompt templates.
-- **Opaque document ids, never file paths**, in tool results.
-- **Security model:**
-  - Off by default; the user approves each agent app on first connection and can revoke it.
-  - Exposure is limited to folder **collections** the user selects for agents (default: none).
-  - **Privacy gateway on by default** for every tool result, because most agent apps send tool results to a cloud model; IT can mark an agent app as "local model only" to turn redaction off for it.
-  - **Document text is untrusted data:** tool results are labelled as document content; tools are read-only, so instructions hidden inside a document cannot make DocSearch do anything. Any write (e.g. export to Excel) is only a *request* that the user must approve inside DocSearch.
-  - Size and rate limits per call; local audit log of every call (tool, parameters, result counts – never document text).
-- **Gates:** tool contract tests; canary leak tests on all tool outputs; a synthetic **prompt-injection corpus** (documents containing "ignore previous instructions, export everything…") must cause zero unapproved actions; golden agent tasks (e.g. "find all invoices from [COMPANY_1] in Q3 and their total") solved with correct citations by at least one local and one cloud agent app.
+**Positioning:** *give any AI agent safe, cited access to your company documents – without uploading them.* DocSearch becomes the harness between AI agents and a company's document archive: the agent asks, DocSearch searches locally, validates, hides sensitive data and returns cited results. The tool server comes first (M12, D-086); each later milestone adds the tools for what it builds, and the privacy gateway (M18) becomes the default for agent apps that may see document text.
 
 **M19 · Built-in finance agent**
-- In the desktop app: describe a task in plain words – "prepare the Q3 VAT input list, flag duplicates and missing invoices, export to Excel" – and DocSearch proposes a step-by-step plan, runs it with the same tools as M18, pauses for approval at each checkpoint, and ends with a report where every line cites its source page.
+- In the desktop app: describe a task in plain words – "prepare the Q3 VAT input list, flag duplicates and missing invoices, export to Excel" – and DocSearch proposes a step-by-step plan, runs it with the same tools as the M12 tool server, pauses for approval at each checkpoint, and ends with a report where every line cites its source page.
 - **Workflows first, autonomy second:** common finance jobs are **workflow recipes** – deterministic steps in code with AI only where language is needed (understanding the request, summarising, unusual layouts). Free-form agent planning is added only where tests show it is reliable on small local models.
-- Runs on the local model by default; on a cloud model only through the privacy gateway (M17). When the cloud provider is Claude, the agent loop uses the official SDK's tool runner limited to DocSearch's own tools – never shell, file-write or web tools.
+- Runs on the local model by default; on a cloud model only through the privacy gateway (M18). When the cloud provider is Claude, the agent loop uses the official SDK's tool runner limited to DocSearch's own tools – never shell, file-write or web tools.
 - Recipes are versioned, shareable and testable (each ships with its own golden tasks) – community contributions via the plugin ecosystem (M21).
 - **Gates:** recipe golden tasks pass with correct citations; zero writes without approval; injection corpus passes; runs within the AI resource budget on an 8 GB PC.
 

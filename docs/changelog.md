@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-15 · Plan: M12 tool server for AI agents (MCP), with a cloud warning (D-086)
+- What: the owner moved the MCP tool server to the front as the new M12. Agent apps can search DocSearch read-only over stdio. MCP is off by default, needs an accepted cloud-leak warning to turn on, needs the user's approval for each agent app, and gives no document text unless the user allows it for that app. E-invoices move to M13 (tasks renumbered before any started; new M13-T16 `get_invoices` agent tool); the later milestones move up by one, and the separate MCP milestone is folded into M12 and the gateway milestone (M18).
+- Files: `docs/plan/M12-mcp-agents.md` (new), `docs/plan/M13-einvoice-data.md` (renamed from M12), `docs/plan/README.md`, `docs/plan/STATE.md`, `docs/roadmap.md`, `docs/architecture.md` §9–§10, `requirements/DocSearch.md`, `README.md`, `docs/decisions.md`.
+- Decisions: D-086 (D-015 partly superseded; D-085 numbering replaced).
+
 ## 2026-12-11 · Plan: M12 e-invoice data and the Invoices view (D-085)
 - What: M12 planned with the owner: read Vietnamese e-invoice XML exactly, link it to its PDF, check it by rules, and show it in a new Invoices tab and a `docsearch invoices` command. Field extraction from PDFs and scans becomes M13; later milestones move up by one. The M11-done installer build on GitHub succeeded.
 - Files: `docs/plan/M12-einvoice-data.md`, `docs/roadmap.md`, `docs/plan/README.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `README.md`, `docs/decisions.md`.

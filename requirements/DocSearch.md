@@ -13,7 +13,7 @@ Build DocSearch: a Windows tool that finds words inside 5,000+ PDFs and Word fil
 | Volume | 5,000+ PDFs, share of scanned files unknown (measured by the survey) |
 | File types | PDF (text and scanned), .docx, .doc; .xlsx later |
 | Languages | Mixed Vietnamese and English |
-| Interfaces | Desktop app for finance staff (menus in Vietnamese by default, English switch); command line for IT; later (roadmap 4.0): local MCP tool server for AI agents and a built-in finance agent |
+| Interfaces | Desktop app for finance staff (menus in Vietnamese by default, English switch); command line for IT; a local MCP tool server for the user's own AI agent apps (planned, M12, D-086); later (roadmap 4.0): a built-in finance agent |
 | OCR output | Hybrid: text always in the database; searchable PDF copies optional |
 | Accuracy | Top priority: measured by tests before and during the build |
 | Originals | Never modified |
@@ -135,13 +135,23 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.
 - The indexer runs as a separate process so the window never freezes.
 
-## E-invoice data (planned, M12, D-085)
+## AI agents through MCP (planned, M12, D-086)
+
+- `docsearch mcp serve` is a read-only MCP tool server over stdio (no network port) that an agent app on the same PC starts. Tools: `search_documents` (all search options, same results as the CLI), `read_page`, `index_status`.
+- **Off by default.** Turning it on (Settings → AI agents, or `docsearch mcp enable`) shows a warning that the user must accept: an agent that uses a cloud AI model sends what DocSearch gives it to its AI provider over the internet, and DocSearch cannot control that.
+- Each new agent app waits until the user approves it in the app or with `docsearch mcp approve`; approval can be revoked.
+- By default an agent gets file details only (file name, folder below the indexed folder, page, date, text source, OCR confidence) – no document text and no full paths. Snippets and page text only for an agent app the user allows, after a second warning.
+- Document text in results is labelled as untrusted data; tools never change anything. Every call is logged (client, tool, counts) without the query or document text.
+- When the privacy gateway exists (M18) it becomes the default for agent apps with text access (D-014).
+
+## E-invoice data (planned, M13, D-085, D-086)
 
 - DocSearch reads the official XML of Vietnamese e-invoices (Decree 123/2020, Circular 78/2021): seller, buyer, tax codes, form and serial, number, dates, line items, VAT per rate and totals, exactly as written – no OCR, no guessing. Each XML is linked to its PDF when one is found.
 - Rule checks flag, never correct: tax code check digit, line amounts, VAT per rate, totals, allowed VAT rates, dates, amount in words, exchange rate. Digital signatures are recorded as present or absent, not verified.
 - XML is untrusted input: no DTDs or entities, size and depth limits. Other XML files are counted by the survey and not indexed.
 - An **Invoices** tab and `docsearch invoices list|show|export` give the same filters (seller, buyer, tax code, amount range, period, flagged only), totals per currency and an Excel export.
-- Field extraction from PDFs and scans without XML follows in M13.
+- AI agents get invoices through a `get_invoices` MCP tool; parties, tax codes and amounts only for agent apps allowed to see document text.
+- Field extraction from PDFs and scans without XML follows in M14.
 
 ## Easy to use for finance and accounting staff
 
@@ -195,7 +205,9 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Future exception – optional cloud AI (roadmap M17, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Your own AI agent (planned, M12, D-086):** DocSearch still sends nothing itself. If you connect an AI agent app through MCP and that agent uses a cloud AI model, the agent sends what DocSearch gives it to its AI provider. MCP is therefore off by default, needs an accepted warning to turn on, needs your approval for each agent app, and gives no document text unless you allow it for that app.
+
+**Future exception – optional cloud AI (roadmap M18, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 
