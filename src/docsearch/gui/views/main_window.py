@@ -34,6 +34,7 @@ from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.views.top_bar import TopBar
+from docsearch.gui.widgets.about_label import AboutLabel
 from docsearch.gui.widgets.status_bar import StatusBar
 
 # The tab ids of the top bar and the stack (M8-T04).
@@ -136,6 +137,8 @@ class MainWindow(QMainWindow):
         self._searched_label = QLabel(self)
         self.statusBar().addWidget(self._activity_bar, 1)
         self.statusBar().addPermanentWidget(self._searched_label)
+        self._about_label = AboutLabel(catalog, self)
+        self.statusBar().addPermanentWidget(self._about_label)
 
     def _build_central(self) -> None:
         central = QWidget(self)

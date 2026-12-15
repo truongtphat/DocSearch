@@ -116,12 +116,12 @@
   - **Done when:** tool tests cover show/check/bump, each type rule, the override, and a failed commit leaving the three files unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – version bump per finished feature or fix: version_tool.py (show/check/bump, keeps pyproject.toml, src/docsearch/__init__.py and build/installer.iss equal, line endings kept), commit_tool.py task --bump auto|major|minor|patch|none (feat → minor, fix → patch, else none) inside the task commit with the new version in body, ledger and changelog heading, restored on failure; tests/test_version_sync.py; skill + dev-guide. Review passed first round; CHECK OK. Decision D-091.
 
-- [ ] **M12-T13 · App footer: version, author and GitHub link**
+- [x] **M12-T13 · App footer: version, author and GitHub link**
   - **Files:** `src/docsearch/common/about.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/i18n/vi.toml`, `en.toml`, tests
   - **Depends on:** M12-T12
   - **Do:** at the right of the main window's status bar: "DocSearch <version> · by truongtphat · GitHub", where "GitHub" opens https://github.com/truongtphat/DocSearch in the default browser (D-092). DocSearch itself makes no connection. Theme tokens only; VI and EN text.
   - **Done when:** GUI tests check the text, the version and the link; screenshots in VI and EN (skill `docsearch-gui-screenshot`); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – app footer: common/about.py (AUTHOR, REPO_URL, app_version), gui/widgets/about_label.py (rich-text label at the right of the status bar, link opened by Qt's external-link handling, follows the language), [about] texts in EN and VI (VI marked for owner review); GUI tests for text, version and link; screenshots VI/EN checked. Review passed first round; CHECK OK. Decision D-092; first version bump (0.2.0).
 
 - [ ] **M12-T04 · `docsearch mcp` commands**
   - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)

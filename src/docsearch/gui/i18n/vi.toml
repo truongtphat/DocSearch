@@ -431,3 +431,9 @@ quit_stop = "Thoát và dừng lập chỉ mục"
 
 [hotkey]
 taken = "Phím tắt {shortcut} đang được chương trình khác dùng nên không bật."
+
+# owner review (M12-T13)
+[about]
+line = "DocSearch {version} · tác giả {author} ·"
+github = "GitHub"
+github_tip = "Mở mã nguồn DocSearch trên GitHub bằng trình duyệt web"

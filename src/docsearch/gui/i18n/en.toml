@@ -431,3 +431,8 @@ quit_stop = "Quit and stop indexing"
 
 [hotkey]
 taken = "The shortcut {shortcut} is used by another program, so it is off."
+
+[about]
+line = "DocSearch {version} · by {author} ·"
+github = "GitHub"
+github_tip = "Open the DocSearch source code on GitHub in your web browser"

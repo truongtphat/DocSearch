@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T13 App footer: version, author and GitHub link · v0.2.0
+- What: the right end of the main window's bottom bar shows "DocSearch <version> · by truongtphat · GitHub" (Vietnamese: "tác giả"). "GitHub" opens the source code page in the default browser; DocSearch itself opens no connection. The version shown follows every bump.
+- Files: `src/docsearch/common/about.py`, `src/docsearch/gui/widgets/about_label.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/i18n/en.toml`, `vi.toml`, tests.
+- Decisions: D-092.
+
 ## 2026-12-16 · M12-T12 Version bump for every finished feature or fix
 - What: the app version now goes up when a task is committed: a feature raises the middle number (0.1.0 → 0.2.0), a bug fix the last (0.2.0 → 0.2.1), docs and tooling leave it. `version_tool.py show | check | bump` keeps `pyproject.toml`, `src/docsearch/__init__.py` and `build/installer.iss` equal; `commit_tool.py task` bumps in the same commit (override with `--bump`), writes the new version into the commit body, the ledger and this changelog's heading, and restores everything if the commit fails. A test keeps the three places equal. The version is still 0.1.0; the first bump comes with the next feature.
 - Files: `.claude/skills/docsearch-commit/` (`scripts/version_tool.py`, `scripts/commit_tool.py`, tests, `SKILL.md`, `references/versioning.md`), `tests/test_version_sync.py`, `docs/dev-guide.md`.
