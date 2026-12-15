@@ -117,7 +117,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 
 - Ranked by relevance (BM25); `--sort newest|oldest` sorts by the file's modified date (D-080).
 - Filters: `--folder`, `--type pdf|docx|doc`, `--exact` (accents must match), `--fuzzy` (allows OCR typos).
-- Match types (D-080): all words (default), `--match any` (any word), `phrase`, `prefix` (starts with), `contains` (text inside a longer word, e.g. part of an invoice number).
+- Match types (D-080): exact phrase (default, D-093: the typed words together and in order, upper/lower case and accents ignored – "dai hoc y duoc" finds "Đại Học Y Dược"), `--match all` (every word, any order), `any` (any word), `prefix` (starts with), `contains` (text inside a longer word, e.g. part of an invoice number).
 - Dates: the file's modified date, as a range or a quick period (`date:2024-03`, `date:2024-Q3`, `date:last-month` …). With no words and a filter, DocSearch lists the files that match, newest first.
 - Quick periods (today, last 7 days, this/last month, this/last quarter, this/last year) use calendar quarters: Q1 is January to March (D-080).
 - Browse: with no words and a filter, the matching files are listed, newest first; the app shows them too, with page 1 in the preview (D-080). The app's Advanced panel holds all these options, is folded by default and shows how many are set (D-080).

@@ -543,7 +543,7 @@ Template:
   - M10 gets task M10-T09.
 
 ## D-080 · Search options: match types, quick periods, browse and sort by date, an Advanced panel
-- **Date:** 2026-12-10 · **Status:** Accepted (owner request)
+- **Date:** 2026-12-10 · **Status:** Accepted (owner request); default match type superseded by D-093
 - **Context:** the owner wants more ways to search while today's search stays the default. Today a query is all words (AND), accents ignored, with Exact (accents must match) and Fuzzy (OCR typos) modes, and `type:`, `folder:`, `year:` and `date:` filters on the file's modified date. Words are required. The index already has three FTS5 tables: `pages_fts` (accent-free), `pages_exact` (accents kept) and `pages_tri` (trigram, used by Fuzzy).
 - **Decision:**
   - **Match types** next to the default *All words*: *Any word* (OR), *Exact phrase*, *Starts with* (prefix, each word ≥ 2 characters) and *Contains* (trigram table, each word ≥ 3 characters, accent-free only). All are plain SQLite FTS5 on the existing tables: no schema change, no re-index. Exact (accents) works with all types except Contains. Fuzzy works only with All words. Finance-token expansion applies only to All words and Any word.
@@ -716,3 +716,16 @@ Template:
   - Opening the browser is a user's click handed to Windows. DocSearch itself opens no connection, so the offline rule and the network-ban test still hold.
   - Rejected: an address to copy instead of a link (owner chose a link).
 
+## D-093 · The default search matches the whole phrase
+- **Date:** 2026-12-16 · **Status:** Accepted (owner: "case-insensitive; the entire string must match")
+- **Context:** since D-080 the default match type is *All words*: every word must be on the page, in any order. The owner wants the typed text found as one phrase by default. Example: "đại học y dược", "ĐẠI HỌC Y DƯỢC", "Đại Học Y Dược" and "Đại học y Dược" must all find "Đại Học Y Dược" (and not a page with those words far apart). Case is already ignored in every mode.
+- **Decision:**
+  - The default match type is *Exact phrase*: the words must appear together, in the typed order. Upper and lower case never matter. Accents are still ignored by default (owner choice), so "dai hoc y duoc" also finds it; the *Exact accents* option still makes accents count.
+  - One default everywhere (owner choice): app, CLI (`--match` defaults to `phrase`), agent command and the MCP `search` tool. It is one constant, `DEFAULT_MATCH` in `domain/search_spec.py`; nothing else spells the default.
+  - *All words*, *Any word*, *Starts with* and *Contains* stay available (Advanced panel, `--match`, tool argument). `type:`, `folder:`, `year:`, `date:` words are still filters, not part of the phrase.
+  - A one-word query searches exactly as before, including finance-token expansion (amounts, tax codes, dates written in several ways), because a phrase of one word is that word.
+  - *OCR typos* (Fuzzy) still works only with *All words*: choosing it in the app switches the match type to *All words*; `--fuzzy` without `--match` means `--match all`; `--fuzzy --match phrase` is still refused.
+  - The "Filtered: …" line and the Advanced badge count *All words* as a changed option and no longer count *Exact phrase*.
+  - Saved searches, recent searches and golden queries stored without a match type keep meaning *All words* (what they were made with). The accuracy report runs each golden query with its stored match type, so earlier numbers stay comparable.
+  - Rejected: making accents count by default too (owner chose accent-free); a different default per interface (the CLI and the app must give identical results).
+- **Consequences:** supersedes the default part of D-080 (the match types themselves are unchanged). Task M12-T14. Requirements §search updated; the user guides, the CLI help and the MCP tool description change with the task.
