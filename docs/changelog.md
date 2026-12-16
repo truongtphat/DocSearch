@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · Plan: show the logs in the app
+- What: planned a **Log** tab on the Activity page (day, level and word filters, follow, copy, open folder), a `docsearch logs` command and **Save logs for support** (zip of the last days' logs). New tasks M13-T19 to M13-T24, after the invoice tasks.
+- Files: `docs/plan/M13-einvoice-data.md`, `docs/decisions.md`, `requirements/DocSearch.md`, `docs/architecture.md`.
+- Decisions: D-101.
+
 ## 2026-12-16 · Leave touched code clean (rule)
 - What: a fix or feature that touches unclean code (too long, mixed concerns) now refactors it in the same change, without changing behaviour: public names stay importable and existing tests pass unedited. Added to the code rules, the review checklist and the implementer agent; the Antigravity mirror is regenerated.
 - Files: `CLAUDE.md`, `.claude/skills/docsearch-phase/review-checklist.md`, `.claude/agents/docsearch-implementer.md`, `AGENTS.md`, `.agents/`.

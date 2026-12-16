@@ -1,7 +1,7 @@
 # M13 – E-invoice data and the Invoices view
 
 **Goal:** turn the Vietnamese e-invoices in the user's folders into exact finance data, with no OCR and no guessing. DocSearch reads the official XML of each e-invoice (hóa đơn điện tử: seller, buyer, tax codes, form and serial, number, date, line items, VAT per rate, totals), links it to its PDF, checks it by rules (tax code checksum, line and VAT arithmetic, rates, dates, amount in words), and shows the invoices in a new **Invoices** tab and a `docsearch invoices` command with filters, totals and an Excel export. Field extraction from PDFs and scans comes next (M14) and is measured against this exact data. Owner choice (D-085). Renumbered from M12 to M13 by D-086 before any task started; invoices are also offered to AI agents through the M12 tool server (M13-T16).
-**Gate:** on the synthetic e-invoice set every field of every invoice is read exactly (field precision and recall 1.0, amounts compared as decimals) and every broken invoice carries exactly the expected flags (no missed flag, no false flag); unsafe or malformed XML is refused with a reason code and nothing is silently skipped; on the owner's real XML folder (outside the repo) every XML file is either read or recorded with a reason, and the aggregate counts are reported (no paths or values in committed docs); the owner spot-checks 20 real invoices against their PDFs with no field wrong; every invoice filter, sort and total is identical in the CLI and the app (parity test); the `invoices --json` output matches its documented schema; indexing XML stays within the M2 budgets and an invoice list query on 50,000 invoices has p95 < 0.2 s; existing search recall does not drop; screenshots of the Invoices tab (VI + EN); `scripts/check.ps1` passes.
+**Gate:** on the synthetic e-invoice set every field of every invoice is read exactly (field precision and recall 1.0, amounts compared as decimals) and every broken invoice carries exactly the expected flags (no missed flag, no false flag); unsafe or malformed XML is refused with a reason code and nothing is silently skipped; on the owner's real XML folder (outside the repo) every XML file is either read or recorded with a reason, and the aggregate counts are reported (no paths or values in committed docs); the owner spot-checks 20 real invoices against their PDFs with no field wrong; every invoice filter, sort and total is identical in the CLI and the app (parity test); the `invoices --json` output matches its documented schema; indexing XML stays within the M2 budgets and an invoice list query on 50,000 invoices has p95 < 0.2 s; existing search recall does not drop; screenshots of the Invoices tab (VI + EN); the Log tab, `docsearch logs` and Save logs for support work and match (parity test, D-101), with screenshots (VI + EN); `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-085)
@@ -158,4 +158,46 @@
   - **Depends on:** – (added by D-097)
   - **Do:** skill `docsearch-cli-command`. `docsearch retry PATH` re-queues one failed file and `docsearch retry --all` every failed file, through the same service calls as the Problems tab (`StatusService.retry` / `retry_all`). Prints how many files were queued; `--json` gives `{"queued": N}`. A path that is not in the problem list is a usage error with a plain message. No document text, no other paths.
   - **Done when:** CLI = app parity test (same files queued for the same index); exit codes and JSON tested; the command is in both user guides and `docs/features.md`; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T19 · Log reader service**
+  - **Files:** `src/docsearch/domain/log_entry.py`, `src/docsearch/services/logs.py`, tests
+  - **Depends on:** – (added by D-101)
+  - **Do:** `LogEntry` (frozen: time, pid, program, level, logger, message, extra lines). `LogService(log_dir)`: `days()` lists the days that have a file (newest first, from `common/logging.py` names); `tail(day, limit, min_level, contains)` reads the newest entries backwards in blocks and returns them with the end offset; `since(day, offset, …)` returns only entries written after the offset. Traceback lines join their entry; an unparsable line is a plain message; the program of a pid comes from its start-up line (else "?"). Open, read and close per call; a missing, locked or deleted file gives no entries, never an error.
+  - **Done when:** tests for parsing, multi-line tracebacks, a 25 MB file read within the limit without loading it whole, level and contains filters, `since` after appends, a missing/deleted/locked file, a bad line, a line in Vietnamese (UTF-8); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T20 · `docsearch logs` command**
+  - **Files:** `src/docsearch/cli/commands/logs_cmd.py`, its registration, `docs/cli-json.md`, tests
+  - **Depends on:** M13-T19
+  - **Do:** skill `docsearch-cli-command`. `docsearch logs` prints the newest entries of today: `--day YYYY-MM-DD`, `--level all|warning|error`, `--lines N` (default 200), `--contains TEXT`, `--follow` (until Ctrl+C), `--folder` (prints the log folder only), `--json` (schema in `docs/cli-json.md`). The command itself logs only its name (D-077).
+  - **Done when:** tests for each option, exit codes and the JSON schema; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T21 · Log tab view model**
+  - **Files:** `src/docsearch/gui/viewmodels/log_vm.py`, tests
+  - **Depends on:** M13-T19
+  - **Do:** day list, level and contains filters, rows (time, program, level, message) and the selected entry's detail; **Follow** loads new entries through `since` every 2 s, only while visible, off the UI thread (`viewmodels/background.py`); a cap on rows kept (default 5,000, oldest dropped); texts from the catalog.
+  - **Done when:** tests with a fake service for filters, follow on/off, hidden stops refresh, row cap and day change; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T22 · Log tab on the Activity page**
+  - **Files:** `src/docsearch/gui/views/log_view.py`, `src/docsearch/gui/views/activity_page.py`, `src/docsearch/gui/i18n/` (en, vi), tests
+  - **Depends on:** M13-T21
+  - **Do:** a third tab **Log**: toolbar (day, level, contains, Follow, Copy, Open log folder, Save logs for support…), table with warnings and errors coloured from the theme, detail pane below. Open log folder goes through the existing open service.
+  - **Done when:** GUI smoke test (tab opens on a synthetic log, filters change the rows, follow shows an appended line); screenshots in EN and VI with `docsearch-gui-screenshot` looked at; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T23 · Save logs for support**
+  - **Files:** `src/docsearch/services/log_bundle.py`, a small dialog in `src/docsearch/gui/views/`, tests
+  - **Depends on:** M13-T19, M13-T22
+  - **Do:** `LogBundleService.save(target, days=7)` zips DocSearch's own daily log files of the last N days (written to a temp name, then renamed); the dialog asks for the days (1/7/30) and the place, shows the warning that logs hold file and folder names, and says where the zip went. Nothing else is written; nothing is sent.
+  - **Done when:** tests: the zip holds exactly the right days' DocSearch log files (no other files of the folder), an empty folder gives a clear message, a target that cannot be written is an error with a reason code; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T24 · Logs: CLI = app parity and docs**
+  - **Files:** `tests/parity/` (logs), `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/architecture.md`, `docs/changelog.md`, `docs/img/gui/`
+  - **Depends on:** M13-T20, M13-T22, M13-T23
+  - **Do:** parity test (same entries for the same day and filters in CLI and view model); document the Log tab, the command and Save logs for support (Vietnamese texts to the owner for review); re-record the README demo if the Activity page changed visibly.
+  - **Done when:** parity test passes; docs updated; `scripts/check.ps1` passes.
   - **Result:** _–_

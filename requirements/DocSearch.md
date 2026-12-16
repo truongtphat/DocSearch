@@ -226,6 +226,7 @@ The index holds the text of every document, so it is as sensitive as the files t
 
 - `index.db`, searchable copies and logs live in the user's own Windows profile folder, readable only by that Windows account.
 - Logs record file paths and error reasons, never document text.
+- The logs can be read in the app (Activity → Log, with day, level and word filters) and with `docsearch logs`; **Save logs for support** zips the last days' logs to a place the user picks, to send by hand (D-101).
 - Optional: encrypt the index with Windows DPAPI (tied to the user's Windows login); cost on search speed is measured before enabling by default.
 - Excluded folders: users can mark folders that must never be indexed.
 - Uninstall asks whether to delete the index and searchable copies; "Delete index" is also a button in settings.

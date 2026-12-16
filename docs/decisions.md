@@ -797,3 +797,16 @@ Template:
   - The refactor must not change behaviour: public names stay importable (re-export what moved), logic and the order of side effects stay the same, and existing tests pass without being edited.
   - The refactor and the fix are separate, reviewable steps (separate commits where practical).
 - **Consequences:** new rule in `CLAUDE.md` (Code rules), an item in the review checklist, a line in the implementer agent. First use: `jobs/workers.py` split into the pool and `jobs/worker_slots.py`. No plan task changes.
+
+## D-101 · The app shows the logs: a Log tab on the Activity page, a `docsearch logs` command and "Save logs for support"
+- **Date:** 2026-12-16 · **Status:** Accepted (owner request)
+- **Context:** since D-077 every program writes a detailed daily log, but a user can only see it by finding `%LOCALAPPDATA%\DocSearch\logs` in Explorer and opening a text file of up to 20 MB+. The owner asked to show the logs inside the app, with a way to save them for support.
+- **Decision:**
+  - One reader for both interfaces: `services/logs.py` (`LogService`) over the existing daily files; entries are frozen `LogEntry` objects (`domain/log_entry.py`: time, process id, program, level, logger, message, extra lines). It reads the shared file, not an in-process handler, because only the file holds the lines of the app, the background indexer, the CLI and the tool server.
+  - Light and safe: the file is opened, read and closed per refresh (no open handle, so **Delete index** still works, D-077); the newest entries are read backwards in blocks with a limit (no whole file in memory); following reads only the bytes after the last offset. Traceback lines are joined to their entry; a line that does not parse is kept as a plain message. The program of a process id comes from its start-up line (`services/diagnostics.py`).
+  - App: a third tab **Log** on the Activity page – a table (time, program, level, message; warnings and errors coloured), a detail pane with the full entry, a day picker, a level filter (all / warnings and errors / errors), a contains box, a **Follow** switch (new lines every 2 s, only while the tab is shown, off the UI thread), **Copy**, **Open log folder** and **Save logs for support…**.
+  - CLI: `docsearch logs` with `--day`, `--level`, `--lines`, `--contains`, `--follow`, `--folder`, `--json`. CLI = app (parity test).
+  - **Save logs for support:** a zip of DocSearch's own log files of the last N days (default 7) to a place the user picks, after a plain warning that logs hold file and folder names. Nothing else is written; nothing is sent anywhere.
+  - Privacy unchanged (D-007): logs hold paths, settings, reason codes and tracebacks only; the viewer shows what is already in the file.
+  - Rejected: an in-memory log handler in the app (misses the indexer's lines); showing the raw text file in a text box (slow on 20 MB, no filters).
+- **Consequences:** new tasks M13-T19 to M13-T24, done after the invoice tasks; requirements (logs can be read and saved in the app), architecture (logging paragraph), features and both user guides; Vietnamese texts go to the owner for review.
