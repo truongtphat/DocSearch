@@ -48,12 +48,12 @@
   - **Done when:** the generator is deterministic for a seed; tests check the XML against the truth for every variant and that each broken variant breaks exactly its rule; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – seeded generator of fictional e-invoice XML in the official layout (12 good, 10 broken each breaking one rule, 10 hostile/bad) with truth sidecars and a PDF per invoice; 'einvoices' testkit command; test-only Vietnamese number speller; shared PDF byte helpers; discount reduces the taxable base before VAT
 
-- [ ] **M13-T03 · Safe e-invoice XML reader**
+- [x] **M13-T03 · Safe e-invoice XML reader**
   - **Files:** `src/docsearch/invoices/__init__.py`, `src/docsearch/invoices/xml_safety.py`, `src/docsearch/invoices/xml_reader.py`, `pyproject.toml` (layer contract for the new `invoices` package), `docs/architecture.md`, tests
   - **Depends on:** M13-T02
   - **Do:** a new infrastructure package `invoices` (no imports from other infrastructure). Refuse DOCTYPE/entities, enforce size and depth caps; detect an e-invoice root; map every field to `EInvoice` exactly as written (no computing, no rounding); a missing required field or a bad number is a typed error (new `FailureReason` codes `einvoice_invalid`, `xml_unsafe`).
   - **Done when:** on the synthetic set every field of every good invoice equals its truth; every hostile and bad file gives its expected error; non-invoice XML is reported as "not an invoice"; property test: random byte damage never raises anything but the typed errors; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – new infrastructure package invoices: safe XML reading (5 MB cap, DOCTYPE/ENTITY refused in any encoding, depth 64, pull parser) and exact mapping to EInvoice by local names, with or without TDiep; new failure reasons xml_unsafe and einvoice_invalid (EN + VI texts); fuzz test with random byte damage raises only the typed errors
 
 - [ ] **M13-T04 · Invoice checks**
   - **Files:** `src/docsearch/invoices/checks/` (one module per rule + `base.py` registry), `src/docsearch/text/languages/vi/number_words.py`, tests
@@ -66,7 +66,7 @@
   - **Files:** `src/docsearch/index/migrations/0011_invoices.sql`, `src/docsearch/index/invoice_repository.py`, `docs/architecture.md` §4, tests
   - **Depends on:** M13-T01
   - **Do:** tables `invoices` (one per e-invoice file, FK `files` with cascade; amounts as decimal text + minor-unit integers; linked PDF `file_id` and link reason), `invoice_lines`, `invoice_flags`; indexes for seller tax code, issue date and total; repository methods to replace a file's invoice in the caller's transaction, delete with the file, and page through filtered lists.
-  - **Done when:** migration test from version 9 (existing data kept); round-trip of an invoice with lines and flags, decimals exact; EXPLAIN QUERY PLAN uses the indexes for tax code, date range and amount range; `scripts/check.ps1` passes.
+  - **Done when:** migration test from version 10 (existing data kept; version 10 since M12); round-trip of an invoice with lines and flags, decimals exact; EXPLAIN QUERY PLAN uses the indexes for tax code, date range and amount range; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M13-T06 · Index e-invoices**

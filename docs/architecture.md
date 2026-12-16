@@ -12,7 +12,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
                         |
  Application        services/                              (use cases; the only API for cli/gui)
                  /    |     |     \        \
- Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/
+ Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/ invoices/
                  \    |     |     /        /
  Core            text/   domain/   config/   common/       (pure, no I/O except common/fs)
 ```
@@ -56,6 +56,9 @@ src/docsearch/
   archives/      base.py (ArchiveReader protocol + registry), safety.py (member paths, limits, free space),
                  zip_reader.py (zipfile), sevenzip_reader.py + sevenzip_tool.py (bundled 7z.exe: .7z, .rar),
                  writer.py (partial folder → rename, never overwrite) – M9, D-073
+  invoices/      xml_safety.py (read size-capped, refuse DTD/entities, nesting limit 64, safe pull parse),
+                 xml_fields.py (local names, plain numbers, ISO dates), xml_reader.py (XML -> EInvoice as
+                 written; not-invoice outcome; is_einvoice_root sniff) – M13-T03, D-085 (stdlib only)
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON)
   services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,

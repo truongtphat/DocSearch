@@ -61,6 +61,8 @@ EXPECTED_CODES: dict[type[StrEnum], dict[str, str]] = {
         "TARGET_EXISTS": "target_exists",
         "ARCHIVE_CHANGED": "archive_changed",
         "DISK_FULL": "disk_full",
+        "XML_UNSAFE": "xml_unsafe",
+        "EINVOICE_INVALID": "einvoice_invalid",
     },
     ArchiveKind: {"ZIP": "zip", "SEVEN_ZIP": "7z", "RAR": "rar"},
 }

@@ -24,6 +24,7 @@ EXPECTED_PACKAGES = frozenset(
         "platform",
         "accuracy",
         "archives",
+        "invoices",
         "agent_tools",
         "mcp",
         "services",

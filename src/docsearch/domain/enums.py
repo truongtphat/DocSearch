@@ -116,3 +116,5 @@ class FailureReason(StrEnum):
     TARGET_EXISTS = "target_exists"
     ARCHIVE_CHANGED = "archive_changed"
     DISK_FULL = "disk_full"
+    XML_UNSAFE = "xml_unsafe"
+    EINVOICE_INVALID = "einvoice_invalid"

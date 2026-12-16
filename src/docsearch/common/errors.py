@@ -85,3 +85,18 @@ class ArchiveTargetExistsError(ArchiveError):
 
 class DiskFullError(ArchiveError):
     """There is not enough free disk space for the extraction."""
+
+
+class XmlUnsafeError(DocSearchError):
+    """An e-invoice XML file is refused before parsing: DTD or entities, too large or too deep.
+
+    The message is a code (``too_large``, ``dtd``, ``too_deep``); never file content.
+    """
+
+
+class EInvoiceInvalidError(DocSearchError):
+    """An e-invoice XML file is not well formed, or a required field is missing or bad.
+
+    The message is a code (``not_well_formed``, ``missing:<Element>``, ``bad_number:<Element>``,
+    ``bad_date:<Element>``, ``invalid:fields``); never file content.
+    """

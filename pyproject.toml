@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "docsearch"
-version = "0.8.0"
+version = "0.9.0"
 description = "Offline full-text search for PDF and Word files (Vietnamese + English)"
 requires-python = ">=3.12,<3.13"
 dependencies = ["pymupdf>=1.26", "typer>=0.15", "rapidfuzz>=3.10", "numpy>=2.1", "pillow>=11.0",
@@ -70,7 +70,7 @@ layers = [
   "docsearch.mcp",
   "docsearch.agent_tools",
   "docsearch.services",
-  "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy : docsearch.archives",
+  "docsearch.scanning : docsearch.extractors : docsearch.ocr : docsearch.jobs : docsearch.index : docsearch.search : docsearch.platform : docsearch.accuracy : docsearch.archives : docsearch.invoices",
   "docsearch.text | docsearch.config",
   "docsearch.domain",
   "docsearch.common",
@@ -113,3 +113,9 @@ name = "Accuracy harness is independent of the engine"
 type = "forbidden"
 source_modules = ["docsearch.accuracy"]
 forbidden_modules = ["docsearch.extractors", "docsearch.ocr", "docsearch.index", "docsearch.search", "docsearch.jobs", "docsearch.scanning", "docsearch.platform"]
+
+[[tool.importlinter.contracts]]
+name = "Invoices do not depend on other infrastructure"
+type = "forbidden"
+source_modules = ["docsearch.invoices"]
+forbidden_modules = ["docsearch.index", "docsearch.search", "docsearch.extractors", "docsearch.ocr", "docsearch.jobs", "docsearch.scanning", "docsearch.platform", "docsearch.accuracy", "docsearch.archives"]

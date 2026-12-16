@@ -9,9 +9,11 @@ from __future__ import annotations
 
 from docsearch.common.errors import (
     CorruptFileError,
+    EInvoiceInvalidError,
     EncryptedFileError,
     FileLockedError,
     UnsupportedFileError,
+    XmlUnsafeError,
 )
 from docsearch.domain.enums import FailureReason
 from docsearch.scanning.walker import classify_os_error
@@ -24,6 +26,8 @@ _SPECIFIC_REASONS: tuple[tuple[type[BaseException], FailureReason], ...] = (
     (UnsupportedFileError, FailureReason.UNSUPPORTED),
     (FileLockedError, FailureReason.LOCKED),
     (TimeoutError, FailureReason.TIMEOUT),
+    (XmlUnsafeError, FailureReason.XML_UNSAFE),
+    (EInvoiceInvalidError, FailureReason.EINVOICE_INVALID),
 )
 
 

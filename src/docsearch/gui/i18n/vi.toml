@@ -23,6 +23,7 @@ changed_while_reading = "Tệp bị thay đổi khi đang đọc, sẽ thử l�
 converter_missing = "Thiếu bộ chuyển đổi cần thiết"
 corrupt = "Tệp bị hỏng"
 disk_full = "Không đủ dung lượng ổ đĩa trống"
+einvoice_invalid = "Hóa đơn điện tử XML thiếu hoặc sai giá trị"
 empty_file = "Tệp rỗng"
 encrypted = "Tệp có mật khẩu"
 fake_extension = "Đuôi tệp không khớp với nội dung"
@@ -34,6 +35,7 @@ permission_denied = "Không có quyền đọc tệp này"
 target_exists = "Đã có thư mục trùng tên với tệp nén"
 timeout = "Đọc quá lâu nên đã dừng"
 unsupported = "Không hỗ trợ loại tệp này"
+xml_unsafe = "Tệp XML không an toàn (đã từ chối)"
 
 [language]
 name = "Tiếng Việt"
