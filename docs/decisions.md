@@ -778,3 +778,13 @@ Template:
   - The `rate_sum` check nets discount lines per rate. The `total` check accepts `total = subtotal + VAT` or `total = subtotal + VAT − discount`, each within one currency unit. Nothing is corrected; an invoice that fits neither gets one `total` flag.
   - The real-data run (M13-T13) reports how many real invoices are flagged per rule; if `total` or `rate_sum` flags a large share, the rule is revisited with that count.
 - **Consequences:** M13-T02 (review fix round), M13-T04 (checks). No plan task changes.
+
+## D-099 · Skills and the implementer agent are mirrored for Google Antigravity
+- **Date:** 2026-12-16 · **Status:** Accepted
+- **Context:** the owner also works in Google Antigravity. It reads skills from `.agents/skills/<name>/SKILL.md`, custom subagents from `.agents/agents/<name>.md` and always-on rules from `AGENTS.md`; it does not read `.claude/` of a project. Hand-kept copies would drift.
+- **Decision:**
+  - `.claude/` and `CLAUDE.md` stay the only sources. `antigravity_sync.py` (skill `docsearch-skill-authoring`) generates `.agents/skills/*` (SKILL.md, references; frontmatter cut to `name` and `description`), `.agents/agents/*.md` and `AGENTS.md` (CLAUDE.md with a short mapping note). Every generated file says it is generated; `.agents/.generated` lists them so removed sources are cleaned up and other `.agents/` files are kept.
+  - Harness scripts and tests are not copied: the skill text calls `py -3 .claude/skills/<name>/scripts/...`, which works from either tool, and keeps one test per script.
+  - Agent mapping: model `haiku` → `flash`, `sonnet`/`opus` → `inherit`; tools by Antigravity's Claude Code migration table (Read/Glob/Grep → `read_file`, Edit → `edit_file`, Write → `write_file`, Bash/PowerShell → `run_command`, `manage_task`). An unmapped tool or model fails the script.
+  - `check.ps1` / `check.sh` run `antigravity_sync.py check` and fail while the mirror is stale.
+- **Consequences:** a change to a skill, agent or CLAUDE.md includes the regenerated mirror files. No plan task changes.

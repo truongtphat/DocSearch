@@ -54,6 +54,9 @@ Descriptions load in every session; SKILL.md and agent files on every use. `skil
 3. Changelog entry; decision entry if it changes how the workflow runs.
 4. Commit with the task that needed it (or as `chore(skills): <imperative summary>` if standalone).
 
+## Antigravity mirror (D-099)
+After any change under `.claude/skills`, `.claude/agents` or to `CLAUDE.md`: `py -3 .claude/skills/docsearch-skill-authoring/scripts/antigravity_sync.py` (rewrites `.agents/` and `AGENTS.md`; `check` exits 1 while stale). Scripts and tests are not copied. A new agent tool or model needs a row in its `TOOL_MAP`/`MODEL_MAP` (exit 1 names it).
+
 ## Maintaining
 - While working, not only at gates: when a skill misled you, missed a step, or made you read more than needed, fix it in the same change.
 - When a script's output format or commands change, update SKILL.md and every skill that calls it.

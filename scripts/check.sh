@@ -14,6 +14,8 @@ echo "== imports"
 ".venv/Scripts/lint-imports.exe"
 echo "== pytest"
 "$PY" -m pytest -q -m "not slow and not ocr and not gui and not windows and not real_data"
+echo "== antigravity"
+"$PY" .claude/skills/docsearch-skill-authoring/scripts/antigravity_sync.py check
 
 shopt -s globstar nullglob
 skill_scripts=(.claude/skills/*/scripts/*.py .claude/skills/*/scripts/**/*.py)

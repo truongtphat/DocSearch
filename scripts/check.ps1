@@ -10,7 +10,8 @@ $steps = @(
   @("pytest",      $py, @("-m","pytest","-q","-m","not slow and not ocr and not gui and not windows and not real_data")),
   @("pytest gui",  $py, @("-m","pytest","-q","-m","gui and not slow and not ocr")),
   @("plan lint",   $py, @(".claude/skills/docsearch-phase/scripts/plan_tool.py","lint")),
-  @("skill lint",  $py, @(".claude/skills/docsearch-skill-authoring/scripts/skill_lint.py"))
+  @("skill lint",  $py, @(".claude/skills/docsearch-skill-authoring/scripts/skill_lint.py")),
+  @("antigravity", $py, @(".claude/skills/docsearch-skill-authoring/scripts/antigravity_sync.py","check"))
 )
 foreach ($s in $steps) {
   Write-Host "== $($s[0])"
