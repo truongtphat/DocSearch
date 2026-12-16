@@ -1,16 +1,20 @@
 """The launch command for the MCP server and the setup snippets for three kinds of agent app.
 
-Pure functions: no files are read or written here. ``mcp_cmd`` picks the executable of the
-running program and prints the result (M12-T04, D-088).
+Shared by the CLI (``docsearch mcp config``) and the desktop app (AI agents settings), so the
+snippets exist once (M12-T04, M12-T05, D-088). No files are read or written here except
+``running_launch_command`` asks the running program where it lives. No Typer or Qt import.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
+
+from docsearch.common.paths import cli_program, is_frozen
 
 SERVER_ARGS: Final[tuple[str, ...]] = ("mcp", "serve")
 _MODULE_ARGS: Final[tuple[str, ...]] = ("-m", "docsearch")
@@ -30,6 +34,21 @@ class LaunchCommand:
 
 def _script_name() -> str:
     return "docsearch.exe" if os.name == "nt" else "docsearch"
+
+
+def running_launch_command(config: Path | None) -> LaunchCommand:
+    """The launch command of the program that is running now, with ``--config`` when given.
+
+    ``config`` must already be absolute. Reads the running program's location only.
+    """
+    frozen = is_frozen()
+    executable = cli_program() if frozen else Path(sys.executable)
+    return launch_command(
+        frozen=frozen,
+        executable=executable,
+        scripts_dir=Path(sys.executable).parent,
+        config=config,
+    )
 
 
 def launch_command(

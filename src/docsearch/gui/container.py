@@ -18,6 +18,7 @@ from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
@@ -33,6 +34,8 @@ from docsearch.index.db import IndexConnection
 from docsearch.platform.notify import Notifier
 from docsearch.platform.opener import default_opener
 from docsearch.platform.scheduler import TaskScheduler
+from docsearch.services.agent_access import AgentAccessService
+from docsearch.services.agent_setup import running_launch_command
 from docsearch.services.alerts import AlertService
 from docsearch.services.container import Container, build_container
 from docsearch.services.daemon import (
@@ -68,6 +71,7 @@ class GuiContainer:
     problems: ProblemsViewModel
     summary: SummaryViewModel
     overview: OverviewViewModel
+    agents: AgentsViewModel
     alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
@@ -164,6 +168,7 @@ def build_gui_container(
     problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
     summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
     overview = OverviewViewModel(shell)
+    agents = build_agents_view_model(config_file)
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -177,12 +182,27 @@ def build_gui_container(
         problems=problems,
         summary=summary,
         overview=overview,
+        agents=agents,
         alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),
         load=config_loader(config_file),
         advanced_open=settings.advanced_open,
         remember_advanced_open=advanced_panel_saver(config_file),
+    )
+
+
+def build_agents_view_model(config_file: Path | None) -> AgentsViewModel:
+    """The AI agents section (M12-T05): the agent access service on the config file given."""
+    return AgentsViewModel(
+        AgentAccessService(
+            load=config_loader(config_file),
+            save=config_saver(config_file),
+        ),
+        runner=PoolRunner(),
+        launch=lambda: running_launch_command(
+            config_file.absolute() if config_file is not None else None
+        ),
     )
 
 

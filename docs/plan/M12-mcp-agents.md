@@ -151,7 +151,7 @@
     - `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – docsearch mcp commands: mcp_cmd.py (serve, enable, disable, clients, approve, revoke, config), mcp_output.py (yes prompts – EOF is no, warnings, clients view/JSON), mcp_config.py (launch command: frozen docsearch-cli.exe, venv script, python -m fallback; Claude Desktop, Claude Code and generic snippets); --accept-warning for scripts, second warning for --allow-text, --json keeps stdout JSON (prompts on stderr), --config honoured by every command incl. serve (mcp/server.py build_session/main take the config file); subprocess tests prove serve stdout is JSON-RPC only. Orchestrator: config error exit in mcp serve 2 → 3 (= ExitCode.CONFIG) + test. Review passed first round; CHECK OK. Decision D-094.
 
-- [ ] **M12-T05 · AI agents view model**
+- [x] **M12-T05 · AI agents view model**
   - **Files:** `src/docsearch/gui/viewmodels/agents_vm.py`, `src/docsearch/gui/container.py`, tests
   - **Depends on:** M12-T01
   - **Do:**
@@ -162,7 +162,7 @@
     - Approve (details/text; text needs the second warning confirmed) and revoke.
     - Refreshed on the shell tick, without extra reads while hidden.
   - **Done when:** view-model tests cover each flow, including that `enable` and `approve` with text are refused without confirmation; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – AI agents view model: gui/viewmodels/agents_vm.py (no Qt; AgentsState with rows – state, access, last use – and pending_count for the badge; consent flow start_enable/start_approve → accept_warning per warning, the service is called only after the last one, text approval needs the TEXT warning; disable, revoke; errors not_found/failed; tick(visible) reads every tick when shown, first + every 10th when hidden; connect_snippets), GuiContainer.agents; snippets moved from cli/commands/mcp_config.py to services/agent_setup.py (+ running_launch_command), mcp config output unchanged. Orchestrator: a refresh asked for during a read now runs once after it, so an action's change is never left unread (+ test). Review passed first round; CHECK OK.
 
 - [ ] **M12-T06 · AI agents settings and warning dialogs**
   - **Files:** `src/docsearch/gui/views/agents_page.py` (or a Settings section), `src/docsearch/gui/views/agent_warning_dialog.py`, `src/docsearch/gui/i18n/vi.toml`, `en.toml`, tests

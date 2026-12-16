@@ -265,6 +265,9 @@ docsearch.mcp/            interface layer above agent_tools: MCP over stdio only
 services/agent_access.py  the access rules shared by CLI, GUI and server: MCP on/off with the accepted
                           warning version (config [agents]), agent clients (table agent_clients,
                           migration 0010: pending / approved / revoked, text allowed, last used)
+services/agent_setup.py   the MCP launch command of the running program and the setup snippets
+                          (Claude Desktop, Claude Code, generic), shared by `docsearch mcp config`
+                          and the app's AI agents section (M12-T04/T05)
 docsearch.workflows/      (M19) workflow recipes (deterministic steps + AI steps via AiProvider), approvals
 ```
 

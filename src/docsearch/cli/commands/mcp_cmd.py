@@ -7,20 +7,11 @@ go to stderr so the JSON stays valid.
 
 from __future__ import annotations
 
-import sys
 from enum import StrEnum
-from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
 
-from docsearch.cli.commands.mcp_config import (
-    LaunchCommand,
-    code_snippet,
-    desktop_dict,
-    launch_command,
-    text_sections,
-)
 from docsearch.cli.commands.mcp_output import (
     ClientsView,
     ask_yes,
@@ -30,12 +21,18 @@ from docsearch.cli.commands.mcp_output import (
 )
 from docsearch.cli.context import CliContext, get_context
 from docsearch.cli.output import ExitCode, call_or_exit, print_error, print_json
-from docsearch.common.paths import cli_program, is_frozen
 from docsearch.common.paths import config_path as default_config_path
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.domain.agent import CLOUD_WARNING, TEXT_WARNING, WARNING_VERSION
 from docsearch.mcp.server import main as serve_stdio
 from docsearch.services.agent_access import AgentAccessService
+from docsearch.services.agent_setup import (
+    LaunchCommand,
+    code_snippet,
+    desktop_dict,
+    running_launch_command,
+    text_sections,
+)
 
 mcp_app = typer.Typer(
     name="mcp", help="Let AI agent apps search your documents (MCP).", no_args_is_help=True
@@ -81,15 +78,8 @@ def _snapshot(service: AgentAccessService, cli: CliContext) -> ClientsView:
 
 def _launch_for(cli: CliContext) -> LaunchCommand:
     """The command that starts this program's MCP server, with ``--config`` when given."""
-    frozen = is_frozen()
-    executable = cli_program() if frozen else Path(sys.executable)
     config = None if cli.config_path is None else cli.config_path.absolute()
-    return launch_command(
-        frozen=frozen,
-        executable=executable,
-        scripts_dir=Path(sys.executable).parent,
-        config=config,
-    )
+    return running_launch_command(config)
 
 
 # --- commands -----------------------------------------------------------------------------

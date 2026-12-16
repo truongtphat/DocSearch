@@ -1,6 +1,7 @@
-"""The launch command and setup snippets of ``docsearch mcp config`` (M12-T04).
+"""The launch command and setup snippets of the agent setup (M12-T04, M12-T05).
 
-Pure functions get temp folders and a fake executable; the command tests use CliRunner.
+Pure functions get temp folders and a fake executable. The CLI output is tested in
+``tests/unit/cli/test_mcp_config_cmd.py``.
 """
 
 from __future__ import annotations
@@ -9,10 +10,7 @@ import json
 import os
 from pathlib import Path
 
-from typer.testing import CliRunner
-
-from docsearch.cli.app import app
-from docsearch.cli.commands.mcp_config import (
+from docsearch.services.agent_setup import (
     LaunchCommand,
     code_snippet,
     desktop_snippet,
@@ -76,37 +74,3 @@ def test_code_snippet_quotes_a_path_with_a_space() -> None:
 def test_code_snippet_quotes_the_command_even_without_spaces() -> None:
     cmd = LaunchCommand("D:/Tools/docsearch.exe", SERVER)
     assert code_snippet(cmd) == 'claude mcp add docsearch -- "D:/Tools/docsearch.exe" mcp serve'
-
-
-def test_mcp_config_json_has_the_documented_keys(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["--json", "mcp", "config"])
-    assert result.exit_code == 0, result.output
-    data = json.loads(result.stdout)
-    assert set(data) == {"command", "args", "claude_desktop", "claude_code"}
-    assert data["args"][-2:] == ["mcp", "serve"]
-    assert data["claude_desktop"]["mcpServers"]["docsearch"]["command"] == data["command"]
-    assert isinstance(data["claude_code"], str)
-
-
-def test_mcp_config_text_has_three_sections_and_the_last_line(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["mcp", "config"])
-    assert result.exit_code == 0
-    assert "Claude Desktop (claude_desktop_config.json):" in result.stdout
-    assert "Claude Code (run in a terminal):" in result.stdout
-    assert "Other MCP clients:" in result.stdout
-    assert result.stdout.rstrip().splitlines()[-1] == (
-        "Then approve the app: docsearch mcp clients, docsearch mcp approve <name>."
-    )
-
-
-def test_mcp_config_client_desktop_prints_only_that_section(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["mcp", "config", "--client", "desktop"])
-    assert result.exit_code == 0
-    assert "Claude Desktop (claude_desktop_config.json):" in result.stdout
-    assert "Claude Code" not in result.stdout
-    assert "Other MCP clients" not in result.stdout
-
-
-def test_mcp_config_unknown_client_is_a_usage_error(runner: CliRunner) -> None:
-    result = runner.invoke(app, ["mcp", "config", "--client", "nope"])
-    assert result.exit_code == 2

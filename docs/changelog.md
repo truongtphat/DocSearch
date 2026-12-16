@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T05 AI agents view model · v0.5.0
+- What: the view model (no Qt) behind the coming AI agents settings section: the on/off switch, the agent apps with their state, access and last use, the number waiting for approval for a top-bar badge, approve and revoke, and the "How to connect" snippets. Turning access on and approving an app can only happen after the warning is accepted; approving with document text also needs the second warning. It reads every second while shown and every ten seconds while hidden; a change made during a read is read right after it. The setup snippets moved from the command line to `services/agent_setup.py`, so the app and `docsearch mcp config` share one copy (output unchanged).
+- Files: `src/docsearch/gui/viewmodels/agents_vm.py`, `src/docsearch/gui/container.py`, `src/docsearch/services/agent_setup.py` (moved from `cli/commands/mcp_config.py`), `src/docsearch/cli/commands/mcp_cmd.py`, tests, `docs/architecture.md`.
+
 ## 2026-12-16 · docs: shorter README (what, why, how) with screenshots
 - What: the README now shows a screenshot and only what DocSearch is, why it exists and how to install and use it. Full features, command line, privacy and requirements moved to `docs/features.md`; the milestone status table moved to `docs/roadmap.md`, and the push check now compares that table with the plan.
 - Files: `README.md`, `docs/features.md`, `docs/roadmap.md`, `docs/img/gui/readme-{search,overview,word-preview}.png`, `CLAUDE.md`, skills `docsearch-commit` (script + test), `docsearch-milestone-gate`, `docsearch-phase`, `docsearch-gui-screenshot`.
