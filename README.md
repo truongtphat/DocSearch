@@ -47,6 +47,10 @@ Found 2 files (3 pages) in 0.04 s
 
 DocSearch includes a **Model Context Protocol (MCP) tool server**, so an AI agent app on your PC can search your documents and cite the file and page. You don't need a plugin or an API key, and no network port is opened: the agent app starts `docsearch-cli mcp serve` and talks to it over standard input/output.
 
+![Demo: an AI agent asks DocSearch which files are about "hop dong" and answers with file names and pages](docs/img/gui/readme-mcp-demo.gif)
+
+<sub>DocSearch's real replies on fictional sample documents. The agent typed no accents and still found <code>Hợp đồng</code>; it got file names, folders and pages, but no document text, because text was not allowed for this app.</sub>
+
 ```text
 > docsearch-cli mcp enable          # read the cloud-AI warning, type yes
 > docsearch-cli mcp config          # prints ready-made setup for this PC

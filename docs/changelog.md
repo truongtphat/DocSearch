@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · README: MCP demo GIF
+- What: the README's AI agents section shows an animated demo: an agent asks which files are about "hop dong", calls `search_documents` and `index_status`, and answers with file names and pages. The replies are DocSearch's real replies on the fictional screenshot corpus (file details only, no text); only the chat window is drawn. New recorder `mcp_demo_gif.py` in skill `docsearch-gui-screenshot`, with tests.
+- Files: `README.md`, `docs/img/gui/readme-mcp-demo.gif`, `.claude/skills/docsearch-gui-screenshot/` (`scripts/mcp_demo_gif.py`, `tests/test_mcp_demo_gif.py`, `references/mcp-demo.md`, `SKILL.md`).
+
 ## 2026-12-16 · M13-T03 Safe e-invoice XML reader · v0.9.0
 - What: a new package `invoices` reads e-invoice XML with the standard library only. Before parsing it refuses files over 5 MB and any `DOCTYPE` or `ENTITY` declaration (in any encoding), then parses with a pull parser that refuses nesting deeper than 64. Each field is copied to `EInvoice` exactly as written (element names matched without namespaces, with or without the `TDiep` envelope); nothing is computed. Bad files raise typed errors with short codes only (never file content), mapped to the new failure reasons `xml_unsafe` and `einvoice_invalid`; XML that is not an e-invoice is reported as "not an invoice". A fuzz test (random byte damage) found one unhandled case – an unknown declared encoding – now refused as `bad_encoding`.
 - Files: `src/docsearch/invoices/` (`xml_safety.py`, `xml_reader.py`, `xml_fields.py`), `common/errors.py`, `domain/enums.py`, `services/failures.py`, i18n `en.toml`/`vi.toml`, `pyproject.toml` (layer contract), `docs/architecture.md`, tests in `tests/unit/invoices/`.
