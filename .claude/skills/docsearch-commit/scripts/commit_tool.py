@@ -534,6 +534,13 @@ def outgoing_subjects(root: Path) -> list[str]:
     return [line for line in output.splitlines() if line]
 
 
+def main_subjects(root: Path) -> list[str]:
+    """Subjects of every commit on main up to HEAD: a task pushed earlier in the milestone
+    (owner request) still counts as committed."""
+    output = git_out(root, "log", "--format=%s", "HEAD")
+    return [line for line in output.splitlines() if line]
+
+
 def outgoing_files(root: Path) -> list[str]:
     output = git_out(root, "diff", "--name-only", "--no-renames", "origin/main", "HEAD")
     return [line for line in output.splitlines() if line]
@@ -567,7 +574,7 @@ def check_ledger(root: Path, milestone: str) -> list[str]:
         if match is not None
     ]
     planned = [tid for tid, _ in plan_tasks(root, milestone)]
-    subjects = outgoing_subjects(root)
+    subjects = main_subjects(root)
     problems = []
     missing_ledger = [tid for tid in planned if tid not in ledger_ids]
     if missing_ledger:

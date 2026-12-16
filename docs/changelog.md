@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · Skill fix: milestone push counts tasks pushed earlier
+- What: `commit_tool.py push` now finds a task's commit anywhere on `main`, not only among the commits not yet pushed, so a milestone whose first tasks were pushed early (on the owner's request) can still be closed. Found at the M12 push.
+- Files: `.claude/skills/docsearch-commit/scripts/commit_tool.py`, its test, `SKILL.md`.
+
 ## 2026-12-16 · M12-T11 Gate: tool server for AI agents
 - What: M12 closed. Every gate criterion was measured and passes: MCP protocol tests, the packaged `mcp serve` smoke test, consent (off, warning version, pending until approved, revocable, second warning for text), no leaks on the canary corpus, no writes on the injection corpus, the same results as `docsearch search --json` on 87 cases, tool-call speed, VI and EN screens. A real agent app (Claude Code) on the owner's PC connected to the installed program over stdio, showed as waiting for approval, was refused, then searched after the owner approved it, with file details only. Found during the gate: scanned pages that failed while OCR was missing never recover by themselves (D-097, M13-T17, M13-T18).
 - Measurements: tool call p95 ≈ 0.02 s (budget 0.30 s); agent/MCP tests 243 passed; slow/ocr/windows/gui/real_data 798 passed, 3 skipped.

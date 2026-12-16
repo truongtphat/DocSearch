@@ -338,6 +338,18 @@ def test_push_ok_tags_and_pushes(tmp_path: Path, capsys: pytest.CaptureFixture[s
     assert origin_ref(env, "main") == head_sha(env.repo)
 
 
+def test_push_counts_tasks_pushed_earlier_in_the_milestone(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    env = make_env(tmp_path)
+    assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
+    git(env.repo, "push", "-q", "origin", "main")
+    assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
+    assert run_push(env) == 0
+    assert "PASS ledger complete" in capsys.readouterr().out
+    assert "M0-done" in origin_tags(env)
+
+
 def test_push_behind_remote_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     env = make_env(tmp_path)
     assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0

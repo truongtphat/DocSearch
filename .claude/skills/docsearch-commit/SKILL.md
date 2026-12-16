@@ -40,7 +40,7 @@ py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py push <M>
 ```
 Checks, all inside the tool, then pushes:
 1. Branch is `main`; working tree clean.
-2. Every task in `docs/plan/changes/<M>.md` – including the gate task – has its `<type>(<ID>): …` commit in `origin/main..HEAD` (legacy `<ID>: …` subjects still count), and every non-dropped task of the milestone file is in the ledger.
+2. Every task in `docs/plan/changes/<M>.md` – including the gate task – has its `<type>(<ID>): …` commit on `main` (tasks pushed earlier in the milestone count; legacy `<ID>: …` subjects still count), and every non-dropped task of the milestone file is in the ledger.
 3. `git fetch origin`; local is ahead only (behind/diverged → `FAIL` – never rebase, merge or force).
 4. Outgoing files contain no office documents, databases, logs, generated or real data.
 5. Every outgoing author email is on `users.noreply.github.com` (prints domains only).
