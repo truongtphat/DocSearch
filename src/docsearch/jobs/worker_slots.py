@@ -2,12 +2,13 @@
 
 :class:`WorkerSlots` owns one :class:`Slot` per worker position. Each slot's process is
 replaced when it exits (after ``max_pages``, after a timeout kill, or after a crash); a slot
-whose worker crashed :data:`MAX_CRASHES_IN_ROW` times in a row is left empty. Split out of
-``workers.py``; behaviour is unchanged.
+whose worker crashed :data:`MAX_CRASHES_IN_ROW` times in a row is left empty, and both the
+crash and the giving up are logged. Split out of ``workers.py``; behaviour is unchanged.
 """
 
 from __future__ import annotations
 
+import logging
 import time
 from collections.abc import Callable
 from ctypes import c_double
@@ -31,6 +32,8 @@ from docsearch.jobs.worker_proc import (
 MAX_CRASHES_IN_ROW = 3
 JOIN_SECONDS = 5.0
 TIMEOUT_CODE = "timeout"
+
+log = logging.getLogger("docsearch.ocr")
 
 
 @dataclass
@@ -133,7 +136,14 @@ class WorkerSlots:
         crashed = not slot.killed_for_timeout and process.exitcode not in (0, None)
         slot.killed_for_timeout = False
         slot.crashes_in_row = slot.crashes_in_row + 1 if crashed else 0
+        if crashed:
+            log.warning("OCR worker %d exited with code %s", slot.index, process.exitcode)
         if slot.crashes_in_row >= MAX_CRASHES_IN_ROW:
+            log.error(
+                "OCR worker %d not restarted: it crashed %d times in a row",
+                slot.index,
+                slot.crashes_in_row,
+            )
             return
         self._spawn(slot)
 

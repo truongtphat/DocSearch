@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · OCR works in the installed app · v0.12.1
+- What: in the installed app no scanned page was ever read: every OCR worker process exited at once ("No such option: --multiprocessing-fork"), and after three crashes the pool stopped without saying why, so files stayed "not fully read" forever. Both programs now call `multiprocessing.freeze_support()` first. A crashed worker and the pool giving up on it are now logged with the exit code. Checked with a rebuilt package on a generated scanned PDF: the page is read and found by search.
+- Files: `build/entry_cli.py`, `build/entry_gui.py`, `src/docsearch/jobs/worker_slots.py`, `tests/test_build_entry.py`, `tests/integration/test_worker_crash_log.py`.
+
 ## 2026-12-16 · OCR worker slots in their own module (refactor)
 - What: `jobs/workers.py` (over 300 lines) is split: the pool keeps start, pause, resume, stop, results and progress; the new `jobs/worker_slots.py` spawns the worker processes, times out stuck pages and replaces exited workers. No behaviour change; all names stay importable from `jobs/workers.py`.
 - Files: `src/docsearch/jobs/workers.py`, `src/docsearch/jobs/worker_slots.py`.
