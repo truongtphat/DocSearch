@@ -23,7 +23,6 @@ from docsearch.common.paths import db_path
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import RunKind
 from docsearch.domain.models import RunSummary
-from docsearch.extractors import builtin_registry
 from docsearch.extractors.base import ExtractorRegistry
 from docsearch.index.db import IndexConnection, IndexDatabaseError
 from docsearch.index.migrate import open_migrated_index
@@ -44,6 +43,7 @@ from docsearch.scanning.sniff import SniffResult, sniff
 from docsearch.scanning.walker import Walker
 from docsearch.services.copies import CopyService
 from docsearch.services.indexing_events import EventHandler
+from docsearch.services.indexing_invoices import InvoiceIndexer, full_registry
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.indexing_writes import IndexWriter
 from docsearch.services.ocr_pass import OcrPass
@@ -119,11 +119,12 @@ class IndexingService:
         ocr: OcrPass | None = None,
         copies: CopyService | None = None,
         preview: PreviewCache | None = None,
+        invoices: InvoiceIndexer | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
         self._walker = Walker.from_settings(settings) if walker is None else walker
-        self._registry = builtin_registry() if registry is None else registry
+        self._registry = full_registry() if registry is None else registry
         enabled = languages.builtin_registry().enabled(settings.languages)
         chosen = enabled if packs is None else tuple(packs)
         self._builder = make_page_builder(chosen)
@@ -133,6 +134,7 @@ class IndexingService:
         self._ocr = ocr
         self._copies = copies
         self._preview = preview
+        self._invoices = invoices
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
@@ -171,6 +173,7 @@ class IndexingService:
             self._sniffer,
             discard=discard,
             forget_preview=forget_preview,
+            invoices=self._invoices,
         )
         detector = ChangeDetector(
             self._walker,

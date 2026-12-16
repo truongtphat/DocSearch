@@ -48,6 +48,8 @@ BADGES: dict[FileKind, tuple[str, str, str]] = {
     FileKind.DOCX: ("kind.badge_docx", TOKENS.badge_word, "Word"),
     FileKind.DOC: ("kind.badge_doc", TOKENS.badge_word, "Word"),
     FileKind.XLSX: ("kind.badge_xlsx", TOKENS.badge_excel, "Excel"),
+    FileKind.EINVOICE: ("kind.badge_einvoice", TOKENS.badge_other, "XML"),
+    FileKind.OTHER_XML: ("kind.badge_other_xml", TOKENS.badge_other, "XML"),
     FileKind.UNKNOWN: ("kind.badge_unknown", TOKENS.badge_other, "?"),
 }
 

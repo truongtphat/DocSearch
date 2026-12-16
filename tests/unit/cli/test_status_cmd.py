@@ -177,7 +177,15 @@ def test_status_json_has_kinds_and_pages(runner: CliRunner, isolated_data_dir: P
 
     payload = json.loads(runner.invoke(app, ["--json", "status"]).stdout)
 
-    assert payload["files_by_kind"] == {"pdf": 2, "docx": 1, "doc": 0, "xlsx": 0, "unknown": 0}
+    assert payload["files_by_kind"] == {
+        "pdf": 2,
+        "docx": 1,
+        "doc": 0,
+        "xlsx": 0,
+        "einvoice": 0,
+        "other_xml": 0,
+        "unknown": 0,
+    }
     assert payload["pages"] == 5
 
 
@@ -207,6 +215,8 @@ def test_status_json_matches_the_seeded_counts(runner: CliRunner, isolated_data_
         "docx": 0,
         "doc": 0,
         "xlsx": 0,
+        "einvoice": 0,
+        "other_xml": 0,
         "unknown": 0,
     }
     assert payload["pages"] == 0

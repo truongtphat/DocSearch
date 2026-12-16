@@ -2,7 +2,9 @@
 
 ``EventHandler.handle`` takes one ``ChangeItem`` from the change detector and applies it:
 
-- New / Changed: sniff the kind, extract the pages, write them in one transaction.
+- New / Changed: sniff the kind, extract the pages, write them in one transaction. An
+  e-invoice is read once and its invoice rows are stored in that same transaction (M13-T06);
+  other XML is recorded with no pages and no failure.
 - Touched: metadata only. Moved: the text is reused and nothing is extracted or OCR-ed.
 - Deleted: the row and its pages go (text kept for 30 days when complete).
 - Before any row of a file is replaced or removed, its OCR jobs are discarded (``discard``),
@@ -20,12 +22,12 @@ file is either indexed or recorded as failed. Exceptions that are not ``Exceptio
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from docsearch.domain.enums import FailureReason, FileState
-from docsearch.domain.models import FileRecord, RemovedFileRecord
+from docsearch.domain.enums import FailureReason, FileKind, FileState, TextSource
+from docsearch.domain.models import ExtractedPage, FileRecord, PageRecord, RemovedFileRecord
 from docsearch.extractors.base import ExtractorRegistry
 from docsearch.index.db import IndexConnection
 from docsearch.index.repositories import FileRepository, RemovedFileRepository
@@ -42,6 +44,11 @@ from docsearch.scanning.changes import (
 from docsearch.scanning.sniff import SniffResult, kind_from_extension, sniff
 from docsearch.scanning.walker import WalkError
 from docsearch.services.failures import failure_reason_for
+from docsearch.services.indexing_invoices import (
+    InvoiceIndexer,
+    PreparedInvoice,
+    default_invoice_indexer,
+)
 from docsearch.services.indexing_pages import (
     ChangedWhileReadingError,
     ExtractionProgress,
@@ -49,7 +56,7 @@ from docsearch.services.indexing_pages import (
     stream_pages,
     verify_stamp,
 )
-from docsearch.services.indexing_writes import FileTarget, IndexWriter
+from docsearch.services.indexing_writes import AfterWrite, FileTarget, IndexWriter
 
 log = logging.getLogger("docsearch.indexing")
 
@@ -92,6 +99,7 @@ class EventHandler:
         *,
         discard: Callable[[int], None] | None = None,
         forget_preview: Callable[[Path], None] | None = None,
+        invoices: InvoiceIndexer | None = None,
     ) -> None:
         self._writer = writer
         self._registry = registry
@@ -99,6 +107,7 @@ class EventHandler:
         self._sniffer = sniffer
         self._discard = discard
         self._forget_preview = forget_preview
+        self._invoices = default_invoice_indexer() if invoices is None else invoices
         self._files = FileRepository(conn)
         self._removed = RemovedFileRepository(conn)
         self.counts = RunCounts()
@@ -147,12 +156,13 @@ class EventHandler:
         self._forget(record)
         self._drop_preview(record)
         target = FileTarget(root_id, observed, record, kind_from_extension(observed.path.name))
+        ready: FileTarget | None = None
         try:
             ready = self._sniff_target(target)
             if ready is not None:
                 self._extract(ready)
         except Exception as exc:  # file boundary: the failure is recorded, never dropped
-            self._fail(target, _reason_for(exc), type(exc).__name__)
+            self._fail(target if ready is None else ready, _reason_for(exc), type(exc).__name__)
 
     def _sniff_target(self, target: FileTarget) -> FileTarget | None:
         """Return the target with its real kind, or ``None`` when sniffing recorded a failure."""
@@ -165,16 +175,34 @@ class EventHandler:
 
     def _extract(self, target: FileTarget) -> None:
         observed = target.observed
-        extractor = self._registry.resolve(observed.path, target.kind)
         stamp = (observed.size, observed.mtime_ns)
-        verify_stamp(observed.path, stamp)
-        progress = ExtractionProgress()
-        pages = stream_pages(extractor, observed.path, stamp, progress, self._builder)
-        self._writer.write_content(target, pages, progress)
+        after: AfterWrite | None = None
+        if target.kind is FileKind.EINVOICE:
+            prepared = self._invoices.prepare(observed.path)
+            verify_stamp(observed.path, stamp)
+            pages, progress = self._invoice_pages(prepared), ExtractionProgress(units=1)
+            after = self._invoices.after_hook(prepared)
+        elif target.kind is FileKind.OTHER_XML:
+            self._invoices.check_other(observed.path)
+            verify_stamp(observed.path, stamp)
+            pages, progress = iter(()), ExtractionProgress()
+        else:
+            extractor = self._registry.resolve(observed.path, target.kind)
+            verify_stamp(observed.path, stamp)
+            progress = ExtractionProgress()
+            pages = stream_pages(extractor, observed.path, stamp, progress, self._builder)
+        self._writer.write_content(target, pages, progress, after=after)
         if target.record is None:
             self.counts.new += 1
         else:
             self.counts.changed += 1
+
+    def _invoice_pages(self, prepared: PreparedInvoice) -> Iterator[PageRecord]:
+        """The one searchable page of an e-invoice (its rendered text)."""
+        unit = ExtractedPage(number=1, text=prepared.text, source=TextSource.TEXT)
+        record = self._builder.build(unit)
+        if record is not None:
+            yield record
 
     def _fail(self, target: FileTarget, reason: FailureReason, detail: str) -> None:
         self.counts.failed += 1
@@ -207,14 +235,24 @@ class EventHandler:
         self._forget(old)
         self._drop_preview(old)
         target = FileTarget(root_id, observed, None, kind_from_extension(observed.path.name))
+        ready: FileTarget | None = None
         try:
             ready = self._sniff_target(target)
             if ready is None:
                 return
-            self._writer.write_moved(root_id, observed, ready.kind, old=old, removed=removed)
+            after = self._moved_invoice_hook(observed, ready.kind)
+            self._writer.write_moved(
+                root_id, observed, ready.kind, old=old, removed=removed, after=after
+            )
             self.counts.moved += 1
         except Exception as exc:  # file boundary: the failure is recorded, never dropped
-            self._fail(target, _reason_for(exc), type(exc).__name__)
+            self._fail(target if ready is None else ready, _reason_for(exc), type(exc).__name__)
+
+    def _moved_invoice_hook(self, observed: Observed, kind: FileKind) -> AfterWrite | None:
+        """A moved e-invoice has a new row, so its invoice is read again at the new path."""
+        if kind is not FileKind.EINVOICE:
+            return None
+        return self._invoices.after_hook(self._invoices.prepare(observed.path))
 
     def _deleted(self, record: FileRecord) -> None:
         self._forget(record)

@@ -39,6 +39,7 @@ from docsearch.services.survey import (
     SurveyReport,
     SurveyService,
 )
+from docsearch_testkit.einvoice_gen import generate_einvoices
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -423,3 +424,22 @@ def test_progress_is_sent_every_hundred_files() -> None:
     assert seen == [100, 200, 250]
     assert report.files_seen == 250
     assert len(report.largest_files) == TOP_N
+
+
+def test_survey_counts_einvoice_and_other_xml(tmp_path: Path) -> None:
+    """E-invoice XML is counted as ``einvoice``, other XML as ``other_xml`` (no page scan)."""
+    generated = generate_einvoices(tmp_path / "einvoices", seed=13)
+    settings = Settings(roots=(generated.root,), include_globs=("*.xml",))
+    service = SurveyService(settings, Walker.from_settings(settings), sec_per_page=6.0)
+
+    report = service.run()
+
+    # The survey only sniffs (no XML parse), so a bad file whose head holds an invoice root
+    # counts as "einvoice": 22 good/broken + 6 such bad files; the other 4 bad files
+    # (entity bomb, deep nesting, huge, catalog) have no invoice root in their head.
+    assert generated.count("good") + generated.count("broken") == 22
+    assert report.files_by_kind["einvoice"] == 28
+    assert report.files_by_kind["other_xml"] == 4
+    assert sum(report.files_by_kind.values()) == len(generated.files)
+    assert report.files_seen == report.files_ok + report.files_failed
+    assert report.pdf_pages == 0

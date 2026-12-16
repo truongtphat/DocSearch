@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M13-T06 Index e-invoices · v0.12.0
+- What: Vietnamese e-invoice XML files are found and indexed. Each invoice becomes one searchable text (number, serial, date, seller and buyer with tax codes, items, totals, amount in words), so it can be found by number, seller name (with or without accents) or tax code. The parsed invoice, its lines, VAT rates and check flags are stored in the same transaction as the text, and stay right when an XML file is edited, moved or deleted. Unsafe or broken XML is recorded as a failure (`xml_unsafe`, `einvoice_invalid`); other XML is listed as "Other XML", not searchable and not a failure. `*.xml` joins the default include list; a config that still holds the old default list gets it too. The survey counts e-invoices and other XML.
+- Files: `src/docsearch/scanning/sniff.py`, `src/docsearch/invoices/render.py`, `src/docsearch/invoices/extractor.py`, `src/docsearch/services/indexing_invoices.py`, `src/docsearch/services/indexing_events.py`, `src/docsearch/services/indexing_writes.py`, `src/docsearch/services/survey.py`, `src/docsearch/config/`, `src/docsearch/gui/i18n/*.toml`, `docs/cli-json.md`, tests.
+
 ## 2026-12-16 · Status bar buttons show what is available
 - What: the background controls at the bottom of the main window (Pause/Resume, Start, Update now, Details) keep their place; a button that does nothing right now is greyed out instead of hidden, and the action most likely wanted next (Start when the indexer is stopped, else Resume when OCR is paused) is drawn in the primary colour. The version/author/GitHub footer is never cut off: the status sentence shrinks instead and shows its full text as a tooltip.
 - Files: `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/widgets/about_label.py`, `src/docsearch/gui/theme/stylesheet.py`, `src/docsearch/gui/theme/tokens.py`, `tests/gui/test_status_widgets.py`, `tests/gui/test_about_label.py`.

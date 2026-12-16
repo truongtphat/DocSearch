@@ -21,6 +21,7 @@ REASON_LIMIT = 6
 # Slices of the file-type chart, in display order. DOC and DOCX are both one "Word" slice.
 KIND_ORDER: tuple[FileKind, ...] = (FileKind.PDF, FileKind.DOCX, FileKind.XLSX, FileKind.UNKNOWN)
 WORD_KINDS: frozenset[FileKind] = frozenset({FileKind.DOC, FileKind.DOCX})
+XML_KINDS: frozenset[FileKind] = frozenset({FileKind.EINVOICE, FileKind.OTHER_XML})
 # Slices of the file-state chart, in display order. FAILED files are shown as problems instead.
 STATE_ORDER: tuple[FileState, ...] = (
     FileState.COMPLETE,
@@ -83,6 +84,9 @@ def kind_count(overview: Overview, kind: FileKind) -> int:
 
 
 def _slice_kind(kind: FileKind) -> FileKind:
+    """XML files (e-invoices and other XML) have no slice of their own: they count as other."""
+    if kind in XML_KINDS:
+        return FileKind.UNKNOWN
     return FileKind.DOCX if kind in WORD_KINDS else kind
 
 

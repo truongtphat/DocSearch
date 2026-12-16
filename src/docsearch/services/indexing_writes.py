@@ -39,6 +39,8 @@ TRANSIENT_REASONS: frozenset[FailureReason] = frozenset(
     }
 )
 _KEPT_ON_REMOVE: frozenset[FileState] = frozenset({FileState.COMPLETE, FileState.OFFLINE})
+# Runs inside the transaction of a file write, after its pages (M13-T06: the e-invoice rows).
+AfterWrite = Callable[[UnitOfWork, int], None]
 
 
 def _row_id(record: FileRecord) -> int:
@@ -108,15 +110,19 @@ class IndexWriter:
         target: FileTarget,
         pages: Iterator[PageRecord],
         progress: ExtractionProgress,
+        after: AfterWrite | None = None,
     ) -> None:
         """Replace the pages of a new or changed file, and its row, in one transaction.
 
-        ``pages`` is consumed here; if it raises, nothing is written.
+        ``pages`` is consumed here; if it raises, nothing is written. The invoice rows of the
+        file go (a file that is no longer an e-invoice keeps none); ``after`` then stores the
+        new ones in the same transaction.
         """
         observed = target.observed
         with UnitOfWork(self._conn) as uow:
             base = self._base_row(uow, target)
             uow.pages.replace_pages(_row_id(base), pages)
+            uow.invoices.delete_for_file(_row_id(base))
             uow.files.update(
                 replace(
                     base,
@@ -130,6 +136,8 @@ class IndexWriter:
                 indexed_at=self._clock(),
             )
             uow.failures.clear(observed.path)
+            if after is not None:
+                after(uow, _row_id(base))
 
     def write_failure(self, target: FileTarget, reason: FailureReason, detail: str) -> None:
         """Record a failed file. Content failures also mark the row ``failed`` without pages."""
@@ -160,6 +168,7 @@ class IndexWriter:
         base = self._base_row(uow, target)
         observed = target.observed
         uow.pages.replace_pages(_row_id(base), ())
+        uow.invoices.delete_for_file(_row_id(base))
         uow.files.update(
             replace(
                 base,
@@ -211,11 +220,13 @@ class IndexWriter:
         *,
         old: FileRecord | None,
         removed: RemovedFileRecord | None,
+        after: AfterWrite | None = None,
     ) -> None:
         """Give a moved file its new row and the text of the old one (no extraction).
 
         ``old`` is the row of the same run (its pages are copied and the row deleted);
-        ``removed`` is the ``removed_files`` copy when the old row is already gone.
+        ``removed`` is the ``removed_files`` copy when the old row is already gone. ``after``
+        stores what the new row needs (the invoice of a moved e-invoice) in the same transaction.
         """
         with UnitOfWork(self._conn) as uow:
             if uow.files.get_by_path(observed.path) is not None:
@@ -242,6 +253,8 @@ class IndexWriter:
             if old is not None:
                 uow.failures.clear(old.path)
                 uow.files.delete(_row_id(old))
+            if after is not None:
+                after(uow, _row_id(new))
 
     def _moved_text(
         self,

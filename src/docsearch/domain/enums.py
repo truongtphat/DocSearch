@@ -17,6 +17,8 @@ class FileKind(StrEnum):
     DOCX = "docx"
     DOC = "doc"
     XLSX = "xlsx"
+    EINVOICE = "einvoice"
+    OTHER_XML = "other_xml"
     UNKNOWN = "unknown"
 
 

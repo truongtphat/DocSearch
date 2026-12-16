@@ -24,6 +24,8 @@ EXPECTED_CODES: dict[type[StrEnum], dict[str, str]] = {
         "DOCX": "docx",
         "DOC": "doc",
         "XLSX": "xlsx",
+        "EINVOICE": "einvoice",
+        "OTHER_XML": "other_xml",
         "UNKNOWN": "unknown",
     },
     TextSource: {"TEXT": "text", "OCR": "ocr"},

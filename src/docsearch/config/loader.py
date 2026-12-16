@@ -57,6 +57,10 @@ _TOP_KEYS: frozenset[str] = frozenset(
     }
 )
 _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
+# The include list before M13-T06 added XML (D-085). A stored list with exactly these items
+# (in any order) is read as the current default, so existing users get e-invoices without
+# editing their config. Any other list is the user's own choice and is kept as it is.
+PREVIOUS_DEFAULT_GLOBS: tuple[str, ...] = ("*.pdf", "*.docx", "*.doc", "*.xlsx")
 _CONFIDENCE_KEYS: frozenset[str] = frozenset({"good_min", "fair_min"})
 _AGENTS_KEYS: frozenset[str] = frozenset({"enabled", "warning_version"})
 _TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
@@ -208,6 +212,13 @@ def _section(raw: Mapping[str, Any], name: str, known: frozenset[str], path: Pat
     return table
 
 
+def _include_globs(stored: tuple[str, ...]) -> tuple[str, ...]:
+    """The stored include list, or the current default when it is the previous default (M13-T06)."""
+    if sorted(stored) == sorted(PREVIOUS_DEFAULT_GLOBS):
+        return Settings().include_globs
+    return stored
+
+
 def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
     top = _Table(raw, "", path)
     top.warn_unknown(_TOP_KEYS)
@@ -220,7 +231,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
     default_agents = defaults.agents
     return Settings(
         roots=top.get_paths("roots", defaults.roots),
-        include_globs=top.get_strs("include_globs", defaults.include_globs),
+        include_globs=_include_globs(top.get_strs("include_globs", defaults.include_globs)),
         exclude_globs=top.get_strs("exclude_globs", defaults.exclude_globs),
         excluded_folders=top.get_strs("excluded_folders", defaults.excluded_folders),
         workers=top.get_int("workers", defaults.workers),

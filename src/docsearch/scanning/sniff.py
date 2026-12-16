@@ -10,26 +10,38 @@ EACCES on read), so it becomes ``FileLockedError``.
 
 from __future__ import annotations
 
+import codecs
+import re
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Final
 
 from docsearch.common.errors import FileLockedError
 from docsearch.common.fs import open_readonly
 from docsearch.domain.enums import FailureReason, FileKind
 
 _SNIFF_BYTES = 1024
+# XML is recognised from a longer head: the e-invoice root can sit behind a long header (M13-T06).
+_XML_SNIFF_BYTES: Final = 8192
 _PDF_MAGIC = b"%PDF-"
 _ZIP_MAGIC = b"PK\x03\x04"
 _OLE2_MAGIC = bytes.fromhex("D0CF11E0A1B11AE1")
 _DOCX_MEMBER = "word/document.xml"
 _XLSX_MEMBER = "xl/workbook.xml"
+_BOMS: Final = (codecs.BOM_UTF8, codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+_UTF16_BOMS: Final = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
+_XML_START: Final = (b"<?xml", b"<")
+# A root-ish <HDon> or <TDiep> start tag, with an optional namespace prefix (M13-T06).
+_INVOICE_ROOT_RE: Final = re.compile(rb"<(?:[\w.-]+:)?(?:HDon|TDiep)[\s>/]")
+_INVOICE_MARK: Final = b"DLHDon"
+_XML_KINDS: Final = frozenset({FileKind.OTHER_XML, FileKind.EINVOICE})
 _EXTENSION_KINDS: dict[str, FileKind] = {
     ".pdf": FileKind.PDF,
     ".docx": FileKind.DOCX,
     ".doc": FileKind.DOC,
     ".xlsx": FileKind.XLSX,
+    ".xml": FileKind.OTHER_XML,
 }
 
 _Detected = tuple[FileKind, FailureReason | None]
@@ -66,7 +78,7 @@ def sniff(path: Path) -> SniffResult:
 def _read_and_detect(handle: BinaryIO, path: Path, ext_kind: FileKind) -> _Detected:
     """Read the head and detect the kind; a read refused by the OS means a lock."""
     try:
-        head = handle.read(_SNIFF_BYTES)
+        head = handle.read(_XML_SNIFF_BYTES)
         return _detect(handle, head, ext_kind)
     except PermissionError as exc:
         raise FileLockedError("file is locked by another program", path=path) from exc
@@ -76,15 +88,43 @@ def _detect(handle: BinaryIO, head: bytes, ext_kind: FileKind) -> _Detected:
     """Classify the content from its first bytes; ``handle`` is used for ZIP containers."""
     if not head:
         return FileKind.UNKNOWN, FailureReason.EMPTY_FILE
-    if _PDF_MAGIC in head:
+    magic = head[:_SNIFF_BYTES]
+    if _PDF_MAGIC in magic:
         return FileKind.PDF, None
-    if head.startswith(_ZIP_MAGIC):
+    if magic.startswith(_ZIP_MAGIC):
         return _classify_zip(handle, ext_kind)
-    if head.startswith(_OLE2_MAGIC):
+    if magic.startswith(_OLE2_MAGIC):
         if ext_kind is FileKind.DOC:
             return FileKind.DOC, None
         return FileKind.UNKNOWN, None
-    return FileKind.UNKNOWN, None
+    return _classify_xml(head, ext_kind), None
+
+
+def _xml_body(head: bytes) -> bytes:
+    """The bytes after an optional BOM and whitespace. UTF-16 is flattened to its ASCII bytes."""
+    for bom in _BOMS:
+        if head.startswith(bom):
+            body = head[len(bom) :]
+            if bom in _UTF16_BOMS:
+                body = body.replace(b"\x00", b"")
+            return body.lstrip()
+    return head.lstrip()
+
+
+def _classify_xml(head: bytes, ext_kind: FileKind) -> FileKind:
+    """``EINVOICE`` for an e-invoice (root ``HDon``/``TDiep`` and ``DLHDon``), else ``OTHER_XML``.
+
+    Other XML counts only for a ``.xml`` name: an HTML page saved as ``.pdf`` stays unknown
+    (``FAKE_EXTENSION``). Nothing is parsed here.
+    """
+    if not _xml_body(head).startswith(_XML_START):
+        return FileKind.UNKNOWN
+    flat = head.replace(b"\x00", b"")
+    if _INVOICE_ROOT_RE.search(flat) is not None and _INVOICE_MARK in flat:
+        return FileKind.EINVOICE
+    if ext_kind is FileKind.OTHER_XML:
+        return FileKind.OTHER_XML
+    return FileKind.UNKNOWN
 
 
 def _classify_zip(handle: BinaryIO, ext_kind: FileKind) -> _Detected:
@@ -115,4 +155,11 @@ def _combine(
         return SniffResult(FileKind.UNKNOWN, FailureReason.FAKE_EXTENSION)
     if ext_kind is FileKind.UNKNOWN:
         return SniffResult(content_kind)
-    return SniffResult(content_kind, reclassified=content_kind is not ext_kind)
+    return SniffResult(content_kind, reclassified=_is_reclassified(ext_kind, content_kind))
+
+
+def _is_reclassified(ext_kind: FileKind, content_kind: FileKind) -> bool:
+    """A ``.xml`` file holding an e-invoice or other XML is the expected kind, not a change."""
+    if ext_kind is content_kind:
+        return False
+    return not (ext_kind is FileKind.OTHER_XML and content_kind in _XML_KINDS)

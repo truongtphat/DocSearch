@@ -58,10 +58,11 @@ src/docsearch/
                  writer.py (partial folder → rename, never overwrite) – M9, D-073
   invoices/      xml_safety.py (read size-capped, refuse DTD/entities, nesting limit 64, safe pull parse),
                  xml_fields.py (local names, plain numbers, ISO dates), xml_reader.py (XML -> EInvoice as
-                 written; not-invoice outcome; is_einvoice_root sniff) – M13-T03, D-085 (stdlib only)
+                 written; not-invoice outcome; is_einvoice_root sniff) – M13-T03, D-085 (stdlib only),
+                 render.py (indexed text), extractor.py (EInvoiceExtractor) – M13-T06
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON)
-  services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), search.py, status.py,
+  services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), indexing_invoices.py (e-invoice indexing hook, M13-T06), search.py, status.py,
                  copies.py (searchable copies), daemon.py (indexer loop, control keys, daemon state, M5-T01),
                  accuracy.py, maintenance.py (rebuild, purge, delete index),
                  archives.py (ArchiveService.plan/extract: archives extracted next to themselves, on request
@@ -161,7 +162,7 @@ Implemented in `index/migrations/0001_initial.sql` (M2-T01): tables above except
 `ocr_jobs` (migration 0002) is the persistent per-page OCR queue. `priority` is the file's page count, so small files are claimed first; ties go by `file_id`, then `page`. `claim` runs in one `BEGIN IMMEDIATE` transaction, first returning expired leases (`lease_until` before now) to pending, or to failed once `attempts` reached the limit. `attempts` is the fencing token: complete, fail and heartbeat only apply while the stored `attempts` equals the claimed value, so a worker with a lost lease gets `LeaseLostError`. Failed jobs are retried until `max_attempts`. SQL is in `index/ocr_jobs.py`; the policy (lease length, clock) is in `jobs/queue.py`.
 
 Rules:
-- One file = one transaction (delete old pages + insert new + update `files`). Search never sees half a file.
+- One file = one transaction (delete old pages + insert new + update `files`; e-invoice rows commit in that same transaction, M13-T06). Search never sees half a file.
 - `text_search` is produced from `text_original` by an **offset-preserving** normalizer (one char in → one char out: NFC, lowercase, diacritics stripped, `đ→d`). Highlight offsets found in `text_search` therefore map 1:1 onto `text_original`.
 - Finance canonical tokens (amounts, dates, codes) go into `extra_tokens`, never into `text_search`, so offsets stay aligned.
 

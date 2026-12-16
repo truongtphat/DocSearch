@@ -69,12 +69,12 @@
   - **Done when:** migration test from version 10 (existing data kept; version 10 since M12); round-trip of an invoice with lines and flags, decimals exact; EXPLAIN QUERY PLAN uses the indexes for tax code, date range and amount range; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – migration 0011: invoices, invoice_lines, invoice_rates, invoice_flags (decimal text + minor-unit integers, tax codes as written plus a space-free key); InvoiceRepository: replace/delete/get in the caller's transaction, filtered paging, count and per-currency totals; indexes for tax code, date and total checked with EXPLAIN QUERY PLAN
 
-- [ ] **M13-T06 · Index e-invoices**
+- [x] **M13-T06 · Index e-invoices**
   - **Files:** `src/docsearch/domain/enums.py` (`FileKind.EINVOICE`), `src/docsearch/scanning/sniff.py`, `src/docsearch/extractors/einvoice.py` (plugin), `src/docsearch/services/indexing*.py`, `src/docsearch/services/survey*.py`, tests
   - **Depends on:** M13-T03, M13-T04, M13-T05
   - **Do:** sniff e-invoice XML; an extractor plugin that yields one readable searchable unit; the indexing service stores the parsed invoice and its flags in the same transaction as the page (one file = one transaction); changed, moved and deleted XML update the invoice; failures carry the new reason codes; the survey counts e-invoices and other XML.
   - **Done when:** integration test on the synthetic set: every good invoice indexed and searchable by number, seller and tax code; every bad file in failures with its reason; zero silent skips; editing and deleting an XML updates the tables; existing golden lists unchanged; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – 2026-12-16 – e-invoice XML is sniffed (EINVOICE / OTHER_XML), indexed as one searchable unit and its invoice, lines, rates and flags stored in the same transaction as the page; edits, moves and deletes keep the invoice tables right; hostile or broken XML fails with xml_unsafe / einvoice_invalid; other XML is recorded with no pages and no failure; *.xml joins the default include list (old default upgraded); the survey counts both XML kinds
 
 - [ ] **M13-T07 · Link each e-invoice to its PDF**
   - **Files:** `src/docsearch/services/invoice_links.py`, `src/docsearch/index/invoice_repository.py`, tests

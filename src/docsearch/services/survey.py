@@ -8,9 +8,9 @@ live in ``survey_tally.py``.
 
 Counting rules:
 
-- A ``WalkEntry`` that is a PDF, DOCX or DOC, or that fails, is "seen". Each seen entry
-  ends as exactly one of ``files_ok`` or ``files_failed``. Other kinds (e.g. XLSX) are
-  not counted anywhere.
+- A ``WalkEntry`` that is a PDF, DOCX, DOC, e-invoice XML or other XML, or that fails, is
+  "seen". Each seen entry ends as exactly one of ``files_ok`` or ``files_failed``. Only
+  PDFs have their pages counted. Other kinds (e.g. XLSX) are not counted anywhere.
 - A ``WalkError`` (unreadable file or folder) counts under its reason and in
   ``files_failed``, but not in ``files_seen``, because no file entry exists for it. It is
   also counted in ``walk_errors``, so ``files_seen + walk_errors == files_ok + files_failed``.
@@ -48,7 +48,9 @@ __all__ = [
 
 DEFAULT_SEC_PER_PAGE = 3.0  # measured by M3-T05 (D-046): Tesseract fast, 300 DPI, 1.6-3.7 s/page
 PROGRESS_EVERY = 100
-_COUNTED_KINDS = frozenset({FileKind.PDF, FileKind.DOCX, FileKind.DOC})
+_COUNTED_KINDS = frozenset(
+    {FileKind.PDF, FileKind.DOCX, FileKind.DOC, FileKind.EINVOICE, FileKind.OTHER_XML}
+)
 
 
 @dataclass(frozen=True, slots=True)

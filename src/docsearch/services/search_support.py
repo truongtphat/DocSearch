@@ -26,6 +26,8 @@ UNIT_LABELS: dict[FileKind, str] = {
     FileKind.DOCX: "section",
     FileKind.DOC: "section",
     FileKind.XLSX: "sheet",
+    FileKind.EINVOICE: "page",
+    FileKind.OTHER_XML: "page",
 }
 
 

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from docsearch.archives import builtin_archive_readers
 from docsearch.common.paths import app_data_dir, db_path
 from docsearch.config.settings import Settings
-from docsearch.extractors import builtin_previewers, builtin_registry
+from docsearch.extractors import builtin_previewers
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
@@ -23,6 +23,7 @@ from docsearch.services.archives import ArchiveService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
+from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
@@ -69,7 +70,7 @@ def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPa
         ),
         packs=packs,
         builder=make_page_builder(packs),
-        registry=builtin_registry(),
+        registry=full_registry(),
         clock=utc_now,
         copies=copies,
     )
@@ -120,7 +121,7 @@ def build_preview_service(settings: Settings) -> PreviewService:
     """
     packs = languages.builtin_registry().enabled(settings.languages)
     return PreviewService(
-        extractors=builtin_registry(),
+        extractors=full_registry(),
         previewers=builtin_previewers(),
         normalizer=Normalizer(packs),
         engine=TesseractEngine(),

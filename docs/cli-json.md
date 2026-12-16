@@ -115,7 +115,7 @@ keys inside each file's `hits` list.
 | `file_name` | string | File name with its extension. |
 | `folder` | string | Folder that holds the file. |
 | `modified` | string | Local modified day of the file (`YYYY-MM-DD`). |
-| `kind` | string | File type: `pdf`, `docx`, `doc` or `xlsx`. |
+| `kind` | string | File type: `pdf`, `docx`, `doc`, `xlsx` or `einvoice` (an e-invoice XML file). |
 | `unit_label` | string | What the number counts: `page`, `section` or `sheet`. |
 | `unit_number` | integer | Number of the matching page, section or sheet, starting at 1. |
 | `snippet` | string or null | Text around the match with accents; `null` with `--no-snippets`. |
@@ -135,7 +135,7 @@ One matching file, as the items of `files` in the files view.
 | `file_name` | string | File name with its extension. |
 | `folder` | string | Folder that holds the file. |
 | `modified` | string | Local modified day of the file (`YYYY-MM-DD`). |
-| `kind` | string | File type: `pdf`, `docx`, `doc` or `xlsx`. |
+| `kind` | string | File type: `pdf`, `docx`, `doc`, `xlsx` or `einvoice` (an e-invoice XML file). |
 | `hit_count` | integer | Number of matching pages or sections in the file. |
 | `units` | array | Numbers of all matching pages or sections, ascending. |
 | `best_unit` | integer | Number of the best-ranked matching page or section. |
@@ -151,7 +151,7 @@ One file, as the items of `files` in the browse view.
 | `path` | string | Full path of the file. |
 | `file_name` | string | File name with its extension. |
 | `folder` | string | Folder that holds the file. |
-| `kind` | string | File type: `pdf`, `docx`, `doc` or `xlsx`. |
+| `kind` | string | File type: `pdf`, `docx`, `doc`, `xlsx` or `einvoice` (an e-invoice XML file). |
 | `modified` | string | Local modified day of the file (`YYYY-MM-DD`). |
 | `page_count` | integer or null | Pages of the file, or `null` when not known. |
 
