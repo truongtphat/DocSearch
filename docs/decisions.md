@@ -740,3 +740,13 @@ Template:
   - `mcp config` prints the command of the running program: the packaged `docsearch-cli.exe` in a frozen build (not the GUI program), else the venv `docsearch.exe` script, else `python -m docsearch`; `--config` is passed through. `--json` always gives every snippet.
 - **Consequences:** documented in docs/dev-guide.md; the user guides follow in M12-T10.
 
+
+## D-095 · Short README; details in docs/features.md; status table in docs/roadmap.md
+- **Date:** 2026-12-16 · **Status:** Accepted (owner: "README just what, why and how; the rest moved to another place; screenshots")
+- **Context:** the README had grown to a long status paragraph, the full feature list, CLI options, privacy details, requirements and the milestone table with internal IDs.
+- **Decision:**
+  - README.md holds only a hero screenshot, **What**, **Why**, **How** (install, choose folders, search, one CLI example, guide links), a short **Status** line, links and the licence.
+  - The feature list, command line options, privacy details, requirements/installation and tech stack move to `docs/features.md` (public, plain language, no task IDs).
+  - The milestone status table moves to a "Milestone status" section of `docs/roadmap.md`. `commit_tool.py push` now compares that table (not README) with `docs/plan/README.md`.
+  - README screenshots (`docs/img/gui/readme-*.png`) come from `docsearch-gui-screenshot` on its fictional corpus with `--out C:/Demo`, so the result rows show a neutral folder and no machine path. This extends D-055 (synthetic screenshots in `docs/img/gui`) to that script. No demo video yet.
+- **Consequences:** CLAUDE.md doc-sync table, `docsearch-commit`, `docsearch-milestone-gate` and `docsearch-phase` updated.

@@ -613,15 +613,15 @@ def _roadmap_statuses(lines: list[str], status_cell: int) -> dict[str, str]:
 
 
 def check_roadmap(root: Path) -> list[str]:
-    readme = root / "README.md"
+    readme = root / "docs" / "roadmap.md"
     plan_readme = root / "docs" / "plan" / "README.md"
     if not readme.is_file() or not plan_readme.is_file():
-        return ["README.md or docs/plan/README.md missing"]
+        return ["docs/roadmap.md or docs/plan/README.md missing"]
     plan = _roadmap_statuses(read_lines(plan_readme), 4)
     roadmap = _roadmap_statuses(read_lines(readme), 3)
     differ = sorted(k for k, v in plan.items() if roadmap.get(k) != v)
     return (
-        [f"README roadmap differs from docs/plan/README.md: {', '.join(differ)}"] if differ else []
+        [f"docs/roadmap.md differs from docs/plan/README.md: {', '.join(differ)}"] if differ else []
     )
 
 
@@ -639,7 +639,7 @@ def run_checks(root: Path, milestone: str) -> list[tuple[str, list[str]]]:
         ("fast-forward only", check_fast_forward(root)),
         ("no forbidden outgoing files", check_forbidden(root)),
         ("no-reply author emails", check_authors(root)),
-        ("README roadmap matches plan", check_roadmap(root)),
+        ("roadmap matches plan", check_roadmap(root)),
         ("tag free", check_tag(root, milestone)),
     ]
 

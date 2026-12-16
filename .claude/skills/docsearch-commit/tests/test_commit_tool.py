@@ -78,7 +78,7 @@ def make_env(tmp_path: Path) -> Env:
     git(repo, "config", "commit.gpgsign", "false")
     put(repo / ".gitignore", GITIGNORE)
     put(repo / "CLAUDE.md", "# fake\n")
-    put(repo / "README.md", ROADMAP)
+    put(repo / "docs" / "roadmap.md", ROADMAP)
     put(repo / "docs" / "plan" / "README.md", PLAN_README)
     put(repo / "docs" / "plan" / "M0-fake.md", MILESTONE)
     put(repo / "docs" / "plan" / "STATE.md", STATE)
@@ -422,11 +422,11 @@ def test_push_readme_roadmap_mismatch_fails(
     env = make_env(tmp_path)
     assert commit_task(env, "M0-T01", {"src/a.py": "A = 1\n"}) == 0
     assert commit_task(env, "M0-T02", {"src/b.py": "B = 1\n"}) == 0
-    put(env.repo / "README.md", ROADMAP.replace("Not started", "Later"))
-    git(env.repo, "add", "README.md")
+    put(env.repo / "docs" / "roadmap.md", ROADMAP.replace("Not started", "Later"))
+    git(env.repo, "add", "docs/roadmap.md")
     git(env.repo, "commit", "-q", "-m", "roadmap drift")
     assert run_push(env) == 1
-    assert "FAIL README roadmap matches plan: README roadmap differs" in capsys.readouterr().out
+    assert "FAIL roadmap matches plan: docs/roadmap.md differs" in capsys.readouterr().out
 
 
 def test_push_existing_tag_fails(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

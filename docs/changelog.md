@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · docs: shorter README (what, why, how) with screenshots
+- What: the README now shows a screenshot and only what DocSearch is, why it exists and how to install and use it. Full features, command line, privacy and requirements moved to `docs/features.md`; the milestone status table moved to `docs/roadmap.md`, and the push check now compares that table with the plan.
+- Files: `README.md`, `docs/features.md`, `docs/roadmap.md`, `docs/img/gui/readme-{search,overview,word-preview}.png`, `CLAUDE.md`, skills `docsearch-commit` (script + test), `docsearch-milestone-gate`, `docsearch-phase`, `docsearch-gui-screenshot`.
+- Decisions: D-095.
+
 ## 2026-12-16 · M12-T04 `docsearch mcp` commands · v0.4.0
 - What: a `docsearch mcp` command group. `serve` runs the MCP server for an agent app (stdout holds only protocol messages). `enable` and `approve` show the cloud warning and need you to type `yes`; `approve --allow-text` shows a second warning and asks again; `--accept-warning` is for IT scripts. `disable`, `revoke`, `clients` (table or `--json`) and `config` (ready snippets for Claude Desktop, Claude Code and other MCP clients, using the running program). `--config` works for every command, including `serve`. A broken config file now exits 3 in `mcp serve` too.
 - Files: `src/docsearch/cli/commands/mcp_cmd.py`, `mcp_config.py`, `mcp_output.py`, `src/docsearch/cli/app.py`, `src/docsearch/mcp/server.py`, tests, `docs/dev-guide.md`.

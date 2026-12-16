@@ -44,7 +44,7 @@ Checks, all inside the tool, then pushes:
 3. `git fetch origin`; local is ahead only (behind/diverged → `FAIL` – never rebase, merge or force).
 4. Outgoing files contain no office documents, databases, logs, generated or real data.
 5. Every outgoing author email is on `users.noreply.github.com` (prints domains only).
-6. README roadmap statuses match `docs/plan/README.md`.
+6. The milestone status table in `docs/roadmap.md` matches `docs/plan/README.md`.
 7. Tag `<M>-done` does not exist yet.
 8. Creates the tag, `git push origin main`, `git push origin <M>-done`. Never `--force`.
 

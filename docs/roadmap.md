@@ -29,6 +29,27 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 | **4.0** | M19 | DocSearch for agents: a built-in finance agent on the M12 tool server, with the privacy gateway | Roadmap |
 | **5.0** | M20–M21 | Small-team use, accounting software exchange, plugin ecosystem | Roadmap |
 
+## Milestone status
+
+Where each milestone stands. This table must match the build plan ([plan/README.md](plan/README.md)); the push check compares them.
+
+| Milestone | What | Status |
+| --- | --- | --- |
+| M0 | Project foundation and accuracy test harness | Done |
+| M1 | Configuration and folder survey | Done (2026-12-03) |
+| M2 | Search for text PDFs | Done (2026-12-04) |
+| M3 | OCR for scanned PDFs | Done (2026-12-04) |
+| M4 | Word files | Done (2026-12-04) |
+| M5 | Desktop app | Done (2026-12-05), usability session pending |
+| M6 | Polish and Windows installer | Done (2026-12-05), clean-machine test pending |
+| M7 | More formats and languages | Done (2026-12-05); further languages on request |
+| M8 | Refreshed desktop app with an Overview tab; results grouped by file; Word files previewed in their original layout; a user guide | Done (2026-12-07) |
+| M9 | Installer that offers to set up what is missing (SumatraPDF, only when the PC has no PDF program), offline; extract .zip, .7z and .rar files so their documents can be searched | Done |
+| M10 | The installer built automatically on GitHub from pinned, hash-checked inputs | Done |
+| M11 | More ways to search (any word, exact phrase, starts with, contains; quarters and other quick periods; browse and sort by date) in a folded Advanced panel; a ready-made command so your own AI agent can search DocSearch read-only | Done |
+| M12 | A local MCP tool server so your own AI agent apps (Claude Desktop, Claude Code, …) can search DocSearch read-only: off until you accept a clear warning about cloud AI, each agent app approved by you, no document text unless you allow it | Not started |
+| M13 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | Not started |
+
 ## 1.0 – Accurate offline search (M0–M6)
 
 Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or without accents, amounts and dates in any format, results with page and highlight, background updates, desktop app and installer. Detailed in [plan/](plan/).

@@ -21,7 +21,7 @@ Per task: brief (`docs/plan/briefs/<M>/<ID>.md`) → Haiku implements → Sonnet
 
 **Changed files are recorded, never searched for:** the implementer lists every file it touches in the `## Files` manifest of `docs/plan/progress/<ID>.md`; the commit tool checks that list against git in one step and stages exactly those files; each commit is logged in the milestone ledger `docs/plan/changes/<M>.md`. Never `git add -A`.
 
-Per milestone: when the gate passes, Sonnet runs `commit_tool.py push <M>` (`docsearch-commit`): all safety checks (clean tree, every ledger task committed, fast-forward only, no forbidden files, no-reply author emails, README roadmap matches the plan), then tags `<M>-done` and **pushes to `origin main`**. Never push by hand, never force-push, never push at any other time unless the owner asks.
+Per milestone: when the gate passes, Sonnet runs `commit_tool.py push <M>` (`docsearch-commit`): all safety checks (clean tree, every ledger task committed, fast-forward only, no forbidden files, no-reply author emails, roadmap status table matches the plan), then tags `<M>-done` and **pushes to `origin main`**. Never push by hand, never force-push, never push at any other time unless the owner asks.
 
 Never tick a task whose checks fail or whose review is not passed. If blocked, add `_(blocked: reason)_`, set STATE to `blocked`, and stop.
 
@@ -40,10 +40,10 @@ Never tick a task whose checks fail or whose review is not passed. If blocked, a
 | A design choice, a deviation from the plan, a setting chosen by an experiment | New entry in [docs/decisions.md](docs/decisions.md) (use `docsearch-record-change`) |
 | Layers, packages, interfaces, DB schema, process model | [docs/architecture.md](docs/architecture.md) |
 | Scope or requirement change | [requirements/DocSearch.md](requirements/DocSearch.md) + decision entry + affected plan tasks |
-| Product direction, future milestones (M12+), roadmap principles | [docs/roadmap.md](docs/roadmap.md) + README "Beyond 1.0" summary |
+| Product direction, future milestones (M12+), roadmap principles | [docs/roadmap.md](docs/roadmap.md) (milestone status table + later versions) |
 | New / split / removed task | The milestone file (keep IDs stable; new tasks get the next free number) |
 | Dev commands, setup, tooling | [docs/dev-guide.md](docs/dev-guide.md) |
-| Anything a visitor or user would notice: features, status, roadmap, requirements, install/usage, commands, privacy, licence | [README.md](README.md) – the public front page. Written for people outside the project: plain language, no internal task IDs, no personal data. Roadmap table must match `docs/plan/README.md` at every push |
+| Anything a visitor or user would notice: features, status, roadmap, requirements, install/usage, commands, privacy, licence | [README.md](README.md) – the public front page: only **what, why, how**, a short status line and links; keep it short. Details go to [docs/features.md](docs/features.md) (features, command line, privacy, requirements). Both written for people outside the project: plain language, no internal task IDs, no personal data. The milestone status table lives in `docs/roadmap.md` and must match `docs/plan/README.md` at every push |
 
 ## Code rules
 
