@@ -21,6 +21,7 @@ from docsearch.cli.commands.mcp_output import (
 )
 from docsearch.cli.context import CliContext, get_context
 from docsearch.cli.output import ExitCode, call_or_exit, print_error, print_json
+from docsearch.common.paths import cli_command
 from docsearch.common.paths import config_path as default_config_path
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.domain.agent import CLOUD_WARNING, TEXT_WARNING, WARNING_VERSION
@@ -110,7 +111,7 @@ def enable(
         print_json({"enabled": True})
     else:
         typer.echo(
-            "AI agent access is on. Agent apps must still be approved: docsearch mcp clients"
+            f"AI agent access is on. Agent apps must still be approved: {cli_command()} mcp clients"
         )
 
 
@@ -176,7 +177,7 @@ def approve(
     scope = "file details and document text" if allow_text else "file details only"
     typer.echo(f"Approved {client.name}: {scope}.")
     if not call_or_exit(service.is_enabled):
-        typer.echo("AI agent access is still off: run docsearch mcp enable.")
+        typer.echo(f"AI agent access is still off: run {cli_command()} mcp enable.")
 
 
 @mcp_app.command("revoke")
@@ -215,4 +216,5 @@ def config(
         return
     for section in text_sections(cmd, client):
         typer.echo(section)
-    typer.echo("Then approve the app: docsearch mcp clients, docsearch mcp approve <name>.")
+    program = cli_command()
+    typer.echo(f"Then approve the app: {program} mcp clients, {program} mcp approve <name>.")

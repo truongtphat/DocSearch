@@ -210,7 +210,7 @@
   - **Done when:** parity passes for every combination; p95 ≤ the M11 search budget + 50 ms; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – parity and speed: tests/integration/agents/test_tool_parity.py (search_documents vs docsearch --json search on the option cases – matches 30, sorts 8, periods 24, browses 17, dates 2, defaults 6 – 0 mismatches; tool uses its own period/from/to arguments, CLI its inline date: words; pages through limit 50 up to 100 pairs; index_status = status --json on files_by_kind, files_by_state, indexed, ocr, pages), tests/performance/test_agent_speed.py (python -m docsearch mcp serve on the 500-page synthetic index, 25 sequential calls under the 30/10 s limit, p95 0.021–0.074 s vs budget 0.25 s); option-case builder moved to tests/gui/parity_support.py (GUI parity unchanged). Orchestrator mutation check: reversed order and wrong total each fail the suite. Review passed first round; CHECK OK.
 
-- [ ] **M12-T10 · Integrations and docs**
+- [x] **M12-T10 · Integrations and docs**
   - **Files:**
     - `integrations/agents/mcp/README.md` (Claude Desktop, Claude Code, generic client)
     - `docs/agent-tools.md` (tool schemas, access levels, errors)
@@ -224,7 +224,7 @@
     - The agent command docs point to MCP as the preferred route.
     - Smoke test: the packaged `docsearch.exe mcp serve` answers initialize.
   - **Done when:** every tool, access level and command appears in the guides and `docs/agent-tools.md`; the packaged smoke test passes; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – integrations and docs: integrations/agents/mcp/README.md (Claude Desktop, Claude Code, generic; enable → config → pending → approve → revoke; troubleshooting per refusal), docs/agent-tools.md (protocol 2026-07-28/2025-11-25/2025-06-18, 1 MB cap, 30 calls/10 s, access levels, schemas and result keys per tool, errors, audit line), user guides EN/VI §12 MCP part (full warnings verbatim, per-level data, app labels, self-declared names, local model; VI marked for owner review), AGENTS.md + claude-code command point to MCP first, README/features/requirements/dev-guide updated; build/smoke_mcp.py + build.ps1 step (real build: BUILD OK, MCP SMOKE OK); tests/test_agent_docs.py (coverage) + tests/test_smoke_mcp.py. Orchestrator: user-facing command name from the running program (common/paths.cli_command: docsearch-cli installed, docsearch from source) in refusal texts and mcp command output + test; guide no longer claims an agent will not follow document text. Review passed first round; CHECK OK.
 
 - [ ] **M12-T11 · Gate: tool server for AI agents**
   - **Files:** `docs/plan/M12-mcp-agents.md` (gate result)

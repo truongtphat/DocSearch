@@ -210,9 +210,44 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 - A Word preview is a PDF made by Word and kept in the data folder. The total size is limited to about 500 MB, and the oldest previews are removed first. When an original file changes, its old preview is removed and made again.
 - The data folder holds the text of your documents. Keep it in your own Windows account and do not share it with other people.
 
-### Use DocSearch from an AI agent
+<!-- owner review: agent apps (MCP) -->
+### AI agent apps (MCP) – recommended
 
-Your own AI agent, such as Claude Code, can search DocSearch for you. The agent works read-only: it can search and check the index, but it cannot change, index or open any file. It is not part of DocSearch and runs under its own rules.
+MCP (Model Context Protocol) is a standard that lets an AI agent app on your PC ask DocSearch to search. DocSearch then acts as a read-only tool server for that app. It talks only to the app that starts it, it has no network port, and it is off until you turn it on. The agent gets three read-only tools: `search_documents` (search or list files), `read_page` (one page of text, only with text access) and `index_status` (counts only).
+
+Read this warning before you turn it on. It is shown in the app too:
+
+> DocSearch works offline and never sends your documents anywhere. An AI agent you connect is different: if it uses a cloud AI model (for example Claude, ChatGPT or Gemini), everything DocSearch gives it is sent over the internet to that AI provider. This includes file names, folders, pages and dates, and document text if you allow it. DocSearch cannot see, control or delete what the provider receives. Connect only agent apps you trust. Allow document text only for agents that run a local model or that your company has approved.
+
+*What is sent, by access level.* Each agent app gets one of three levels:
+
+- `none` (until you approve an app, and whenever access is off): the app's calls are refused and it gets nothing.
+- `details` (the default once approved): file name, folder below the indexed folder, page number, modified date, whether the text came from the file or from OCR, and the OCR confidence. No text of your documents and no full path (no drive, no user folder).
+- `text` (only if you allow it): everything in `details`, plus the highlighted snippets of search hits and whole pages of text. Allowing it shows a second warning first:
+
+> Allow document text? This agent app will receive the text of your documents: search snippets and whole pages. If it uses a cloud AI model, that text is sent over the internet to the AI provider. DocSearch cannot hide sensitive parts, see or delete what the provider receives. Allow this only for an agent that runs a local model or that your company has approved for these documents.
+
+*Turn it on.* In DocSearch, open Settings → **AI agents**, click **Turn on…**, read the warning and tick **I understand**. In a terminal, run `docsearch-cli mcp enable` and type `yes`. The installed program is `docsearch-cli`; a developer setup names it `docsearch`.
+
+*Add DocSearch to your agent app.* Click **How to connect…** in the AI agents settings, or run `docsearch-cli mcp config`. It shows the setup for Claude Desktop, Claude Code and other MCP clients, with the full path of the program on your PC. Full steps, with the snippets, are in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md).
+
+*Approve the app.* Start the agent app once. It then appears in Settings → **AI agents** as *Waiting for approval*, and it cannot search until you approve it. A badge in the top bar shows how many apps are waiting. Select the app and click **Approve** (file details) or **Allow text…** (document text, after the second warning). In a terminal: `docsearch-cli mcp approve "app name"`, or add `--allow-text`.
+
+*The app name is self-declared.* An agent app gives its own name to DocSearch. Approving an app means you agree that it may use DocSearch. It does not prove who made the app. Any program that runs as your Windows user can already read the index, so approval is a consent step, not a security boundary.
+
+*Revoke and turn off.* To remove one app, select it and click **Revoke**, or run `docsearch-cli mcp revoke "app name"`. Revoking also removes its text access. To turn all agent access off, click **Turn off** or run `docsearch-cli mcp disable`. Turning it off keeps the approvals.
+
+*Commands at a glance* (terminal): `docsearch-cli mcp serve` (started by the agent app, not by you), `docsearch-cli mcp enable`, `docsearch-cli mcp disable`, `docsearch-cli mcp clients` (list the apps and their state), `docsearch-cli mcp approve`, `docsearch-cli mcp revoke` and `docsearch-cli mcp config` (print the setup snippets).
+
+*Prefer a local model.* Use text access only with an agent that runs a model on your PC, or with an agent that your company has approved for these documents. Keep file details only for anything else.
+
+*Documents are data.* DocSearch marks the text of your documents as data, not instructions, and tells the agent app so. A document could still contain text that tries to steer the agent; DocSearch cannot control how an agent app reacts. The tools are read-only, so no document can make DocSearch change, open or send your files.
+
+If an agent shows a message that access is off, waiting for approval or revoked, see the troubleshooting table in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md). The tools and their limits are listed in [docs/agent-tools.md](agent-tools.md).
+
+### Alternative: the agent command (Claude Code and others)
+
+If your agent app does not support MCP, you can use the read-only command in `integrations/agents`. It runs the command-line search directly, so the MCP approval step does not apply to it. The rules below still apply: the agent sends what it reads to its AI provider.
 
 To set up the command for Claude Code:
 
@@ -223,7 +258,7 @@ For another agent, give it the file `integrations\agents\AGENTS.md` from the sam
 
 The agent runs the program `docsearch-cli`, which is in the DocSearch program folder (`%LOCALAPPDATA%\Programs\DocSearch`). Add that folder to PATH, so that the agent can find the program.
 
-What is sent:
+What is sent by the command:
 
 - By default the agent receives only file names, folder names, page numbers, modified dates, whether the words came from the file or from OCR, and the OCR confidence. It does not receive the text of your documents.
 - File names and folder names are still sent. If your agent is a cloud service, what it reads is sent to your AI provider.

@@ -14,7 +14,7 @@ The [README](../README.md) gives the short version. This page lists everything D
 - **Stays up to date:** only new or changed files are re-read; moved files are never OCR'd twice.
 - **Archives:** on request, `.zip`, `.7z` and `.rar` files are extracted into a new folder next to them so the documents inside can be searched; nothing is overwritten and the archives are not changed.
 - **More ways to search:** by default a search finds the exact phrase you type (upper and lower case and accents do not matter). You can also find all words, any word, words that start with your text or text inside a longer word; use quick periods and calendar quarters; browse files by date; sort newest or oldest. All of it sits in a folded Advanced panel in the app.
-- **Your own AI agent can search too:** a ready-made command (for example for Claude Code) lets an AI agent search DocSearch read-only. By default the agent sees only file names, folders, pages and dates, never the text of your documents.
+- **Your own AI agent can search too:** an agent app on this PC (Claude Desktop, Claude Code or another MCP client) can search DocSearch through a read-only tool server. It is off until you accept a warning. Each app needs your approval, and it gets file names, folders, pages and dates by default, but document text only if you allow it for that app. A ready-made command for Claude Code is also included.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
 - **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Overview, Search and Activity) and a command line for IT. Both give the same results.
 - **Extensible:** file types and languages are plugins.
@@ -52,13 +52,13 @@ Each file is listed once. `--no-group` prints one entry per page instead. The te
 - **Match types and sorting:** `--match all|any|prefix|contains` (the default is the exact phrase), `--sort newest|oldest`, `--limit N`, and `--no-snippets` for output without document text.
 - **Dates:** months, quarters or periods such as `date:last-quarter`. A search with only a filter lists files, newest first: `docsearch search --type pdf "date:this-month"`.
 - **For scripts and AI agents:** `--json` prints the results as data, with the layout described in [cli-json.md](cli-json.md). The exit code is 0 when something is found, 5 when nothing is found and 2 for a bad query or option.
-- **AI agent access:** a ready-made command in `integrations/agents/` lets your own AI agent search read-only. The `docsearch mcp` commands (in development) turn agent access on after a warning, approve each agent app and print the setup for Claude Desktop, Claude Code and other MCP clients: `docsearch mcp enable`, `docsearch mcp clients`, `docsearch mcp approve "<name>"`, `docsearch mcp config`.
+- **AI agent access (MCP):** the `docsearch-cli mcp` commands turn agent access on after a warning, list and approve the agent apps that connect, and print the setup for Claude Desktop, Claude Code and other MCP clients: `docsearch-cli mcp enable`, `docsearch-cli mcp clients`, `docsearch-cli mcp approve "<name>"`, `docsearch-cli mcp config`. The server is read-only, runs only when an agent app starts it, and opens no network port. See [connect an AI agent app](../integrations/agents/mcp/README.md) and [agent tools](agent-tools.md). A ready-made command in `integrations/agents/` remains as an alternative.
 
 ## Privacy: 100% offline
 
 DocSearch never connects to the internet: no telemetry, no cloud OCR, no update checks. The index stays in your Windows profile. The build fails if any code imports networking modules, and the installer adds a firewall rule blocking outbound connections.
 
-**AI agents:** if you connect your own AI agent app to DocSearch and that agent uses a cloud AI model, the agent sends what DocSearch gives it to its AI provider. That is why agent access is off by default, warns you before it can be turned on, needs your approval for each agent app, and gives file names, pages and dates but no document text unless you allow it.
+**AI agents:** an AI agent app you connect can send what DocSearch gives it to its AI provider if it uses a cloud AI model. File names, folders, pages and dates go to that provider, and document text too if you allow it. DocSearch cannot see or control what the provider receives, so agent access is off until you accept a warning, and each agent app needs your approval.
 
 A future optional cloud AI connector will be off by default and send only redacted, user-approved text – see the [roadmap](roadmap.md).
 

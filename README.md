@@ -22,7 +22,7 @@ DocSearch is a free desktop app for Windows. It reads your PDF, Word and Excel f
 
 Finance and admin teams keep years of contracts, invoices and reports in deeply nested folders. Windows search does not read scanned PDFs and does not understand Vietnamese without accents, so finding one clause or one invoice can take an afternoon.
 
-DocSearch is built for that job, and it keeps your documents private: **it never connects to the internet.** No cloud, no telemetry, no account. The index stays on your PC, and your original files are never changed.
+DocSearch is built for that job, and it keeps your documents private: **it never connects to the internet.** No cloud, no telemetry, no account. The index stays on your PC, and your original files are never changed. The one exception is an AI agent app that you connect yourself: if it uses a cloud AI model, it sends what it reads to that AI provider. Agent access is therefore off until you accept a warning, and each app needs your approval.
 
 ## How
 
@@ -43,10 +43,11 @@ Found 2 files (3 pages) in 0.04 s
 
 ## Status
 
-In development. The desktop app, the command line and the installer work; they have not yet been tried by real finance staff. Next up: safe, read-only search for your own AI agent apps, then reading Vietnamese e-invoices.
+In development. The desktop app, the command line and the installer work; they have not yet been tried by real finance staff. AI agent apps can connect through MCP, a read-only tool server; it is off until you accept a warning about cloud AI. Next up: reading Vietnamese e-invoices.
 
 ## More
 
+- [Connect an AI agent app (MCP)](integrations/agents/mcp/README.md)
 - [All features, command line, privacy and requirements](docs/features.md)
 - [Roadmap](docs/roadmap.md)
 - For developers: [architecture](docs/architecture.md) · [setup and commands](docs/dev-guide.md) · [decisions](docs/decisions.md) · [changelog](docs/changelog.md) · [rules for contributors and coding agents](CLAUDE.md)

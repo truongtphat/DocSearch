@@ -361,3 +361,16 @@ def test_logs_never_hold_version_text(
         service.touch(CLIENT)
 
     assert VERSION_MARKER not in caplog.text
+
+
+@pytest.mark.parametrize("refusal", list(AgentRefusal))
+def test_refusal_names_the_command_the_user_can_run(
+    refusal: AgentRefusal, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Installed, the command line is docsearch-cli (D-074); from source it is docsearch."""
+    monkeypatch.delattr("sys.frozen", raising=False)
+    assert "run: docsearch mcp " in refusal_message(refusal, "Example Agent")
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    installed = refusal_message(refusal, "Example Agent")
+    assert "run: docsearch-cli mcp " in installed
+    assert "{program}" not in installed

@@ -170,6 +170,12 @@ if ($result.Code -ne 0) { Fail-Build "smoke --help" "(exit $($result.Code))" }
 $result = Invoke-Packaged $cli @("search", "--help")
 if ($result.Code -ne 0) { Fail-Build "smoke search --help" "(exit $($result.Code))" }
 
+Write-Host "== smoke: mcp serve answers initialize"
+$mcpData = [System.IO.Path]::GetFullPath((Join-Path $work "smoke-mcp-data"))
+Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $mcpData
+& $py build\smoke_mcp.py (Resolve-Path $cli).Path $mcpData
+if ($LASTEXITCODE -ne 0) { Fail-Build "smoke mcp" "(exit $LASTEXITCODE)" }
+
 Write-Host "== smoke: bundled Tesseract loads the bundled language data"
 $bundledTesseract = Join-Path $internal "tesseract\tesseract.exe"
 $bundledTessdata = Join-Path $internal "tessdata\$TessdataModel"

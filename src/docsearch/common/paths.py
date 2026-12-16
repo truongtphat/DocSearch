@@ -26,6 +26,12 @@ def is_frozen() -> bool:
     return bool(getattr(sys, "frozen", False))
 
 
+def cli_command() -> str:
+    """The name the user types for the command line: ``docsearch-cli`` when installed (D-074),
+    ``docsearch`` in a developer setup. Texts that tell the user what to run use this."""
+    return "docsearch-cli" if is_frozen() else PACKAGE_NAME
+
+
 def resource_dir() -> Path:
     """Root of the packaged resources: ``gui/i18n``, ``tessdata``, ``tesseract`` (M6-T09).
 

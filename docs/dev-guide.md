@@ -213,6 +213,8 @@ Commands of `docsearch mcp` (M12-T04, D-088). Each one is a thin layer over the 
 
 Exit codes: 0 ok, 1 refused or unknown agent app, 2 usage error, 3 broken config file.
 
+The tools, access levels, JSON keys, errors and the audit line are documented in [agent-tools.md](agent-tools.md); the user-facing setup is in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md). `tests/test_agent_docs.py` checks that every tool, access level and `mcp` command appears in those pages and in the user guides. The packaged build runs the MCP smoke check `build/smoke_mcp.py` against `docsearch-cli.exe mcp serve` (step "smoke: mcp serve answers initialize" in `scripts/build.ps1`): it writes one `initialize` line to a temp data folder and expects one JSON-RPC reply named `DocSearch`. To run it by hand: `python build\smoke_mcp.py --python-module .venv\Scripts\python.exe <empty folder>`.
+
 ## Accuracy harness
 The harness measures search and extraction against ground truth. Its code is `src/docsearch/accuracy` (scoring, runner, reports) and `src/docsearch_testkit` (test-data generators and the baseline searchers). Generated data goes to `tests/.generated/` (git-ignored).
 

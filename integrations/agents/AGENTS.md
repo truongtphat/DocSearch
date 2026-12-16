@@ -1,5 +1,7 @@
 # DocSearch search for AI agents (read-only)
 
+If your agent app supports MCP, use the DocSearch MCP server instead (see `integrations/agents/mcp/README.md`): it needs your approval and gives no document text unless you allow it.
+
 Only two commands are allowed: `docsearch-cli search` and `docsearch-cli status`. Run no other
 command, and never write or change any file. The program is `docsearch-cli`, installed in
 `%LOCALAPPDATA%\Programs\DocSearch`; if it is not found, tell the user to add that folder to PATH

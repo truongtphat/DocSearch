@@ -18,7 +18,7 @@ from datetime import datetime
 from typing import Final
 
 from docsearch.common.errors import DocSearchError
-from docsearch.common.paths import config_path
+from docsearch.common.paths import cli_command, config_path
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import AgentSettings, Settings
 from docsearch.domain.agent import (
@@ -42,19 +42,19 @@ _LOG = logging.getLogger("docsearch.agents")
 _REFUSAL_TEXTS: Final[dict[AgentRefusal, str]] = {
     AgentRefusal.AGENTS_OFF: (
         "DocSearch access for AI agents is off. Turn it on in DocSearch → Settings → AI agents, "
-        "or run: docsearch mcp enable"
+        "or run: {program} mcp enable"
     ),
     AgentRefusal.WARNING_OUTDATED: (
         "The DocSearch warning about AI agents has changed. Read and accept it again in "
-        "DocSearch → Settings → AI agents, or run: docsearch mcp enable"
+        "DocSearch → Settings → AI agents, or run: {program} mcp enable"
     ),
     AgentRefusal.AGENT_PENDING: (
         "This agent app is waiting for approval. Open DocSearch → Settings → AI agents, "
-        'or run: docsearch mcp approve "{name}"'
+        'or run: {program} mcp approve "{name}"'
     ),
     AgentRefusal.AGENT_REVOKED: (
         "Access for this agent app was revoked. Approve it again in DocSearch → Settings → "
-        'AI agents, or run: docsearch mcp approve "{name}"'
+        'AI agents, or run: {program} mcp approve "{name}"'
     ),
 }
 
@@ -76,8 +76,9 @@ class InvalidAgentNameError(AgentAccessError):
 
 
 def refusal_message(refusal: AgentRefusal, name: str) -> str:
-    """The plain English reason for a refused call. ``name`` fills in the text where needed."""
-    return _REFUSAL_TEXTS[refusal].format(name=name)
+    """The plain English reason for a refused call. ``name`` fills in the text where needed;
+    the command shown is the one the user can run on this PC (``cli_command``)."""
+    return _REFUSAL_TEXTS[refusal].format(name=name, program=cli_command())
 
 
 def save_default_settings(settings: Settings) -> None:

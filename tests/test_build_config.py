@@ -153,6 +153,8 @@ def test_build_script_has_every_smoke_check_and_fails_loudly() -> None:
         "PYTHONHOME",
         "PYTHONPATH",
         "smokeLimitSeconds",
+        "smoke_mcp.py",
+        "mcp serve answers initialize",
         "BUILD OK",
         "BUILD FAILED",
     ):

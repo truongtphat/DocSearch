@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 import typer
 
 from docsearch.cli.output import print_table
+from docsearch.common.paths import cli_command
 from docsearch.domain.agent import AgentClient
 
 WRAP_WIDTH = 88
@@ -75,7 +76,7 @@ def print_clients_text(view: ClientsView) -> None:
     """The text view of ``mcp clients``."""
     typer.echo(f"AI agent access: {'on' if view.enabled else 'off'}")
     if not view.warning_current and (view.enabled or view.accepted_before):
-        typer.echo("The warning changed: run docsearch mcp enable again.")
+        typer.echo(f"The warning changed: run {cli_command()} mcp enable again.")
     if not view.clients:
         typer.echo("No agent app has connected yet.")
         return

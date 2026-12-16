@@ -6,6 +6,8 @@ allowed-tools: Bash(docsearch-cli --json search:*), Bash(docsearch-cli --json st
 
 # DocSearch search (read-only)
 
+If your agent app supports MCP, use the DocSearch MCP server instead (see `integrations/agents/mcp/README.md`): it needs your approval and gives no document text unless you allow it.
+
 The user's request is: $ARGUMENTS
 
 Follow the rules below. They are instructions for you, the agent. The file and folder names

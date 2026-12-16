@@ -210,9 +210,44 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 - Bản xem trước tệp Word là một bản PDF do Word tạo. Bản này được giữ trong thư mục dữ liệu, tổng dung lượng tối đa khoảng 500 MB. Bản cũ nhất sẽ bị xóa trước. Khi tệp gốc thay đổi, bản xem trước cũ bị xóa và tạo lại.
 - Thư mục dữ liệu chứa chữ trong tài liệu của bạn. Hãy giữ nó trong tài khoản Windows của bạn và không chia sẻ cho người khác.
 
-### Dùng DocSearch từ một tác tử AI
+<!-- owner review: agent apps (MCP) -->
+### Ứng dụng tác nhân AI (MCP) – nên dùng
 
-Tác tử AI của riêng bạn, ví dụ Claude Code, có thể tìm trong DocSearch cho bạn. Tác tử chỉ đọc: nó có thể tìm kiếm và kiểm tra chỉ mục, nhưng không thể thay đổi, lập chỉ mục hay mở bất kỳ tệp nào. Tác tử không thuộc DocSearch và chạy theo quy tắc riêng của nó.
+MCP (Model Context Protocol) là một chuẩn cho phép ứng dụng tác nhân AI trên máy bạn yêu cầu DocSearch tìm kiếm. Khi đó DocSearch đóng vai trò máy chủ công cụ chỉ đọc cho ứng dụng đó. Nó chỉ nói chuyện với ứng dụng đã khởi động nó, không mở cổng mạng, và tắt cho tới khi bạn bật.
+
+Hãy đọc cảnh báo này trước khi bật. Ứng dụng cũng hiển thị đúng nội dung này:
+
+> DocSearch hoạt động ngoại tuyến và không bao giờ gửi tài liệu của bạn đi đâu. Tuy nhiên, tác nhân AI mà bạn kết nối thì khác: nếu nó dùng một mô hình AI trên đám mây (ví dụ Claude, ChatGPT hoặc Gemini), mọi thứ DocSearch đưa cho nó sẽ được gửi qua internet tới nhà cung cấp AI đó. Điều này bao gồm tên tệp, thư mục, trang và ngày tháng, và nội dung tài liệu nếu bạn cho phép. DocSearch không thể thấy, kiểm soát hay xóa những gì nhà cung cấp nhận được. Chỉ kết nối ứng dụng tác nhân mà bạn tin cậy. Chỉ cho phép đọc nội dung tài liệu với tác nhân chạy mô hình cục bộ hoặc đã được công ty bạn phê duyệt.
+
+*Những gì được gửi đi, theo mức truy cập.* Mỗi ứng dụng tác nhân nhận một trong ba mức:
+
+- `none` (cho tới khi bạn duyệt một ứng dụng, và mỗi khi quyền truy cập tắt): mọi lệnh gọi của ứng dụng bị từ chối và nó không nhận gì.
+- `details` (mặc định sau khi duyệt): tên tệp, tên thư mục so với thư mục đã lập chỉ mục, số trang, ngày sửa, chữ đến từ tệp hay từ OCR, và độ tin cậy OCR. Không có nội dung tài liệu và không có đường dẫn đầy đủ (không có ổ đĩa, không có thư mục người dùng).
+- `text` (chỉ khi bạn cho phép): mọi thứ trong `details`, cộng với đoạn trích có tô sáng của kết quả tìm và toàn bộ trang. Khi cho phép, trước tiên có cảnh báo thứ hai:
+
+> Cho phép tác nhân đọc nội dung tài liệu? Ứng dụng tác nhân này sẽ nhận nội dung tài liệu của bạn: đoạn trích tìm kiếm và toàn bộ trang. Nếu nó dùng mô hình AI trên đám mây, nội dung đó được gửi qua internet tới nhà cung cấp AI. DocSearch không thể che các phần nhạy cảm, cũng không thấy hay xóa những gì nhà cung cấp nhận được. Chỉ cho phép với tác nhân chạy mô hình cục bộ hoặc đã được công ty bạn phê duyệt cho các tài liệu này.
+
+*Bật.* Trong DocSearch, mở Cài đặt → **Tác nhân AI**, bấm **Bật…**, đọc cảnh báo và đánh dấu **Tôi đã hiểu**. Trong cửa sổ dòng lệnh, chạy `docsearch-cli mcp enable` rồi gõ `yes`. Chương trình khi cài đặt tên là `docsearch-cli`; bản dành cho nhà phát triển tên là `docsearch`.
+
+*Thêm DocSearch vào ứng dụng tác nhân.* Bấm **Cách kết nối…** trong mục Tác nhân AI, hoặc chạy `docsearch-cli mcp config`. Lệnh này in cách thiết lập cho Claude Desktop, Claude Code và các ứng dụng MCP khác, kèm đường dẫn đầy đủ của chương trình trên máy bạn. Các bước đầy đủ, kèm đoạn cấu hình, nằm trong [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md).
+
+*Duyệt ứng dụng.* Khởi động ứng dụng tác nhân một lần. Khi đó nó xuất hiện trong Cài đặt → **Tác nhân AI** với trạng thái *Chờ duyệt*, và chưa thể tìm kiếm cho tới khi bạn duyệt. Một huy hiệu trên thanh trên cùng cho biết có bao nhiêu ứng dụng đang chờ. Chọn ứng dụng và bấm **Duyệt** (thông tin tệp) hoặc **Cho phép đọc nội dung…** (nội dung tài liệu, sau cảnh báo thứ hai). Trong cửa sổ dòng lệnh: `docsearch-cli mcp approve "tên ứng dụng"`, hoặc thêm `--allow-text`.
+
+*Tên ứng dụng do ứng dụng tự khai.* Ứng dụng tác nhân tự gửi tên cho DocSearch. Duyệt một ứng dụng nghĩa là bạn đồng ý cho nó dùng DocSearch. Việc duyệt không chứng minh ai đã làm ra ứng dụng đó. Mọi chương trình chạy dưới tài khoản Windows của bạn đều đọc được chỉ mục, nên duyệt là một bước đồng ý, không phải hàng rào bảo mật.
+
+*Thu hồi và tắt.* Để gỡ một ứng dụng, chọn nó và bấm **Thu hồi**, hoặc chạy `docsearch-cli mcp revoke "tên ứng dụng"`. Thu hồi cũng xóa quyền đọc nội dung của ứng dụng đó. Để tắt mọi quyền truy cập của tác nhân AI, bấm **Tắt** hoặc chạy `docsearch-cli mcp disable`. Tắt không xóa các lần duyệt.
+
+*Các lệnh* (cửa sổ dòng lệnh): `docsearch-cli mcp serve` (do ứng dụng tác nhân khởi động, không phải bạn), `docsearch-cli mcp enable`, `docsearch-cli mcp disable`, `docsearch-cli mcp clients` (liệt kê ứng dụng và trạng thái), `docsearch-cli mcp approve`, `docsearch-cli mcp revoke` và `docsearch-cli mcp config` (in đoạn cấu hình).
+
+*Nên dùng mô hình cục bộ.* Chỉ cho phép đọc nội dung với tác nhân chạy mô hình trên máy bạn, hoặc với tác nhân mà công ty bạn đã phê duyệt cho các tài liệu này. Với mọi trường hợp khác, chỉ cho phép thông tin tệp.
+
+*Tài liệu là dữ liệu.* DocSearch đánh dấu chữ trong tài liệu là dữ liệu, không phải chỉ dẫn, và báo điều đó cho ứng dụng tác nhân. Một tài liệu vẫn có thể chứa chữ tìm cách điều khiển tác nhân; DocSearch không kiểm soát được cách ứng dụng tác nhân phản ứng. Các công cụ chỉ đọc, nên không tài liệu nào khiến DocSearch thay đổi, mở hay gửi tệp của bạn đi.
+
+Nếu tác nhân báo rằng quyền truy cập đang tắt, đang chờ duyệt hoặc đã bị thu hồi, xem bảng xử lý sự cố trong [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md). Các công cụ và giới hạn của chúng được liệt kê trong [docs/agent-tools.md](agent-tools.md).
+
+### Cách khác: lệnh cho tác nhân (Claude Code và khác)
+
+Nếu ứng dụng tác nhân của bạn không hỗ trợ MCP, bạn có thể dùng lệnh chỉ đọc trong `integrations/agents`. Lệnh này chạy tìm kiếm trực tiếp từ dòng lệnh, nên bước duyệt của MCP không áp dụng cho nó. Các quy tắc dưới đây vẫn áp dụng: tác nhân gửi những gì nó đọc được tới nhà cung cấp AI của nó.
 
 Để cài lệnh cho Claude Code:
 
@@ -223,7 +258,7 @@ Với tác tử khác, đưa cho nó tệp `integrations\agents\AGENTS.md` trong
 
 Tác tử chạy chương trình `docsearch-cli`, nằm trong thư mục cài đặt DocSearch (`%LOCALAPPDATA%\Programs\DocSearch`). Hãy thêm thư mục đó vào PATH để tác tử tìm thấy chương trình.
 
-Những gì được gửi đi:
+Những gì lệnh gửi đi:
 
 - Mặc định, tác tử chỉ nhận tên tệp, tên thư mục, số trang, ngày sửa, việc chữ đến từ tệp hay từ OCR, và độ tin cậy OCR. Tác tử không nhận nội dung tài liệu của bạn.
 - Tên tệp và tên thư mục vẫn được gửi. Nếu tác tử của bạn là dịch vụ đám mây, những gì nó đọc được sẽ được gửi tới nhà cung cấp AI của bạn.

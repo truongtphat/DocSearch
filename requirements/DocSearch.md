@@ -13,7 +13,7 @@ Build DocSearch: a Windows tool that finds words inside 5,000+ PDFs and Word fil
 | Volume | 5,000+ PDFs, share of scanned files unknown (measured by the survey) |
 | File types | PDF (text and scanned), .docx, .doc; .xlsx later |
 | Languages | Mixed Vietnamese and English |
-| Interfaces | Desktop app for finance staff (menus in Vietnamese by default, English switch); command line for IT; a local MCP tool server for the user's own AI agent apps (planned, M12, D-086); later (roadmap 4.0): a built-in finance agent |
+| Interfaces | Desktop app for finance staff (menus in Vietnamese by default, English switch); command line for IT; a local MCP tool server for the user's own AI agent apps (built, M12, D-086); later (roadmap 4.0): a built-in finance agent |
 | OCR output | Hybrid: text always in the database; searchable PDF copies optional |
 | Accuracy | Top priority: measured by tests before and during the build |
 | Originals | Never modified |
@@ -135,12 +135,14 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Status bar: indexing progress, time left, pause and resume. Search works while indexing runs.
 - The indexer runs as a separate process so the window never freezes.
 
-## AI agents through MCP (planned, M12, D-086)
+## AI agents through MCP (built, M12, D-086)
 
-- `docsearch mcp serve` is a read-only MCP tool server over stdio (no network port) that an agent app on the same PC starts. Tools: `search_documents` (all search options, same results as the CLI), `read_page`, `index_status`.
-- **Off by default.** Turning it on (Settings → AI agents, or `docsearch mcp enable`) shows a warning that the user must accept: an agent that uses a cloud AI model sends what DocSearch gives it to its AI provider over the internet, and DocSearch cannot control that.
-- Each new agent app waits until the user approves it in the app or with `docsearch mcp approve`; approval can be revoked.
-- By default an agent gets file details only (file name, folder below the indexed folder, page, date, text source, OCR confidence) – no document text and no full paths. Snippets and page text only for an agent app the user allows, after a second warning.
+- `docsearch-cli mcp serve` is a read-only MCP tool server over stdio (no network port) that an agent app on the same PC starts. It speaks MCP revisions 2026-07-28 and 2025-11-25 (D-088).
+- Tools: `search_documents` (search and browse with all search options; the same files and pages as `search --json`), `read_page` (text access only; at most 8,000 characters), `index_status` (the same numbers as `status --json`).
+- Access per agent app: `none` (every call refused), `details` (file name, folder below the indexed folder, page, date, text source, OCR confidence; no document text, no full path), `text` (also snippets and `read_page`, after a second warning).
+- **Off by default.** Turning it on (Settings → AI agents, or `docsearch-cli mcp enable`) shows a warning that the user must accept: an agent that uses a cloud AI model sends what DocSearch gives it to its AI provider over the internet, and DocSearch cannot control that. A changed warning asks again.
+- Each new agent app waits until the user approves it in the app or with `docsearch-cli mcp approve`; approval can be revoked and applies from the next call. The app name is self-declared, so approval is consent, not proof of identity.
+- Limits: 50 results per call at most, 1 MB per message, 30 calls in 10 s per session.
 - Document text in results is labelled as untrusted data; tools never change anything. Every call is logged (client, tool, counts) without the query or document text.
 - When the privacy gateway exists (M18) it becomes the default for agent apps with text access (D-014).
 
@@ -205,7 +207,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 
 DocSearch never sends anything to the internet: no document text, no file names, no usage data. Everything runs and stays on the user's own PC.
 
-**Your own AI agent (planned, M12, D-086):** DocSearch still sends nothing itself. If you connect an AI agent app through MCP and that agent uses a cloud AI model, the agent sends what DocSearch gives it to its AI provider. MCP is therefore off by default, needs an accepted warning to turn on, needs your approval for each agent app, and gives no document text unless you allow it for that app.
+**Your own AI agent (built, M12, D-086):** DocSearch still sends nothing itself. If you connect an AI agent app through MCP and that agent uses a cloud AI model, the agent sends what DocSearch gives it to its AI provider. MCP is therefore off by default, needs an accepted warning to turn on, needs your approval for each agent app, and gives no document text unless you allow it for that app.
 
 **Future exception – optional cloud AI (roadmap M18, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
