@@ -43,6 +43,7 @@ Never tick a task whose checks fail or whose review is not passed. If blocked, a
 | Product direction, future milestones (M12+), roadmap principles | [docs/roadmap.md](docs/roadmap.md) (milestone status table + later versions) |
 | New / split / removed task | The milestone file (keep IDs stable; new tasks get the next free number) |
 | Dev commands, setup, tooling | [docs/dev-guide.md](docs/dev-guide.md) |
+| A new user-visible feature or a big change to how the main window looks | Re-record the README demo `docs/img/gui/readme-demo.gif` and refresh `docs/img/gui/readme-*.png` with `docsearch-gui-screenshot` (`demo_gif.py`, `gui_shots.py --out C:/Demo`); look at the frames before committing. Checked again at every milestone gate |
 | Anything a visitor or user would notice: features, status, roadmap, requirements, install/usage, commands, privacy, licence | [README.md](README.md) – the public front page: only **what, why, how**, a short status line and links; keep it short. Details go to [docs/features.md](docs/features.md) (features, command line, privacy, requirements). Both written for people outside the project: plain language, no internal task IDs, no personal data. The milestone status table lives in `docs/roadmap.md` and must match `docs/plan/README.md` at every push |
 
 ## Code rules

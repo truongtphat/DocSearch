@@ -17,8 +17,8 @@ One entry per completed task (newest on top). Format:
 - Files: `src/docsearch/gui/viewmodels/agents_vm.py`, `src/docsearch/gui/container.py`, `src/docsearch/services/agent_setup.py` (moved from `cli/commands/mcp_config.py`), `src/docsearch/cli/commands/mcp_cmd.py`, tests, `docs/architecture.md`.
 
 ## 2026-12-16 · docs: shorter README (what, why, how) with screenshots
-- What: the README now shows a screenshot and only what DocSearch is, why it exists and how to install and use it. Full features, command line, privacy and requirements moved to `docs/features.md`; the milestone status table moved to `docs/roadmap.md`, and the push check now compares that table with the plan.
-- Files: `README.md`, `docs/features.md`, `docs/roadmap.md`, `docs/img/gui/readme-{search,overview,word-preview}.png`, `CLAUDE.md`, skills `docsearch-commit` (script + test), `docsearch-milestone-gate`, `docsearch-phase`, `docsearch-gui-screenshot`.
+- What: the README now shows a screenshot, a short demo GIF and only what DocSearch is, why it exists and how to install and use it. Full features, command line, privacy and requirements moved to `docs/features.md`; the milestone status table moved to `docs/roadmap.md`, and the push check now compares that table with the plan.
+- Files: `README.md`, `docs/features.md`, `docs/roadmap.md`, `docs/img/gui/readme-{search,overview,word-preview}.png`, `readme-demo.gif`, `CLAUDE.md`, skills `docsearch-commit` (script + test), `docsearch-milestone-gate`, `docsearch-phase`, `docsearch-gui-screenshot` (new `demo_gif.py` + test to re-record the GIF; debugging notes moved to `references/debugging.md`).
 - Decisions: D-095.
 
 ## 2026-12-16 · M12-T04 `docsearch mcp` commands · v0.4.0

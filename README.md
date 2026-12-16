@@ -5,7 +5,9 @@ Built for Vietnamese and English office documents, including scanned papers.
 
 ![DocSearch: results grouped by file, with the matching page previewed and highlighted](docs/img/gui/readme-search.png)
 
-<sub>Screenshot from fictional sample documents.</sub>
+![Demo: type a word, see the results, preview a PDF and a Word file](docs/img/gui/readme-demo.gif)
+
+<sub>Screenshot and demo from fictional sample documents.</sub>
 
 ## What
 

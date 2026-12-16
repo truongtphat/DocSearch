@@ -49,7 +49,7 @@ Wait for the completion notification. Do not do the task yourself in parallel.
 
 **g. Close** – STATE `stage: closing`, then:
 1. Tick the task `- [x]`, remove `_(in progress)_`, fill **Result** (date – what was built; files; deviations → D-NNN).
-2. Changelog entry; decisions via `docsearch-record-change` for any deviation or choice; architecture / dev-guide if affected; docs/features.md if the task changed anything a user or visitor would notice (new command, setup step, requirement, feature now working); README.md only if its what/why/how or status line changes.
+2. Changelog entry; decisions via `docsearch-record-change` for any deviation or choice; architecture / dev-guide if affected; public docs per the CLAUDE.md sync table (features.md, README, README demo GIF/screenshots).
 3. Skill check (D-012, D-090): did this task repeat earlier work or contain a fiddly deterministic procedure? → create/extend a skill with a harness script (`docsearch-skill-authoring`). Did it change anything a skill relies on, or did a skill mislead, miss a step or make you read more than needed? → fix that skill in this commit, keeping it within its token budget.
 4. If you changed any file yourself outside the orchestrator-doc paths (e.g. a fix after round 3), record it: `commit_tool.py add-files <ID> <paths…>`.
 5. STATE: `stage: ready`, current task none, next task, history line (written **before** the commit so it is included).
