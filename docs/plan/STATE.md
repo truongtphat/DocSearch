@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-16
 - **Milestone:** M12 – Tool server for AI agents (MCP)
-- **Current task:** none (next: M12-T04)
+- **Current task:** none (next: M12-T05)
 - **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M11 (tag M11-done, 2026-12-11)
 - **Fix round:** none
-- **Base commit for current task:** 3221804
-- **Last good commit:** 3221804
-- **Last committed task:** M12-T14
+- **Base commit for current task:** 24c11ab
+- **Last good commit:** 24c11ab
+- **Last committed task:** M12-T04
 - **Uncommitted work expected:** none
 - **Progress file:** none
-- **Last check (`scripts/check.ps1`):** CHECK OK (M12-T14 review, 2026-12-16)
+- **Last check (`scripts/check.ps1`):** CHECK OK (M12-T04 review, 2026-12-16)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 2–3, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13); Vietnamese log and resource texts (user-guide.vi.md §7, §11; [activity] resources_* in vi.toml, M10-T07); the log from the second PC (D-077); Vietnamese search-option texts ([advanced] in vi.toml, M11-T07; browse texts, M11-T13; Advanced panel texts, M11-T14); a folder of real e-invoice XML under DOCSEARCH_REAL_DATA and a spot check of 20 real invoices at the M13 gate (D-085); review of the Vietnamese AI-agent warning text (M12-T06) and a real MCP agent app on the owner's PC at the M12 gate (D-086); Vietnamese phrase-default text (user-guide.vi.md, Match list and OCR typos, M12-T14)
-- **Next action:** write M12-T04 brief (docsearch mcp commands), then dispatch
+- **Next action:** brief M12-T05 just in time, then dispatch
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-16 – 2026-12-16 – 2026-12-16 – M12-T04 docsearch mcp commands (review passed first round; orchestrator aligned the serve config exit to 3; CHECK OK; feat; D-094)
 - 2026-12-16 – 2026-12-16 – M12-T14 exact phrase default (review passed first round; CHECK OK; feat → version 0.3.0; D-093)
 - 2026-12-16 – owner: default search = exact phrase, case and accents ignored, in app, CLI and agent tools (D-093, supersedes D-080's default); new task M12-T14
 - 2026-12-16 – 2026-12-16 – M12-T13 app footer (review passed first round; CHECK OK; feat → version 0.2.0; D-092)
 - 2026-12-16 – 2026-12-16 – M12-T12 version bump tool (review passed first round; CHECK OK; committed as chore, no bump; D-091)
-- 2026-12-15 – 2026-12-15 – owner: split commit 4618bd8 into c069fbe (D-089/D-090 skills) + 802eda9 (M12-T03); new tasks M12-T12 version bump per feat/fix (D-091), M12-T13 footer with author + GitHub link (D-092)

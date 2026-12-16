@@ -135,7 +135,7 @@
   - **Done when:** tests show "đại học y dược", "ĐẠI HỌC Y DƯỢC", "Đại Học Y Dược", "Đại học y Dược" and "dai hoc y duoc" find "Đại Học Y Dược" by default in CLI, service, GUI and MCP tool, and a page with the words apart is not found; CLI and GUI give identical results; one-word finance queries unchanged; old saved searches still All words; accuracy report numbers unchanged; screenshots of the Advanced panel (VI/EN); `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – exact phrase default (D-093): DEFAULT_MATCH = PHRASE in domain/search_spec.py used by parser, services, export, CLI (--match unset → phrase, --fuzzy alone → all, browse refuses only a typed --match), MCP search tool and the app (OptionsState, badge/Filtered count All words, OCR typos switches to All words and is no longer greyed by the match); one-word phrase keeps finance tokens; saved searches and golden queries keep their stored match; user guides EN/VI, cli-json, README. Tests: five spellings and words-apart in service, CLI and MCP tool, CLI/app parity on the default; existing tests that relied on all-words pass match=ALL explicitly. Orchestrator: two tests that hard-coded version 0.1.0 now follow the real version. Review passed first round; CHECK OK; screenshots VI/EN checked. Decision D-093.
 
-- [ ] **M12-T04 · `docsearch mcp` commands**
+- [x] **M12-T04 · `docsearch mcp` commands**
   - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)
   - **Depends on:** M12-T03
   - **Do:**
@@ -149,7 +149,7 @@
     - CLI tests cover each command, the refusal without `yes`, the second warning, and the exit codes.
     - `mcp serve` writes no non-protocol byte to stdout.
     - `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – docsearch mcp commands: mcp_cmd.py (serve, enable, disable, clients, approve, revoke, config), mcp_output.py (yes prompts – EOF is no, warnings, clients view/JSON), mcp_config.py (launch command: frozen docsearch-cli.exe, venv script, python -m fallback; Claude Desktop, Claude Code and generic snippets); --accept-warning for scripts, second warning for --allow-text, --json keeps stdout JSON (prompts on stderr), --config honoured by every command incl. serve (mcp/server.py build_session/main take the config file); subprocess tests prove serve stdout is JSON-RPC only. Orchestrator: config error exit in mcp serve 2 → 3 (= ExitCode.CONFIG) + test. Review passed first round; CHECK OK. Decision D-094.
 
 - [ ] **M12-T05 · AI agents view model**
   - **Files:** `src/docsearch/gui/viewmodels/agents_vm.py`, `src/docsearch/gui/container.py`, tests

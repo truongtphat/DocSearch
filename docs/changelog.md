@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T04 `docsearch mcp` commands · v0.4.0
+- What: a `docsearch mcp` command group. `serve` runs the MCP server for an agent app (stdout holds only protocol messages). `enable` and `approve` show the cloud warning and need you to type `yes`; `approve --allow-text` shows a second warning and asks again; `--accept-warning` is for IT scripts. `disable`, `revoke`, `clients` (table or `--json`) and `config` (ready snippets for Claude Desktop, Claude Code and other MCP clients, using the running program). `--config` works for every command, including `serve`. A broken config file now exits 3 in `mcp serve` too.
+- Files: `src/docsearch/cli/commands/mcp_cmd.py`, `mcp_config.py`, `mcp_output.py`, `src/docsearch/cli/app.py`, `src/docsearch/mcp/server.py`, tests, `docs/dev-guide.md`.
+- Decisions: D-094.
+
 ## 2026-12-16 · M12-T14 Exact phrase is the default search · v0.3.0
 - What: typing several words now finds them together and in the typed order by default, with upper/lower case and accents ignored: "đại học y dược", "ĐẠI HỌC Y DƯỢC" and "dai hoc y duoc" all find "Đại Học Y Dược", but not a page where those words are apart. Same default in the app, the CLI (`--match` defaults to `phrase`; `--match all` for every word in any order), the agent command and the MCP `search` tool. A one-word search works as before, including amounts and tax codes. Ticking OCR typos in the app switches to All words; `--fuzzy` alone means `--match all`. The Advanced badge and "Filtered" line count All words as a changed option. Saved searches and golden queries keep their stored match type. Two tests that hard-coded the version 0.1.0 now follow the real version.
 - Files: `src/docsearch/domain/search_spec.py` (`DEFAULT_MATCH`), `search/query.py`, `services/search.py`, `services/export.py`, `cli/commands/search_cmd.py`, `search_print.py`, `agent_tools/search_tool.py`, `gui/viewmodels/search_options.py`, `search_contract.py`, `search_vm.py`, tests, `README.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/cli-json.md`.

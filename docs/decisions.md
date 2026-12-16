@@ -729,3 +729,14 @@ Template:
   - Saved searches, recent searches and golden queries stored without a match type keep meaning *All words* (what they were made with). The accuracy report runs each golden query with its stored match type, so earlier numbers stay comparable.
   - Rejected: making accents count by default too (owner chose accent-free); a different default per interface (the CLI and the app must give identical results).
 - **Consequences:** supersedes the default part of D-080 (the match types themselves are unchanged). Task M12-T14. Requirements §search updated; the user guides, the CLI help and the MCP tool description change with the task.
+
+## D-094 · `docsearch mcp` commands: consent prompts, one config exit code, launch command
+- **Date:** 2026-12-16 · **Status:** Accepted (orchestrator, M12-T04)
+- **Context:** M12-T04 adds `docsearch mcp serve|enable|disable|clients|approve|revoke|config`. Scripts and agent apps depend on its prompts, exit codes and printed launch command.
+- **Decision:**
+  - `enable` and `approve` print the cloud warning and need a typed `yes`; `approve --allow-text` also prints the text warning and needs a second `yes`. `--accept-warning` skips both prompts for IT scripts. End of input counts as no. A refusal exits 1 and changes nothing.
+  - With `--json`, warnings and prompts go to stderr, so stdout is valid JSON.
+  - A broken config file exits 3 everywhere, including `mcp serve` and `python -m docsearch.mcp` (T03 used 2; changed so scripts see one code for a config error, as `ExitCode.CONFIG`).
+  - `mcp config` prints the command of the running program: the packaged `docsearch-cli.exe` in a frozen build (not the GUI program), else the venv `docsearch.exe` script, else `python -m docsearch`; `--config` is passed through. `--json` always gives every snippet.
+- **Consequences:** documented in docs/dev-guide.md; the user guides follow in M12-T10.
+

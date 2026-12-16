@@ -197,6 +197,22 @@ Found 16 results in 0.00 s  (searched 6 files, 16 pages)
 Showing 1–10 of 16.  Open: docsearch open 1   More: --page 2
 ```
 
+## AI agent access (MCP)
+
+Commands of `docsearch mcp` (M12-T04, D-088). Each one is a thin layer over the access service;
+`--json` (a global option, put before `mcp`) prints JSON on stdout and the warnings on stderr.
+
+- `docsearch mcp serve` runs the MCP server on stdin and stdout; an agent app starts it, not you.
+  Example: `docsearch --config D:\Tools\agents.toml mcp serve` (the config file is read instead of the default).
+- `docsearch mcp enable [--accept-warning]` shows the cloud warning and turns agent access on after you type `yes`. Example: `docsearch mcp enable --accept-warning`.
+- `docsearch mcp disable` turns agent access off and keeps the approvals. Example: `docsearch mcp disable`.
+- `docsearch mcp clients [--json]` lists the agent apps that connected and their state. Example: `docsearch --json mcp clients`.
+- `docsearch mcp approve NAME [--allow-text] [--accept-warning]` approves an agent app; `--allow-text` also lets it read document text after a second `yes`. Example: `docsearch mcp approve "Example Agent"`.
+- `docsearch mcp revoke NAME` revokes an agent app and clears its text access. Example: `docsearch mcp revoke "Example Agent"`.
+- `docsearch mcp config [--client desktop|code|generic|all]` prints the setup snippets for Claude Desktop, Claude Code and other MCP clients, using the running program. Example: `docsearch mcp config --client code`.
+
+Exit codes: 0 ok, 1 refused or unknown agent app, 2 usage error, 3 broken config file.
+
 ## Accuracy harness
 The harness measures search and extraction against ground truth. Its code is `src/docsearch/accuracy` (scoring, runner, reports) and `src/docsearch_testkit` (test-data generators and the baseline searchers). Generated data goes to `tests/.generated/` (git-ignored).
 

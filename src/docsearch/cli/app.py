@@ -21,6 +21,7 @@ from docsearch.cli.commands import (
     control_cmd,
     extract_archives_cmd,
     index_cmd,
+    mcp_cmd,
     open_cmd,
     search_cmd,
     status_cmd,
@@ -46,6 +47,7 @@ _COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (
     status_cmd.register,
     control_cmd.register,
     extract_archives_cmd.register,
+    mcp_cmd.register,
 )
 
 

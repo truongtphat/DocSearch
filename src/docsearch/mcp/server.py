@@ -9,13 +9,15 @@ from __future__ import annotations
 import json
 import logging
 import sys
+from pathlib import Path
 from typing import BinaryIO, Final
 
 from docsearch.agent_tools import build_registry
 from docsearch.common.errors import ConfigError
 from docsearch.common.logging import close_logging, setup_logging
+from docsearch.common.paths import config_path as default_config_path
 from docsearch.common.paths import logs_dir
-from docsearch.config.loader import load_settings
+from docsearch.config.loader import load_settings, write_settings
 from docsearch.mcp.framing import Oversize, read_messages, write_message
 from docsearch.mcp.protocol import (
     INTERNAL_ERROR,
@@ -30,7 +32,7 @@ from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
 
-CONFIG_ERROR_EXIT: Final = 2
+CONFIG_ERROR_EXIT: Final = 3  # the same as the CLI's ExitCode.CONFIG, so scripts see one code
 OVERSIZE_TEXT: Final = "message too large"
 PARSE_TEXT: Final = "parse error"
 INTERNAL_TEXT: Final = "internal error"
@@ -46,25 +48,32 @@ def serve(stdin: BinaryIO, stdout: BinaryIO, session: McpSession) -> None:
             write_message(stdout, reply)
 
 
-def build_session() -> McpSession:
-    """The session over the real services, configured from the user's settings."""
-    settings = load_settings()
+def build_session(config_file: Path | None = None) -> McpSession:
+    """The session over the real services, configured from the user's settings.
+
+    ``config_file`` is the ``config.toml`` to read and write; ``None`` means the default file.
+    """
+    settings = load_settings(config_file)
     registry = build_registry(
         search=SearchService(settings),
         pages=PageTextService(),
         status=StatusService(),
         roots=settings.roots,
     )
-    return McpSession(registry, AgentAccessService())
+    access = AgentAccessService(
+        load=lambda: load_settings(config_file),
+        save=lambda new: write_settings(new, config_file or default_config_path()),
+    )
+    return McpSession(registry, access)
 
 
-def main() -> int:
+def main(config_file: Path | None = None) -> int:
     """Run the server on the process's stdin and stdout. Returns the exit code."""
     setup_logging(logs_dir())
     protocol_out = sys.stdout.buffer
     sys.stdout = sys.stderr
     try:
-        session = build_session()
+        session = build_session(config_file)
     except ConfigError as exc:
         sys.stderr.write(f"DocSearch MCP server cannot start: {exc}\n")
         close_logging()
