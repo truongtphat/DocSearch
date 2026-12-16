@@ -2,6 +2,7 @@
 
 **Find any word inside thousands of PDFs and Word files – offline, on your own Windows PC.**
 Built for Vietnamese and English office documents, including scanned papers.
+**And your AI agent can search them too:** a built-in, read-only [MCP](https://modelcontextprotocol.io) tool server lets Claude Desktop, Claude Code or any MCP client search your documents – on your terms.
 
 ![DocSearch: results grouped by file, with the matching page previewed and highlighted](docs/img/gui/readme-search.png)
 
@@ -17,6 +18,7 @@ DocSearch is a free desktop app for Windows. It reads your PDF, Word and Excel f
 - Amounts, dates and tax codes match however they are written: `1500000` = `1.500.000`; `15/03/2024` = `2024-03-15`.
 - Only new or changed files are read again, in the background.
 - A simple app (Vietnamese or English) and a command line for IT that gives the same results.
+- **An MCP tool server for AI agents:** ask your agent "find the 2024 supplier contracts that mention late-payment penalties" and it searches DocSearch for you. [More below](#ai-agents-mcp).
 
 ## Why
 
@@ -41,13 +43,40 @@ Found 2 files (3 pages) in 0.04 s
  2. Reports\2023\annual-review.docx          1 match · page 4
 ```
 
+## AI agents (MCP)
+
+DocSearch includes a **Model Context Protocol (MCP) tool server**, so an AI agent app on your PC can search your documents and cite the file and page. You don't need a plugin or an API key, and no network port is opened: the agent app starts `docsearch-cli mcp serve` and talks to it over standard input/output.
+
+```text
+> docsearch-cli mcp enable          # read the cloud-AI warning, type yes
+> docsearch-cli mcp config          # prints ready-made setup for this PC
+> claude mcp add docsearch -- "<path printed above>" mcp serve
+> docsearch-cli mcp clients         # start the agent once; it shows as waiting for approval
+> docsearch-cli mcp approve "<app name>"
+```
+
+| Tool | What the agent gets |
+| --- | --- |
+| `search_documents` | Files, folders, pages and dates for a query, with the same options and results as the app and command line |
+| `read_page` | The text of one page, only if you allowed document text for that app |
+| `index_status` | How many files are indexed, and what is still being read |
+
+**You stay in control:**
+
+- **Off by default.** You turn it on only after reading a plain warning: an agent that uses a cloud AI model sends what it receives to its AI provider.
+- **Every app needs your approval.** You approve each one in **Settings → AI agents** or with `mcp approve`, and you can revoke it at any time.
+- **No document text unless you allow it.** By default an agent sees only file names, folders, pages and dates. Snippets and whole pages need a second warning, given per app.
+- **Read-only and audited.** Agents cannot change the index, your settings or your files. Each call is logged with the app, the tool and the outcome, but never the query or document text.
+
+Setup for Claude Desktop, Claude Code and other MCP clients: [Connect an AI agent app](integrations/agents/mcp/README.md) · tool reference: [agent tools](docs/agent-tools.md).
+
 ## Status
 
-In development. The desktop app, the command line and the installer work; they have not yet been tried by real finance staff. AI agent apps can connect through MCP, a read-only tool server; it is off until you accept a warning about cloud AI. Next up: reading Vietnamese e-invoices.
+In development. The desktop app, the command line, the installer and the MCP tool server work; they have not yet been tried by real finance staff. Next up: reading Vietnamese e-invoices, which agents will also be able to query.
 
 ## More
 
-- [Connect an AI agent app (MCP)](integrations/agents/mcp/README.md)
+- [Connect an AI agent app (MCP)](integrations/agents/mcp/README.md) · [agent tool reference](docs/agent-tools.md)
 - [All features, command line, privacy and requirements](docs/features.md)
 - [Roadmap](docs/roadmap.md)
 - For developers: [architecture](docs/architecture.md) · [setup and commands](docs/dev-guide.md) · [decisions](docs/decisions.md) · [changelog](docs/changelog.md) · [rules for contributors and coding agents](CLAUDE.md)
