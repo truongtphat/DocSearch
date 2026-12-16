@@ -67,6 +67,7 @@ Never tick a task whose checks fail or whose review is not passed. If blocked, a
 - Shared helpers go in `common/` (generic) or `text/` (text/Vietnamese). Never copy a helper into two modules – move it down a layer.
 - New file types, OCR engines and preprocess steps are **plugins** behind a protocol + registry. Adding one must not edit core code.
 - Small modules (aim < 300 lines), small functions, no global mutable state, dependencies passed in (constructor injection) so tests can fake them.
+- **Leave touched code clean (owner rule).** A bug fix or feature that touches a module breaking these rules (too long, long functions, mixed concerns, duplication) refactors it in the same change instead of only appending. The refactor must not change behaviour: same public names (re-export what moved), same logic and order of side effects, existing tests pass unchanged (never edited to fit). Keep the fix and the refactor in separate, reviewable steps.
 - Domain objects are frozen dataclasses in `domain/`. No SQL outside `index/`. No PyMuPDF outside `extractors/` and `ocr/`. No Win32 calls outside `platform/`.
 - Errors: raise subclasses of `docsearch.common.errors.DocSearchError`; map to a `FailureReason` code at the service boundary. Never swallow an error silently – a file is either indexed or recorded as a failure.
 - **Offline:** never import `socket`, `requests`, `urllib`, `http`, `httpx`, `aiohttp`, etc. The network-ban test fails the build.

@@ -788,3 +788,12 @@ Template:
   - Agent mapping: model `haiku` → `flash`, `sonnet`/`opus` → `inherit`; tools by Antigravity's Claude Code migration table (Read/Glob/Grep → `read_file`, Edit → `edit_file`, Write → `write_file`, Bash/PowerShell → `run_command`, `manage_task`). An unmapped tool or model fails the script.
   - `check.ps1` / `check.sh` run `antigravity_sync.py check` and fail while the mirror is stale.
 - **Consequences:** a change to a skill, agent or CLAUDE.md includes the regenerated mirror files. No plan task changes.
+
+## D-100 · Leave touched code clean: refactor while fixing, without changing behaviour
+- **Date:** 2026-12-16 · **Status:** Accepted
+- **Context:** the fix for OCR workers dying in the packaged app (no `freeze_support`) first only appended crash logging to `jobs/workers.py`, which was already over the 300-line aim. The owner asked that a fix leave the code it touches clean, without breaking existing logic.
+- **Decision:**
+  - A bug fix or feature that touches a module breaking the code rules (too long, long functions, mixed concerns, duplication) refactors it in the same change instead of only appending.
+  - The refactor must not change behaviour: public names stay importable (re-export what moved), logic and the order of side effects stay the same, and existing tests pass without being edited.
+  - The refactor and the fix are separate, reviewable steps (separate commits where practical).
+- **Consequences:** new rule in `CLAUDE.md` (Code rules), an item in the review checklist, a line in the implementer agent. First use: `jobs/workers.py` split into the pool and `jobs/worker_slots.py`. No plan task changes.

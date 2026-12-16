@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · Leave touched code clean (rule)
+- What: a fix or feature that touches unclean code (too long, mixed concerns) now refactors it in the same change, without changing behaviour: public names stay importable and existing tests pass unedited. Added to the code rules, the review checklist and the implementer agent; the Antigravity mirror is regenerated.
+- Files: `CLAUDE.md`, `.claude/skills/docsearch-phase/review-checklist.md`, `.claude/agents/docsearch-implementer.md`, `AGENTS.md`, `.agents/`.
+- Decisions: D-100.
+
 ## 2026-12-16 · OCR works in the installed app · v0.12.1
 - What: in the installed app no scanned page was ever read: every OCR worker process exited at once ("No such option: --multiprocessing-fork"), and after three crashes the pool stopped without saying why, so files stayed "not fully read" forever. Both programs now call `multiprocessing.freeze_support()` first. A crashed worker and the pool giving up on it are now logged with the exit code. Checked with a rebuilt package on a generated scanned PDF: the page is read and found by search.
 - Files: `build/entry_cli.py`, `build/entry_gui.py`, `src/docsearch/jobs/worker_slots.py`, `tests/test_build_entry.py`, `tests/integration/test_worker_crash_log.py`.

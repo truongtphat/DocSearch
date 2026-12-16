@@ -24,6 +24,7 @@ Goal: catch "done for done". Verify facts yourself; the report is only a claim.
 - [ ] Streams large data (generators); no full-list loads of files/pages.
 - [ ] Offline, read-only originals, no document text in logs.
 - [ ] No leftover debug prints, TODOs without a task ID, commented-out code.
+- [ ] Touched modules left clean (CLAUDE.md "Leave touched code clean"): nothing only appended to a module already over ~300 lines or with mixed concerns. Any refactor keeps behaviour: public names still importable, existing tests unchanged and passing.
 
 ## 5. Public repo safety (repo is public on GitHub)
 - [ ] `git status --short` shows no office files, databases, logs, `.env`, generated data or `reports/real/` content.
