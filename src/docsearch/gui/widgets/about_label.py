@@ -12,7 +12,7 @@ from typing import Final
 
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QTextDocument
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from docsearch.common.about import AUTHOR, REPO_URL, app_version
 from docsearch.gui.i18n import Catalog
@@ -32,6 +32,8 @@ class AboutLabel(QLabel):
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setOpenExternalLinks(True)
         self.setTextInteractionFlags(_INTERACTION)
+        # Always shown whole: the status line next to it gives way instead.
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         self._unsubscribe = catalog.subscribe(self._render)
         self.destroyed.connect(lambda *_args: self._unsubscribe())
         self._render()
@@ -49,6 +51,7 @@ class AboutLabel(QLabel):
     def _render(self) -> None:
         self.setText(self._document_html())
         self.setToolTip(self._catalog.t("about.github_tip"))
+        self.setMinimumWidth(self.sizeHint().width())  # never cut off; see the size policy
 
     def _document_html(self) -> str:
         line = html.escape(self._catalog.t("about.line", version=app_version(), author=AUTHOR))

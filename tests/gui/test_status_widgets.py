@@ -194,7 +194,7 @@ def test_req_status_bar_leaves_out_the_time_left_without_a_rate(qtbot: QtBot) ->
     bar, _shell, _launches, _wakes = _bar(qtbot, status)
 
     assert bar.status_text() == "Reading scanned documents: 12,480 of 48,300 pages"
-    assert bar.label.toolTip() == ""
+    assert bar.label.toolTip() == bar.status_text()
 
 
 def test_req_status_bar_says_when_the_indexer_is_stopped_and_offers_start(qtbot: QtBot) -> None:
@@ -203,8 +203,32 @@ def test_req_status_bar_says_when_the_indexer_is_stopped_and_offers_start(qtbot:
 
     assert bar.status_text().startswith("The indexer is stopped")
     assert not bar._start.isHidden()
+    assert bar._start.isEnabled()
+    assert bar._start.property("primary") is True
     bar._start.click()
     assert launches == ["started"]
+
+
+def test_controls_stay_in_place_and_grey_out_when_not_offered(qtbot: QtBot) -> None:
+    status = FakeStatus(_reading())
+    bar, _shell, _launches, _wakes = _bar(qtbot, status, daemon=DaemonState.IDLE)
+
+    assert not bar._start.isHidden()
+    assert not bar._start.isEnabled()
+    assert bar._start.property("primary") is False
+    assert bar._pause.isEnabled()
+    assert bar._update.isEnabled()
+
+
+def test_resume_is_highlighted_while_ocr_is_paused(qtbot: QtBot) -> None:
+    status = FakeStatus(_reading())
+    bar, _shell, _launches, _wakes = _bar(qtbot, status)
+    assert bar._pause.property("primary") is not True
+
+    bar._pause.click()
+
+    assert bar.pause_button_text() == "Resume"
+    assert bar._pause.property("primary") is True
 
 
 def test_req_pause_resume_toggles_ocr_through_the_view_model(qtbot: QtBot) -> None:

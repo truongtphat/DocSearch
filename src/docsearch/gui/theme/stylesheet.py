@@ -81,6 +81,11 @@ QPushButton[primary="true"] {{
     border: 1px solid {t.primary};
 }}
 QPushButton[primary="true"]:hover {{ background: {t.primary_hover}; }}
+QPushButton:disabled, QPushButton[primary="true"]:disabled {{
+    background: {t.page};
+    color: {t.disabled_text};
+    border: 1px solid {t.border};
+}}
 """
 
 

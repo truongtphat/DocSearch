@@ -105,3 +105,27 @@ def _search_model(catalog: Catalog) -> SearchViewModel:
         catalog=catalog,
         runner=sync_runner,
     )
+
+
+def test_about_label_is_shown_whole_and_the_status_line_gives_way(qtbot: QtBot) -> None:
+    catalog = load_catalog(default="vi")
+    search = _search_model(catalog)
+    indexer = IndexerProcess(
+        launcher=_no_launch, state=lambda: DaemonState.STOPPED, stop=lambda: None
+    )
+    shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
+    window = MainWindow(search, shell, catalog)
+    qtbot.addWidget(window)
+    label = window.findChild(AboutLabel)
+    assert label is not None
+    status = window._activity_bar.label
+    window.show()
+    qtbot.waitExposed(window)
+    # Room for the footer and the buttons, but not for the whole status sentence too.
+    tight = window.statusBar().sizeHint().width() - status.sizeHint().width() // 2
+    window.resize(tight, 600)
+    qtbot.waitUntil(lambda: window.width() <= tight + 1)
+
+    assert label.width() >= label.sizeHint().width()
+    assert status.width() < status.sizeHint().width()
+    assert status.toolTip() == status.text()

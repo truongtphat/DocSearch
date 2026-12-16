@@ -27,6 +27,7 @@ class Tokens:
     border: str = "#E4E8F0"
     text: str = "#1F2937"
     muted: str = "#6B7280"
+    disabled_text: str = "#A3AAB6"
     primary: str = "#1E88E5"
     primary_hover: str = "#1976D2"
     primary_text: str = "#FFFFFF"

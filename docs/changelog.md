@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · Status bar buttons show what is available
+- What: the background controls at the bottom of the main window (Pause/Resume, Start, Update now, Details) keep their place; a button that does nothing right now is greyed out instead of hidden, and the action most likely wanted next (Start when the indexer is stopped, else Resume when OCR is paused) is drawn in the primary colour. The version/author/GitHub footer is never cut off: the status sentence shrinks instead and shows its full text as a tooltip.
+- Files: `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/widgets/about_label.py`, `src/docsearch/gui/theme/stylesheet.py`, `src/docsearch/gui/theme/tokens.py`, `tests/gui/test_status_widgets.py`, `tests/gui/test_about_label.py`.
+
 ## 2026-12-16 · M13-T04 Invoice checks · v0.11.0
 - What: a registry of check plugins (`invoices/checks/`) runs eight rules on each e-invoice and returns flags; nothing is corrected. Rules: tax code form and check digit (seller, and buyer when present), line amount (quantity × price), per-rate sums and VAT, total, allowed VAT rates, dates (not in the future, not before 2018, not signed before issue), amount in words, and an exchange rate for foreign currency. A new check can be added by registering it, without editing core code. A Vietnamese number-words reader (`text/languages/vi/number_words.py`) reads amounts such as "một triệu hai trăm nghìn đồng chẵn", with or without accents, including mốt, tư, lăm, nhăm, linh, lẻ, ngàn and tỉ. Flags hold only numbers and positions, never names or tax codes.
 - Files: `src/docsearch/invoices/checks/` (`base.py`, `amounts.py`, one module per rule), `src/docsearch/text/languages/vi/number_words.py`, tests.
