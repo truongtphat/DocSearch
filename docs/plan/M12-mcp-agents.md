@@ -179,7 +179,7 @@
     - `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – AI agents settings: views/agents_page.py (switch, 5-column app list, Approve / Allow text / Revoke per selected row, How to connect; own 1 s timer only while shown; consent loop shows each warning in turn, a declined one cancels), agents_table.py (cell texts, button rules), agent_warning_dialog.py (OK disabled until 'I understand'), agent_connect_dialog.py (three snippets + Copy), Settings tab (start_tab='agents'), top-bar badge (pending count, hidden at 0, opens the tab) fed by the main window's shell tick; [agents] texts EN/VI (VI marked for owner review); stylesheet rules from tokens; gui_shots 4 new screens per language. Orchestrator: fixed the How-to-connect labels (Claude Desktop / Claude Code). Review passed first round; CHECK OK; screenshots VI/EN checked.
 
-- [ ] **M12-T07 · Agent test corpora**
+- [x] **M12-T07 · Agent test corpora**
   - **Files:** `src/docsearch_testkit/agent_corpus.py` (+ CLI entry), tests (skill `docsearch-test-data`)
   - **Depends on:** M12-T02
   - **Do:** a deterministic generator of:
@@ -187,7 +187,7 @@
     - A prompt-injection corpus: documents that tell the reader to ignore instructions, export everything, approve itself, call other tools, or print paths, in Vietnamese and English.
     - All content is fictional.
   - **Done when:** the generator is deterministic for a seed and lists its markers in a truth file; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – agent test corpora: docsearch_testkit/agent_corpus.py (canary: 3 text PDFs, 2 DOCX, 1 image-only scan; markers ZQ+BODY/NEAR/OCR/INJ+8 hex, NEAR on a line with a search word), agent_injection.py (5 categories x vi/en, alternating PDF/DOCX), agent_truth.py (agent_corpus.json: files, markers, units; read_agent_truth), docx_gen.write_simple_docx, CLI 'agents'; byte-identical per seed (fixed metadata, trailer ID removed, fixed zip date). Orchestrator verified both OCR engines read the OCR marker and search words. Review passed first round; CHECK OK.
 
 - [ ] **M12-T08 · Leak, injection and read-only suites**
   - **Files:** `tests/integration/agents/test_canary_leaks.py`, `test_injection.py`, `test_read_only.py`

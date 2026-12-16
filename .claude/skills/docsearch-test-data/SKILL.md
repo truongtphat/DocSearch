@@ -32,3 +32,8 @@ All generators live in `src/docsearch_testkit/` (dev-only package, never shipped
 
 ## Docs
 Note new profiles, edge cases or query categories in the changelog entry of the task.
+
+## Agent corpora (M12-T07)
+- `python -m docsearch_testkit agents --out DIR [--seed 12]` writes `canary/` (text PDF, Word, one scanned PDF), `injection/` (5 categories x vi/en) and `agent_corpus.json` (truth).
+- Markers are `ZQ` + kind (`BODY`, `NEAR`, `OCR`, `INJ`) + 8 hex digits; `NEAR` shares a line with a search word, `OCR` sits only in the picture.
+- Byte-identical for a seed: fixed PDF dates, trailer ID removed, fixed zip date. Injection texts stay in `agent_injection.py` only.

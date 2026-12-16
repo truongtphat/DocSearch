@@ -7,16 +7,19 @@ Usage::
     python -m docsearch_testkit golden --set-a DIR --out FILE.toml [--seed 7]
     python -m docsearch_testkit demo --work DIR --out DIR [--count 60]
     python -m docsearch_testkit c --out DIR [--big-pages 1000] [--seed 4321]
+    python -m docsearch_testkit agents --out DIR [--seed 12]
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from docsearch.accuracy.golden import dump_golden
+from docsearch_testkit.agent_corpus import SEED as AGENT_SEED
+from docsearch_testkit.agent_corpus import generate_agent_corpus
 from docsearch_testkit.edge_cases import BIG_PAGES, SET_C_SEED, generate_set_c
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
@@ -52,6 +55,9 @@ def build_parser() -> argparse.ArgumentParser:
     edge.add_argument("--out", type=Path, required=True, help="output folder")
     edge.add_argument("--big-pages", type=int, default=BIG_PAGES, help="pages of the big file")
     edge.add_argument("--seed", type=int, default=SET_C_SEED, help="random seed")
+    agents = commands.add_parser("agents", help="generate the agent corpora (M12-T07)")
+    agents.add_argument("--out", type=Path, required=True, help="output folder")
+    agents.add_argument("--seed", type=int, default=AGENT_SEED, help="random seed")
     return parser
 
 
@@ -98,22 +104,31 @@ def _run_set_c(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_agents(args: argparse.Namespace) -> int:
+    result = generate_agent_corpus(args.out, seed=args.seed)
+    print(f"generated {len(result.files)} files, {len(result.markers)} markers")
+    return 0
+
+
+_HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
+    "a": _run_set_a,
+    "scans": _run_scans,
+    "golden": _run_golden,
+    "demo": _run_demo,
+    "c": _run_set_c,
+    "agents": _run_agents,
+}
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the command line and return the process exit code."""
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.command == "a":
-        return _run_set_a(args)
-    if args.command == "scans":
-        return _run_scans(args)
-    if args.command == "golden":
-        return _run_golden(args)
-    if args.command == "demo":
-        return _run_demo(args)
-    if args.command == "c":
-        return _run_set_c(args)
-    parser.print_help()
-    return 2
+    handler = _HANDLERS.get(args.command)
+    if handler is None:
+        parser.print_help()
+        return 2
+    return handler(args)
 
 
 if __name__ == "__main__":

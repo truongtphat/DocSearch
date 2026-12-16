@@ -179,6 +179,17 @@ def _write_package(path: Path, built: _Built) -> None:
             archive.writestr(info, text.encode("utf-8"))
 
 
+def write_simple_docx(path: Path, paragraphs: Sequence[str]) -> Path:
+    """Write a one-section DOCX with one body paragraph per line (no header, footer or notes).
+
+    Used by the agent corpora (M12-T07). The package is written with the same writer as the
+    set A files, so the zip date is fixed and the same lines always give the same bytes.
+    """
+    body = "".join(_paragraph(_text(line), False) for line in paragraphs)
+    _write_package(path, _Built("simple", "Đoạn văn", body, ()))
+    return path
+
+
 def _story_kind(member: str) -> str:
     stem = member.rsplit("/", 1)[-1]
     for kind in STORY_KINDS:

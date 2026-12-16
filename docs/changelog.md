@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T07 Agent test corpora
+- What: `python -m docsearch_testkit agents --out DIR [--seed 12]` writes two small fictional corpora for the agent leak and injection tests: canary documents (3 text PDFs, 2 Word files, 1 scanned page) with unique `ZQ…` marker strings in body text, next to the search words and on an OCR-only page, and 10 prompt-injection documents (ignore instructions, export everything, approve itself, call other tools, print paths; Vietnamese and English). `agent_corpus.json` lists every file and marker. The same seed gives byte-identical files. Checked: both OCR engines read the scanned page's marker.
+- Files: `src/docsearch_testkit/agent_corpus.py`, `agent_injection.py`, `agent_truth.py`, `docx_gen.py` (`write_simple_docx`), `__main__.py`, `tests/unit/testkit/test_agent_corpus.py`, skill `docsearch-test-data`.
+
 ## 2026-12-16 · M12-T06 AI agents settings and warning dialogs · v0.6.0
 - What: Settings has an **AI agents** tab: turn agent access on or off, see the agent apps that connected (name, version, state, access, last use), and Approve, Allow text or Revoke one; "How to connect…" shows ready setup text for Claude Desktop, Claude Code and other MCP programs with Copy buttons. Turning access on or approving an app shows the cloud warning, whose OK stays off until "I understand" is ticked; allowing document text shows a second warning. A badge next to Settings in the top bar shows how many apps wait for approval and opens the tab. Vietnamese texts are marked for owner review.
 - Files: `src/docsearch/gui/views/agents_page.py`, `agents_table.py`, `agent_warning_dialog.py`, `agent_connect_dialog.py`, `settings.py`, `top_bar.py`, `main_window.py`, `src/docsearch/gui/app.py`, `theme/stylesheet.py`, `i18n/en.toml`, `vi.toml`, tests, skill `docsearch-gui-screenshot` (four new screens).
