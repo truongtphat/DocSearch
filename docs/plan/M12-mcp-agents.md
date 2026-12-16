@@ -200,7 +200,7 @@
   - **Done when:** all three suites pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – leak, injection and read-only suites: tests/integration/agents (corpora indexed once per module – pass 1 with the builtin extractors, pass 2 with a truth-based fake OCR engine; all 16 files COMPLETE and the OCR marker searchable are asserted first); details client: no marker in replies, errors, log file, caplog or audit lines (one audit line per call); read_page hidden and refused for details, listed and working for text; every tool annotated read-only; injection text and markers only inside the document-content wrapper (walker also parses content[].text); DB snapshot (last_used blanked), settings, approvals and document hashes unchanged. Suite limiter raised to 10,000 calls (tests leaks, not the limiter). No product leak found. Orchestrator mutation check: three planted leaks each fail the suites. 15 tests, ~5 s. Review passed first round; CHECK OK.
 
-- [ ] **M12-T09 · Parity and speed**
+- [x] **M12-T09 · Parity and speed**
   - **Files:** `tests/integration/agents/test_tool_parity.py`, `tests/performance/test_agent_speed.py`
   - **Depends on:** M12-T04
   - **Do:**
@@ -208,7 +208,7 @@
     - `index_status` equals `docsearch status --json`.
     - Measure the p95 of a tool call over stdio on the performance index.
   - **Done when:** parity passes for every combination; p95 ≤ the M11 search budget + 50 ms; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – parity and speed: tests/integration/agents/test_tool_parity.py (search_documents vs docsearch --json search on the option cases – matches 30, sorts 8, periods 24, browses 17, dates 2, defaults 6 – 0 mismatches; tool uses its own period/from/to arguments, CLI its inline date: words; pages through limit 50 up to 100 pairs; index_status = status --json on files_by_kind, files_by_state, indexed, ocr, pages), tests/performance/test_agent_speed.py (python -m docsearch mcp serve on the 500-page synthetic index, 25 sequential calls under the 30/10 s limit, p95 0.021–0.074 s vs budget 0.25 s); option-case builder moved to tests/gui/parity_support.py (GUI parity unchanged). Orchestrator mutation check: reversed order and wrong total each fail the suite. Review passed first round; CHECK OK.
 
 - [ ] **M12-T10 · Integrations and docs**
   - **Files:**

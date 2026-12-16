@@ -9,15 +9,17 @@ CLI and the view model both read that index through the app-data folder (``DOCSE
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
 from typer.testing import CliRunner
 
+from docsearch.accuracy.golden import GoldenQuery
 from docsearch.cli.app import app
 from docsearch.cli.output import ExitCode
 from docsearch.common.paths import ENV_DATA_DIR
@@ -296,3 +298,101 @@ def app_reading(service: SearchService, case: OptionCase, today: date) -> Readin
         return Reading(outcome=None)
     assert model.error is None, case.case_id
     return Reading(outcome=read_model(model, grouped=False), browse=model.showing_browse)
+
+
+DAY_SPACING = 23  # file i (sorted by path) is i * 23 days older than today
+NOON = time(12, 0)
+MATCH_QUERIES = 6  # golden queries run with every match type
+SORT_QUERIES = 4  # golden queries run with newest and oldest
+PERIOD_QUERIES = 3  # golden queries run with every quick period
+OLDER_FROM_DAYS = 400  # the hand-set range: from 400 days ago ...
+OLDER_TO_DAYS = 90  # ... to 90 days ago
+
+
+@dataclass(frozen=True, slots=True)
+class OptionCases:
+    """The cases of each group, built from the golden queries and today."""
+
+    matches: tuple[OptionCase, ...]
+    sorts: tuple[OptionCase, ...]
+    periods: tuple[OptionCase, ...]
+    browses: tuple[OptionCase, ...]
+    dates: tuple[OptionCase, ...]
+    defaults: tuple[OptionCase, ...]
+
+
+def spread_dates(root: Path, today: date) -> None:
+    """Give each generated PDF under ``root`` a modified time at noon, ``i * 23`` days ago."""
+    for index, path in enumerate(sorted(root.rglob("*.pdf"))):
+        stamp = datetime.combine(today - timedelta(days=index * DAY_SPACING), NOON).timestamp()
+        os.utime(path, (stamp, stamp))
+
+
+def option_world(base: Path, today: date) -> World:
+    """Set A generated under ``base`` and indexed, its modified times spread over two years."""
+    return index_set(base, prepare=lambda root: spread_dates(root, today))
+
+
+def build_option_cases(
+    queries: Sequence[GoldenQuery], today: date, period_queries: Sequence[GoldenQuery]
+) -> OptionCases:
+    """The option cases: every match type, newest and oldest, every period, browses, dates."""
+    ordered = sorted(queries, key=lambda query: query.id)
+    matches = tuple(
+        OptionCase(f"{query.id}-match-{match.value}", query.query, match=match)
+        for query in ordered[:MATCH_QUERIES]
+        for match in MatchType
+    )
+    sorts = tuple(
+        OptionCase(f"{query.id}-sort-{sort.value}", query.query, sort=sort)
+        for query in ordered[:SORT_QUERIES]
+        for sort in (SortOrder.NEWEST, SortOrder.OLDEST)
+    )
+    periods = tuple(
+        OptionCase(f"{query.id}-period-{period.value}", query.query, period=period)
+        for query in period_queries
+        for period in Period
+    )
+    browses = [OptionCase(f"browse-{p.value}", "", period=p, browse=True) for p in Period]
+    browses.append(OptionCase("browse-type-pdf", "", kind=FileKind.PDF, browse=True))
+    browses += [
+        OptionCase(f"browse-oldest-{p.value}", "", period=p, sort=SortOrder.OLDEST, browse=True)
+        for p in Period
+    ]
+    dates = hand_set_cases(ordered[0].query, today)
+    defaults = tuple(
+        OptionCase(f"{query.id}-default", query.query, default_match=True)
+        for query in ordered
+        if len(query.query.split()) >= 2
+    )[:MATCH_QUERIES]
+    return OptionCases(matches, sorts, periods, tuple(browses), dates, defaults)
+
+
+def hand_set_cases(text: str, today: date) -> tuple[OptionCase, ...]:
+    """The two hand-set date range cases: words in the range, and a browse of the range."""
+    days = (today - timedelta(days=OLDER_FROM_DAYS), today - timedelta(days=OLDER_TO_DAYS))
+    return (
+        OptionCase("dates-words", text, dates=days),
+        OptionCase("dates-browse", "", dates=days, browse=True),
+    )
+
+
+def total_of(reading: Reading) -> int:
+    """The total of a reading; 0 when the search was refused."""
+    return reading.outcome.total if reading.outcome is not None else 0
+
+
+def pairs_of(reading: Reading) -> tuple[Pair, ...]:
+    """The first ``(file, page)`` pairs of a reading; empty when the search was refused."""
+    return () if reading.outcome is None else reading.outcome.pairs
+
+
+def most_hits(
+    queries: Sequence[GoldenQuery], service: SearchService, today: date
+) -> tuple[GoldenQuery, ...]:
+    """The PERIOD_QUERIES golden queries with the most hits without a period (ties by id)."""
+    totals = [
+        (total_of(app_reading(service, OptionCase(q.id, q.query), today)), q.id, q) for q in queries
+    ]
+    totals.sort(key=lambda row: (-row[0], row[1]))
+    return tuple(query for _, _, query in totals[:PERIOD_QUERIES])

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T09 Agent tool parity and speed
+- What: the MCP `search_documents` tool gives exactly what `docsearch --json search` gives (files, pages, order, total) for every match type, newest/oldest, every period, set dates, browse and the default phrase search on the golden cases (87 cases, no difference); `index_status` equals `docsearch --json status` on the shared numbers. A tool call over stdio on the 500-page synthetic index takes 0.02–0.07 s at p95 (budget 0.25 s). Checked by planting a reversed order and a wrong total in the tool: both make the suite fail. The case builder of the app/CLI option parity moved to `tests/gui/parity_support.py` so both suites use the same cases.
+- Files: `tests/integration/agents/test_tool_parity.py`, `tests/performance/test_agent_speed.py`, `tests/gui/parity_support.py`, `tests/gui/test_parity_options.py`.
+- Measurements: tool call p95 over stdio 0.021 / 0.074 / 0.022 / 0.024 s (four runs; budget 0.25 s).
+
 ## 2026-12-16 · M12-T08 Leak, injection and read-only suites
 - What: three integration suites index the agent corpora for real (text PDF, Word, a scanned page read by a fake OCR engine) and drive the MCP session: an agent app with file-details access sees no marker in any result, error, log or audit line; it does not see and cannot call `read_page`; with text access, markers and prompt-injection text only ever appear inside the document-content wrapper; injection documents change nothing (index, settings, approvals, documents). No leak found. Checked by planting three leaks (snippet in a details result, text outside the wrapper, snippet in a log line): each makes the suites fail.
 - Files: `tests/integration/agents/` (`_agent_index.py`, `conftest.py`, `test_canary_leaks.py`, `test_injection.py`, `test_read_only.py`).

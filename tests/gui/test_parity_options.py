@@ -4,59 +4,41 @@ Set A is generated and indexed once. Its files get modified times spread over ab
 (file *i*, sorted by path, is ``i * 23`` days older than today), so each quick period selects a
 different set of files. Each case is then run through ``docsearch search --json`` and through the
 search view model, and the two must agree: the same refusal, or the same browse flag, total and
-ordered rows. The helpers are shared with ``test_parity`` through ``parity_support``.
+ordered rows. The case builder and the readings are shared through ``parity_support``; the MCP
+tool parity (``tests/integration/agents/test_tool_parity.py``) uses the same cases.
 """
 
 from __future__ import annotations
 
-import os
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime, time, timedelta
-from pathlib import Path
+from datetime import date
 
 import pytest
 from typer.testing import CliRunner
 
-from docsearch.accuracy.golden import GoldenQuery
 from docsearch.config.settings import Settings
-from docsearch.domain.enums import FileKind
-from docsearch.domain.search_spec import MatchType, Period, SortOrder
+from docsearch.domain.search_spec import SortOrder
 from docsearch.services.search import SearchService
 from docsearch_testkit.golden_gen import build_golden
 from tests.gui.parity_support import (
     OptionCase,
     Reading,
     app_reading,
+    build_option_cases,
     cli_reading,
-    index_set,
+    most_hits,
+    option_world,
+    pairs_of,
+    total_of,
     use_index,
 )
 
 pytestmark = pytest.mark.gui
 
-DAY_SPACING = 23  # file i (sorted by path) is i * 23 days older than today
-NOON = time(12, 0)
-MATCH_QUERIES = 6  # golden queries run with every match type
-SORT_QUERIES = 4  # golden queries run with newest and oldest
-PERIOD_QUERIES = 3  # golden queries run with every quick period
 MIN_MATCH_TYPES_WITH_HITS = 3
 MIN_PERIODS_NON_EMPTY = 5
 MIN_WORDS_PERIODS_NON_EMPTY = 12  # of the 24 words+period cases (3 queries x 8 periods)
-OLDER_FROM_DAYS = 400  # the hand-set range: from 400 days ago ...
-OLDER_TO_DAYS = 90  # ... to 90 days ago
-
-
-@dataclass(frozen=True, slots=True)
-class OptionCases:
-    """The cases of each group, built from the golden queries and today."""
-
-    matches: tuple[OptionCase, ...]
-    sorts: tuple[OptionCase, ...]
-    periods: tuple[OptionCase, ...]
-    browses: tuple[OptionCase, ...]
-    dates: tuple[OptionCase, ...]
-    defaults: tuple[OptionCase, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,67 +66,6 @@ class Groups:
     defaults: tuple[Compared, ...]
 
 
-def spread_dates(root: Path, today: date) -> None:
-    """Give each generated PDF under ``root`` a modified time at noon, ``i * 23`` days ago."""
-    for index, path in enumerate(sorted(root.rglob("*.pdf"))):
-        stamp = datetime.combine(today - timedelta(days=index * DAY_SPACING), NOON).timestamp()
-        os.utime(path, (stamp, stamp))
-
-
-def build_option_cases(
-    queries: Sequence[GoldenQuery], today: date, period_queries: Sequence[GoldenQuery]
-) -> OptionCases:
-    """The option cases: every match type, newest and oldest, every period, browses, dates."""
-    ordered = sorted(queries, key=lambda query: query.id)
-    matches = tuple(
-        OptionCase(f"{query.id}-match-{match.value}", query.query, match=match)
-        for query in ordered[:MATCH_QUERIES]
-        for match in MatchType
-    )
-    sorts = tuple(
-        OptionCase(f"{query.id}-sort-{sort.value}", query.query, sort=sort)
-        for query in ordered[:SORT_QUERIES]
-        for sort in (SortOrder.NEWEST, SortOrder.OLDEST)
-    )
-    periods = tuple(
-        OptionCase(f"{query.id}-period-{period.value}", query.query, period=period)
-        for query in period_queries
-        for period in Period
-    )
-    browses = [OptionCase(f"browse-{p.value}", "", period=p, browse=True) for p in Period]
-    browses.append(OptionCase("browse-type-pdf", "", kind=FileKind.PDF, browse=True))
-    browses += [
-        OptionCase(f"browse-oldest-{p.value}", "", period=p, sort=SortOrder.OLDEST, browse=True)
-        for p in Period
-    ]
-    dates = _hand_set_cases(ordered[0].query, today)
-    defaults = tuple(
-        OptionCase(f"{query.id}-default", query.query, default_match=True)
-        for query in ordered
-        if len(query.query.split()) >= 2
-    )[:MATCH_QUERIES]
-    return OptionCases(matches, sorts, periods, tuple(browses), dates, defaults)
-
-
-def _hand_set_cases(text: str, today: date) -> tuple[OptionCase, ...]:
-    days = (today - timedelta(days=OLDER_FROM_DAYS), today - timedelta(days=OLDER_TO_DAYS))
-    return (
-        OptionCase("dates-words", text, dates=days),
-        OptionCase("dates-browse", "", dates=days, browse=True),
-    )
-
-
-def most_hits(
-    queries: Sequence[GoldenQuery], service: SearchService, today: date
-) -> tuple[GoldenQuery, ...]:
-    """The PERIOD_QUERIES golden queries with the most hits without a period (ties by id)."""
-    totals = [
-        (_total(app_reading(service, OptionCase(q.id, q.query), today)), q.id, q) for q in queries
-    ]
-    totals.sort(key=lambda row: (-row[0], row[1]))
-    return tuple(query for _, _, query in totals[:PERIOD_QUERIES])
-
-
 def _compare(
     cases: Sequence[OptionCase], runner: CliRunner, service: SearchService, today: date
 ) -> tuple[Compared, ...]:
@@ -158,10 +79,7 @@ def _compare(
 def groups(tmp_path_factory: pytest.TempPathFactory) -> Groups:
     """Set A indexed with its dates spread, then every option case read both ways once."""
     today = date.today()
-    indexed = index_set(
-        tmp_path_factory.mktemp("parity_options"),
-        prepare=lambda root: spread_dates(root, today),
-    )
+    indexed = option_world(tmp_path_factory.mktemp("parity_options"), today)
     queries = sorted(build_golden(indexed.root), key=lambda query: query.id)
     runner = CliRunner()
     with pytest.MonkeyPatch.context() as patch:
@@ -183,14 +101,6 @@ def groups(tmp_path_factory: pytest.TempPathFactory) -> Groups:
 
 def _mismatches(rows: Sequence[Compared]) -> list[str]:
     return [row.case.case_id for row in rows if row.mismatch]
-
-
-def _total(reading: Reading) -> int:
-    return reading.outcome.total if reading.outcome is not None else 0
-
-
-def _pairs(reading: Reading) -> tuple[tuple[str, int], ...]:
-    return () if reading.outcome is None else reading.outcome.pairs
 
 
 def test_every_match_type_gives_the_same_hits_in_cli_and_app(groups: Groups) -> None:
@@ -229,14 +139,14 @@ def test_the_default_search_gives_the_same_hits_in_cli_and_app(groups: Groups) -
     assert groups.defaults
     mismatches = _mismatches(groups.defaults)
     assert mismatches == [], f"{len(mismatches)} of {len(groups.defaults)} default cases differ"
-    assert any(_total(row.app) > 0 for row in groups.defaults)
+    assert any(total_of(row.app) > 0 for row in groups.defaults)
 
 
 def test_the_option_cases_are_not_trivially_empty(groups: Groups) -> None:
     """Guards: hits on both sides for several match types, several non-empty periods, and
     newest and oldest ordering differently for at least one search."""
     types_with_hits = {
-        row.case.match for row in groups.matches if _total(row.cli) > 0 and _total(row.app) > 0
+        row.case.match for row in groups.matches if total_of(row.cli) > 0 and total_of(row.app) > 0
     }
     assert len(types_with_hits) >= MIN_MATCH_TYPES_WITH_HITS, (
         f"only {len(types_with_hits)} match types have hits on both sides"
@@ -248,12 +158,12 @@ def test_the_option_cases_are_not_trivially_empty(groups: Groups) -> None:
         and row.case.sort is SortOrder.RELEVANCE
         and row.case.kind is None
     ]
-    non_empty = [row for row in plain_periods if _total(row.app) > 0]
+    non_empty = [row for row in plain_periods if total_of(row.app) > 0]
     assert len(non_empty) >= MIN_PERIODS_NON_EMPTY, (
         f"only {len(non_empty)} of {len(plain_periods)} periods select files"
     )
     words_with_period = [
-        row for row in groups.periods if _total(row.cli) > 0 and _total(row.app) > 0
+        row for row in groups.periods if total_of(row.cli) > 0 and total_of(row.app) > 0
     ]
     assert len(words_with_period) >= MIN_WORDS_PERIODS_NON_EMPTY, (
         f"only {len(words_with_period)} of {len(groups.periods)} words+period cases have hits"
@@ -267,7 +177,7 @@ def test_the_option_cases_are_not_trivially_empty(groups: Groups) -> None:
         row.case.case_id
         for row in groups.sorts
         if row.case.case_id.endswith("-sort-oldest")
-        and _pairs(row.app)
-        != _pairs(newest_by_query[row.case.case_id.removesuffix("-sort-oldest")].app)
+        and pairs_of(row.app)
+        != pairs_of(newest_by_query[row.case.case_id.removesuffix("-sort-oldest")].app)
     ]
     assert reordered, "newest and oldest give the same order for every search"
