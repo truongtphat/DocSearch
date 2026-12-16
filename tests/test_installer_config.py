@@ -286,10 +286,11 @@ def test_driver_requires_the_prereq_file(ps1: str) -> None:
     assert r"dist\prereq\SumatraPDF-install.exe is missing" in ps1
 
 
-def test_setup_uses_the_drawn_icon(iss: str) -> None:
-    assert r"SetupIconFile=icon\DocSearch.ico" in _section(iss, "[Setup]")
+def test_setup_uses_its_own_icon(iss: str) -> None:
+    assert r"SetupIconFile=icon\DocSearch-Setup.ico" in _section(iss, "[Setup]")
 
 
 def test_driver_draws_the_icon_before_compiling(ps1: str) -> None:
-    assert "make_app_icon.py" in ps1
+    assert "make_app_icon.py --kind installer" in ps1
+    assert r"build\icon\DocSearch-Setup.ico" in ps1
     assert ps1.index("make_app_icon.py") < ps1.index("$iscc = Find-Iscc")

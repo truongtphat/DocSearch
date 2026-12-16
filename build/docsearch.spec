@@ -114,6 +114,8 @@ def _datas() -> list[tuple[str, str]]:
         items.append((str(guide), cfg.GUIDE_TARGET))
     for picture in sorted((ROOT / cfg.GUIDE_IMAGE_SOURCE).glob("guide-*.png")):
         items.append((str(picture), cfg.GUIDE_IMAGE_TARGET))
+    for picture in sorted((ROOT / cfg.ICON_SOURCE).glob("*.png")):
+        items.append((str(picture), cfg.ICON_TARGET))
     items.extend(_agent_datas())
     return items
 

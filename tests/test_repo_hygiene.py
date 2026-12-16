@@ -418,6 +418,8 @@ def test_allowlist_suppresses_only_the_listed_rule(tmp_path: Path) -> None:
 # Every allowlist entry needs a decision in docs/decisions.md; list each one here with its id.
 APPROVED_ALLOWLIST = [
     ("office-binary", "docs/img/gui/*.png"),  # D-055: synthetic GUI screenshots
+    ("office-binary", "src/docsearch/gui/resources/icons/*.png"),  # D-096: app icon pictures
+    ("office-binary", "build/assets/*.png"),  # D-096: installer icon picture
 ]
 
 

@@ -85,3 +85,6 @@ SEVENZIP_FILES: tuple[str, ...] = ("7z.exe", "7z.dll")
 SEVENZIP_LICENCE_NAME = "7-Zip-License.txt"
 # The app icon (M10-T09): drawn by scripts/make_app_icon.py, git-ignored, never committed.
 ICON_FILE = "build/icon/DocSearch.ico"
+# The app icon pictures (D-096): gui/icons.py reads them at run time from resource_dir().
+ICON_SOURCE = "src/docsearch/gui/resources/icons"
+ICON_TARGET = f"{RESOURCE_PACKAGE}/gui/resources/icons"

@@ -1,11 +1,13 @@
-"""Write the app icon as a multi-size Windows .ico file (M10-T09).
+"""Write the app or installer icon as a multi-size Windows .ico file (M10-T09, D-096).
 
-The picture is drawn by docsearch.gui.icons, one drawing per size (no down-scaling of one image),
-so the small sizes stay sharp. The file is a build input: scripts/build.ps1 and scripts/installer.ps1
-write it to build/icon/DocSearch.ico, which git ignores.
+The pictures are the owner's design, kept as PNG files: the app icon in
+``src/docsearch/gui/resources/icons`` (a simplified picture for 32 px and below, see
+docsearch.gui.icon_files) and the installer icon in ``build/assets/installer-icon.png``. Every
+size is scaled from them on its own. The .ico files are build inputs: scripts/build.ps1 and
+scripts/installer.ps1 write them to build/icon/, which git ignores.
 
 Run from the repository root with the project venv:
-    .venv\\Scripts\\python scripts/make_app_icon.py [--out build/icon/DocSearch.ico]
+    .venv\\Scripts\\python scripts/make_app_icon.py [--kind app|installer] [--out FILE.ico]
 
 Exit 0 when the file is written; exit 1 with a message on stderr otherwise.
 """
@@ -13,72 +15,65 @@ Exit 0 when the file is written; exit 1 with a message on stderr otherwise.
 from __future__ import annotations
 
 import argparse
-import io
-import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
-# Drawing needs no display; set before any Qt object is created (the platform is read then).
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+from PIL import Image
 
-from PIL import Image  # noqa: E402 - imports follow the platform setting above
-from PySide6.QtCore import QBuffer, QByteArray, QIODevice  # noqa: E402
-from PySide6.QtGui import QGuiApplication, QImage  # noqa: E402
-
-from docsearch.gui.icons import APP_ICON_SIZES, app_icon_image  # noqa: E402
+from docsearch.gui.icon_files import APP_ICON_SIZES, icon_source
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_OUT = ROOT / "build" / "icon" / "DocSearch.ico"
+INSTALLER_SOURCE = ROOT / "build" / "assets" / "installer-icon.png"
+DEFAULT_OUT = {
+    "app": ROOT / "build" / "icon" / "DocSearch.ico",
+    "installer": ROOT / "build" / "icon" / "DocSearch-Setup.ico",
+}
 
 
-def _application() -> QGuiApplication:
-    existing = QGuiApplication.instance()
-    if isinstance(existing, QGuiApplication):
-        return existing
-    return QGuiApplication([])
+def _installer_source(size: int) -> Path:
+    del size  # one picture for every size
+    return INSTALLER_SOURCE
 
 
-def _to_pillow(image: QImage) -> Image.Image:
-    """The picture as an RGBA Pillow image, passed through PNG bytes in memory."""
-    data = QByteArray()
-    buffer = QBuffer(data)
-    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    try:
-        if not image.save(buffer, "PNG"):
-            raise RuntimeError("the icon picture could not be encoded")
-    finally:
-        buffer.close()
-    with Image.open(io.BytesIO(bytes(data))) as opened:
-        return opened.convert("RGBA")
+SOURCES: dict[str, Callable[[int], Path]] = {"app": icon_source, "installer": _installer_source}
 
 
-def write_icon(out: Path) -> int:
+def _picture(path: Path, size: int) -> Image.Image:
+    """``path`` scaled to ``size`` x ``size`` as RGBA."""
+    with Image.open(path) as opened:
+        return opened.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+
+
+def write_icon(out: Path, kind: str = "app") -> int:
     """Write ``out`` with one picture per size in APP_ICON_SIZES. Returns the number of sizes."""
-    app = _application()
-    images = [_to_pillow(app_icon_image(size)) for size in APP_ICON_SIZES]
+    source = SOURCES[kind]
+    images = [_picture(source(size), size) for size in APP_ICON_SIZES]
     out.parent.mkdir(parents=True, exist_ok=True)
+    # Pillow writes the sizes from the largest picture unless each one is given: pass them all.
     images[-1].save(
         out,
         format="ICO",
         sizes=[(size, size) for size in APP_ICON_SIZES],
         append_images=images[:-1],
     )
-    del app  # kept alive until the pictures are drawn and saved
     return len(APP_ICON_SIZES)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Write the DocSearch app icon (.ico).")
-    parser.add_argument(
-        "--out", type=Path, default=DEFAULT_OUT, help="the .ico file to write (default: %(default)s)"
+    parser = argparse.ArgumentParser(
+        description="Write the DocSearch app or installer icon (.ico)."
     )
+    parser.add_argument("--kind", choices=sorted(SOURCES), default="app", help="which icon")
+    parser.add_argument("--out", type=Path, help="the .ico file to write (default: build/icon/)")
     args = parser.parse_args(argv)
+    out: Path = args.out or DEFAULT_OUT[args.kind]
     try:
-        count = write_icon(args.out)
-    except (OSError, RuntimeError, ValueError) as exc:
+        count = write_icon(out, args.kind)
+    except (OSError, ValueError) as exc:
         print(f"ICON FAILED: {exc}", file=sys.stderr)
         return 1
-    print(f"ICON OK {args.out} ({count} sizes)")
+    print(f"ICON OK {out} ({count} sizes)")
     return 0
 
 

@@ -56,14 +56,14 @@ if (-not (Test-Path -LiteralPath "dist\prereq\SumatraPDF-install.exe")) {
     exit 1
 }
 
-# 2. The app icon for the setup (SetupIconFile). Cheap, and it exists even when dist was built earlier.
+# 2. The setup's own icon (SetupIconFile, D-096). Cheap, and it exists even when dist was built earlier.
 Write-Host "== icon"
 $py = ".\.venv\Scripts\python.exe"
 if (-not (Test-Path -LiteralPath $py)) {
     Write-Host "INSTALLER FAILED at: icon (no .venv; run the setup in docs/dev-guide.md)"
     exit 1
 }
-& $py scripts\make_app_icon.py --out build\icon\DocSearch.ico
+& $py scripts\make_app_icon.py --kind installer --out build\icon\DocSearch-Setup.ico
 if ($LASTEXITCODE -ne 0) { Write-Host "INSTALLER FAILED at: icon (exit $LASTEXITCODE)"; exit 1 }
 
 # 3. Compile. Without Inno Setup the installer is not built; this is reported, never faked.

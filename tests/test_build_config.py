@@ -381,6 +381,17 @@ def test_build_config_bundles_the_agent_command_files(cfg: ModuleType) -> None:
     assert "cfg.AGENTS_TARGET" in spec_text
 
 
+def test_build_config_bundles_the_app_icon_pictures(cfg: ModuleType) -> None:
+    source = REPO / cfg.ICON_SOURCE
+    spec_text = SPEC.read_text(encoding="utf-8")
+
+    assert (source / "app-icon.png").is_file()
+    assert (source / "app-icon-small.png").is_file()
+    assert cfg.ICON_TARGET == "docsearch/gui/resources/icons"
+    assert "cfg.ICON_SOURCE" in spec_text
+    assert "cfg.ICON_TARGET" in spec_text
+
+
 def test_gitignore_ignores_the_drawn_icon_folder() -> None:
     gitignore = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
 

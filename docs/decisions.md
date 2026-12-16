@@ -531,7 +531,7 @@ Template:
   - M10 gets task M10-T08.
 
 ## D-079 · The app icon is drawn in code; the build makes the .ico
-- **Date:** 2026-12-10 · **Status:** Accepted (owner request)
+- **Date:** 2026-12-10 · **Status:** Superseded by D-096
 - **Context:** the app had no icon: PyInstaller's default on the programs, Qt's default on the window and plain coloured dots in the tray. The repo commits no image files (the hygiene test flags `.png`), and the tray icons were already drawn with QPainter.
 - **Decision:**
   - Design chosen by the owner: a white page with a folded corner and a magnifying glass on a blue rounded square, in theme colours (`icon_*` tokens). Below 32 px the text lines are left out so it stays readable at 16 px.
@@ -750,3 +750,14 @@ Template:
   - The milestone status table moves to a "Milestone status" section of `docs/roadmap.md`. `commit_tool.py push` now compares that table (not README) with `docs/plan/README.md`.
   - README screenshots (`docs/img/gui/readme-*.png`) come from `docsearch-gui-screenshot` on its fictional corpus with `--out C:/Demo`, so the result rows show a neutral folder and no machine path. This extends D-055 (synthetic screenshots in `docs/img/gui`) to that script. The short demo `readme-demo.gif` (8 frames, 960 px, about 100 KB: Overview, typing a word, results, a PDF preview, a Word preview) is recorded the same way, on the same corpus and folder, by `docsearch-gui-screenshot/scripts/demo_gif.py`.
 - **Consequences:** CLAUDE.md doc-sync table, `docsearch-commit`, `docsearch-milestone-gate` and `docsearch-phase` updated.
+
+## D-096 · App and installer icons from the owner's design pictures
+- **Date:** 2026-12-16 · **Status:** Accepted (owner: "create a new icon, update the app's icon and add an installer icon"; chose variant 1)
+- **Context:** since D-079 the icon was drawn in code. The owner had new pictures generated with an image AI (same idea: a white page with a folded corner and a magnifier on a blue rounded square) and wants a separate installer icon.
+- **Decision:**
+  - The pictures are committed as cleaned PNGs: `src/docsearch/gui/resources/icons/app-icon.png` (512 px, used from 40 px up) and `app-icon-small.png` (256 px, thicker shapes, used at 32 px and below), and `build/assets/installer-icon.png` (512 px, the same mark with a green download badge). Cleaning: cropped to the icon, the generator's corner mark and the faint drop shadow removed, corners fully transparent.
+  - `gui/icon_files.py` says which picture each size uses; `gui/icons.py` scales it (halving steps, then a smooth scale) for the window and the tray, which keeps its status dot.
+  - `scripts/make_app_icon.py --kind app|installer` writes the multi-size `.ico` with Pillow: `build/icon/DocSearch.ico` for both programs (PyInstaller) and `build/icon/DocSearch-Setup.ico` for the setup (`SetupIconFile`). The PyInstaller bundle carries the app pictures under `docsearch/gui/resources/icons`.
+  - The hygiene allowlist accepts PNGs only in those two folders. The pictures show no document content. The originals stay outside the repo.
+  - The drawing code and the `icon_background`, `icon_page`, `icon_page_fold`, `icon_lines`, `icon_lens` tokens are removed; `icon_dot_ring` stays for the tray dot.
+- **Consequences:** a change of the icon is a change of these PNGs plus a rebuild. Supersedes D-079.

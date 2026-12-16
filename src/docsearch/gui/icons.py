@@ -1,26 +1,24 @@
-"""Icons drawn at run time, no binary assets (M5-T09, M10-T09).
+"""App and tray icons (M5-T09, M10-T09, D-096).
 
-The app icon (a white page with a folded corner and a magnifying glass on a blue rounded square)
-is drawn for every size in :data:`APP_ICON_SIZES`. The tray icons are the app icon at tray size
-with a filled status dot in the bottom-right corner. The build turns the same drawing into the
-multi-size ``.ico`` (scripts/make_app_icon.py).
+The app icon is the owner's design (a white page with a folded corner and a magnifying glass on a
+blue rounded square), scaled from the pictures in ``gui/resources/icons`` (see ``icon_files``) for
+every size in :data:`APP_ICON_SIZES`. The tray icons are the app icon at tray size with a filled
+status dot in the bottom-right corner. The build makes the programs' ``.ico`` from the same
+pictures (scripts/make_app_icon.py).
 
 Needs a ``QGuiApplication``; call these functions after the application exists.
 """
 
 from __future__ import annotations
 
-import math
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QIcon, QImage, QPainter, QPen, QPixmap
 
-from PySide6.QtCore import QPointF, QRectF, Qt
-from PySide6.QtGui import QIcon, QImage, QPainter, QPen, QPixmap, QPolygonF
-
+from docsearch.common.errors import DocSearchError
+from docsearch.gui.icon_files import APP_ICON_SIZES, icon_source
 from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.viewmodels.tray_vm import TrayState
 
-APP_ICON_SIZES: tuple[int, ...] = (16, 20, 24, 32, 40, 48, 64, 128, 256)
-# The text lines of the page are drawn only from this size up; smaller icons stay readable.
-TEXT_LINES_MIN_SIZE = 32
 ICON_SIZE = 32
 # Status dot of the tray icon: centre, radius and white ring width.
 DOT_CENTRE: tuple[int, int] = (ICON_SIZE - 8, ICON_SIZE - 8)
@@ -34,20 +32,35 @@ COLOURS: dict[TrayState, str] = {
 }
 
 
+class IconMissingError(DocSearchError):
+    """An app icon picture is missing or cannot be read (a broken install)."""
+
+
 def app_icon_image(size: int) -> QImage:
-    """The app icon drawn at ``size`` x ``size`` pixels, with a transparent background."""
-    image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
-    image.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(image)
-    try:
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        _draw_background(painter, size)
-        _draw_page(painter, size)
-        if size >= TEXT_LINES_MIN_SIZE:
-            _draw_text_lines(painter, size)
-        _draw_magnifier(painter, size)
-    finally:
-        painter.end()
+    """The app icon at ``size`` x ``size`` pixels, with a transparent background.
+
+    The picture is halved step by step and then scaled to the size, which keeps thin lines
+    smooth (one big smooth scale would alias them).
+    """
+    path = icon_source(size)
+    image = QImage(str(path))
+    if image.isNull():
+        raise IconMissingError(f"icon picture missing or unreadable: {path.name}")
+    image = image.convertToFormat(QImage.Format.Format_ARGB32_Premultiplied)
+    while image.width() >= 2 * size:
+        image = image.scaled(
+            image.width() // 2,
+            image.height() // 2,
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
+    if image.width() != size:
+        image = image.scaled(
+            size,
+            size,
+            Qt.AspectRatioMode.IgnoreAspectRatio,
+            Qt.TransformationMode.SmoothTransformation,
+        )
     return image
 
 
@@ -69,57 +82,6 @@ def state_icon(state: TrayState) -> QIcon:
 def state_icons() -> dict[TrayState, QIcon]:
     """The icon of every tray state, built once for the tray to switch between."""
     return {state: state_icon(state) for state in TrayState}
-
-
-def _draw_background(painter: QPainter, size: int) -> None:
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(qcolor(TOKENS.icon_background))
-    radius = 0.22 * size
-    painter.drawRoundedRect(QRectF(0.0, 0.0, size, size), radius, radius)
-
-
-def _draw_page(painter: QPainter, size: int) -> None:
-    """A white page whose top-right corner is folded: the body, then the fold triangle."""
-    left, right = 0.22 * size, 0.68 * size
-    top, bottom = 0.16 * size, 0.84 * size
-    fold = 0.16 * size
-    body = [(left, top), (right - fold, top), (right, top + fold), (right, bottom), (left, bottom)]
-    fold_flap = [(right - fold, top), (right - fold, top + fold), (right, top + fold)]
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(qcolor(TOKENS.icon_page))
-    painter.drawPolygon(_polygon(body))
-    painter.setBrush(qcolor(TOKENS.icon_page_fold))
-    painter.drawPolygon(_polygon(fold_flap))
-
-
-def _polygon(points: list[tuple[float, float]]) -> QPolygonF:
-    return QPolygonF([QPointF(x, y) for x, y in points])
-
-
-def _draw_text_lines(painter: QPainter, size: int) -> None:
-    """Three bars standing for text on the page."""
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(qcolor(TOKENS.icon_lines))
-    height = max(1.0, 0.04 * size)
-    for top, width in ((0.36, 0.30), (0.46, 0.24), (0.56, 0.18)):
-        painter.drawRect(QRectF(0.28 * size, top * size, width * size, height))
-
-
-def _draw_magnifier(painter: QPainter, size: int) -> None:
-    """The handle, then the white lens with its dark ring, so the lens covers the handle's start."""
-    centre = QPointF(0.60 * size, 0.60 * size)
-    radius = 0.16 * size
-    offset = radius * math.sqrt(0.5)
-    handle = QPen(qcolor(TOKENS.icon_lens), max(2.0, 0.09 * size))
-    handle.setCapStyle(Qt.PenCapStyle.RoundCap)
-    painter.setPen(handle)
-    painter.drawLine(
-        QPointF(centre.x() + offset, centre.y() + offset),
-        QPointF(0.86 * size, 0.86 * size),
-    )
-    painter.setPen(QPen(qcolor(TOKENS.icon_lens), max(1.5, 0.07 * size)))
-    painter.setBrush(qcolor(TOKENS.icon_page))
-    painter.drawEllipse(centre, radius, radius)
 
 
 def _draw_status_dot(pixmap: QPixmap, colour: str) -> None:

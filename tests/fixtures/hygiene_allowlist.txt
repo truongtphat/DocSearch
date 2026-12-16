@@ -12,3 +12,7 @@
 
 # D-055: synthetic GUI screenshots made by scripts/make_gui_screenshots.py
 office-binary:docs/img/gui/*.png
+
+# D-096: the owner's app and installer icon pictures (no document content)
+office-binary:src/docsearch/gui/resources/icons/*.png
+office-binary:build/assets/*.png
