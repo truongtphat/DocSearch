@@ -134,7 +134,7 @@
 
 - [ ] **M13-T15 · Gate: e-invoice data**
   - **Files:** `docs/plan/M13-einvoice-data.md` (gate result)
-  - **Depends on:** M13-T01 … M13-T14, M13-T16
+  - **Depends on:** M13-T01 … M13-T14, M13-T16, M13-T17, M13-T18
   - **Do:** run skill `docsearch-milestone-gate` against the gate above.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
@@ -144,4 +144,18 @@
   - **Depends on:** M13-T08 (and the M12 tool server)
   - **Do:** an MCP tool `get_invoices` (the `invoices list` filters; added by D-086) over the invoice service, behind the same access rules as every agent tool (M12): for a client that may only see file details, invoice rows give document id, file name, form, serial, number, date, currency and the flags; party names, tax codes, amounts and lines are document content and are returned only to a client allowed to see document text. Results are labelled as document content.
   - **Done when:** tool results equal `invoices list --json` for the same filters (parity test); the canary leak test of M12-T08 covers the new tool; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T17 · Retry pages that failed because OCR was missing**
+  - **Files:** `src/docsearch/jobs/`, `src/docsearch/index/` (OCR job repository), `src/docsearch/services/` (OCR pass, status), tests
+  - **Depends on:** – (added by D-097)
+  - **Do:** keep "OCR not available" (`OcrUnavailableError`: engine or language data missing) apart from page-specific OCR failures. When OCR is not available, do not use up a page's attempts; report "OCR not available" in the status. When the OCR pass starts and the engine is available, put every page that failed only because OCR was not available back in the queue with its attempts reset; its file leaves the problem list once it completes. Page-specific failures are not retried automatically.
+  - **Done when:** a test with a fake engine that is first unavailable and then available ends with every page done and no `ocr_failed` file, with no Retry click; a page that fails for a page-specific reason stays failed; `docsearch status` shows the "not available" reason while it lasts; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M13-T18 · `docsearch retry` command**
+  - **Files:** `src/docsearch/cli/commands/retry_cmd.py`, its registration, `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, tests
+  - **Depends on:** – (added by D-097)
+  - **Do:** skill `docsearch-cli-command`. `docsearch retry PATH` re-queues one failed file and `docsearch retry --all` every failed file, through the same service calls as the Problems tab (`StatusService.retry` / `retry_all`). Prints how many files were queued; `--json` gives `{"queued": N}`. A path that is not in the problem list is a usage error with a plain message. No document text, no other paths.
+  - **Done when:** CLI = app parity test (same files queued for the same index); exit codes and JSON tested; the command is in both user guides and `docs/features.md`; `scripts/check.ps1` passes.
   - **Result:** _–_

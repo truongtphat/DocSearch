@@ -194,7 +194,7 @@ Scanning, OCR, reindexing and automatic updates all run in the background, and t
 | Banner above search results | Warns when results may be incomplete | "Still reading 1,240 scanned files. Some results may not appear yet." |
 | Windows notification | Only when something finishes or needs attention | "Update finished: 25 new, 3 changed, 2 deleted" |
 | Morning summary (after the nightly run) | What changed overnight, shown once when the app opens | "Last night: 25 new files, 3 updated, 2 removed, 1 could not be read" |
-| Problem list | Files that could not be read, with a plain reason and a Retry button | "Password protected", "File damaged", "File in use, will retry" |
+| Problem list | Files that could not be read, with a plain reason and a Retry button (also `docsearch retry`); pages that failed only because OCR was not available are retried by themselves once it is (D-097) | "Password protected", "File damaged", "File in use, will retry" |
 
 - **Per-file status in results:** a file still waiting for OCR shows "Not fully read yet", so staff know why a scan might be missing.
 - **Control:** Pause, Resume and "Update now" buttons; optional auto-pause when the computer is busy or on battery.

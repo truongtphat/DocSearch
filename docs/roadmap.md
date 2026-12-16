@@ -23,7 +23,7 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 | Version | Milestones | Theme | Status |
 | --- | --- | --- | --- |
 | **1.0** | M0–M6 | Accurate offline search for PDF and Word, desktop app, installer | In planning |
-| **1.x** | M7–M12 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction; the installer built in GitHub CI; more search options and an AI-agent command; a local MCP tool server for AI agents with a cloud warning | M7–M11 done, M12 planned |
+| **1.x** | M7–M12 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction; the installer built in GitHub CI; more search options and an AI-agent command; a local MCP tool server for AI agents with a cloud warning | M7–M12 done |
 | **2.0** | M13–M15 | From documents to finance data: e-invoices, invoice and contract fields, checks | M13 planned |
 | **3.0** | M16–M18 | AI: meaning-based search, a cited local assistant, optional cloud AI behind a privacy gateway | Roadmap |
 | **4.0** | M19 | DocSearch for agents: a built-in finance agent on the M12 tool server, with the privacy gateway | Roadmap |
@@ -47,7 +47,7 @@ Where each milestone stands. This table must match the build plan ([plan/README.
 | M9 | Installer that offers to set up what is missing (SumatraPDF, only when the PC has no PDF program), offline; extract .zip, .7z and .rar files so their documents can be searched | Done |
 | M10 | The installer built automatically on GitHub from pinned, hash-checked inputs | Done |
 | M11 | More ways to search (any word, exact phrase, starts with, contains; quarters and other quick periods; browse and sort by date) in a folded Advanced panel; a ready-made command so your own AI agent can search DocSearch read-only | Done |
-| M12 | A local MCP tool server so your own AI agent apps (Claude Desktop, Claude Code, …) can search DocSearch read-only: off until you accept a clear warning about cloud AI, each agent app approved by you, no document text unless you allow it | Not started |
+| M12 | A local MCP tool server so your own AI agent apps (Claude Desktop, Claude Code, …) can search DocSearch read-only: off until you accept a clear warning about cloud AI, each agent app approved by you, no document text unless you allow it | Done |
 | M13 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | Not started |
 
 ## 1.0 – Accurate offline search (M0–M6)

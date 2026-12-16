@@ -15,7 +15,7 @@
 - **Screens:** screenshots of the warning dialogs and the AI agents settings, in VI and EN.
 - `scripts/check.ps1` passes, including the network-ban test, with no new dependency.
 
-**Status:** Not started
+**Status:** Done (2026-12-16)
 
 ## Design (D-086)
 
@@ -226,9 +226,30 @@
   - **Done when:** every tool, access level and command appears in the guides and `docs/agent-tools.md`; the packaged smoke test passes; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – integrations and docs: integrations/agents/mcp/README.md (Claude Desktop, Claude Code, generic; enable → config → pending → approve → revoke; troubleshooting per refusal), docs/agent-tools.md (protocol 2026-07-28/2025-11-25/2025-06-18, 1 MB cap, 30 calls/10 s, access levels, schemas and result keys per tool, errors, audit line), user guides EN/VI §12 MCP part (full warnings verbatim, per-level data, app labels, self-declared names, local model; VI marked for owner review), AGENTS.md + claude-code command point to MCP first, README/features/requirements/dev-guide updated; build/smoke_mcp.py + build.ps1 step (real build: BUILD OK, MCP SMOKE OK); tests/test_agent_docs.py (coverage) + tests/test_smoke_mcp.py. Orchestrator: user-facing command name from the running program (common/paths.cli_command: docsearch-cli installed, docsearch from source) in refusal texts and mcp command output + test; guide no longer claims an agent will not follow document text. Review passed first round; CHECK OK.
 
-- [ ] **M12-T11 · Gate: tool server for AI agents**
+- [x] **M12-T11 · Gate: tool server for AI agents**
   - **Files:** `docs/plan/M12-mcp-agents.md` (gate result)
   - **Depends on:** M12-T01 … M12-T10, M12-T12, M12-T13, M12-T14
   - **Do:** run skill `docsearch-milestone-gate` against the gate above, including the owner's check that a real agent app connects, shows as pending, and works after approval.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – every gate criterion measured and passes; real agent app: Claude Code connected, pending → approved → search works; see Gate result
+
+## Gate result (2026-12-16)
+
+| Criterion | Measured | Result |
+| --- | --- | --- |
+| MCP protocol tests | `tests/unit/mcp`, `tests/integration/mcp` (initialize + version negotiation, tools/list, tools/call, ping, notifications, errors) in the 243 agent/MCP tests, all passed | pass |
+| Packaged build answers `mcp serve` | `build/smoke_mcp.py` on the installed `docsearch-cli.exe` (build of 2026-12-16), empty data folder: MCP SMOKE OK | pass |
+| A real agent app connects on the owner's PC (pending → approved → works) | Claude Code 2.1.348 on the owner's PC, started the installed `docsearch-cli.exe mcp serve` over stdio (on a throwaway fictional index, so no real file names went to the cloud): listed as pending and its search refused with the approval message; the owner approved it (file details only); its next search returned the expected file and page with no document text, and "Last used" was updated | pass |
+| Consent: off refuses, warning version stored, pending until approved, revocable, text only after second warning | agent access + session suites (M12-T01, T03, T05, T08) passed | pass |
+| No leaks (canary, client without text access) | M12-T08 suites: no marker in results, errors, log or audit; 3 planted leaks caught by the mutation check | pass |
+| Read-only (injection corpus) | M12-T08: no write; index unchanged apart from agent tables | pass |
+| Parity `search_documents` = `docsearch search --json` | M12-T09: 87 cases equal (matches, sorts, periods, browses, dates, defaults) | pass |
+| Speed: tool call p95 ≤ M11 budget + 50 ms | p95 ≈ 0.02 s against 0.25 s + 0.05 s (M12-T09) | pass |
+| Screens VI + EN | `gui_shots.py --lang vi` / `--lang en`: settings-agents, agent-warning, agent-text-warning, agent-connect all OK, looked at (git-ignored `reports/screens/`) | pass |
+| `scripts/check.ps1`, network ban, no new dependency | CHECK OK (707 tests); slow/ocr/windows/gui/real_data: 798 passed, 3 skipped (LibreOffice not installed; Ctrl+Alt+F taken on this PC) | pass |
+
+Found during the gate: scanned pages that failed while OCR was missing in an earlier install never recover by themselves (→ D-097, M13-T17, M13-T18).
+
+The installed build used for the real-app check was built before the M12-T10 fix, so its messages still said `docsearch` instead of `docsearch-cli`; the source already uses `cli_command()` and the installer built in CI from the `M12-done` tag has the fix. The README demo was not re-recorded: the main window only changes (top-bar badge) when agent access is on, which is off by default.
+
+Retrospective: repeated this milestone – driving the MCP server by hand (initialize, tools/call) in several tasks, now one stdlib script `build/smoke_mcp.py` used by the build; and the real-app check needed a throwaway fictional index with its own config and data folder plus a one-off `--mcp-config` for Claude Code, set up by hand. If that check recurs (M13 adds `get_invoices`), make it a harness script in a skill. Skills checked: `docsearch-gui-screenshot` covers the agent screens, `docsearch-test-data` the agent corpora; `state_tool.py history` is fine (earlier repeated dates came from the text passed in).

@@ -761,3 +761,11 @@ Template:
   - The hygiene allowlist accepts PNGs only in those two folders. The pictures show no document content. The originals stay outside the repo.
   - The drawing code and the `icon_background`, `icon_page`, `icon_page_fold`, `icon_lines`, `icon_lens` tokens are removed; `icon_dot_ring` stays for the tray dot.
 - **Consequences:** a change of the icon is a change of these PNGs plus a rebuild. Supersedes D-079.
+
+## D-097 · Pages that failed because OCR was missing are retried by themselves; `docsearch retry`
+- **Date:** 2026-12-16 · **Status:** Accepted
+- **Context:** an earlier install had no working OCR (Tesseract or its language data could not be found). Every scanned page then failed with `OcrUnavailableError` after its 3 attempts, and the files were marked `ocr_failed`. After a fixed install the pages stayed failed: a failed job is never claimed again, and the files had not changed, so **Update now** skipped them. On the owner's sample folder 38 files (177 pages) stayed unsearchable until **Retry all** was clicked. The owner can only retry in the app; the CLI has no retry command (breaks CLI = GUI parity).
+- **Decision:**
+  - The reason a page failed is kept apart: "OCR not available" (the engine or language data is missing, nothing was wrong with the page) versus "this page could not be read". When the OCR pass starts and the engine is available, every page that failed only because OCR was not available goes back to the queue with its attempts reset, and its file leaves the problem list when it completes. Pages that failed for a page-specific reason are not retried automatically (Retry stays the way to do that). While OCR is not available, pages are not burnt through their attempts: the pass waits and the status shows "OCR not available" with the reason.
+  - New CLI command `docsearch retry` over the same service calls the Problems tab uses (`StatusService.retry` / `retry_all`): `docsearch retry PATH` for one file, `docsearch retry --all` for every failed file; prints how many were queued, `--json` gives the count; no paths of other files and no document text.
+- **Consequences:** new tasks M13-T17 (automatic re-queue after OCR becomes available) and M13-T18 (`docsearch retry`), both in M13 before its gate. Requirement "Problem list" row notes the CLI command and the automatic retry. The M12 gate is unchanged.
