@@ -38,6 +38,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.config.loader import write_settings
 from docsearch.config.settings import Settings
+from docsearch.domain.agent import WARNING_VERSION
 from docsearch.domain.enums import FileState, RunKind
 from docsearch.gui.app import _make_window
 from docsearch.gui.container import (
@@ -46,19 +47,25 @@ from docsearch.gui.container import (
     build_gui_container,
     build_indexer,
     build_settings_view_model,
+    config_loader,
+    config_saver,
 )
 from docsearch.gui.theme import apply_theme
+from docsearch.gui.viewmodels.agents_vm import AgentWarning
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
+from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
+from docsearch.gui.views.agent_warning_dialog import AgentWarningDialog
 from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_OVERVIEW, TAB_SEARCH, MainWindow
-from docsearch.gui.views.settings import SettingsDialog
+from docsearch.gui.views.settings import AGENTS_TAB, SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.search.query import MatchType
+from docsearch.services.agent_access import AgentAccessService
 from docsearch.services.indexing import IndexingService, open_default_index
 from docsearch_testkit.archives import write_zip
 from docsearch_testkit.docx_gen import generate_docx_set
@@ -74,7 +81,15 @@ DEFAULT_OUT = REPO / "reports" / "screens"
 DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
 TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY)
-DIALOG_IDS = ("settings", "wizard", "archives")
+DIALOG_IDS = (
+    "settings",
+    "wizard",
+    "archives",
+    "settings-agents",
+    "agent-warning",
+    "agent-text-warning",
+    "agent-connect",
+)
 PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
@@ -105,6 +120,11 @@ WORD_PREVIEW_WAIT_S = 90.0
 MIN_WORD_CHARS = 4
 REMOVE_ATTEMPTS = 10
 REMOVE_PAUSE_S = 0.3
+# Two fictional agent apps seeded for the AI agents screens (M12-T06): one approved, one waiting.
+SHOT_APP = "Example Agent"
+SHOT_APP_VERSION = "1.2.0"
+SHOT_PENDING_APP = "local-helper"
+SHOT_PENDING_VERSION = "0.3"
 EXIT_OK = 0
 EXIT_FAIL = 1
 EXIT_USAGE = 2
@@ -323,6 +343,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     IndexingService(settings).run(RunKind.MANUAL)
     queue_scanned_pages()
     write_sample_archive(docs)
+    seed_agent_apps(config_file)
     app = _application(dark)
     apply_theme(app)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
@@ -338,6 +359,10 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     results.append(_capture_settings(app, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
     results.append(_capture_archives(app, gui, shots))
+    results.append(_capture_settings_agents(app, gui, shots))
+    results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.CLOUD, "agent-warning"))
+    results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.TEXT, "agent-text-warning"))
+    results.append(_capture_agent_connect(app, gui, shots))
     previews = (
         PreviewShot(PREVIEW_PDF, words.pdf, PDF_SUFFIX, PDF_PREVIEW_WAIT_S),
         PreviewShot(PREVIEW_WORD, words.docx, DOCX_SUFFIX, WORD_PREVIEW_WAIT_S),
@@ -366,6 +391,57 @@ def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> b
     _prepare(dialog)
     dialog.show()
     ok = _save_grab(app, dialog, shots.out, shots.name("settings"))
+    dialog.close()
+    app.processEvents()
+    return ok
+
+
+def seed_agent_apps(config_file: Path) -> None:
+    """Switch AI agent access on and record two fictional agent apps (M12-T06).
+
+    One is approved for file details; the other waits for approval, so the top-bar badge shows.
+    The service writes the config file and the index, both in the temp folder of this run.
+    """
+    service = AgentAccessService(load=config_loader(config_file), save=config_saver(config_file))
+    service.enable(WARNING_VERSION)
+    service.seen(SHOT_APP, SHOT_APP_VERSION)
+    service.approve(SHOT_APP, allow_text=False, accepted_version=WARNING_VERSION)
+    service.seen(SHOT_PENDING_APP, SHOT_PENDING_VERSION)
+
+
+def _capture_settings_agents(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
+    """Settings opened on the AI agents tab, grabbed as ``<lang>-settings-agents.png``."""
+    dialog = SettingsDialog(
+        build_settings_view_model(gui), gui.catalog, agents=gui.agents, start_tab=AGENTS_TAB
+    )
+    _prepare(dialog)
+    dialog.show()
+    gui.agents.refresh()
+    ok = _save_grab(app, dialog, shots.out, shots.name("settings-agents"))
+    dialog.close()
+    app.processEvents()
+    return ok
+
+
+def _capture_agent_dialog(
+    app: QApplication, gui: GuiContainer, shots: ShotSet, warning: AgentWarning, screen: str
+) -> bool:
+    """One AI agent warning with its tick box empty, grabbed as ``<lang>-<screen>.png``."""
+    dialog = AgentWarningDialog(warning, gui.catalog)
+    _prepare(dialog)
+    dialog.show()
+    ok = _save_grab(app, dialog, shots.out, shots.name(screen))
+    dialog.close()
+    app.processEvents()
+    return ok
+
+
+def _capture_agent_connect(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
+    """The "How to connect" dialog, grabbed as ``<lang>-agent-connect.png``."""
+    dialog = AgentConnectDialog(gui.agents.connect_snippets(), gui.catalog)
+    _prepare(dialog)
+    dialog.show()
+    ok = _save_grab(app, dialog, shots.out, shots.name("agent-connect"))
     dialog.close()
     app.processEvents()
     return ok

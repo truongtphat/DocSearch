@@ -36,6 +36,7 @@ from PySide6.QtWidgets import (
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
+from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.settings_vm import (
     AUTO_PAUSE_CPU_MAX,
     AUTO_PAUSE_CPU_MIN,
@@ -44,6 +45,7 @@ from docsearch.gui.viewmodels.settings_vm import (
     SettingsViewModel,
     describe_estimate,
 )
+from docsearch.gui.views.agents_page import AgentsPage
 from docsearch.gui.widgets.card import Card
 from docsearch.services.maintenance import RebuildEstimate
 
@@ -55,13 +57,20 @@ OCR_LABEL_KEYS: dict[OcrMode, str] = {
 DPI_MIN = 150
 DPI_MAX = 400
 NIGHTLY_TIME_LENGTH = 5  # "HH:MM"
+AGENTS_TAB = "agents"  # the ``start_tab`` value that opens the AI agents tab
 
 
 class SettingsDialog(QDialog):
     """The settings window; OK applies the changes, Cancel drops them."""
 
     def __init__(
-        self, vm: SettingsViewModel, catalog: Catalog, parent: QWidget | None = None
+        self,
+        vm: SettingsViewModel,
+        catalog: Catalog,
+        parent: QWidget | None = None,
+        *,
+        agents: AgentsViewModel | None = None,
+        start_tab: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._vm = vm
@@ -73,6 +82,9 @@ class SettingsDialog(QDialog):
         self._group_cards: list[tuple[Card, str]] = []
         self._build_general()
         self._build_advanced()
+        self._agents_page: AgentsPage | None = None
+        if agents is not None:
+            self._agents_page = self._build_agents(agents)
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,
             self,
@@ -91,10 +103,14 @@ class SettingsDialog(QDialog):
         self._apply_texts()
         self._reload_folders()
         self._reload_excluded()
+        if start_tab == AGENTS_TAB and self._agents_page is not None:
+            self._tabs.setCurrentIndex(self._agents_index)
 
     def done(self, result: int) -> None:
         """Close the window: stop listening to the catalog, then let Qt finish closing."""
         self._unsubscribe()
+        if self._agents_page is not None:
+            self._agents_page.dispose()
         super().done(result)
 
     # --- building -----------------------------------------------------------------------
@@ -214,6 +230,13 @@ class SettingsDialog(QDialog):
         self._tabs.addTab(self._scrolled(cards), "")
         self._advanced_index = self._tabs.count() - 1
 
+    def _build_agents(self, agents: AgentsViewModel) -> AgentsPage:
+        """The AI agents tab (M12-T06): it applies at once, so OK and Cancel do not touch it."""
+        page = AgentsPage(agents, self._catalog, parent=self)
+        self._tabs.addTab(page, "")
+        self._agents_index = self._tabs.count() - 1
+        return page
+
     def _group(self, title_key: str, widgets: Sequence[QWidget]) -> Card:
         """A card holding ``widgets`` in order; its title is looked up from ``title_key``."""
         card = Card("", self)
@@ -241,6 +264,8 @@ class SettingsDialog(QDialog):
         self.setWindowTitle(self._catalog.t("settings.title"))
         self._tabs.setTabText(self._general_index, self._catalog.t("settings.tab_general"))
         self._tabs.setTabText(self._advanced_index, self._catalog.t("settings.tab_advanced"))
+        if self._agents_page is not None:
+            self._tabs.setTabText(self._agents_index, self._catalog.t("agents.tab"))
         for card, title_key in self._group_cards:
             card.set_title(self._catalog.t(title_key))
         self._folders_title.setText(self._catalog.t("settings.folders"))

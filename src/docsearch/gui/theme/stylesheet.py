@@ -37,6 +37,7 @@ def build_stylesheet(tokens: Tokens) -> str:
         _dialog_rules(tokens),
         _page_rules(tokens),
         _check_rules(tokens),
+        _agents_rules(tokens),
     )
     return "\n".join(rules)
 
@@ -222,4 +223,19 @@ QCheckBox::indicator:disabled, QRadioButton::indicator:disabled {{
     background: {t.page};
     border-color: {t.border};
 }}
+"""
+
+
+def _agents_rules(t: Tokens) -> str:
+    """The AI agents section (M12-T06): the pending badge in the top bar and the code boxes."""
+    return f"""
+QToolButton#AgentsBadge {{
+    background: {t.warning};
+    color: {t.primary_text};
+    border: none;
+    border-radius: {t.radius}px;
+    padding: 2px 8px;
+    font-weight: 600;
+}}
+QPlainTextEdit[role="code"] {{ font-family: Consolas, monospace; }}
 """

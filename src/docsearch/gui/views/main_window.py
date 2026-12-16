@@ -22,6 +22,7 @@ from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -67,11 +68,13 @@ class MainWindow(QMainWindow):
         open_archives: Callable[[QWidget], None] | None = None,
         advanced_open: bool = False,
         remember_advanced_open: Callable[[bool], None] | None = None,
+        agents: AgentsViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
         self._search = search
         self._shell = shell
+        self._agents = agents
         self._catalog = catalog
         self._on_problems_opened = on_problems_opened
         self._open_archives = open_archives
@@ -112,8 +115,10 @@ class MainWindow(QMainWindow):
             )
             self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page, first=True)
         self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
+        if agents is not None:
+            self._unsubscribers.append(agents.subscribe(self._redraw_badge))
         catalog.subscribe(self._apply_texts)
-        self._shell_timer = _start_timer(self, REFRESH_MS, self._shell.poll)
+        self._shell_timer = _start_timer(self, REFRESH_MS, self._on_shell_tick)
         self._summary_timer = _start_timer(self, SUMMARY_MS, self._search.refresh_summary)
         self._apply_texts()
         self.show_tab(TAB_SEARCH)
@@ -202,6 +207,20 @@ class MainWindow(QMainWindow):
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._catalog.t("app.title"))
+        self._redraw_badge()
+
+    def _on_shell_tick(self) -> None:
+        """Every second: the shell's poll, and the AI agents read while the settings are shut."""
+        self._shell.poll()
+        if self._agents is not None:
+            self._agents.tick(visible=False)
+
+    def _redraw_badge(self) -> None:
+        """The AI agents badge: the number of agent apps waiting for approval (M12-T06)."""
+        if self._agents is None:
+            return
+        count = self._agents.state.pending_count
+        self.top_bar.set_badge(count, self._catalog.t("agents.badge_tip", count=count))
 
     # --- drawing ---------------------------------------------------------------------------
     def _redraw(self) -> None:

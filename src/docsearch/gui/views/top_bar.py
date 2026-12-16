@@ -4,7 +4,8 @@ The bar draws the tabs it is given and reports the id of the tab chosen; it know
 main window switches them). The settings gear reports a click; the language button opens the
 language menu of the catalog; the Help (?) button reports a click (M8-T15). Texts come from
 the catalog; the look comes from the stylesheet (object name ``TopBar``, the ``tab`` and
-``current`` properties of the tab buttons).
+``current`` properties of the tab buttons). The AI agents badge (M12-T06) sits before the gear
+and shows the number of agent apps waiting for approval.
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ class TopBar(QFrame):
     tab_chosen = Signal(str)
     settings_clicked = Signal()
     help_clicked = Signal()
+    badge_clicked = Signal()
 
     def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -47,6 +49,10 @@ class TopBar(QFrame):
         self._tab_keys: dict[str, str] = {}
         self._order: list[str] = []
         self._tab_row = QHBoxLayout()
+        self.agents_badge = QToolButton(self)
+        self.agents_badge.setObjectName("AgentsBadge")
+        self.agents_badge.setVisible(False)
+        self.agents_badge.clicked.connect(lambda _checked=False: self.badge_clicked.emit())
         self.settings_button = QToolButton(self)
         self.settings_button.clicked.connect(lambda _checked=False: self.settings_clicked.emit())
         self.language_button = QToolButton(self)
@@ -61,6 +67,7 @@ class TopBar(QFrame):
         layout.addWidget(self._title)
         layout.addLayout(self._tab_row)
         layout.addStretch(1)
+        layout.addWidget(self.agents_badge)
         layout.addWidget(self.settings_button)
         layout.addWidget(self.language_button)
         layout.addWidget(self.help_button)
@@ -95,6 +102,12 @@ class TopBar(QFrame):
             button.setProperty("current", name == tab_id)
             button.style().unpolish(button)
             button.style().polish(button)
+
+    def set_badge(self, count: int, tip: str) -> None:
+        """Show the AI agents badge with ``count`` (hidden at 0) and its tooltip ``tip``."""
+        self.agents_badge.setText(str(count))
+        self.agents_badge.setToolTip(tip)
+        self.agents_badge.setVisible(count > 0)
 
     def apply_texts(self) -> None:
         """Set the texts of the app name, the tabs, the gear and the language button."""

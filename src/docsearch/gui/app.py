@@ -79,10 +79,13 @@ def _run_first_run_wizard(settings: Settings, gui: GuiContainer) -> None:
     FirstRunWizard(vm, gui.catalog).exec()
 
 
-def _open_settings(window: MainWindow, gui: GuiContainer) -> None:
-    """Show the settings window, built from the config file as it is now."""
+def _open_settings(window: MainWindow, gui: GuiContainer, start_tab: str | None = None) -> None:
+    """Show the settings window, built from the config file as it is now.
+
+    ``start_tab="agents"`` opens the AI agents tab (the top bar's badge does that, M12-T06).
+    """
     vm = build_settings_view_model(gui)
-    SettingsDialog(vm, gui.catalog, window).exec()
+    SettingsDialog(vm, gui.catalog, window, agents=gui.agents, start_tab=start_tab).exec()
 
 
 def _open_archives(parent: QWidget, gui: GuiContainer) -> None:
@@ -109,6 +112,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         open_archives=lambda parent: _open_archives(parent, gui),
         advanced_open=gui.advanced_open,
         remember_advanced_open=gui.remember_advanced_open,
+        agents=gui.agents,
     )
 
 
@@ -188,6 +192,7 @@ def main() -> int:
 
     window = _make_window(gui, on_problems_opened=_mark_problems_seen)
     window.set_settings_handler(lambda: _open_settings(window, gui))
+    window.top_bar.badge_clicked.connect(lambda: _open_settings(window, gui, start_tab="agents"))
     tray = DesktopTray(window, gui.shell, gui.catalog)
     tray_vm = build_tray_view_model(gui, tray)
     if tray.available:

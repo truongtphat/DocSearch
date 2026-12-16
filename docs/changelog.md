@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T06 AI agents settings and warning dialogs · v0.6.0
+- What: Settings has an **AI agents** tab: turn agent access on or off, see the agent apps that connected (name, version, state, access, last use), and Approve, Allow text or Revoke one; "How to connect…" shows ready setup text for Claude Desktop, Claude Code and other MCP programs with Copy buttons. Turning access on or approving an app shows the cloud warning, whose OK stays off until "I understand" is ticked; allowing document text shows a second warning. A badge next to Settings in the top bar shows how many apps wait for approval and opens the tab. Vietnamese texts are marked for owner review.
+- Files: `src/docsearch/gui/views/agents_page.py`, `agents_table.py`, `agent_warning_dialog.py`, `agent_connect_dialog.py`, `settings.py`, `top_bar.py`, `main_window.py`, `src/docsearch/gui/app.py`, `theme/stylesheet.py`, `i18n/en.toml`, `vi.toml`, tests, skill `docsearch-gui-screenshot` (four new screens).
+
 ## 2026-12-16 · New app icon and a separate installer icon
 - What: the app, its programs and the tray use the owner's new icon design (a simplified version keeps 16–32 px readable); the setup program has its own icon with a green download badge. The icon pictures are PNG files now, not drawn in code.
 - Files: `src/docsearch/gui/icon_files.py`, `src/docsearch/gui/icons.py`, `src/docsearch/gui/resources/icons/*.png`, `build/assets/installer-icon.png`, `src/docsearch/gui/theme/tokens.py`, `scripts/make_app_icon.py`, `scripts/installer.ps1`, `build/installer.iss`, `build/build_config.py`, `build/docsearch.spec`, `tests/fixtures/hygiene_allowlist.txt`, tests `tests/gui/test_app_icon.py`, `tests/test_build_config.py`, `tests/test_installer_config.py`, `tests/test_repo_hygiene.py`.

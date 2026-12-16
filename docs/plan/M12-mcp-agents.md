@@ -164,7 +164,7 @@
   - **Done when:** view-model tests cover each flow, including that `enable` and `approve` with text are refused without confirmation; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – AI agents view model: gui/viewmodels/agents_vm.py (no Qt; AgentsState with rows – state, access, last use – and pending_count for the badge; consent flow start_enable/start_approve → accept_warning per warning, the service is called only after the last one, text approval needs the TEXT warning; disable, revoke; errors not_found/failed; tick(visible) reads every tick when shown, first + every 10th when hidden; connect_snippets), GuiContainer.agents; snippets moved from cli/commands/mcp_config.py to services/agent_setup.py (+ running_launch_command), mcp config output unchanged. Orchestrator: a refresh asked for during a read now runs once after it, so an action's change is never left unread (+ test). Review passed first round; CHECK OK.
 
-- [ ] **M12-T06 · AI agents settings and warning dialogs**
+- [x] **M12-T06 · AI agents settings and warning dialogs**
   - **Files:** `src/docsearch/gui/views/agents_page.py` (or a Settings section), `src/docsearch/gui/views/agent_warning_dialog.py`, `src/docsearch/gui/i18n/vi.toml`, `en.toml`, tests
   - **Depends on:** M12-T05
   - **Do:**
@@ -177,7 +177,7 @@
     - GUI tests show OK disabled until the tick, and that approve-with-text needs the second dialog.
     - Screenshots of every new dialog and section in VI and EN (skill `docsearch-gui-screenshot`).
     - `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – AI agents settings: views/agents_page.py (switch, 5-column app list, Approve / Allow text / Revoke per selected row, How to connect; own 1 s timer only while shown; consent loop shows each warning in turn, a declined one cancels), agents_table.py (cell texts, button rules), agent_warning_dialog.py (OK disabled until 'I understand'), agent_connect_dialog.py (three snippets + Copy), Settings tab (start_tab='agents'), top-bar badge (pending count, hidden at 0, opens the tab) fed by the main window's shell tick; [agents] texts EN/VI (VI marked for owner review); stylesheet rules from tokens; gui_shots 4 new screens per language. Orchestrator: fixed the How-to-connect labels (Claude Desktop / Claude Code). Review passed first round; CHECK OK; screenshots VI/EN checked.
 
 - [ ] **M12-T07 · Agent test corpora**
   - **Files:** `src/docsearch_testkit/agent_corpus.py` (+ CLI entry), tests (skill `docsearch-test-data`)
