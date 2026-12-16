@@ -769,3 +769,12 @@ Template:
   - The reason a page failed is kept apart: "OCR not available" (the engine or language data is missing, nothing was wrong with the page) versus "this page could not be read". When the OCR pass starts and the engine is available, every page that failed only because OCR was not available goes back to the queue with its attempts reset, and its file leaves the problem list when it completes. Pages that failed for a page-specific reason are not retried automatically (Retry stays the way to do that). While OCR is not available, pages are not burnt through their attempts: the pass waits and the status shows "OCR not available" with the reason.
   - New CLI command `docsearch retry` over the same service calls the Problems tab uses (`StatusService.retry` / `retry_all`): `docsearch retry PATH` for one file, `docsearch retry --all` for every failed file; prints how many were queued, `--json` gives the count; no paths of other files and no document text.
 - **Consequences:** new tasks M13-T17 (automatic re-queue after OCR becomes available) and M13-T18 (`docsearch retry`), both in M13 before its gate. Requirement "Problem list" row notes the CLI command and the automatic retry. The M12 gate is unchanged.
+
+## D-098 · E-invoice totals: a discount comes off before VAT; the total check accepts both vendor conventions
+- **Date:** 2026-12-16 · **Status:** Accepted
+- **Context:** the first synthetic e-invoice set (M13-T02) charged VAT on the price before a commercial discount (`TChat = 3`) and subtracted the discount after VAT. In Vietnamese practice the discount normally reduces the taxable base of its VAT rate before VAT, so `TgTCThue` is already net and `TgTTTBSo = TgTCThue + TgTThue`. Some vendors' software instead writes the gross subtotal and subtracts `TTCKTMai` from the total. A check that knew only one convention would flag every real invoice of the other kind.
+- **Decision:**
+  - The synthetic set models the usual practice: discount lines reduce the base of their rate before VAT; `TTCKTMai` is still written.
+  - The `rate_sum` check nets discount lines per rate. The `total` check accepts `total = subtotal + VAT` or `total = subtotal + VAT − discount`, each within one currency unit. Nothing is corrected; an invoice that fits neither gets one `total` flag.
+  - The real-data run (M13-T13) reports how many real invoices are flagged per rule; if `total` or `rate_sum` flags a large share, the rule is revisited with that count.
+- **Consequences:** M13-T02 (review fix round), M13-T04 (checks). No plan task changes.

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M13-T04 Invoice checks · v0.11.0
+- What: a registry of check plugins (`invoices/checks/`) runs eight rules on each e-invoice and returns flags; nothing is corrected. Rules: tax code form and check digit (seller, and buyer when present), line amount (quantity × price), per-rate sums and VAT, total, allowed VAT rates, dates (not in the future, not before 2018, not signed before issue), amount in words, and an exchange rate for foreign currency. A new check can be added by registering it, without editing core code. A Vietnamese number-words reader (`text/languages/vi/number_words.py`) reads amounts such as "một triệu hai trăm nghìn đồng chẵn", with or without accents, including mốt, tư, lăm, nhăm, linh, lẻ, ngàn and tỉ. Flags hold only numbers and positions, never names or tax codes.
+- Files: `src/docsearch/invoices/checks/` (`base.py`, `amounts.py`, one module per rule), `src/docsearch/text/languages/vi/number_words.py`, tests.
+- Decisions: D-098 (the total check accepts both vendor conventions; a discount comes off before VAT).
+
 ## 2026-12-16 · M13-T05 Invoice tables · v0.10.0
 - What: migration 0011 adds `invoices` (one per e-invoice file, deleted with it), `invoice_lines`, `invoice_rates` and `invoice_flags`. Amounts are stored as exact decimal text plus an integer in hundredths for sorting and ranges; tax codes are stored as written, with a space-free key for the filter. `InvoiceRepository` replaces a file's invoice inside the caller's transaction and pages through lists filtered by seller, buyer, tax code, date, total, currency and "flagged only", sorted by date, total or seller, with counts and totals per currency. The query plans use the new indexes. `TransactionError` moved to `index/db.py` (re-exported).
 - Files: `src/docsearch/index/migrations/0011_invoices.sql`, `index/invoice_repository.py`, `invoice_rows.py`, `invoice_filters.py`, `unit_of_work.py`, `db.py`, `domain/invoice.py` (`InvoiceFlag`, `StoredInvoice`, `InvoiceSummary`, `CurrencyTotals`, `InvoiceSort`), `docs/architecture.md`, tests.

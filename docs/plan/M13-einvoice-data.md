@@ -55,12 +55,12 @@
   - **Done when:** on the synthetic set every field of every good invoice equals its truth; every hostile and bad file gives its expected error; non-invoice XML is reported as "not an invoice"; property test: random byte damage never raises anything but the typed errors; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – new infrastructure package invoices: safe XML reading (5 MB cap, DOCTYPE/ENTITY refused in any encoding, depth 64, pull parser) and exact mapping to EInvoice by local names, with or without TDiep; new failure reasons xml_unsafe and einvoice_invalid (EN + VI texts); fuzz test with random byte damage raises only the typed errors
 
-- [ ] **M13-T04 · Invoice checks**
+- [x] **M13-T04 · Invoice checks**
   - **Files:** `src/docsearch/invoices/checks/` (one module per rule + `base.py` registry), `src/docsearch/text/languages/vi/number_words.py`, tests
   - **Depends on:** M13-T03
   - **Do:** an `InvoiceCheck` protocol and registry; the eight rules of the table above, each returning `Flag(code, message key, values)`; a Vietnamese number-words reader (`text/languages/vi/number_words.py`: "Một triệu hai trăm nghìn đồng chẵn" → 1200000; mươi/mười, linh/lẻ, lăm/nhăm, tư, mốt, nghìn/ngàn, tỷ/tỉ, with or without accents) for the `words` rule.
   - **Done when:** number-words tests (every irregular form, 0 to 999 999 999 999, round trip against a test-only number speller); on the synthetic set every broken variant has exactly its expected flags and the good invoices have none; a new check can be added without editing core code (test registers a fake check); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – check registry with the eight rules (tax_code, line_amount, rate_sum, total, vat_rate, date, words, currency) returning flags, never correcting; Vietnamese number-words reader; synthetic broken invoices get exactly their flags, good ones none → D-098
 
 - [x] **M13-T05 · Invoice tables**
   - **Files:** `src/docsearch/index/migrations/0011_invoices.sql`, `src/docsearch/index/invoice_repository.py`, `docs/architecture.md` §4, tests
