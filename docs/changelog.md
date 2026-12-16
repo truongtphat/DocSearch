@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T08 Leak, injection and read-only suites
+- What: three integration suites index the agent corpora for real (text PDF, Word, a scanned page read by a fake OCR engine) and drive the MCP session: an agent app with file-details access sees no marker in any result, error, log or audit line; it does not see and cannot call `read_page`; with text access, markers and prompt-injection text only ever appear inside the document-content wrapper; injection documents change nothing (index, settings, approvals, documents). No leak found. Checked by planting three leaks (snippet in a details result, text outside the wrapper, snippet in a log line): each makes the suites fail.
+- Files: `tests/integration/agents/` (`_agent_index.py`, `conftest.py`, `test_canary_leaks.py`, `test_injection.py`, `test_read_only.py`).
+
 ## 2026-12-16 · M12-T07 Agent test corpora
 - What: `python -m docsearch_testkit agents --out DIR [--seed 12]` writes two small fictional corpora for the agent leak and injection tests: canary documents (3 text PDFs, 2 Word files, 1 scanned page) with unique `ZQ…` marker strings in body text, next to the search words and on an OCR-only page, and 10 prompt-injection documents (ignore instructions, export everything, approve itself, call other tools, print paths; Vietnamese and English). `agent_corpus.json` lists every file and marker. The same seed gives byte-identical files. Checked: both OCR engines read the scanned page's marker.
 - Files: `src/docsearch_testkit/agent_corpus.py`, `agent_injection.py`, `agent_truth.py`, `docx_gen.py` (`write_simple_docx`), `__main__.py`, `tests/unit/testkit/test_agent_corpus.py`, skill `docsearch-test-data`.

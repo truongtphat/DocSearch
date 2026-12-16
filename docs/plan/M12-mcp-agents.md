@@ -189,7 +189,7 @@
   - **Done when:** the generator is deterministic for a seed and lists its markers in a truth file; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – agent test corpora: docsearch_testkit/agent_corpus.py (canary: 3 text PDFs, 2 DOCX, 1 image-only scan; markers ZQ+BODY/NEAR/OCR/INJ+8 hex, NEAR on a line with a search word), agent_injection.py (5 categories x vi/en, alternating PDF/DOCX), agent_truth.py (agent_corpus.json: files, markers, units; read_agent_truth), docx_gen.write_simple_docx, CLI 'agents'; byte-identical per seed (fixed metadata, trailer ID removed, fixed zip date). Orchestrator verified both OCR engines read the OCR marker and search words. Review passed first round; CHECK OK.
 
-- [ ] **M12-T08 · Leak, injection and read-only suites**
+- [x] **M12-T08 · Leak, injection and read-only suites**
   - **Files:** `tests/integration/agents/test_canary_leaks.py`, `test_injection.py`, `test_read_only.py`
   - **Depends on:** M12-T03, M12-T07
   - **Do:**
@@ -198,7 +198,7 @@
     - Assert that `read_page` is absent and refused for `details` clients.
     - Assert that injection documents cause no state change: compare the DB before and after, apart from `agent_clients.last_used`. Assert that their text is always inside the document-content label.
   - **Done when:** all three suites pass; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – leak, injection and read-only suites: tests/integration/agents (corpora indexed once per module – pass 1 with the builtin extractors, pass 2 with a truth-based fake OCR engine; all 16 files COMPLETE and the OCR marker searchable are asserted first); details client: no marker in replies, errors, log file, caplog or audit lines (one audit line per call); read_page hidden and refused for details, listed and working for text; every tool annotated read-only; injection text and markers only inside the document-content wrapper (walker also parses content[].text); DB snapshot (last_used blanked), settings, approvals and document hashes unchanged. Suite limiter raised to 10,000 calls (tests leaks, not the limiter). No product leak found. Orchestrator mutation check: three planted leaks each fail the suites. 15 tests, ~5 s. Review passed first round; CHECK OK.
 
 - [ ] **M12-T09 · Parity and speed**
   - **Files:** `tests/integration/agents/test_tool_parity.py`, `tests/performance/test_agent_speed.py`
