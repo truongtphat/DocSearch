@@ -16,7 +16,7 @@ from openpyxl import load_workbook
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind, TextSource
 from docsearch.domain.models import SearchHit
-from docsearch.domain.search_spec import Period, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SortOrder
 from docsearch.search.engine import MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.export import (
@@ -282,4 +282,4 @@ def test_export_passes_match_sort_and_period_to_the_search(tmp_path: Path) -> No
 def test_export_default_call_passes_the_default_options(tmp_path: Path) -> None:
     fake = OptionsHits()
     _service(fake).export_xlsx("tong", tmp_path / "defaults.xlsx")
-    assert fake.calls == [{"match": MatchType.ALL, "sort": SortOrder.RELEVANCE, "period": None}]
+    assert fake.calls == [{"match": DEFAULT_MATCH, "sort": SortOrder.RELEVANCE, "period": None}]

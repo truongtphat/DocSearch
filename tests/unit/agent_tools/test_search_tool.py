@@ -14,7 +14,7 @@ from docsearch.config.settings import Settings
 from docsearch.domain.agent import AgentAccess
 from docsearch.domain.search_spec import MatchType
 from docsearch.services.search import SearchService
-from tests.unit.agent_tools._agent_seed import PACKS, ROOTS, connect_to, seed_index
+from tests.unit.agent_tools._agent_seed import F_HD, PACKS, ROOTS, connect_to, seed_index
 
 FOLDER_MESSAGE = "folder must be a folder below an indexed folder, as shown in results"
 
@@ -232,3 +232,29 @@ def test_results_never_hold_a_drive_or_an_indexed_folder_path(
         assert "D:" not in rendered
         assert "Hoso" not in rendered
         assert "Khac" not in rendered
+
+
+@pytest.mark.parametrize("query", ["Thuê Nhà", "THUE NHA", "thue nha", "Thue Nha", "thuê nha"])
+def test_default_match_finds_the_words_together(
+    index: tuple[Path, dict[str, int]], query: str
+) -> None:
+    db, _ids = index
+    result = _call(db, {"query": query})
+    assert not result.is_error
+    assert F_HD.name in _names(result)
+
+
+def test_default_match_does_not_find_words_apart(index: tuple[Path, dict[str, int]]) -> None:
+    db, _ids = index  # "Hop dong thue nha": "hop" and "thue" are not next to each other
+    apart = _call(db, {"query": "hop thue"})
+    all_words = _call(db, {"query": "hop thue", "match": "all"})
+    assert not apart.is_error
+    assert apart.count == 0
+    assert F_HD.name in _names(all_words)
+
+
+def test_match_description_names_the_phrase_as_default() -> None:
+    search = SearchService(Settings(), connect=connect_to(Path("unused.db")), packs=PACKS)
+    tool = SearchDocumentsTool(search, ROOTS)
+    properties = cast("dict[str, dict[str, object]]", tool.input_schema()["properties"])
+    assert "phrase (default: together, in order)" in str(properties["match"]["description"])

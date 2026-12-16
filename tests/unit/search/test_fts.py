@@ -153,6 +153,6 @@ def test_other_match_types_keep_the_fts_tables(match: MatchType) -> None:
     assert table_for(SearchMode.EXACT, match) == EXACT_TABLE
 
 
-def test_default_plan_has_match_all() -> None:
+def test_default_plan_has_phrase_match() -> None:
     plan = build_plan(_query(Term(text="hop")))
-    assert plan.match_type is MatchType.ALL
+    assert plan.match_type is MatchType.PHRASE  # the default (D-093)

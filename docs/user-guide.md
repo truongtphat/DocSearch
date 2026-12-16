@@ -55,9 +55,9 @@ The other options are in the panel that opens with the **Advanced ▾** button u
 
 Choose a type in the **Match** list:
 
-- **All words** (default): the file must contain every word, in any place. "Alpha Beta" finds a page with both words.
+- **Exact phrase** (default): the words must come one after another, in the order you typed them. "Alpha Beta" finds "Alpha Beta", but not "Beta Alpha" or a page where the two words are far apart. Upper and lower case, and accents, do not matter.
+- **All words**: the file must contain every word, in any place. "Alpha Beta" finds a page with both words.
 - **Any word**: one of the words is enough. "Alpha Beta" finds a page with either word.
-- **Exact phrase**: the words must come one after another. "Alpha Beta" finds "Alpha Beta", but not "Beta Alpha".
 - **Starts with**: each word matches the start of a word, with at least 2 letters. "pay" finds "payment" and "payroll".
 - **Contains**: finds text inside a longer word, with at least 3 characters. "0015" finds "HD2024-0015". Accents are ignored.
 
@@ -65,7 +65,7 @@ Choose a type in the **Match** list:
 
 - **Accents must match**: finds only the accents you typed. "cong" does not find "Công".
 - **Allow small spelling differences**: also finds words with a small typing or spelling difference, and words that were read wrongly when a paper was scanned. Results can include near matches.
-- The two options cannot be used together, and **Allow small spelling differences** works only with **All words**. A control that is not allowed is greyed out. Move the mouse over it to see a tooltip that says why, for example that **Contains** ignores accents.
+- The two options cannot be used together. **Allow small spelling differences** works only with **All words**, so ticking it switches the match to **All words**. A control that is not allowed is greyed out. Move the mouse over it to see a tooltip that says why, for example that **Contains** ignores accents.
 
 ### Sort and dates
 

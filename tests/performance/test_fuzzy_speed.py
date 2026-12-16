@@ -15,7 +15,7 @@ from tests.performance._synthetic_index import fill_index
 
 from docsearch.config.settings import Settings
 from docsearch.index.migrate import open_migrated_index
-from docsearch.search.query import SearchMode
+from docsearch.search.query import MatchType, SearchMode
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 
@@ -36,7 +36,7 @@ def test_each_typo_query_finds_pages_within_one_second(db_path: Path) -> None:
     slowest = 0.0
     for query in TYPO_QUERIES:
         started = time.perf_counter()
-        result = service.search(query, mode=SearchMode.FUZZY, page_size=10)
+        result = service.search(query, mode=SearchMode.FUZZY, page_size=10, match=MatchType.ALL)
         elapsed = time.perf_counter() - started
         slowest = max(slowest, elapsed)
         assert result.total > 0, query

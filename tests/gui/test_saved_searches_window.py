@@ -7,12 +7,13 @@ tests. Nothing here opens an index or a document.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 
 import pytest
 from pytestqt.qtbot import QtBot
 
-from docsearch.domain.search_spec import FilterSpec, SearchMode
+from docsearch.domain.search_spec import FilterSpec, MatchType, SearchMode, SearchOptions
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess, ProcessHandle
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
@@ -74,6 +75,9 @@ def _parts(
 def test_rerun_fills_the_search_box_mode_and_dates_and_runs_once(qtbot: QtBot) -> None:
     window, search_service, search, saved, saved_service = _parts(qtbot)
     search_id = saved_service.save("Hop dong", "tong tien", SearchMode.FUZZY, FILTERS)
+    # OCR typos are stored with All words, as the app saves them (D-093); the fake keeps no options
+    row = saved_service.rows[search_id]
+    saved_service.rows[search_id] = replace(row, options=SearchOptions(match=MatchType.ALL))
     saved.refresh()
     calls_before = len(search_service.calls)
 

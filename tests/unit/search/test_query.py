@@ -75,11 +75,11 @@ def parser() -> QueryParser:
 
 
 def _texts(parser: QueryParser, text: str) -> list[str]:
-    return [term.text for term in parser.parse(text).terms]
+    return [term.text for term in parser.parse(text, match=MatchType.ALL).terms]
 
 
 def test_plain_words_become_separate_terms(parser: QueryParser) -> None:
-    query = parser.parse("Hợp đồng thuê nhà")
+    query = parser.parse("Hợp đồng thuê nhà", match=MatchType.ALL)
     assert [term.text for term in query.terms] == ["hop", "dong", "thue", "nha"]
     assert not any(term.phrase for term in query.terms)
     assert query.mode is SearchMode.NORMAL
@@ -91,7 +91,7 @@ def test_decomposed_vietnamese_gives_the_same_terms(parser: QueryParser) -> None
 
 
 def test_quoted_phrase_is_one_phrase_term(parser: QueryParser) -> None:
-    query = parser.parse('"hợp đồng" nhà')
+    query = parser.parse('"hợp đồng" nhà', match=MatchType.ALL)
     assert [(term.text, term.phrase) for term in query.terms] == [
         ("hop dong", True),
         ("nha", False),
@@ -164,7 +164,7 @@ def test_phrases_are_never_expanded(parser: QueryParser) -> None:
 
 
 def test_exact_mode_keeps_accents_and_has_no_tokens(parser: QueryParser) -> None:
-    query = parser.parse("Hợp 2024", mode=SearchMode.EXACT)
+    query = parser.parse("Hợp 2024", mode=SearchMode.EXACT, match=MatchType.ALL)
     assert [term.text for term in query.terms] == ["hợp", "2024"]
     assert all(term.tokens == () for term in query.terms)
     assert query.mode is SearchMode.EXACT
@@ -274,28 +274,31 @@ def test_filter_word_without_a_valid_value_is_a_query_error(parser: QueryParser,
 
 def test_long_input_gives_one_term_per_word(parser: QueryParser) -> None:
     words = [f"tu{i}" for i in range(500)]
-    assert len(parser.parse(" ".join(words)).terms) == 500
+    assert len(parser.parse(" ".join(words), match=MatchType.ALL).terms) == 500
 
 
 # --- Match types (M11-T01, D-080). All sample text is invented. ---
 
-_NO_FINANCE_TYPES = (MatchType.PHRASE, MatchType.PREFIX, MatchType.CONTAINS)
+_NO_FINANCE_TYPES = (MatchType.PREFIX, MatchType.CONTAINS)
 
 
-def test_default_parse_is_match_all_and_same_terms(parser: QueryParser) -> None:
+def test_default_parse_is_phrase_and_all_words_keeps_the_finance_tokens(
+    parser: QueryParser,
+) -> None:
     text = "hop dong 1.500.000 type:pdf"
     default = parser.parse(text)
     explicit = parser.parse(text, match=MatchType.ALL)
-    assert default.match is MatchType.ALL
-    assert default.terms == explicit.terms
-    assert default.terms[-1].tokens  # the finance value is still expanded
+    assert default.match is MatchType.PHRASE
+    assert [term.phrase for term in default.terms] == [True]  # the words joined (D-093)
+    assert explicit.match is MatchType.ALL
+    assert explicit.terms[-1].tokens  # the finance value is still expanded with All words
 
 
 def test_any_keeps_the_finance_tokens(parser: QueryParser) -> None:
     text = "1.500.000 thue"
     any_query = parser.parse(text, match=MatchType.ANY)
     assert any_query.match is MatchType.ANY
-    assert any_query.terms == parser.parse(text).terms
+    assert any_query.terms == parser.parse(text, match=MatchType.ALL).terms
     assert any_query.terms[0].tokens
 
 
@@ -305,9 +308,27 @@ def test_phrase_joins_every_word_into_one_phrase_and_keeps_filters(parser: Query
     assert query.filters.kinds == ("pdf",)
 
 
-def test_phrase_with_one_word_is_a_one_word_phrase(parser: QueryParser) -> None:
+def test_phrase_with_one_word_keeps_the_word(parser: QueryParser) -> None:
+    # D-093: a phrase of one word is that word, so it is not a phrase term and keeps its tokens.
     query = parser.parse("Thuê", match=MatchType.PHRASE)
-    assert query.terms == (Term(text="thue", phrase=True),)
+    assert query.terms == (Term(text="thue"),)
+
+
+def test_phrase_with_one_word_keeps_finance_tokens(parser: QueryParser) -> None:
+    (term,) = parser.parse("1.500.000", match=MatchType.PHRASE).terms
+    assert term.text == "1.500.000"
+    assert term.tokens == ("amt1500000",)
+
+
+def test_quoted_single_phrase_stays_a_phrase(parser: QueryParser) -> None:
+    (term,) = parser.parse('"thue nha"', match=MatchType.PHRASE).terms
+    assert term == Term(text="thue nha", phrase=True)
+
+
+def test_default_is_phrase_for_two_words(parser: QueryParser) -> None:
+    query = parser.parse("hop dong")
+    assert query.match is MatchType.PHRASE
+    assert query.terms == (Term(text="hop dong", phrase=True),)
 
 
 def test_phrase_with_only_filters_has_no_terms(parser: QueryParser) -> None:
@@ -366,7 +387,7 @@ def test_fuzzy_mode_is_refused_with_other_match_types(
 
 
 def test_fuzzy_mode_is_allowed_with_all_words(parser: QueryParser) -> None:
-    assert parser.parse("abc", mode=SearchMode.FUZZY).mode is SearchMode.FUZZY
+    assert parser.parse("abc", mode=SearchMode.FUZZY, match=MatchType.ALL).mode is SearchMode.FUZZY
 
 
 @pytest.mark.parametrize("match", _NO_FINANCE_TYPES)
@@ -388,9 +409,9 @@ def test_filters_are_parsed_the_same_for_every_match_type(
     assert query.match is match
 
 
-def test_query_carries_match_type_with_all_as_default(parser: QueryParser) -> None:
+def test_query_carries_match_type_with_phrase_as_default(parser: QueryParser) -> None:
     bare = Query(terms=(Term(text="a"),), filters=FilterSpec(), mode=SearchMode.NORMAL)
-    assert bare.match is MatchType.ALL
+    assert bare.match is MatchType.PHRASE
 
 
 def _parser_with_today(today: Callable[[], date]) -> QueryParser:

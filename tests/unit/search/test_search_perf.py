@@ -20,6 +20,7 @@ import pytest
 from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import FileRecord, PageRecord
+from docsearch.domain.search_spec import MatchType
 from docsearch.index.db import IndexConnection
 from docsearch.index.migrate import open_migrated_index
 from docsearch.index.repositories import FileRepository, PageRepository
@@ -112,13 +113,13 @@ def test_search_stays_under_200_ms_on_100k_pages(tmp_path: Path) -> None:
 
     packs = languages.builtin_registry().enabled(("vi", "en"))
     service = SearchService(Settings(), connect=lambda: open_migrated_index(db), packs=packs)
-    first = service.search("hop dong")
+    first = service.search("hop dong", match=MatchType.ALL)
     assert first.total == expected_total
 
     timings: list[float] = []
     for _ in range(RUNS):
         started = time.perf_counter()
-        result = service.search("hop dong", page=1, page_size=10)
+        result = service.search("hop dong", page=1, page_size=10, match=MatchType.ALL)
         timings.append(time.perf_counter() - started)
         assert result.total == expected_total
         assert len(result.hits) == 10

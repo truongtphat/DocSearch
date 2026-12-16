@@ -24,7 +24,7 @@ from docsearch.agent_tools.base import (
 )
 from docsearch.agent_tools.shaping import browsed_details, hit_details, hit_with_text
 from docsearch.domain.agent import AgentAccess
-from docsearch.domain.search_spec import FilterSpec, MatchType, Period, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, FilterSpec, MatchType, Period, SortOrder
 from docsearch.services.search import FILE_TYPES, SearchService, build_filters
 
 MAX_QUERY_CHARS: Final = 500
@@ -50,7 +50,8 @@ def _schema() -> dict[str, object]:
                 "type": "string",
                 "enum": [value.value for value in MatchType],
                 "description": (
-                    "How the words combine: all (default), any, phrase, prefix or contains."
+                    "How the words combine: phrase (default: together, in order), all, any, "
+                    "prefix or contains."
                 ),
             },
             "period": {
@@ -212,7 +213,7 @@ def _request(arguments: Mapping[str, object], roots: Sequence[Path]) -> _Request
             folder=folder, kinds=kinds, modified_from=from_day, modified_to=to_day
         ),
         period=period,
-        match=_enum(MatchType, arguments, "match") or MatchType.ALL,
+        match=_enum(MatchType, arguments, "match") or DEFAULT_MATCH,
         sort=_enum(SortOrder, arguments, "sort") or SortOrder.RELEVANCE,
         page=whole_argument(arguments, "page", 1),
         limit=whole_argument(arguments, "limit", DEFAULT_LIMIT),

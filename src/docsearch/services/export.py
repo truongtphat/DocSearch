@@ -24,7 +24,7 @@ from openpyxl.utils import get_column_letter
 
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import SearchHit
-from docsearch.domain.search_spec import Period, SearchOptions, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SearchOptions, SortOrder
 from docsearch.search.engine import MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, MatchType, SearchMode
 from docsearch.services.search import SearchResult
@@ -56,7 +56,7 @@ class HitSource(Protocol):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = MAX_PAGE_SIZE,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> SearchResult:
@@ -101,7 +101,7 @@ class ExportService:
         filters: FilterSpec | None = None,
         limit: int = DEFAULT_LIMIT,
         overwrite: bool = False,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> int:

@@ -230,7 +230,10 @@ def view_model_outcome(
     """Run a golden-style case through the search view model and read its result list."""
     model = make_model(service, grouped=grouped)
     model.set_query(case.text)
-    model.set_mode(case.mode)
+    if case.mode is SearchMode.FUZZY:  # the checkbox: switches the match to All words (D-093)
+        model.set_fuzzy(True)
+    else:
+        model.set_mode(case.mode)
     model.set_types(() if case.kind is None else (case.kind,))
     model.set_folder(None if case.folder is None else root / case.folder)
     model.run()
@@ -250,6 +253,7 @@ class OptionCase:
     kind: FileKind | None = None
     browse: bool = False
     dates: tuple[date, date] | None = None
+    default_match: bool = False  # no --match and no match set in the app (D-093)
 
 
 def query_text(case: OptionCase) -> str:
@@ -266,7 +270,10 @@ def query_text(case: OptionCase) -> str:
 def cli_reading(runner: CliRunner, case: OptionCase) -> Reading:
     """``docsearch --json search`` with the case's options (no ``--page``: read_cli adds it)."""
     args = ["--json", "search", "--no-group", query_text(case)]
-    args += ["--match", case.match.value, "--sort", case.sort.value]
+    # a browse has no words, so the CLI refuses --match (D-093)
+    if not (case.browse or case.default_match):
+        args += ["--match", case.match.value]
+    args += ["--sort", case.sort.value]
     if case.kind is not None:
         args += ["--type", case.kind.value]
     return read_cli(runner, args, grouped=False, label=case.case_id)
@@ -276,7 +283,8 @@ def app_reading(service: SearchService, case: OptionCase, today: date) -> Readin
     """The same case through the search view model, which resolves periods on ``today``."""
     model = make_model(service, today=lambda: today)
     model.set_query(case.text)
-    model.set_match(case.match)
+    if not case.default_match:
+        model.set_match(case.match)
     model.set_sort(case.sort)
     if case.period is not None:
         model.set_period(case.period)

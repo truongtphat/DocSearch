@@ -191,11 +191,12 @@ def test_the_match_box_sets_the_match_and_runs_once(qtbot: QtBot) -> None:
     service = FakeSearchService()
     window, search = _typed(qtbot, service)
 
-    window.search_page.filters._match.setCurrentIndex(MATCH_ORDER.index(MatchType.PHRASE))
+    # the default is the exact phrase (D-093), so the box changes to All words here
+    window.search_page.filters._match.setCurrentIndex(MATCH_ORDER.index(MatchType.ALL))
 
-    assert search.match is MatchType.PHRASE
+    assert search.match is MatchType.ALL
     assert _searches(service) == 1
-    assert service.calls[-1].match is MatchType.PHRASE
+    assert service.calls[-1].match is MatchType.ALL
 
 
 def test_the_accents_box_sets_exact_mode_and_runs_once(qtbot: QtBot) -> None:
@@ -281,14 +282,14 @@ def test_contains_disables_accents_with_its_tip(qtbot: QtBot) -> None:
     assert filters._accents.toolTip() == TIP_CONTAINS
 
 
-def test_any_word_disables_fuzzy_with_its_tip(qtbot: QtBot) -> None:
+def test_any_word_keeps_the_typos_option_enabled(qtbot: QtBot) -> None:
+    """D-093: choosing OCR typos switches the match to All words, so any word does not block it."""
     window, _search = _window(qtbot, FakeSearchService(), english_catalog())
     filters = window.search_page.filters
 
     filters._match.setCurrentIndex(MATCH_ORDER.index(MatchType.ANY))
 
-    assert filters._fuzzy.isEnabled() is False
-    assert filters._fuzzy.toolTip() == TIP_TYPOS
+    assert filters._fuzzy.isEnabled() is True
 
 
 def test_fuzzy_on_disables_the_four_other_match_items(qtbot: QtBot) -> None:
@@ -328,9 +329,9 @@ def test_reset_all_restores_the_defaults_and_searches_once(qtbot: QtBot) -> None
     filters._reset.click()
 
     assert search.options_count == 0
-    assert search.match is MatchType.ALL
+    assert search.match is MatchType.PHRASE
     assert search.sort is SortOrder.RELEVANCE
-    assert filters._match.currentIndex() == 0
+    assert filters._match.currentIndex() == MATCH_ORDER.index(MatchType.PHRASE)  # D-093
     assert filters._sort.currentIndex() == 0
     assert _searches(service) == before + 1
     assert search.query == "hop dong"

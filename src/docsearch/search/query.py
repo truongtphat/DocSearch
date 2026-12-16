@@ -23,6 +23,7 @@ from dataclasses import dataclass, replace
 from datetime import date
 
 from docsearch.domain.enums import FileKind
+from docsearch.domain.search_spec import DEFAULT_MATCH
 from docsearch.domain.search_spec import FilterSpec as FilterSpec  # noqa: PLC0414 - re-export
 from docsearch.domain.search_spec import MatchType as MatchType  # noqa: PLC0414 - re-export
 from docsearch.domain.search_spec import Period as Period  # noqa: PLC0414 - re-export
@@ -67,7 +68,7 @@ class Query:
     terms: tuple[Term, ...]
     filters: FilterSpec
     mode: SearchMode
-    match: MatchType = MatchType.ALL
+    match: MatchType = DEFAULT_MATCH
 
     @property
     def is_empty(self) -> bool:
@@ -126,8 +127,14 @@ def _check_lengths(terms: Sequence[Term], match: MatchType) -> None:
 
 
 def _finish_terms(terms: list[Term], match: MatchType) -> tuple[Term, ...]:
-    """The terms of a query after the match type's rules: PHRASE joins them into one phrase."""
+    """The terms of a query after the match type's rules.
+
+    PHRASE joins two or more words into one phrase (D-093). A single word stays as it is, with its
+    finance tokens, because a phrase of one word is that word (D-093).
+    """
     if match is MatchType.PHRASE:
+        if len(terms) == 1:
+            return tuple(terms)
         if not terms:
             return ()
         return (Term(text=" ".join(term.text for term in terms), phrase=True),)
@@ -191,11 +198,12 @@ class QueryParser:
         *,
         mode: SearchMode = SearchMode.NORMAL,
         filters: FilterSpec | None = None,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
     ) -> Query:
         """Parse search text. ``filters`` are the caller's base (e.g. CLI flags).
 
-        ``match`` says how the words combine (D-080). Filters are parsed the same way for all.
+        ``match`` says how the words combine (D-080, default D-093). Filters are parsed the same
+        way for all.
         """
         _check_combination(mode, match)
         terms: list[Term] = []
@@ -224,7 +232,11 @@ class QueryParser:
         if not _has_letter_or_digit(text):
             return None
         tokens: tuple[str, ...] = ()
-        if mode is not SearchMode.EXACT and match in (MatchType.ALL, MatchType.ANY):
+        if mode is not SearchMode.EXACT and match in (
+            MatchType.ALL,
+            MatchType.ANY,
+            MatchType.PHRASE,
+        ):
             tokens = tuple(tok for tok in self._finance.word_tokens(raw) if tok != text)
         return Term(text=text, tokens=tokens, prefix=match is MatchType.PREFIX)
 

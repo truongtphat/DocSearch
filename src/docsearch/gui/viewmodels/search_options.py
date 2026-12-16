@@ -3,7 +3,8 @@ parts and the controls that are not allowed now. No Qt and no catalog: the view 
 catalog keys returned here into texts.
 
 The rules are the ones of ``search/query.py``: "contains" ignores accents, OCR typos work only
-with "all words", and typos and exact accents exclude each other.
+with "all words" (choosing OCR typos switches the match to it, D-093), and typos and exact accents
+exclude each other. The default match is the exact phrase (D-093), so it is not a changed option.
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from docsearch.domain.enums import FileKind
-from docsearch.domain.search_spec import Period, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SortOrder
 from docsearch.search.query import MatchType, SearchMode
 
 KEY_ACCENTS = "advanced.accents"
@@ -36,7 +37,7 @@ Part = tuple[str, dict[str, str]]
 class OptionsState:
     """The search options besides the text, the filters of the controls and the sort."""
 
-    match: MatchType = MatchType.ALL
+    match: MatchType = DEFAULT_MATCH
     # EXACT = "accents must match", FUZZY = "include OCR typos"
     mode: SearchMode = SearchMode.NORMAL
     period: Period | None = None
@@ -59,7 +60,7 @@ class Disabled:
 def filtered_parts(state: OptionsState) -> tuple[Part, ...]:
     """One ``(catalog key, params)`` per option that differs from the default, in display order."""
     parts: list[Part] = []
-    if state.match is not MatchType.ALL:
+    if state.match is not DEFAULT_MATCH:
         parts.append((f"advanced.match_{state.match.value}", {}))
     parts.extend(_mode_parts(state.mode))
     parts.extend(_date_parts(state))
@@ -85,8 +86,6 @@ def disabled(state: OptionsState) -> Disabled:
     matches: dict[MatchType, str] = {}
     if state.match is MatchType.CONTAINS:
         accents = TIP_CONTAINS_ACCENTS
-    if state.match is not MatchType.ALL:
-        ocr_typos = TIP_TYPOS_MATCH
     if state.mode is SearchMode.EXACT:
         ocr_typos = ocr_typos or TIP_TYPOS_ACCENTS
         matches[MatchType.CONTAINS] = TIP_CONTAINS_ACCENTS

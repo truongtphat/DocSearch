@@ -15,7 +15,7 @@ from docsearch.domain.enums import FileKind, TextSource
 from docsearch.domain.models import SearchHit
 from docsearch.index.db import IndexConnection
 from docsearch.index.migrate import open_migrated_index
-from docsearch.search.query import FilterSpec, QueryError, SearchMode
+from docsearch.search.query import FilterSpec, MatchType, QueryError, SearchMode
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
@@ -137,7 +137,7 @@ def test_nfd_query_finds_the_same_pages_with_the_same_highlights(db_path: Path) 
 
 
 def test_highlights_point_at_the_accented_words_of_the_original(db_path: Path) -> None:
-    hit = _hit_for(_service(db_path).search("hợp đồng").hits, F_HD)
+    hit = _hit_for(_service(db_path).search("hợp đồng", match=MatchType.ALL).hits, F_HD)
     assert hit.snippet == BODY
     assert _marked(hit) == ["đồng", "hợp", "đồng"]
     for start, end in hit.highlights:
@@ -153,7 +153,9 @@ def test_exact_search_keeps_accents(db_path: Path) -> None:
 
 
 def test_exact_highlights_mark_only_the_accented_words(db_path: Path) -> None:
-    hit = _hit_for(_service(db_path).search("hợp đồng", mode=SearchMode.EXACT).hits, F_HD)
+    hit = _hit_for(
+        _service(db_path).search("hợp đồng", mode=SearchMode.EXACT, match=MatchType.ALL).hits, F_HD
+    )
     assert _marked(hit) == ["đồng", "hợp", "đồng"]
 
 

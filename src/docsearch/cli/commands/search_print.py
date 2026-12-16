@@ -87,8 +87,8 @@ def _snippet_markup(snippet: str, highlights: Sequence[tuple[int, int]]) -> str:
 
 
 _MATCH_TEXT: dict[MatchType, str] = {
+    MatchType.ALL: "all words",
     MatchType.ANY: "any word",
-    MatchType.PHRASE: "exact phrase",
     MatchType.PREFIX: "starts with",
     MatchType.CONTAINS: "contains",
 }
@@ -99,7 +99,7 @@ _SORT_TEXT: dict[SortOrder, str] = {
 
 
 def match_text(match: MatchType) -> str | None:
-    """Text for a match type other than the default (all words); ``None`` for the default."""
+    """Text for a match type other than the default (exact phrase, D-093); ``None`` for it."""
     return _MATCH_TEXT.get(match)
 
 

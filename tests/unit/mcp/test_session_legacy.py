@@ -7,6 +7,7 @@ from typing import cast
 
 import pytest
 
+import docsearch
 from docsearch.mcp.calls import NO_NAME_MESSAGE
 from docsearch.mcp.session import INSTRUCTIONS, McpSession
 from tests.unit.mcp._mcp_support import approved_session, error_of, result_of
@@ -45,7 +46,7 @@ def test_initialize_echoes_2025_11_25(session: McpSession) -> None:
     body = result_of(_init(session))
     assert body["protocolVersion"] == "2025-11-25"
     assert body["capabilities"] == {"tools": {"listChanged": False}}
-    assert body["serverInfo"] == {"name": "DocSearch", "version": "0.1.0"}
+    assert body["serverInfo"] == {"name": "DocSearch", "version": docsearch.__version__}
     assert body["instructions"] == INSTRUCTIONS
     assert "resultType" not in body
 

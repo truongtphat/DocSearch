@@ -24,7 +24,7 @@ from docsearch.search.fuzzy import (
     rank_fuzzy,
     trigrams,
 )
-from docsearch.search.query import QueryParser, SearchMode
+from docsearch.search.query import MatchType, QueryParser, SearchMode
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 from docsearch.text.finance import FinanceTokenizer
@@ -45,7 +45,7 @@ def _parser() -> QueryParser:
 
 
 def _plan(text: str, mode: SearchMode) -> MatchPlan:
-    return build_plan(_parser().parse(text, mode=mode))
+    return build_plan(_parser().parse(text, mode=mode, match=MatchType.ALL))
 
 
 def _term(word: str) -> FuzzyTerm:
@@ -156,7 +156,7 @@ def _service(db_path: Path) -> SearchService:
 
 
 def _names(db_path: Path, text: str, mode: SearchMode) -> list[str]:
-    result = _service(db_path).search(text, mode=mode, page_size=50)
+    result = _service(db_path).search(text, mode=mode, page_size=50, match=MatchType.ALL)
     return [hit.file_path.name for hit in result.hits]
 
 
@@ -238,18 +238,22 @@ def test_unrelated_query_finds_nothing(db_path: Path) -> None:
 
 def test_short_word_behaves_exactly_in_fuzzy_mode(db_path: Path) -> None:
     normal = _service(db_path).search("ab", mode=SearchMode.NORMAL)
-    fuzzy = _service(db_path).search("ab", mode=SearchMode.FUZZY)
+    fuzzy = _service(db_path).search("ab", mode=SearchMode.FUZZY, match=MatchType.ALL)
     assert (fuzzy.total, fuzzy.hits) == (normal.total, normal.hits) == (0, ())
 
 
 def test_fuzzy_hit_highlights_the_page_word_that_stands_in(db_path: Path) -> None:
-    result = _service(db_path).search(CLEAN, mode=SearchMode.FUZZY, page_size=50)
+    result = _service(db_path).search(
+        CLEAN, mode=SearchMode.FUZZY, page_size=50, match=MatchType.ALL
+    )
     typo_hit = next(hit for hit in result.hits if hit.file_path.name == "typo.pdf")
     highlighted = [typo_hit.snippet[start:end] for start, end in typo_hit.highlights]
     assert TYPO in highlighted
 
 
 def test_fuzzy_mode_keeps_the_exact_hit_score_above_fuzzy_only(db_path: Path) -> None:
-    result = _service(db_path).search(CLEAN, mode=SearchMode.FUZZY, page_size=50)
+    result = _service(db_path).search(
+        CLEAN, mode=SearchMode.FUZZY, page_size=50, match=MatchType.ALL
+    )
     scores = {hit.file_path.name: hit.score for hit in result.hits}
     assert scores["exact.pdf"] > scores["typo.pdf"] == 0.0

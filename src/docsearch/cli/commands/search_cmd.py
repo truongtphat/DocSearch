@@ -13,7 +13,7 @@ module only chooses which service call to make and which printer to use.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -32,7 +32,7 @@ from docsearch.cli.context import get_context, load_container
 from docsearch.cli.output import ExitCode, exit_code_for, print_error, print_json, print_status
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import CorpusCounts, SearchHit
-from docsearch.domain.search_spec import MatchType, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, MatchType, SortOrder
 from docsearch.search.engine import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE
 from docsearch.search.query import FilterSpec, QueryError, SearchMode
 from docsearch.services.opening import OpenService
@@ -52,7 +52,8 @@ class _Request:
     query: str
     mode: SearchMode
     filters: FilterSpec | None
-    match: MatchType
+    match: MatchType  # resolved: the given value, else the default for the mode (D-093)
+    match_given: bool  # True when --match was typed; a browse refuses it
     sort: SortOrder
     page: int
     limit: int
@@ -87,14 +88,14 @@ def search(
         bool, typer.Option("--fuzzy", help="Also find words with OCR typos (exact hits first).")
     ] = False,
     match: Annotated[
-        MatchType,
+        MatchType | None,
         typer.Option(
             "--match",
             case_sensitive=False,
-            help="How words combine: all (default), any, phrase, prefix (starts with), "
-            "contains (also inside words).",
+            help="How words combine: phrase (default: the words together, in order), all "
+            "(every word, any order), any, prefix (starts with), contains (also inside words).",
         ),
-    ] = MatchType.ALL,
+    ] = None,
     sort: Annotated[
         SortOrder,
         typer.Option(
@@ -132,11 +133,13 @@ def search(
     """Search the indexed documents. Use `docsearch open N` to open hit N."""
     cli = get_context(ctx)
     container = load_container(ctx)
+    mode = _choose_mode(exact, fuzzy)
     request = _Request(
         query=query,
-        mode=_choose_mode(exact, fuzzy),
+        mode=mode,
         filters=_filters(folder, file_type),
-        match=match,
+        match=_resolve_match(match, mode),
+        match_given=match is not None,
         sort=sort,
         page=page,
         limit=limit,
@@ -184,7 +187,7 @@ def _grouped(
 
 
 def _browse(service: SearchService, opening: OpenService, as_json: bool, request: _Request) -> None:
-    if request.mode is not SearchMode.NORMAL or request.match is not MatchType.ALL:
+    if request.mode is not SearchMode.NORMAL or request.match_given:
         print_error("--match, --exact and --fuzzy need words to search for")
         raise typer.Exit(code=ExitCode.USAGE)
     result = _guarded(
@@ -200,7 +203,8 @@ def _browse(service: SearchService, opening: OpenService, as_json: bool, request
     first = first_number(result.page, result.page_size)
     _remember_safely(lambda: opening.remember_files(result.files, first_number=first))
     if as_json:
-        query = _query(request, result.filters, order_name(request.sort))
+        browse_request = replace(request, match=MatchType.ALL)  # a browse has no words (D-093)
+        query = _query(browse_request, result.filters, order_name(request.sort))
         print_json(browse_to_dict(result, counts, first, request.sort, query=query))
     else:
         print_browse(result, counts, first, request.sort)
@@ -220,6 +224,13 @@ def _choose_mode(exact: bool, fuzzy: bool) -> SearchMode:
     if fuzzy:
         return SearchMode.FUZZY
     return SearchMode.EXACT if exact else SearchMode.NORMAL
+
+
+def _resolve_match(given: MatchType | None, mode: SearchMode) -> MatchType:
+    """The typed match type; with none, OCR typos (fuzzy) use All words, the rest the default."""
+    if given is not None:
+        return given
+    return MatchType.ALL if mode is SearchMode.FUZZY else DEFAULT_MATCH
 
 
 def _filters(folder: Path | None, file_type: str | None) -> FilterSpec | None:

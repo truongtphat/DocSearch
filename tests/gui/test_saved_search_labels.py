@@ -122,11 +122,11 @@ def test_recent_label_lists_the_parts_in_the_order_of_the_filtered_line() -> Non
 
 
 def test_recent_label_is_the_query_followed_by_the_described_options() -> None:
-    entry = _entry(options=SearchOptions(MatchType.PHRASE, sort=SortOrder.OLDEST))
+    entry = _entry(options=SearchOptions(MatchType.ANY, sort=SortOrder.OLDEST))
     translate = english_catalog().t
     described = describe(entry_state(entry), translate)
 
-    assert described == "Exact phrase · Oldest first"
+    assert described == "Any word · Oldest first"
     assert recent_label(entry, translate) == f"{QUERY} · {described}"
 
 

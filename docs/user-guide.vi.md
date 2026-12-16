@@ -55,9 +55,9 @@ Các tùy chọn khác nằm trong bảng mở bằng nút **Nâng cao ▾** dư
 
 Chọn một cách trong danh sách **Khớp**:
 
-- **Tất cả các từ** (mặc định): tệp phải có đủ mọi từ, ở bất kỳ vị trí nào. "Alpha Beta" tìm thấy trang có cả hai từ.
+- **Đúng cụm từ** (mặc định): các từ phải đứng liền nhau đúng thứ tự đã gõ. "Alpha Beta" tìm thấy "Alpha Beta", nhưng không tìm thấy "Beta Alpha" hay trang có hai từ nằm xa nhau. Chữ hoa, chữ thường và dấu đều không quan trọng.
+- **Tất cả các từ**: tệp phải có đủ mọi từ, ở bất kỳ vị trí nào. "Alpha Beta" tìm thấy trang có cả hai từ.
 - **Bất kỳ từ nào**: chỉ cần một trong các từ. "Alpha Beta" tìm thấy trang có một trong hai từ.
-- **Đúng cụm từ**: các từ phải đứng liền nhau đúng thứ tự. "Alpha Beta" tìm thấy "Alpha Beta", nhưng không tìm thấy "Beta Alpha".
 - **Bắt đầu bằng**: mỗi từ khớp với phần đầu của một từ, và có ít nhất 2 chữ cái. "thanh" tìm thấy "thanh toán" và "thanh lý".
 - **Chứa**: tìm chữ nằm bên trong một từ dài hơn, và có ít nhất 3 ký tự. "0015" tìm thấy "HD2024-0015". Dấu được bỏ qua.
 
@@ -65,7 +65,7 @@ Chọn một cách trong danh sách **Khớp**:
 
 - **Phân biệt dấu**: chỉ tìm đúng các dấu bạn đã gõ. "cong" không tìm thấy "Công".
 - **Cho phép sai khác nhỏ về chính tả**: cũng tìm các từ gõ khác một chút, và các từ bị đọc sai khi quét giấy. Kết quả có thể gồm cả từ gần giống.
-- Hai tùy chọn này không dùng cùng lúc, và **Cho phép sai khác nhỏ về chính tả** chỉ dùng được với **Tất cả các từ**. Mục không được phép sẽ bị mờ. Đưa chuột lên mục đó để xem chú thích giải thích lý do, ví dụ **Chứa** bỏ qua dấu.
+- Hai tùy chọn này không dùng cùng lúc. **Cho phép sai khác nhỏ về chính tả** chỉ dùng được với **Tất cả các từ**, nên khi tick mục này, cách khớp sẽ đổi thành **Tất cả các từ**. Mục không được phép sẽ bị mờ. Đưa chuột lên mục đó để xem chú thích giải thích lý do, ví dụ **Chứa** bỏ qua dấu.
 
 ### Sắp xếp và ngày
 

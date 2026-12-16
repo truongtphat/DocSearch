@@ -11,7 +11,7 @@ from docsearch.domain.enums import FileKind
 from docsearch.domain.models import MAX_HITS_PER_FILE, FileGroup
 from docsearch.index.db import IndexConnection
 from docsearch.index.migrate import open_migrated_index
-from docsearch.search.query import QueryError, SearchMode
+from docsearch.search.query import MatchType, QueryError, SearchMode
 from docsearch.services.search import FileSearchResult, SearchResult, SearchService
 from docsearch.text import languages
 from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
@@ -67,11 +67,15 @@ def service(tmp_path: Path) -> SearchService:
 
 def _all_files(service: SearchService, text: str, mode: SearchMode) -> FileSearchResult:
     """Every file group, read page by page, with the first page's totals."""
-    first = service.search_files(text, mode=mode, page=1, page_size=100)
+    first = service.search_files(text, mode=mode, page=1, page_size=100, match=MatchType.ALL)
     groups = list(first.groups)
     pages = (first.total_files + 99) // 100
     for page in range(2, pages + 1):
-        groups.extend(service.search_files(text, mode=mode, page=page, page_size=100).groups)
+        groups.extend(
+            service.search_files(
+                text, mode=mode, page=page, page_size=100, match=MatchType.ALL
+            ).groups
+        )
     return FileSearchResult(
         groups=tuple(groups),
         total_files=first.total_files,
@@ -83,7 +87,7 @@ def _all_files(service: SearchService, text: str, mode: SearchMode) -> FileSearc
 
 
 def _all_pages(service: SearchService, text: str, mode: SearchMode) -> SearchResult:
-    return service.search(text, mode=mode, page=1, page_size=100)
+    return service.search(text, mode=mode, page=1, page_size=100, match=MatchType.ALL)
 
 
 @pytest.mark.parametrize("mode", [SearchMode.NORMAL, SearchMode.FUZZY])
@@ -141,7 +145,9 @@ def test_small_file_lists_both_matching_pages(service: SearchService) -> None:
 
 
 def test_fuzzy_only_file_is_listed_with_its_typo_page(service: SearchService) -> None:
-    result = service.search_files(FUZZY_QUERY, mode=SearchMode.FUZZY, page=1, page_size=10)
+    result = service.search_files(
+        FUZZY_QUERY, mode=SearchMode.FUZZY, page=1, page_size=10, match=MatchType.ALL
+    )
     assert [group.file_path for group in result.groups] == [TYPO]
     assert result.groups[0].units == (4,)
 

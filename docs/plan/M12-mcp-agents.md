@@ -123,7 +123,7 @@
   - **Done when:** GUI tests check the text, the version and the link; screenshots in VI and EN (skill `docsearch-gui-screenshot`); `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – app footer: common/about.py (AUTHOR, REPO_URL, app_version), gui/widgets/about_label.py (rich-text label at the right of the status bar, link opened by Qt's external-link handling, follows the language), [about] texts in EN and VI (VI marked for owner review); GUI tests for text, version and link; screenshots VI/EN checked. Review passed first round; CHECK OK. Decision D-092; first version bump (0.2.0).
 
-- [ ] **M12-T14 · Exact phrase is the default search**
+- [x] **M12-T14 · Exact phrase is the default search**
   - **Files:** `src/docsearch/domain/search_spec.py` (`DEFAULT_MATCH`), `src/docsearch/search/query.py`, `src/docsearch/services/search.py`, `export.py`, `src/docsearch/cli/commands/search_cmd.py`, `src/docsearch/agent_tools/search_tool.py`, `src/docsearch/gui/viewmodels/search_options.py`, `search_contract.py`, `search_vm.py`, GUI texts if needed, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/cli-json.md`, `README.md`, tests
   - **Depends on:** M12-T13
   - **Do:** (D-093)
@@ -133,7 +133,7 @@
     - "Filtered: …" line and Advanced badge: All words counts as changed, Exact phrase does not.
     - Saved/recent searches and golden queries stored without a match type keep All words.
   - **Done when:** tests show "đại học y dược", "ĐẠI HỌC Y DƯỢC", "Đại Học Y Dược", "Đại học y Dược" and "dai hoc y duoc" find "Đại Học Y Dược" by default in CLI, service, GUI and MCP tool, and a page with the words apart is not found; CLI and GUI give identical results; one-word finance queries unchanged; old saved searches still All words; accuracy report numbers unchanged; screenshots of the Advanced panel (VI/EN); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – exact phrase default (D-093): DEFAULT_MATCH = PHRASE in domain/search_spec.py used by parser, services, export, CLI (--match unset → phrase, --fuzzy alone → all, browse refuses only a typed --match), MCP search tool and the app (OptionsState, badge/Filtered count All words, OCR typos switches to All words and is no longer greyed by the match); one-word phrase keeps finance tokens; saved searches and golden queries keep their stored match; user guides EN/VI, cli-json, README. Tests: five spellings and words-apart in service, CLI and MCP tool, CLI/app parity on the default; existing tests that relied on all-words pass match=ALL explicitly. Orchestrator: two tests that hard-coded version 0.1.0 now follow the real version. Review passed first round; CHECK OK; screenshots VI/EN checked. Decision D-093.
 
 - [ ] **M12-T04 · `docsearch mcp` commands**
   - **Files:** `src/docsearch/cli/commands/mcp_cmd.py`, `src/docsearch/cli/app.py`, tests (skill `docsearch-cli-command`)

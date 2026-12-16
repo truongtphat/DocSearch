@@ -307,3 +307,73 @@ def test_no_query_no_filter_still_exits_2(runner: CliRunner) -> None:
 
     assert result.exit_code == ExitCode.USAGE
     assert "nothing to search for" in result.stderr
+
+
+def _json_query(runner: CliRunner, *args: str) -> tuple[int, dict[str, object]]:
+    result = runner.invoke(app, ["--json", "search", *args])
+    payload: dict[str, object] = json.loads(result.stdout) if result.stdout.strip() else {}
+    query = payload.get("query", {})
+    assert isinstance(query, dict)
+    return result.exit_code, query
+
+
+def test_default_match_is_phrase_in_json(runner: CliRunner) -> None:
+    _seed()
+
+    exit_code, query = _json_query(runner, "--no-group", "hop dong")
+
+    assert exit_code == ExitCode.OK
+    assert query["match"] == "phrase"
+
+
+def test_default_phrase_does_not_find_words_apart(runner: CliRunner) -> None:
+    _seed()
+
+    default = runner.invoke(app, ["search", "--no-group", "bravo hop"])
+    all_words = runner.invoke(app, ["search", "--no-group", "bravo hop", "--match", "all"])
+
+    assert default.exit_code == ExitCode.NO_RESULTS
+    assert "cu_2022.pdf" not in default.stdout
+    assert all_words.exit_code == ExitCode.OK
+    assert "cu_2022.pdf" in all_words.stdout
+
+
+def test_fuzzy_alone_means_all_words(runner: CliRunner) -> None:
+    _seed()
+
+    exit_code, query = _json_query(runner, "--no-group", "hop dong", "--fuzzy")
+
+    assert exit_code == ExitCode.OK
+    assert query["match"] == "all"
+    assert query["mode"] == "fuzzy"
+
+
+def test_fuzzy_with_phrase_exits_2(runner: CliRunner) -> None:
+    _seed()
+
+    result = runner.invoke(
+        app, ["search", "--no-group", "hop dong", "--fuzzy", "--match", "phrase"]
+    )
+
+    assert result.exit_code == ExitCode.USAGE
+
+
+def test_browse_without_match_still_works_and_reports_all(runner: CliRunner) -> None:
+    _seed()
+
+    exit_code, query = _json_query(runner, "--type", "pdf")
+
+    assert exit_code == ExitCode.OK
+    assert query["match"] == "all"
+
+
+@pytest.mark.parametrize("words", ["Hợp Đồng", "HỢP ĐỒNG", "Hop Dong", "hop dong", "hợp dong"])
+def test_default_finds_the_words_together_in_any_case_or_accent(
+    runner: CliRunner, words: str
+) -> None:
+    _seed()
+
+    result = runner.invoke(app, ["search", "--no-group", words])
+
+    assert result.exit_code == ExitCode.OK
+    assert "cu_2022.pdf" in result.stdout

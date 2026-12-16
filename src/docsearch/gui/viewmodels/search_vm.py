@@ -262,9 +262,10 @@ class SearchViewModel:
         self._update(mode=mode)
 
     def set_fuzzy(self, enabled: bool) -> None:
-        """Allow or refuse small spelling differences. Turning it off from fuzzy gives normal."""
+        """Allow or refuse small spelling differences. Choosing it switches the match to *All words*
+        (D-093); turning it off from fuzzy gives normal and keeps the match."""
         if enabled:
-            self.set_mode(SearchMode.FUZZY)
+            self._update(mode=SearchMode.FUZZY, match=MatchType.ALL)
         elif self._options.mode is SearchMode.FUZZY:
             self.set_mode(SearchMode.NORMAL)
 

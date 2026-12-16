@@ -18,7 +18,7 @@ from datetime import date
 
 from docsearch.config.settings import Settings
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
-from docsearch.domain.search_spec import Period, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SortOrder
 from docsearch.index.browse_queries import SqlBrowseStore
 from docsearch.index.db import IndexConnection
 from docsearch.index.search_queries import SqlMatchStore
@@ -128,7 +128,7 @@ class SearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> SearchResult:
@@ -161,7 +161,7 @@ class SearchService:
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = DEFAULT_PAGE_SIZE,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> FileSearchResult:

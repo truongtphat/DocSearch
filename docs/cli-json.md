@@ -96,7 +96,7 @@ The `query` object of every search view. `text` is the query as typed; it is emp
 | --- | --- | --- |
 | `text` | string | The words as typed on the command line. |
 | `mode` | string | `normal`, `exact` (accents must match) or `fuzzy` (also finds OCR typos). |
-| `match` | string | How the words combine: `all`, `any`, `phrase`, `prefix` or `contains`. `all` for a browse. |
+| `match` | string | How the words combine: `phrase` (the default: the words together, in order), `all`, `any`, `prefix` or `contains`. `all` for a browse. |
 | `sort` | string | `relevance`, `newest` or `oldest`. For a browse: the effective order, `newest` or `oldest`. |
 | `folder` | string or null | Only files in this folder and below, or `null` for every folder. |
 | `kinds` | array | File types searched, for example `["pdf"]`. An empty array means every type. |
@@ -195,7 +195,7 @@ Pages view with `--no-snippets` (`docsearch --json search --no-group --no-snippe
   "query": {
     "text": "hop dong",
     "mode": "normal",
-    "match": "all",
+    "match": "phrase",
     "sort": "relevance",
     "folder": null,
     "kinds": [],

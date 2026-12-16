@@ -427,7 +427,8 @@ def test_old_row_loads_with_default_options(db_path: Path) -> None:
     (stored,) = upgraded_service.list(SavedSearchKind.SAVED)
 
     assert stored.name == "Old search"
-    assert stored.options == SearchOptions()
+    # the migration stores the old rows as All words, the match they were made with (D-093)
+    assert stored.options == SearchOptions(match=MatchType.ALL)
 
 
 def test_recent_searches_differing_only_in_options_are_two_rows(

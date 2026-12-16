@@ -56,6 +56,7 @@ class OptionCases:
     periods: tuple[OptionCase, ...]
     browses: tuple[OptionCase, ...]
     dates: tuple[OptionCase, ...]
+    defaults: tuple[OptionCase, ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,6 +81,7 @@ class Groups:
     periods: tuple[Compared, ...]
     browses: tuple[Compared, ...]
     dates: tuple[Compared, ...]
+    defaults: tuple[Compared, ...]
 
 
 def spread_dates(root: Path, today: date) -> None:
@@ -116,7 +118,12 @@ def build_option_cases(
         for p in Period
     ]
     dates = _hand_set_cases(ordered[0].query, today)
-    return OptionCases(matches, sorts, periods, tuple(browses), dates)
+    defaults = tuple(
+        OptionCase(f"{query.id}-default", query.query, default_match=True)
+        for query in ordered
+        if len(query.query.split()) >= 2
+    )[:MATCH_QUERIES]
+    return OptionCases(matches, sorts, periods, tuple(browses), dates, defaults)
 
 
 def _hand_set_cases(text: str, today: date) -> tuple[OptionCase, ...]:
@@ -167,6 +174,7 @@ def groups(tmp_path_factory: pytest.TempPathFactory) -> Groups:
             periods=_compare(cases.periods, runner, service, today),
             browses=_compare(cases.browses, runner, service, today),
             dates=_compare(cases.dates, runner, service, today),
+            defaults=_compare(cases.defaults, runner, service, today),
         )
     if date.today() != today:
         pytest.skip("the date changed during the run; periods may resolve on different days")
@@ -214,6 +222,14 @@ def test_hand_set_dates_give_the_same_results_in_cli_and_app(groups: Groups) -> 
     assert len(groups.dates) == 2
     mismatches = _mismatches(groups.dates)
     assert mismatches == [], f"{len(mismatches)} of {len(groups.dates)} date cases differ"
+
+
+def test_the_default_search_gives_the_same_hits_in_cli_and_app(groups: Groups) -> None:
+    """No --match and no match set in the app: the exact phrase (D-093) in both."""
+    assert groups.defaults
+    mismatches = _mismatches(groups.defaults)
+    assert mismatches == [], f"{len(mismatches)} of {len(groups.defaults)} default cases differ"
+    assert any(_total(row.app) > 0 for row in groups.defaults)
 
 
 def test_the_option_cases_are_not_trivially_empty(groups: Groups) -> None:

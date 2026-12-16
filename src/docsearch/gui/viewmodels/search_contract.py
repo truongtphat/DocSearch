@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from docsearch.domain.models import CorpusCounts
-from docsearch.domain.search_spec import Period, SearchOptions, SortOrder
+from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SearchOptions, SortOrder
 from docsearch.domain.status import StatusReport
 from docsearch.gui.viewmodels.result_model import PAGE_SIZE
 from docsearch.search.query import FilterSpec, MatchType, SearchMode
@@ -31,7 +31,7 @@ class SearchBackend(Protocol):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> SearchResult:
@@ -69,7 +69,7 @@ class SearchBackend(Protocol):
         filters: FilterSpec | None = None,
         page: int = 1,
         page_size: int = PAGE_SIZE,
-        match: MatchType = MatchType.ALL,
+        match: MatchType = DEFAULT_MATCH,
         sort: SortOrder = SortOrder.RELEVANCE,
         period: Period | None = None,
     ) -> FileSearchResult:

@@ -36,7 +36,7 @@ ALL_SIX = OptionsState(
 )
 
 SINGLE_OPTIONS = [
-    pytest.param(OptionsState(match=MatchType.PHRASE), id="match"),
+    pytest.param(OptionsState(match=MatchType.ALL), id="match"),
     pytest.param(OptionsState(mode=SearchMode.EXACT), id="accents"),
     pytest.param(OptionsState(mode=SearchMode.FUZZY), id="ocr-typos"),
     pytest.param(OptionsState(period=Period.THIS_YEAR), id="period"),
@@ -111,17 +111,25 @@ def test_defaults_enable_every_control() -> None:
     assert disabled(OptionsState()) == Disabled()
 
 
-def test_contains_disables_accents_and_typos() -> None:
+def test_contains_disables_accents_but_not_typos() -> None:
+    # D-093: a match other than All words no longer blocks OCR typos; choosing them switches.
     result = disabled(OptionsState(match=MatchType.CONTAINS))
     assert result.accents == TIP_CONTAINS_ACCENTS
-    assert result.ocr_typos == TIP_TYPOS_MATCH
+    assert result.ocr_typos is None
     assert result.matches == {}
 
 
-def test_any_word_disables_typos() -> None:
+def test_any_word_does_not_disable_typos() -> None:
     result = disabled(OptionsState(match=MatchType.ANY))
     assert result.accents is None
-    assert result.ocr_typos == TIP_TYPOS_MATCH
+    assert result.ocr_typos is None
+
+
+def test_default_phrase_leaves_every_control_enabled() -> None:
+    result = disabled(OptionsState())
+    assert result.accents is None
+    assert result.ocr_typos is None
+    assert result.matches == {}
 
 
 def test_exact_accents_disable_typos_and_contains() -> None:
@@ -131,9 +139,14 @@ def test_exact_accents_disable_typos_and_contains() -> None:
     assert result.matches == {MatchType.CONTAINS: TIP_CONTAINS_ACCENTS}
 
 
-def test_exact_accents_keep_the_typo_tip_of_a_match_type() -> None:
+def test_exact_accents_keep_their_typo_tip_with_any_word() -> None:
     result = disabled(OptionsState(mode=SearchMode.EXACT, match=MatchType.ANY))
-    assert result.ocr_typos == TIP_TYPOS_MATCH
+    assert result.ocr_typos == TIP_TYPOS_ACCENTS
+
+
+def test_all_words_is_one_changed_option_and_phrase_is_none() -> None:
+    assert filtered_parts(OptionsState(match=MatchType.ALL)) == (("advanced.match_all", {}),)
+    assert changed_count(OptionsState(match=MatchType.PHRASE)) == 0
 
 
 def test_typos_disable_accents_and_every_match_type_but_all() -> None:

@@ -19,7 +19,7 @@ from docsearch.config.settings import Settings
 from docsearch.domain.models import SearchHit
 from docsearch.index.migrate import open_migrated_index
 from docsearch.search.engine import MAX_PAGE_SIZE
-from docsearch.search.query import SearchMode
+from docsearch.search.query import MatchType, SearchMode
 from docsearch.services.search import SearchService
 from docsearch.text import languages
 from tests.accuracy._fuzzy_scans import (
@@ -64,7 +64,8 @@ def corpus(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[Path, tup
 
 def _search(db_path: Path, text: str, mode: SearchMode) -> tuple[int, list[SearchHit]]:
     service = SearchService(Settings(), connect=lambda: open_migrated_index(db_path), packs=PACKS)
-    result = service.search(text, mode=mode, page_size=MAX_PAGE_SIZE)
+    # All words: the words of a query are searched one by one, as the fuzzy tests were written
+    result = service.search(text, mode=mode, page_size=MAX_PAGE_SIZE, match=MatchType.ALL)
     assert len(result.hits) == result.total, "every hit must fit on one result page"
     return result.total, list(result.hits)
 

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M12-T14 Exact phrase is the default search · v0.3.0
+- What: typing several words now finds them together and in the typed order by default, with upper/lower case and accents ignored: "đại học y dược", "ĐẠI HỌC Y DƯỢC" and "dai hoc y duoc" all find "Đại Học Y Dược", but not a page where those words are apart. Same default in the app, the CLI (`--match` defaults to `phrase`; `--match all` for every word in any order), the agent command and the MCP `search` tool. A one-word search works as before, including amounts and tax codes. Ticking OCR typos in the app switches to All words; `--fuzzy` alone means `--match all`. The Advanced badge and "Filtered" line count All words as a changed option. Saved searches and golden queries keep their stored match type. Two tests that hard-coded the version 0.1.0 now follow the real version.
+- Files: `src/docsearch/domain/search_spec.py` (`DEFAULT_MATCH`), `search/query.py`, `services/search.py`, `services/export.py`, `cli/commands/search_cmd.py`, `search_print.py`, `agent_tools/search_tool.py`, `gui/viewmodels/search_options.py`, `search_contract.py`, `search_vm.py`, tests, `README.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/cli-json.md`.
+- Decisions: D-093.
+
 ## 2026-12-16 · M12-T13 App footer: version, author and GitHub link · v0.2.0
 - What: the right end of the main window's bottom bar shows "DocSearch <version> · by truongtphat · GitHub" (Vietnamese: "tác giả"). "GitHub" opens the source code page in the default browser; DocSearch itself opens no connection. The version shown follows every bump.
 - Files: `src/docsearch/common/about.py`, `src/docsearch/gui/widgets/about_label.py`, `src/docsearch/gui/views/main_window.py`, `src/docsearch/gui/i18n/en.toml`, `vi.toml`, tests.

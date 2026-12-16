@@ -301,3 +301,26 @@ def test_rerun_restores_the_options_and_today_s_last_quarter() -> None:
     assert search.date_from == date(2026, 1, 1)
     assert search.date_to == date(2026, 3, 31)
     assert search.query == "tong tien"
+
+
+def test_default_is_the_phrase_with_no_badge_and_ocr_typos_enabled() -> None:
+    vm = _vm()
+    assert vm.match is MatchType.PHRASE
+    assert vm.options_count == 0
+    assert vm.filtered_text is None
+    assert vm.disabled.ocr_typos is None
+
+
+def test_all_words_is_one_changed_option() -> None:
+    vm = _vm()
+    vm.set_match(MatchType.ALL)
+    assert vm.options_count == 1
+    assert vm.filtered_text == "Filtered: All words"
+
+
+def test_choosing_ocr_typos_switches_to_all_words_and_back_keeps_it() -> None:
+    vm = _vm()
+    vm.set_fuzzy(True)
+    assert (vm.mode, vm.match) == (SearchMode.FUZZY, MatchType.ALL)
+    vm.set_fuzzy(False)
+    assert (vm.mode, vm.match) == (SearchMode.NORMAL, MatchType.ALL)

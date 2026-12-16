@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
+from typing import Final
 
 from docsearch.domain.enums import FileKind, FileState
 
@@ -23,13 +24,17 @@ class SearchMode(StrEnum):
 
 
 class MatchType(StrEnum):
-    """How the words of a query combine (D-080). ALL is the default and today's behaviour."""
+    """How the words of a query combine (D-080). The default is PHRASE (D-093)."""
 
     ALL = "all"  # every word (AND)
     ANY = "any"  # at least one word (OR)
     PHRASE = "phrase"  # the whole text as one phrase
     PREFIX = "prefix"  # words that start with each typed word
     CONTAINS = "contains"  # the typed text anywhere, also inside a word (trigram table)
+
+
+# D-093: the typed words together, in order. The one place that spells the default match type.
+DEFAULT_MATCH: Final = MatchType.PHRASE
 
 
 class SortOrder(StrEnum):
@@ -95,9 +100,10 @@ class BrowsedFile:
 class SearchOptions:
     """The options of a search besides its text, mode and filters (D-080).
 
-    The defaults are today's search: every word, relevance order, no quick period.
+    The defaults are the search as typed: the exact phrase (DEFAULT_MATCH, D-093), relevance
+    order, no quick period.
     """
 
-    match: MatchType = MatchType.ALL
+    match: MatchType = DEFAULT_MATCH
     sort: SortOrder = SortOrder.RELEVANCE
     period: Period | None = None
