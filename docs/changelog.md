@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M13-T01 Invoice domain model and tax code rules · v0.8.0
+- What: frozen domain objects for a Vietnamese e-invoice (`EInvoice`, `Party`, `InvoiceLine`, `RateSummary`, `InvoiceKind`): every amount a `Decimal`, values kept as written in the XML, nothing computed; and `text/tax_code.py`, which parses a tax code (10 digits, branch `-001` or 13 digits, 12-digit personal ID; spaces, dots, dashes and an "MST" prefix ignored) and checks its check digit. Tests build valid codes at runtime only, so no valid code is ever committed.
+- Files: `src/docsearch/domain/invoice.py`, `src/docsearch/text/tax_code.py`, `tests/unit/domain/test_invoice.py`, `tests/unit/text/test_tax_code.py`.
+
 ## 2026-12-16 · Skill fix: milestone push counts tasks pushed earlier
 - What: `commit_tool.py push` now finds a task's commit anywhere on `main`, not only among the commits not yet pushed, so a milestone whose first tasks were pushed early (on the owner's request) can still be closed. Found at the M12 push.
 - Files: `.claude/skills/docsearch-commit/scripts/commit_tool.py`, its test, `SKILL.md`.

@@ -34,12 +34,12 @@
 
 ## Tasks
 
-- [ ] **M13-T01 · Invoice domain model and tax code rules**
+- [x] **M13-T01 · Invoice domain model and tax code rules**
   - **Files:** `src/docsearch/domain/invoice.py`, `src/docsearch/text/tax_code.py`, tests
   - **Depends on:** M12-T11
   - **Do:** frozen dataclasses `EInvoice` (form, serial, number, issue date, signing date, currency, exchange rate, seller, buyer, lines, rate summaries, subtotal, VAT, discount, total, total in words, tax authority code, signature present, related invoice for adjustments/replacements), `Party`, `InvoiceLine`, `RateSummary`; amounts as `Decimal`; `TaxCode` parsing (10, 10-3, 12-digit personal) and check digit.
   - **Done when:** unit tests for every form, spaces and dashes, wrong lengths, the check digit (valid codes are computed in the test at runtime, never written in the repo – the hygiene scan refuses valid codes); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – frozen e-invoice domain objects (EInvoice, Party, InvoiceLine, RateSummary, InvoiceKind; Decimal amounts, values as written) and the tax code parser with the official check digit (company, branch 10-3 or 13 digits, 12-digit personal ID); valid codes only built at runtime in tests
 
 - [ ] **M13-T02 · Synthetic e-invoice set**
   - **Files:** `src/docsearch_testkit/einvoice_gen.py` (+ CLI entry `docsearch_testkit einvoices`), tests
