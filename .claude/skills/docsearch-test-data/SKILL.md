@@ -37,3 +37,9 @@ Note new profiles, edge cases or query categories in the changelog entry of the 
 - `python -m docsearch_testkit agents --out DIR [--seed 12]` writes `canary/` (text PDF, Word, one scanned PDF), `injection/` (5 categories x vi/en) and `agent_corpus.json` (truth).
 - Markers are `ZQ` + kind (`BODY`, `NEAR`, `OCR`, `INJ`) + 8 hex digits; `NEAR` shares a line with a search word, `OCR` sits only in the picture.
 - Byte-identical for a seed: fixed PDF dates, trailer ID removed, fixed zip date. Injection texts stay in `agent_injection.py` only.
+
+## E-invoices (M13-T02)
+- `python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count 0]` writes `good/` (12), `broken/` (10, one rule each), `bad/` (10 hostile or bad files), `bulk/` and `einvoice_set.json`.
+- Each XML has `<name>.xml.truth.json` (`EInvoice` JSON, Decimals as strings, expected flags) and a one-page `<name>.pdf`; build and read back with `einvoice_truth.py`.
+- Values: `einvoice_build.assemble` computes totals (a discount line nets its VAT rate's base before VAT; total = subtotal + VAT); tax codes are valid only in the output folder. Amounts in words: `vi_number_speller.spell`.
+- Byte-identical per seed (`pdf_bytes.py` fixes PDF dates and drops the trailer ID). Tests: `tests/unit/testkit/test_einvoice_gen.py` (reader and rules live in `einvoice_probe.py`).

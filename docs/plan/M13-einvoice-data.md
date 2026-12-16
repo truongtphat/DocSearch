@@ -41,12 +41,12 @@
   - **Done when:** unit tests for every form, spaces and dashes, wrong lengths, the check digit (valid codes are computed in the test at runtime, never written in the repo – the hygiene scan refuses valid codes); `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – frozen e-invoice domain objects (EInvoice, Party, InvoiceLine, RateSummary, InvoiceKind; Decimal amounts, values as written) and the tax code parser with the official check digit (company, branch 10-3 or 13 digits, 12-digit personal ID); valid codes only built at runtime in tests
 
-- [ ] **M13-T02 · Synthetic e-invoice set**
+- [x] **M13-T02 · Synthetic e-invoice set**
   - **Files:** `src/docsearch_testkit/einvoice_gen.py` (+ CLI entry `docsearch_testkit einvoices`), tests
   - **Depends on:** M13-T01
   - **Do:** generate e-invoice XML in the official layout with truth JSON sidecars and a matching PDF for each (skill `docsearch-test-data`): with and without `TDiep`, namespaces, several VAT rates in one invoice, KCT/KKKNT, discount lines, foreign currency, adjustment and replacement invoices, personal-ID buyer; "broken" variants with a known list of expected flags per check; hostile and bad files (DOCTYPE/entities, truncated, wrong encoding, huge, not an invoice). Fictional parties; tax codes fail the checksum except where a test needs a valid one (computed at runtime, never written to disk in the repo).
   - **Done when:** the generator is deterministic for a seed; tests check the XML against the truth for every variant and that each broken variant breaks exactly its rule; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – seeded generator of fictional e-invoice XML in the official layout (12 good, 10 broken each breaking one rule, 10 hostile/bad) with truth sidecars and a PDF per invoice; 'einvoices' testkit command; test-only Vietnamese number speller; shared PDF byte helpers; discount reduces the taxable base before VAT
 
 - [ ] **M13-T03 · Safe e-invoice XML reader**
   - **Files:** `src/docsearch/invoices/__init__.py`, `src/docsearch/invoices/xml_safety.py`, `src/docsearch/invoices/xml_reader.py`, `pyproject.toml` (layer contract for the new `invoices` package), `docs/architecture.md`, tests

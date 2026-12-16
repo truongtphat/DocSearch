@@ -8,6 +8,7 @@ Usage::
     python -m docsearch_testkit demo --work DIR --out DIR [--count 60]
     python -m docsearch_testkit c --out DIR [--big-pages 1000] [--seed 4321]
     python -m docsearch_testkit agents --out DIR [--seed 12]
+    python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count 0]
 """
 
 from __future__ import annotations
@@ -21,6 +22,8 @@ from docsearch.accuracy.golden import dump_golden
 from docsearch_testkit.agent_corpus import SEED as AGENT_SEED
 from docsearch_testkit.agent_corpus import generate_agent_corpus
 from docsearch_testkit.edge_cases import BIG_PAGES, SET_C_SEED, generate_set_c
+from docsearch_testkit.einvoice_gen import DEFAULT_SEED as EINVOICE_SEED
+from docsearch_testkit.einvoice_gen import generate_einvoices
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
 from docsearch_testkit.pdf_gen import generate_set_a
@@ -58,6 +61,10 @@ def build_parser() -> argparse.ArgumentParser:
     agents = commands.add_parser("agents", help="generate the agent corpora (M12-T07)")
     agents.add_argument("--out", type=Path, required=True, help="output folder")
     agents.add_argument("--seed", type=int, default=AGENT_SEED, help="random seed")
+    einvoices = commands.add_parser("einvoices", help="generate the synthetic e-invoices (M13-T02)")
+    einvoices.add_argument("--out", type=Path, required=True, help="output folder")
+    einvoices.add_argument("--seed", type=int, default=EINVOICE_SEED, help="random seed")
+    einvoices.add_argument("--count", type=int, default=0, help="bulk good invoices")
     return parser
 
 
@@ -110,6 +117,19 @@ def _run_agents(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_einvoices(args: argparse.Namespace) -> int:
+    try:
+        result = generate_einvoices(args.out, seed=args.seed, count=args.count)
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    good = result.count("good") + result.count("bulk")
+    broken = result.count("broken")
+    bad = result.count("bad")
+    print(f"generated {len(result.files)} files ({good} good, {broken} broken, {bad} bad)")
+    return 0
+
+
 _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "a": _run_set_a,
     "scans": _run_scans,
@@ -117,6 +137,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "demo": _run_demo,
     "c": _run_set_c,
     "agents": _run_agents,
+    "einvoices": _run_einvoices,
 }
 
 

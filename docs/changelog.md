@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M13-T02 Synthetic e-invoice set
+- What: `python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count N]` writes fictional e-invoice XML in the official layout (Decree 123/2020, Circular 78/2021), each with a truth JSON sidecar and a readable PDF: 12 good invoices (several VAT rates, KCT/KKKNT, a discount, USD, adjustment, replacement, personal-ID buyer, `TDiep` envelope, namespace, no signature, branch seller), 10 broken ones that each break exactly one check, and 10 hostile or bad files (DOCTYPE, entity expansion, external entity, too deep, too large, truncated, wrong encoding, not an invoice, missing number, bad number). Byte-identical for a seed. A commercial discount reduces the taxable base of its VAT rate before VAT (review fix). Valid tax codes exist only in the output folder. Test-only Vietnamese number speller for the amount-in-words check; PDF byte helpers shared with the agent corpus.
+- Files: `src/docsearch_testkit/einvoice_*.py`, `pdf_bytes.py`, `vi_number_speller.py`, `agent_corpus.py`, `__main__.py`, tests in `tests/unit/testkit/`, skill `docsearch-test-data`.
+
 ## 2026-12-16 · M13-T01 Invoice domain model and tax code rules · v0.8.0
 - What: frozen domain objects for a Vietnamese e-invoice (`EInvoice`, `Party`, `InvoiceLine`, `RateSummary`, `InvoiceKind`): every amount a `Decimal`, values kept as written in the XML, nothing computed; and `text/tax_code.py`, which parses a tax code (10 digits, branch `-001` or 13 digits, 12-digit personal ID; spaces, dots, dashes and an "MST" prefix ignored) and checks its check digit. Tests build valid codes at runtime only, so no valid code is ever committed.
 - Files: `src/docsearch/domain/invoice.py`, `src/docsearch/text/tax_code.py`, `tests/unit/domain/test_invoice.py`, `tests/unit/text/test_tax_code.py`.
