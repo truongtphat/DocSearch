@@ -7,25 +7,38 @@ exception rolls back everything the block wrote and is re-raised unchanged.
 
 from __future__ import annotations
 
+import functools
 import sqlite3
+from collections.abc import Callable
 from types import TracebackType
 from typing import Self
 
 from docsearch.index.agent_repository import AgentClientRepository
 from docsearch.index.bookkeeping import FailureRepository, RunRepository
-from docsearch.index.db import IndexDatabaseError
+from docsearch.index.db import IndexDatabaseError, TransactionError
+from docsearch.index.invoice_repository import InvoiceRepository
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
 from docsearch.index.saved_searches import SavedSearchRepository
+from docsearch.text.languages import builtin_packs
+from docsearch.text.normalize import Normalizer
+
+__all__ = ["TransactionError", "UnitOfWork"]
 
 
-class TransactionError(IndexDatabaseError):
-    """A transaction cannot start because another one is already open on the connection."""
+@functools.cache
+def _default_fold() -> Callable[[str], str]:
+    """Search form of party names from the shipped language packs. Built once."""
+    return Normalizer(builtin_packs()).normalize_for_search
 
 
 class UnitOfWork:
-    """Transaction scope that exposes the repositories bound to one connection."""
+    """Transaction scope that exposes the repositories bound to one connection.
 
-    def __init__(self, conn: sqlite3.Connection) -> None:
+    ``fold`` turns party names into their search form (invoice party keys); by default it
+    comes from the built-in language packs.
+    """
+
+    def __init__(self, conn: sqlite3.Connection, fold: Callable[[str], str] | None = None) -> None:
         self._conn = conn
         self.files = FileRepository(conn)
         self.pages = PageRepository(conn)
@@ -34,6 +47,7 @@ class UnitOfWork:
         self.runs = RunRepository(conn)
         self.saved = SavedSearchRepository(conn)
         self.agents = AgentClientRepository(conn)
+        self.invoices = InvoiceRepository(conn, _default_fold() if fold is None else fold)
 
     def __enter__(self) -> Self:
         if self._conn.in_transaction:

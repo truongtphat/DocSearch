@@ -152,7 +152,7 @@ def test_migration_applies_on_top_of_version_nine_and_keeps_saved_searches(
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == len(steps) == 10
+        assert current_version(upgraded) == len(steps)
         kept = upgraded.execute("SELECT COUNT(*) FROM saved_searches").fetchone()
         assert kept is not None and int(kept[0]) == 1
         repo = AgentClientRepository(upgraded)

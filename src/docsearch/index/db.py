@@ -26,6 +26,13 @@ class IndexDatabaseError(DocSearchError):
     """The index database cannot be opened or configured."""
 
 
+class TransactionError(IndexDatabaseError):
+    """A transaction cannot start because another one is already open on the connection.
+
+    Also raised by writes that need the caller's transaction and find none open (M13-T05).
+    """
+
+
 # An open connection to ``index.db``. Services name the type through this alias so that only
 # ``index/`` imports ``sqlite3`` (architecture section 1).
 IndexConnection = sqlite3.Connection

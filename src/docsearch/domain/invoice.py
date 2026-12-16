@@ -166,3 +166,82 @@ class EInvoice:
             raise ValueError("exchange_rate must be greater than zero")
         if (self.kind is InvoiceKind.ORIGINAL) != (self.related_invoice is None):
             raise ValueError("related_invoice is set only for adjustments and replacements")
+
+
+class InvoiceSort(StrEnum):
+    """Sort order of an invoice list. Every order ends with the invoice id (stable paging)."""
+
+    DATE_DESC = "date_desc"
+    DATE_ASC = "date_asc"
+    TOTAL_DESC = "total_desc"
+    TOTAL_ASC = "total_asc"
+    SELLER_ASC = "seller_asc"
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceFlag:
+    """One failed invoice check (M13-T04).
+
+    Attributes:
+        code: Stable check code, e.g. "tax_code" or "line_amount"; stored in the database.
+        message_key: Translation key, e.g. "invoice.flag.total".
+        values: (name, value) pairs that fill the message, e.g. expected and found amounts.
+    """
+
+    code: str
+    message_key: str
+    values: tuple[tuple[str, str], ...] = ()
+
+
+@dataclass(frozen=True, slots=True)
+class StoredInvoice:
+    """An e-invoice as stored for one indexed XML file.
+
+    Attributes:
+        id: Invoice row id.
+        file_id: The XML file (``files.id``).
+        invoice: The parsed invoice.
+        flags: Failed checks, in check order.
+        pdf_file_id: The PDF file linked to this invoice, if any (M13-T07).
+        pdf_link: How the PDF was linked: "stem", "text", "none" or "several".
+    """
+
+    id: int
+    file_id: int
+    invoice: EInvoice
+    flags: tuple[InvoiceFlag, ...]
+    pdf_file_id: int | None = None
+    pdf_link: str = "none"
+
+
+@dataclass(frozen=True, slots=True)
+class InvoiceSummary:
+    """One row of an invoice list. Amounts are the exact decimal values."""
+
+    id: int
+    file_id: int
+    form: str
+    serial: str
+    number: str
+    issue_date: date
+    seller_name: str
+    seller_tax_code: str | None
+    buyer_name: str
+    buyer_tax_code: str | None
+    currency: str
+    subtotal: Decimal | None
+    vat_total: Decimal | None
+    total: Decimal
+    flag_codes: tuple[str, ...]
+    pdf_file_id: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class CurrencyTotals:
+    """Sums of the invoices in one currency. Sums of missing amounts count as zero."""
+
+    currency: str
+    count: int
+    subtotal: Decimal
+    vat_total: Decimal
+    total: Decimal

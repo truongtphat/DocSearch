@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-16 · M13-T05 Invoice tables · v0.10.0
+- What: migration 0011 adds `invoices` (one per e-invoice file, deleted with it), `invoice_lines`, `invoice_rates` and `invoice_flags`. Amounts are stored as exact decimal text plus an integer in hundredths for sorting and ranges; tax codes are stored as written, with a space-free key for the filter. `InvoiceRepository` replaces a file's invoice inside the caller's transaction and pages through lists filtered by seller, buyer, tax code, date, total, currency and "flagged only", sorted by date, total or seller, with counts and totals per currency. The query plans use the new indexes. `TransactionError` moved to `index/db.py` (re-exported).
+- Files: `src/docsearch/index/migrations/0011_invoices.sql`, `index/invoice_repository.py`, `invoice_rows.py`, `invoice_filters.py`, `unit_of_work.py`, `db.py`, `domain/invoice.py` (`InvoiceFlag`, `StoredInvoice`, `InvoiceSummary`, `CurrencyTotals`, `InvoiceSort`), `docs/architecture.md`, tests.
+
 ## 2026-12-16 · README: MCP demo GIF
 - What: the README's AI agents section shows an animated demo: an agent asks which files are about "hop dong", calls `search_documents` and `index_status`, and answers with file names and pages. The replies are DocSearch's real replies on the fictional screenshot corpus (file details only, no text); only the chat window is drawn. New recorder `mcp_demo_gif.py` in skill `docsearch-gui-screenshot`, with tests.
 - Files: `README.md`, `docs/img/gui/readme-mcp-demo.gif`, `.claude/skills/docsearch-gui-screenshot/` (`scripts/mcp_demo_gif.py`, `tests/test_mcp_demo_gif.py`, `references/mcp-demo.md`, `SKILL.md`).

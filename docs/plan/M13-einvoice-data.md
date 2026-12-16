@@ -62,12 +62,12 @@
   - **Done when:** number-words tests (every irregular form, 0 to 999 999 999 999, round trip against a test-only number speller); on the synthetic set every broken variant has exactly its expected flags and the good invoices have none; a new check can be added without editing core code (test registers a fake check); `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M13-T05 · Invoice tables**
+- [x] **M13-T05 · Invoice tables**
   - **Files:** `src/docsearch/index/migrations/0011_invoices.sql`, `src/docsearch/index/invoice_repository.py`, `docs/architecture.md` §4, tests
   - **Depends on:** M13-T01
   - **Do:** tables `invoices` (one per e-invoice file, FK `files` with cascade; amounts as decimal text + minor-unit integers; linked PDF `file_id` and link reason), `invoice_lines`, `invoice_flags`; indexes for seller tax code, issue date and total; repository methods to replace a file's invoice in the caller's transaction, delete with the file, and page through filtered lists.
   - **Done when:** migration test from version 10 (existing data kept; version 10 since M12); round-trip of an invoice with lines and flags, decimals exact; EXPLAIN QUERY PLAN uses the indexes for tax code, date range and amount range; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-16 – migration 0011: invoices, invoice_lines, invoice_rates, invoice_flags (decimal text + minor-unit integers, tax codes as written plus a space-free key); InvoiceRepository: replace/delete/get in the caller's transaction, filtered paging, count and per-currency totals; indexes for tax code, date and total checked with EXPLAIN QUERY PLAN
 
 - [ ] **M13-T06 · Index e-invoices**
   - **Files:** `src/docsearch/domain/enums.py` (`FileKind.EINVOICE`), `src/docsearch/scanning/sniff.py`, `src/docsearch/extractors/einvoice.py` (plugin), `src/docsearch/services/indexing*.py`, `src/docsearch/services/survey*.py`, tests
