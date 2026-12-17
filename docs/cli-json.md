@@ -1,8 +1,8 @@
 # DocSearch command-line JSON
 
 This page is the contract for scripts and AI agents that call `docsearch` with `--json`.
-It lists every key that `docsearch search --json`, `docsearch status --json` and
-`docsearch invoices ... --json` print, with its type and meaning. The test suite checks the real output against these tables, so the
+It lists every key that `docsearch search --json`, `docsearch status --json`,
+`docsearch invoices ... --json` and `docsearch logs --json` print, with its type and meaning. The test suite checks the real output against these tables, so the
 page and the program agree.
 
 ## Versioning
@@ -25,10 +25,10 @@ A browse (`search` with no words) never prints document text.
 | --- | --- |
 | 0 | OK: the command ran and found something (search) or finished (other commands). |
 | 1 | Failure: for example the index cannot be read, or the Excel file cannot be written (`invoices export`). |
-| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices`: a bad amount or date, an unknown invoice, or an export file that exists without `--overwrite`. |
+| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices`: a bad amount or date, an unknown invoice, or an export file that exists without `--overwrite`. For `logs`: a bad `--day`, `--lines` below 1 or an unknown `--level`. |
 | 3 | Configuration error: the settings file is invalid. |
 | 4 | All source folders are offline. |
-| 5 | Nothing found (search and `invoices list`): the search ran, but no page, file or invoice matched. The JSON on stdout is still complete. |
+| 5 | Nothing found (search, `invoices list` and `logs`): the search ran, but no page, file, invoice or log entry matched. The JSON on stdout is still complete. |
 
 Exit code 5 is raised after the output is printed, so a script can read the JSON and still
 check the code. A page past the end of the results with matches above 0 still exits 0.
@@ -340,6 +340,42 @@ Printed by `docsearch invoices export FILE.xlsx --json`.
 | --- | --- | --- |
 | `exported` | integer | Number of invoices written to the Excel file. |
 | `file` | string | Path of the Excel file written. |
+
+## Logs
+
+Printed by `docsearch logs --json`. With `--follow --json` there is no output object: each new
+entry is printed as one Logs entry object on its own line. The files are the daily log files of
+the app, the background indexer and the command line (D-101). Their lines hold paths, settings,
+reason codes and tracebacks, never document text. `docsearch logs --folder` prints the folder
+path as plain text, also with `--json`.
+
+### Logs: output
+
+Printed by `docsearch logs --json`. One object for the day read.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer | Version of this output (see Versioning). |
+| `day` | string | Day read, as `YYYY-MM-DD`. |
+| `folder` | string | Folder that holds the log files. |
+| `level` | string | Level filter used: `all`, `warning` (warnings and worse) or `error`. |
+| `contains` | string or null | Text filter used, or `null` for none. |
+| `entries` | array | Matching entries, oldest first. Each item has the keys of Logs entry. Empty when none matched (exit 5). |
+| `end_offset` | integer | Byte offset just after the last complete line read; `0` when the day has no file. |
+
+### Logs: entry
+
+One log record, as the items of `entries` (and each line of `--follow --json`).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `time` | string | Local time of the record, ISO 8601 without a zone (`YYYY-MM-DDTHH:MM:SS.ffffff`). |
+| `pid` | integer | Process id of the program that wrote it; `0` for a line with no entry start. |
+| `program` | string | Name of the program from its start-up line (for example `cli`), or `?` when unknown. |
+| `level` | string | `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. |
+| `logger` | string | Logger name, for example `docsearch.start`. |
+| `message` | string | Text of the first line of the record. |
+| `extra` | array | Following lines of the record, such as traceback lines; empty when none. |
 
 ## Examples
 

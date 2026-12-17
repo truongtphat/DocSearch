@@ -167,12 +167,12 @@
   - **Done when:** tests for parsing, multi-line tracebacks, a 25 MB file read within the limit without loading it whole, level and contains filters, `since` after appends, a missing/deleted/locked file, a bad line, a line in Vietnamese (UTF-8); `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – LogEntry and LogService (days, tail read backwards in 64 KB blocks, since after an offset) over the daily log files; tracebacks join their entry; program of a pid from its start-up line; missing, locked or deleted file gives no entries; 25 MB file read within the limit.
 
-- [ ] **M13-T20 · `docsearch logs` command**
+- [x] **M13-T20 · `docsearch logs` command**
   - **Files:** `src/docsearch/cli/commands/logs_cmd.py`, its registration, `docs/cli-json.md`, tests
   - **Depends on:** M13-T19
   - **Do:** skill `docsearch-cli-command`. `docsearch logs` prints the newest entries of today: `--day YYYY-MM-DD`, `--level all|warning|error`, `--lines N` (default 200), `--contains TEXT`, `--follow` (until Ctrl+C), `--folder` (prints the log folder only), `--json` (schema in `docs/cli-json.md`). The command itself logs only its name (D-077).
   - **Done when:** tests for each option, exit codes and the JSON schema; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – docsearch logs: --day, --level, --lines, --contains, --follow, --folder, --json (schema in cli-json.md, compared in a test); exit 0/2/5; thin layer over LogService.
 
 - [ ] **M13-T21 · Log tab view model**
   - **Files:** `src/docsearch/gui/viewmodels/log_vm.py`, tests

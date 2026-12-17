@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 
 from docsearch.archives import builtin_archive_readers
-from docsearch.common.paths import app_data_dir, db_path
+from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
@@ -28,6 +28,7 @@ from docsearch.services.indexing import IndexingService, open_default_index, utc
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.invoices import InvoiceService
+from docsearch.services.logs import LogService
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.preview import PreviewService
@@ -55,6 +56,7 @@ class Container:
     preview: PreviewService
     archives: ArchiveService
     invoices: InvoiceService
+    logs: LogService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -114,6 +116,8 @@ def build_container(settings: Settings) -> Container:
         invoices=InvoiceService(
             open_default_index, today=date.today, index_exists=default_index_exists
         ),
+        # The folder path only: the log folder is created by the logging setup, not here.
+        logs=LogService(app_data_dir() / LOGS_DIR_NAME),
     )
 
 

@@ -186,6 +186,7 @@ No problems found.
   through the same `StatusService.retry` / `retry_all` calls as the Problems tab. Both print
   `Queued N file(s) ...` (`--json`: `{"queued": N}`). PATH must be in the problem list (matched
   case-insensitively), else exit 2. Give exactly one of PATH or `--all`.
+- `docsearch logs` prints the newest entries of a day's log (default today; `--day YYYY-MM-DD`, `--level all|warning|error`, `--lines N` default 200, `--contains TEXT`). `--follow` keeps printing new lines until Ctrl+C (exit 0); `--folder` prints the log folder only. Same reader as the Log tab (`LogService`, D-101). No match: exit 5 with a plain message on stderr. `--json` schema: [cli-json.md](cli-json.md#logs). Example: `docsearch logs --level error --lines 50`.
 
 Sample from a generated set (synthetic names; paths shortened; per-page view, `--no-group`):
 

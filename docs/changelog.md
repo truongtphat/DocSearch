@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T20 `docsearch logs` command · v0.25.0
+- What: `docsearch logs` prints the newest entries of a day (`--day`, `--level all|warning|error`, `--lines`, `--contains`, `--follow`, `--folder`, `--json`); exit 5 when there is nothing; JSON schema in `docs/cli-json.md`.
+- Files: `cli/commands/logs_cmd.py`, `cli/app.py`, `services/container.py` (`logs`), `docs/cli-json.md`, `docs/dev-guide.md`, `tests/cli/test_logs_cmd.py`.
+- Decisions: none.
+
 ## 2026-12-18 · M13-T19 Log reader service · v0.24.0
 - What: `LogEntry` and `LogService(log_dir)`: `days()`, `tail(day, limit, min_level, contains)` (newest entries, read backwards in blocks, never the whole file) and `since(day, offset, ...)` for follow mode. Tracebacks join their entry; the program of a process id comes from its start-up line; a missing, locked or deleted file gives no entries and no error.
 - Files: `domain/log_entry.py`, `services/logs.py`, `services/log_parse.py`, `tests/unit/services/test_logs.py`.
