@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T10 Invoices tab view model · v0.16.0
+- What: `InvoicesViewModel` (no Qt): filters with plain error keys, paged list, totals per currency, selected invoice detail, flag sentences in VI and EN, open PDF / XML / folder, Excel export. Amount formatting and plain-decimal parsing moved down to `text/amounts.py` (CLI re-exports, behaviour unchanged).
+- Files: `gui/viewmodels/invoices_vm.py`, `invoice_views.py`, `invoice_filters.py`, `invoice_actions.py`, `invoice_ports.py`, `invoice_text.py`, `text/amounts.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_invoices_vm.py`, `test_invoice_text.py`.
+- Decisions: none. `vat_rate` flag: line form and `.row` form follow the check code. Follow-up: `invoices/xml_fields.parse_decimal` still has its own decimal regex.
+
 ## 2026-12-17 · M13-T09 `docsearch invoices` command · v0.15.0
 - What: `invoices list` (filters, sort, paging, totals per currency, exit 5 when nothing matches), `invoices show <id|xml path>` and `invoices export <file.xlsx> [--overwrite]`; text and `--json` output; thin layer over `InvoiceService`. CLI fixtures moved to `tests/support/`.
 - Files: `cli/commands/invoices_cmd.py`, `invoices_filters.py`, `invoices_print.py`, `cli/app.py`, `docs/cli-json.md`, `docs/dev-guide.md`, `tests/cli/`, `tests/support/`.

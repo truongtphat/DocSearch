@@ -8,7 +8,7 @@ service results in. The JSON keys are documented in ``docs/cli-json.md`` and tes
 
 from __future__ import annotations
 
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,9 @@ import typer
 from docsearch.cli.output import JSON_SCHEMA_VERSION, print_table
 from docsearch.domain.invoice import CurrencyTotals, EInvoice, InvoiceLine, InvoiceSummary
 from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQuery
+from docsearch.text.amounts import ZERO_DIGITS_CURRENCY, format_amount
+
+__all__ = ["ZERO_DIGITS_CURRENCY", "format_amount"]
 
 LIST_HEADERS: tuple[str, ...] = (
     "ID",
@@ -28,23 +31,11 @@ LIST_HEADERS: tuple[str, ...] = (
     "Flags",
 )
 NO_FLAGS = "-"
-ZERO_DIGITS_CURRENCY = "VND"
 
 
 def amount_text(value: Decimal | None) -> str | None:
     """The exact decimal as plain text (never an exponent); None stays None."""
     return None if value is None else f"{value:f}"
-
-
-def format_amount(value: Decimal, currency: str) -> str:
-    """Text for people: thousands with ``.``, decimals with ``,``; VND has none."""
-    digits = 0 if currency == ZERO_DIGITS_CURRENCY else 2
-    rounded = value.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
-    whole, _, fraction = f"{abs(rounded):f}".partition(".")
-    text = f"{int(whole):,}".replace(",", ".")
-    if digits:
-        text += f",{fraction}"
-    return f"-{text}" if rounded < 0 else text
 
 
 def totals_line(totals: CurrencyTotals) -> str:

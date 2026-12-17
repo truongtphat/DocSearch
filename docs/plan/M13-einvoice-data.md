@@ -97,12 +97,12 @@
   - **Done when:** CLI tests for every option and bad value; the JSON schema test reads the field list from `docs/cli-json.md`; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – docsearch invoices list/show/export over InvoiceService, text and --json, exit 5 on no match; filters in invoices_filters.py, printing in invoices_print.py; test fixtures moved to tests/support/. No deviations.
 
-- [ ] **M13-T10 · Invoices tab view model**
+- [x] **M13-T10 · Invoices tab view model**
   - **Files:** `src/docsearch/gui/viewmodels/invoices_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
   - **Depends on:** M13-T08
   - **Do:** filters, list paging, totals, selected invoice detail, flags with plain messages, open PDF / XML / folder, export; texts in VI and EN. No widgets.
   - **Done when:** view-model tests for each filter, totals, detail, flags, open and export; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – InvoicesViewModel (filters, paging, totals, detail, flag sentences VI/EN, open, export) split over six small modules; amount helpers moved to text/amounts.py. Brief fix: vat_rate variants follow the check code.
 
 - [ ] **M13-T11 · Invoices tab**
   - **Files:** `src/docsearch/gui/views/invoices_page.py` (+ widgets), `src/docsearch/gui/views/shell_window.py`, `.claude/skills/docsearch-gui-screenshot/` (new pictures), tests

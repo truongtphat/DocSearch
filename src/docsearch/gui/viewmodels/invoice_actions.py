@@ -1,0 +1,70 @@
+"""Actions of the invoices view (M13-T10) that run outside the list: open and export.
+
+Each function returns the catalog key of its error (None or a notice when it worked); none of them
+raises. Only the class name of an error is logged, never a path, an amount or a text.
+"""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass, replace
+from pathlib import Path
+from typing import Final
+
+from docsearch.common.errors import DocSearchError
+from docsearch.domain.invoice_query import InvoiceQuery
+from docsearch.gui.viewmodels.invoice_ports import InvoiceOpener, InvoiceSource
+from docsearch.services.export import TargetExistsError
+from docsearch.services.opening import FileMovedError
+
+ERROR_MOVED: Final = "error.moved"
+ERROR_ACTION: Final = "error.action"
+ERROR_EXPORT: Final = "error.export"
+ERROR_EXPORT_EXISTS: Final = "error.export_exists"
+ERROR_EXPORT_EMPTY: Final = "error.export_empty"
+OPEN_PAGE: Final = 1
+_PROBE_LIMIT: Final = 1
+
+_LOG = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True, slots=True)
+class ExportOutcome:
+    """The result of an export: the invoices written, or the catalog key of the error."""
+
+    count: int = 0
+    error: str | None = None
+
+
+def log_failure(exc: DocSearchError) -> None:
+    """Log the class name of ``exc`` only."""
+    _LOG.warning("invoice action failed: %s", type(exc).__name__)
+
+
+def open_error(opener: InvoiceOpener, path: Path, *, in_folder: bool) -> str | None:
+    """Open ``path`` at page 1 (or select it in Explorer); the error key, or None on success."""
+    try:
+        opener.open_file(path, OPEN_PAGE, in_folder=in_folder)
+    except FileMovedError:
+        return ERROR_MOVED
+    except DocSearchError as exc:
+        log_failure(exc)
+        return ERROR_ACTION
+    return None
+
+
+def export_outcome(
+    source: InvoiceSource, query: InvoiceQuery, target: Path, *, overwrite: bool
+) -> ExportOutcome:
+    """Write every invoice of ``query`` to ``target``; nothing is written when none matches."""
+    try:
+        if source.list(replace(query, limit=_PROBE_LIMIT)).total == 0:
+            return ExportOutcome(error=ERROR_EXPORT_EMPTY)
+        return ExportOutcome(count=source.export_xlsx(query, target, overwrite=overwrite))
+    except DocSearchError as exc:
+        log_failure(exc)
+        return ExportOutcome(error=_export_error(exc))
+
+
+def _export_error(exc: DocSearchError) -> str:
+    return ERROR_EXPORT_EXISTS if isinstance(exc, TargetExistsError) else ERROR_EXPORT
