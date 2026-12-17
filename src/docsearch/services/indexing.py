@@ -46,10 +46,12 @@ from docsearch.services.indexing_events import EventHandler
 from docsearch.services.indexing_invoices import InvoiceIndexer, full_registry
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.indexing_writes import IndexWriter
+from docsearch.services.invoice_links import InvoiceLinker
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.preview_cache import PreviewCache
 from docsearch.text import languages
 from docsearch.text.languages.base import LanguagePack
+from docsearch.text.normalize import Normalizer
 
 log = logging.getLogger("docsearch.indexing")
 
@@ -120,6 +122,7 @@ class IndexingService:
         copies: CopyService | None = None,
         preview: PreviewCache | None = None,
         invoices: InvoiceIndexer | None = None,
+        links: InvoiceLinker | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
@@ -135,6 +138,9 @@ class IndexingService:
         self._copies = copies
         self._preview = preview
         self._invoices = invoices
+        if links is None:
+            links = InvoiceLinker(Normalizer(chosen).normalize_for_search)
+        self._links = links
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
@@ -184,6 +190,8 @@ class IndexingService:
         )
         for root in roots:
             self._index_root(root, writer, handler, detector)
+        linked = self._links.relink_folders(conn, handler.dirty_folders)
+        log.info("invoice links refreshed: %d", linked)
         writer.purge_removed(self._clock() - REMOVED_WINDOW)
         counts = handler.counts
         summary = RunSummary(

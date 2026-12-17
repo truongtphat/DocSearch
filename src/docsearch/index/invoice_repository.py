@@ -9,9 +9,10 @@ Nothing here logs: invoice text is private.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from datetime import date
 from decimal import Decimal
+from pathlib import Path
 
 from docsearch.domain.invoice import (
     CurrencyTotals,
@@ -19,8 +20,10 @@ from docsearch.domain.invoice import (
     InvoiceFlag,
     InvoiceSort,
     InvoiceSummary,
+    PdfLink,
     StoredInvoice,
 )
+from docsearch.index import invoice_link_queries
 from docsearch.index.codec import inserted_row_id
 from docsearch.index.db import IndexDatabaseError, TransactionError
 from docsearch.index.invoice_filters import InvoiceCriteria, order_clause, where_clause
@@ -150,6 +153,15 @@ class InvoiceRepository:
         """The stored invoice of ``file_id``, or None when the file has none."""
         row = self._conn.execute("SELECT id FROM invoices WHERE file_id = ?", (file_id,)).fetchone()
         return None if row is None else self.get(int(row[0]))
+
+    def set_pdf_link(self, invoice_id: int, pdf_file_id: int | None, link: PdfLink) -> None:
+        """Store the linked PDF (None for none or several) and how it was found (M13-T07)."""
+        invoice_link_queries.set_link(self._conn, invoice_id, pdf_file_id, link)
+
+    def iter_in_folder(self, folder: Path) -> Iterator[tuple[int, int, Path, str, str, str | None]]:
+        """Invoices whose XML is directly in ``folder``: (invoice id, file id, path, serial,
+        number, seller tax key). Streamed; do not write while iterating."""
+        return invoice_link_queries.invoices_in_folder(self._conn, folder)
 
     def list_page(
         self,

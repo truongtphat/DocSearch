@@ -24,6 +24,15 @@ class InvoiceKind(StrEnum):
     REPLACEMENT = "replacement"
 
 
+class PdfLink(StrEnum):
+    """How an invoice found its PDF (M13-T07). Stored in the database: never rename a value."""
+
+    STEM = "stem"
+    TEXT = "text"
+    NONE = "none"
+    SEVERAL = "several"
+
+
 def _non_empty(field_name: str, value: str) -> None:
     if not value.strip():
         raise ValueError(f"{field_name} must not be empty")
@@ -203,7 +212,7 @@ class StoredInvoice:
         invoice: The parsed invoice.
         flags: Failed checks, in check order.
         pdf_file_id: The PDF file linked to this invoice, if any (M13-T07).
-        pdf_link: How the PDF was linked: "stem", "text", "none" or "several".
+        pdf_link: How the PDF was linked: a ``PdfLink`` value (stored as text).
     """
 
     id: int

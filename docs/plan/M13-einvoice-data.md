@@ -76,12 +76,12 @@
   - **Done when:** integration test on the synthetic set: every good invoice indexed and searchable by number, seller and tax code; every bad file in failures with its reason; zero silent skips; editing and deleting an XML updates the tables; existing golden lists unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-16 – 2026-12-16 – e-invoice XML is sniffed (EINVOICE / OTHER_XML), indexed as one searchable unit and its invoice, lines, rates and flags stored in the same transaction as the page; edits, moves and deletes keep the invoice tables right; hostile or broken XML fails with xml_unsafe / einvoice_invalid; other XML is recorded with no pages and no failure; *.xml joins the default include list (old default upgraded); the survey counts both XML kinds
 
-- [ ] **M13-T07 · Link each e-invoice to its PDF**
+- [x] **M13-T07 · Link each e-invoice to its PDF**
   - **Files:** `src/docsearch/services/invoice_links.py`, `src/docsearch/index/invoice_repository.py`, tests
   - **Depends on:** M13-T06
   - **Do:** find the PDF of an invoice: same folder and same file stem first; otherwise a PDF in the same folder whose text holds the serial + number and the seller tax code; exactly one candidate → link with its reason; none or several → no link (shown as "no PDF found" / "several PDFs"); links refresh when either file changes.
   - **Done when:** tests for stem match, text match, ambiguous, missing, and re-link after a PDF is added, renamed or deleted; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – 2026-12-17 – each indexed e-invoice is linked to its PDF at the end of every indexing run: same folder and stem first (.pdf in any letter case), else the one PDF in the folder whose indexed text holds serial, number (also zero-padded to 7 and 8 digits) and seller tax code; none -> 'none', several -> 'several' (no link). The folders where a PDF or e-invoice was added, changed, moved or deleted are relinked, one transaction per folder; a stem PDF is never claimed by text. Files: invoice_links.py, invoice_link_queries.py, PdfLink enum, indexing.py/indexing_events.py hooks. Terms are quoted in services (index may not import search).
 
 - [ ] **M13-T08 · Invoice service and Excel export**
   - **Files:** `src/docsearch/domain/invoice_query.py`, `src/docsearch/services/invoices.py`, `src/docsearch/services/export*.py`, tests

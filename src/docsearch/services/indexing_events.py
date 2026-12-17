@@ -80,6 +80,10 @@ def _reason_for(exc: Exception) -> FailureReason:
     return failure_reason_for(exc)
 
 
+# Kinds whose folder has invoice links to refresh (M13-T07).
+LINK_KINDS = frozenset({FileKind.PDF, FileKind.EINVOICE})
+
+
 def _digest(observed: Observed) -> str:
     if observed.hash is None:
         raise ValueError("a moved file must carry its content hash")
@@ -111,6 +115,8 @@ class EventHandler:
         self._files = FileRepository(conn)
         self._removed = RemovedFileRepository(conn)
         self.counts = RunCounts()
+        # Folders where a PDF or e-invoice was added, changed, moved or deleted (M13-T07).
+        self.dirty_folders: set[Path] = set()
 
     def handle(self, item: ChangeItem, root_id: int) -> None:
         """Apply one event of the root stored as ``root_id``."""
@@ -152,6 +158,11 @@ class EventHandler:
         except Exception as exc:  # optional hook: its failure must not fail the file
             log.warning("preview cache not cleared: %s (%s)", record.path, type(exc).__name__)
 
+    def _note_dirty(self, path: Path, *kinds: FileKind | None) -> None:
+        """Remember the folder of a file of a link kind, so its invoice links are refreshed."""
+        if any(kind in LINK_KINDS for kind in kinds):
+            self.dirty_folders.add(path.parent)
+
     def _content(self, root_id: int, observed: Observed, record: FileRecord | None) -> None:
         self._forget(record)
         self._drop_preview(record)
@@ -163,6 +174,9 @@ class EventHandler:
                 self._extract(ready)
         except Exception as exc:  # file boundary: the failure is recorded, never dropped
             self._fail(target if ready is None else ready, _reason_for(exc), type(exc).__name__)
+        sniffed = None if ready is None else ready.kind
+        previous = None if record is None else record.kind
+        self._note_dirty(observed.path, target.kind, sniffed, previous)
 
     def _sniff_target(self, target: FileTarget) -> FileTarget | None:
         """Return the target with its real kind, or ``None`` when sniffing recorded a failure."""
@@ -234,10 +248,13 @@ class EventHandler:
     ) -> None:
         self._forget(old)
         self._drop_preview(old)
+        if old is not None:
+            self._note_dirty(old.path, old.kind)
         target = FileTarget(root_id, observed, None, kind_from_extension(observed.path.name))
         ready: FileTarget | None = None
         try:
             ready = self._sniff_target(target)
+            self._note_dirty(observed.path, target.kind, None if ready is None else ready.kind)
             if ready is None:
                 return
             after = self._moved_invoice_hook(observed, ready.kind)
@@ -257,6 +274,7 @@ class EventHandler:
     def _deleted(self, record: FileRecord) -> None:
         self._forget(record)
         self._drop_preview(record)
+        self._note_dirty(record.path, record.kind)
         self._writer.write_deleted(record)
         self.counts.deleted += 1
 

@@ -5,14 +5,14 @@
 
 - **Updated:** 2026-12-17
 - **Milestone:** M13 – E-invoice data and the Invoices view
-- **Current task:** M13-T07
+- **Current task:** M13-T08
 - **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M12 (tag M12-done, 2026-12-16)
 - **Fix round:** 0
-- **Base commit for current task:** 276a7a4
+- **Base commit for current task:** 9eeb89b
 - **Last good commit:** 276a7a4
-- **Last committed task:** M13-T25
+- **Last committed task:** M13-T07
 - **Uncommitted work expected:** none
 - **Progress file:** –
 - **Last check (`scripts/check.ps1`):** CHECK OK (M13-T25, 2026-12-17; the full run passed apart from two hygiene tests tripped by two unrelated untracked local files, now excluded locally)
@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-17 – 2026-12-17 – M13-T07 link e-invoices to PDFs (review passed first round; CHECK OK)
 - 2026-12-17 – 2026-12-17 – M13-T25 no console window for helper programs (out of order, owner asked; review passed first round) → D-102
 - 2026-12-16 – M13-T06 index e-invoices (1 fix round: survey counts XML; reviewer pinned 28/4 split)
 - 2026-12-16 – check.ps1 hung once in pytest (~2 h, child processes would not stop); rerun with faulthandler_timeout passed in 7 min – watch for an intermittent subprocess hang
 - 2026-12-16 – M13-T04 invoice checks + number words (review passed first round) → D-098
-- 2026-12-16 – M13-T05 invoice tables (1 fix round: tax codes verbatim + key column; CHECK OK)
