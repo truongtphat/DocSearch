@@ -104,12 +104,12 @@
   - **Done when:** view-model tests for each filter, totals, detail, flags, open and export; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – InvoicesViewModel (filters, paging, totals, detail, flag sentences VI/EN, open, export) split over six small modules; amount helpers moved to text/amounts.py. Brief fix: vat_rate variants follow the check code.
 
-- [ ] **M13-T11 · Invoices tab**
+- [x] **M13-T11 · Invoices tab**
   - **Files:** `src/docsearch/gui/views/invoices_page.py` (+ widgets), `src/docsearch/gui/views/shell_window.py`, `.claude/skills/docsearch-gui-screenshot/` (new pictures), tests
   - **Depends on:** M13-T10
   - **Do:** a fourth tab: filter row (amount and period in a folded panel like Search), list with flag badges, totals row, detail pane (fields, lines, flags, linked PDF with Open); fits 1280 px; keyboard reachable.
   - **Done when:** widget tests; screenshots `<lang>-invoices.png` and `<lang>-invoices-detail.png` reviewed in VI and EN; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – 2026-12-17 – Invoices tab: filter row with folded panel, list with flag badges and totals, detail pane (fields, lines, flags, PDF link), export; fits 1280 px; container split (config_io, index_access); pictures VI/EN reviewed.
 
 - [ ] **M13-T12 · CLI = app parity for invoices**
   - **Files:** tests (parity suite)

@@ -63,6 +63,7 @@ def _label_rules(t: Tokens) -> str:
     return f"""
 QLabel[role="title"] {{ font-weight: 600; font-size: {t.title_size_pt}pt; }}
 QLabel[role="muted"] {{ color: {t.muted}; }}
+QLabel[role="error"] {{ color: {t.danger}; }}
 """
 
 

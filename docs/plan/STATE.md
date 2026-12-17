@@ -6,19 +6,19 @@
 - **Updated:** 2026-12-17
 - **Milestone:** M13 – E-invoice data and the Invoices view
 - **Current task:** M13-T11
-- **Stage:** ready
+- **Stage:** closing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M12 (tag M12-done, 2026-12-16)
 - **Fix round:** 0
-- **Base commit for current task:** 7239435
-- **Last good commit:** ce71d2d
-- **Last committed task:** M13-T10
+- **Base commit for current task:** 6490e45
+- **Last good commit:** 6490e45
+- **Last committed task:** M13-T11
 - **Uncommitted work expected:** none
-- **Progress file:** –
+- **Progress file:** docs/plan/progress/M13-T11.md
 - **Last check (`scripts/check.ps1`):** CHECK OK (M13-T10, 2026-12-17)
 - **Open review items:** none
 - **Waiting on owner:** 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 2–3, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13); Vietnamese log and resource texts (user-guide.vi.md §7, §11; [activity] resources_* in vi.toml, M10-T07); the log from the second PC (D-077); Vietnamese search-option texts ([advanced] in vi.toml, M11-T07; browse texts, M11-T13; Advanced panel texts, M11-T14); a folder of real e-invoice XML under DOCSEARCH_REAL_DATA and a spot check of 20 real invoices at the M13 gate (D-085); review of the Vietnamese AI-agent texts ([agents] in vi.toml incl. the warnings and the short header "Dùng lần cuối", M12-T06); Vietnamese phrase-default text (user-guide.vi.md, Match list and OCR typos, M12-T14); Vietnamese MCP part of user-guide.vi.md §12 (M12-T10); confirm the three proposed drops of D-103 (Group by file switch, Start/Details footer buttons, Overview charts) before M14-T06/T08/T14
-- **Next action:** M13-T11 … T18; then log viewer M13-T19–T24 (D-101); then M14 (D-103)
+- **Next action:** Review M13-T11, then T12 … T18
 
 ## Recent history (last 5, newest first)
 

@@ -23,6 +23,7 @@ from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -31,6 +32,7 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.activity_page import ActivityPage
+from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.shell_window import REFRESH_MS
@@ -42,6 +44,7 @@ from docsearch.gui.widgets.status_bar import StatusBar
 TAB_OVERVIEW = "overview"
 TAB_SEARCH = "search"
 TAB_ACTIVITY = "activity"
+TAB_INVOICES = "invoices"
 # File counts and the "index incomplete" banner are read this often, off the UI thread.
 SUMMARY_MS = 5000
 
@@ -69,6 +72,7 @@ class MainWindow(QMainWindow):
         advanced_open: bool = False,
         remember_advanced_open: Callable[[bool], None] | None = None,
         agents: AgentsViewModel | None = None,
+        invoices: InvoicesViewModel | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -79,6 +83,7 @@ class MainWindow(QMainWindow):
         self._on_problems_opened = on_problems_opened
         self._open_archives = open_archives
         self._activity_page: ActivityPage | None = None
+        self._invoices_page: InvoicesPage | None = None
         self._overview_page: OverviewPage | None = None
         self._pages: dict[str, QWidget] = {}
         self._current = TAB_SEARCH
@@ -104,6 +109,10 @@ class MainWindow(QMainWindow):
         if activity is not None and problems is not None:
             self._activity_page = ActivityPage(shell, activity, problems, catalog, self)
             self.add_page(TAB_ACTIVITY, "tab.activity", self._activity_page)
+        if invoices is not None:
+            # The list is read the first time the tab is shown (M13-T11), not at start-up.
+            self._invoices_page = InvoicesPage(invoices, catalog, parent=self)
+            self.add_page(TAB_INVOICES, "tab.invoices", self._invoices_page)
         if overview is not None:
             self._overview_page = OverviewPage(
                 overview,
@@ -244,6 +253,8 @@ class MainWindow(QMainWindow):
             self._activity_page.dispose()
         if self._overview_page is not None:
             self._overview_page.dispose()
+        if self._invoices_page is not None:
+            self._invoices_page.dispose()
         self.search_page.dispose()
         super().closeEvent(event)
 

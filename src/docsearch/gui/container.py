@@ -7,19 +7,30 @@ looking at it: when no index file exists, the daemon is reported as stopped.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from pathlib import Path
 
 from docsearch.common.errors import ConfigError
-from docsearch.common.paths import config_path
-from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import Settings
 from docsearch.gui.actions import ActionsViewModel, QtClipboard
+from docsearch.gui.config_io import (
+    advanced_panel_saver,
+    config_loader,
+    config_saver,
+    group_preference_saver,
+)
 from docsearch.gui.i18n import Catalog, load_catalog
+from docsearch.gui.index_access import (
+    _clear_stop,
+    _current_daemon_state,
+    _request_stop,
+    _request_wake,
+)
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
+from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -30,7 +41,6 @@ from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.viewmodels.tray_vm import TrayViewModel
 from docsearch.gui.workers import PoolRunner
-from docsearch.index.db import IndexConnection
 from docsearch.platform.notify import Notifier
 from docsearch.platform.opener import default_opener
 from docsearch.platform.scheduler import TaskScheduler
@@ -38,21 +48,22 @@ from docsearch.services.agent_access import AgentAccessService
 from docsearch.services.agent_setup import running_launch_command
 from docsearch.services.alerts import AlertService
 from docsearch.services.container import Container, build_container
-from docsearch.services.daemon import (
-    DaemonState,
-    clear_stop,
-    daemon_state,
-    request_stop,
-    request_wake,
-)
 from docsearch.services.export import ExportService
-from docsearch.services.indexing import open_default_index
 from docsearch.services.maintenance import MaintenanceService
 from docsearch.services.metrics import build_resource_monitor
 from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
 from docsearch.services.search import SearchService
 from docsearch.services.status import default_index_exists
 from docsearch.services.summary import MorningSummaryService
+
+# The config savers and loaders are re-exported: the tests and the screenshot tools import them
+# from this module.
+__all__ = [
+    "advanced_panel_saver",
+    "config_loader",
+    "config_saver",
+    "group_preference_saver",
+]
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,6 +83,7 @@ class GuiContainer:
     summary: SummaryViewModel
     overview: OverviewViewModel
     agents: AgentsViewModel
+    invoices: InvoicesViewModel
     alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
@@ -90,47 +102,6 @@ def build_indexer() -> IndexerProcess:
         reset=_clear_stop,
         wake=_request_wake,
     )
-
-
-def config_saver(config_file: Path | None) -> Callable[[Settings], None]:
-    """Writes settings to ``config_file`` (default: the app config file) via the config layer."""
-
-    def save(settings: Settings) -> None:
-        write_settings(settings, config_file if config_file is not None else config_path())
-
-    return save
-
-
-def _flag_saver(
-    config_file: Path | None, update: Callable[[Settings, bool], Settings]
-) -> Callable[[bool], None]:
-    """Stores one boolean setting, changed by ``update``; every other setting is kept."""
-    load = config_loader(config_file)
-    save = config_saver(config_file)
-
-    def remember(value: bool) -> None:
-        save(update(load(), value))
-
-    return remember
-
-
-def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
-    """Stores the "Group by file" choice of the search tab; every other setting is kept."""
-    return _flag_saver(config_file, lambda settings, value: replace(settings, group_by_file=value))
-
-
-def advanced_panel_saver(config_file: Path | None) -> Callable[[bool], None]:
-    """Stores whether the search tab's Advanced panel is open (M11-T14); nothing else."""
-    return _flag_saver(config_file, lambda settings, value: replace(settings, advanced_open=value))
-
-
-def config_loader(config_file: Path | None) -> Callable[[], Settings]:
-    """Reads the settings from ``config_file`` (default: the app config file) on each call."""
-
-    def load() -> Settings:
-        return load_settings(config_file)
-
-    return load
 
 
 def build_gui_container(
@@ -169,6 +140,7 @@ def build_gui_container(
     summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
     overview = OverviewViewModel(shell)
     agents = build_agents_view_model(config_file)
+    invoices = build_invoices_view_model(container, catalog)
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -183,12 +155,26 @@ def build_gui_container(
         summary=summary,
         overview=overview,
         agents=agents,
+        invoices=invoices,
         alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),
         load=config_loader(config_file),
         advanced_open=settings.advanced_open,
         remember_advanced_open=advanced_panel_saver(config_file),
+    )
+
+
+def build_invoices_view_model(container: Container, catalog: Catalog) -> InvoicesViewModel:
+    """The Invoices tab's view model (M13-T11): the invoice service, and the opener of the files.
+
+    It reads the index only when the tab is first shown (the view calls ``refresh``).
+    """
+    return InvoicesViewModel(
+        source=container.invoices,
+        opener=container.opening,
+        catalog=catalog,
+        runner=PoolRunner(),
     )
 
 
@@ -306,30 +292,3 @@ def build_search_view_model(
         grouped=grouped,
         remember_grouped=remember_grouped,
     )
-
-
-def _with_existing_index[T](action: Callable[[IndexConnection], T], missing: T) -> T:
-    """Run ``action`` on the index connection; return ``missing`` when no index file exists."""
-    if not default_index_exists():
-        return missing
-    conn = open_default_index()
-    try:
-        return action(conn)
-    finally:
-        conn.close()
-
-
-def _current_daemon_state() -> DaemonState:
-    return _with_existing_index(daemon_state, DaemonState.STOPPED)
-
-
-def _request_stop() -> None:
-    _with_existing_index(request_stop, None)
-
-
-def _clear_stop() -> None:
-    _with_existing_index(clear_stop, None)
-
-
-def _request_wake() -> None:
-    _with_existing_index(request_wake, None)

@@ -57,7 +57,15 @@ from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agent_warning_dialog import AgentWarningDialog
 from docsearch.gui.views.archives_dialog import ArchivesDialog
-from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_OVERVIEW, TAB_SEARCH, MainWindow
+from docsearch.gui.views.invoice_table import FLAGS_COLUMN, InvoiceTableView
+from docsearch.gui.views.invoices_page import InvoicesPage
+from docsearch.gui.views.main_window import (
+    TAB_ACTIVITY,
+    TAB_INVOICES,
+    TAB_OVERVIEW,
+    TAB_SEARCH,
+    MainWindow,
+)
 from docsearch.gui.views.settings import AGENTS_TAB, SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.gui.widgets.result_list import ResultListModel
@@ -69,6 +77,7 @@ from docsearch.services.agent_access import AgentAccessService
 from docsearch.services.indexing import IndexingService, open_default_index
 from docsearch_testkit.archives import write_zip
 from docsearch_testkit.docx_gen import generate_docx_set
+from docsearch_testkit.einvoice_gen import generate_einvoices
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -80,7 +89,7 @@ REPO = Path(__file__).resolve().parents[4]
 DEFAULT_OUT = REPO / "reports" / "screens"
 DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
-TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY)
+TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY, TAB_INVOICES)
 DIALOG_IDS = (
     "settings",
     "wizard",
@@ -93,7 +102,8 @@ DIALOG_IDS = (
 PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
-SCREENS = (*TAB_IDS, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD, ADVANCED_SCREEN)
+INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
+SCREENS = (*TAB_IDS, INVOICE_DETAIL_SCREEN, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD, ADVANCED_SCREEN)
 DARK_SUFFIX = "-dark"
 PDF_SUFFIX = ".pdf"
 DOCX_SUFFIX = ".docx"
@@ -105,6 +115,8 @@ DOCUMENT_SUFFIXES = frozenset({PDF_SUFFIX, DOCX_SUFFIX, ".xlsx"})
 TEXT_PDF_COUNT = 9
 DOCX_COUNT = 3
 CORPUS_SEED = 4242
+EINVOICE_FOLDER = "einvoices"  # synthetic e-invoices, with a PDF twin for some (M13-T11)
+EINVOICE_SEED = 13
 SCAN_SEED = 77
 SCAN_PROFILE = "clean_300"
 CORRUPT_NAME = "corrupt_sample.pdf"
@@ -247,6 +259,7 @@ def build_corpus(work: Path, docs: Path) -> SampleWords:
     word_dir = work / "word"
     word_docs = generate_docx_set(word_dir, count=DOCX_COUNT, seed=CORPUS_SEED)
     generate_xlsx_set(work / "excel", seed=CORPUS_SEED)
+    generate_einvoices(docs / EINVOICE_FOLDER, seed=EINVOICE_SEED)
     for group, source in (
         ("text", text_dir),
         ("scanned", scan_out),
@@ -356,6 +369,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     gui.search.run()
     settle(app)
     results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
+    results.append(_capture_invoice_detail(app, window, shots))
     results.append(_capture_settings(app, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
     results.append(_capture_archives(app, gui, shots))
@@ -383,6 +397,30 @@ def _capture_tab(app: QApplication, window: MainWindow, shots: ShotSet, tab: str
     window.show_tab(tab)
     app.processEvents()
     return _save_grab(app, window, shots.out, shots.name(tab))
+
+
+def _capture_invoice_detail(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The Invoices tab with its first flagged invoice selected, as ``<lang>-invoices-detail.png``.
+
+    The row is chosen from the list's own model (its flag column shows the badge); the selection
+    goes through the view, so the detail loads the way it does for a user.
+    """
+    name = shots.name(INVOICE_DETAIL_SCREEN)
+    window.show_tab(TAB_INVOICES)
+    settle(app)
+    page = window.findChild(InvoicesPage)
+    if page is None:
+        raise DocSearchError("the window has no invoices page")
+    view = page.findChild(InvoiceTableView)
+    if view is None:
+        raise DocSearchError("the invoices page has no list")
+    model = view.model()
+    for row in range(model.rowCount()):
+        if model.data(model.index(row, FLAGS_COLUMN)):
+            view.selectRow(row)
+            return _save_grab(app, window, shots.out, name)
+    print(f"NO-RESULT {name}")
+    return False
 
 
 def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
