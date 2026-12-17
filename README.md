@@ -16,6 +16,7 @@ DocSearch is a free desktop app for Windows. It reads your PDF, Word and Excel f
 
 - Type without accents: `hop dong` finds `hợp đồng`.
 - Amounts, dates and tax codes match however they are written: `1500000` = `1.500.000`; `15/03/2024` = `2024-03-15`.
+- **Vietnamese e-invoices:** the official XML of each e-invoice is read exactly as written, linked to its PDF, checked for figures that do not add up, and listed in an **Invoices** tab with totals and an Excel export.
 - Only new or changed files are read again, in the background.
 - A simple app (Vietnamese or English) and a command line for IT that gives the same results.
 - **An MCP tool server for AI agents:** ask your agent "find the 2024 supplier contracts that mention late-payment penalties" and it searches DocSearch for you. [More below](#ai-agents-mcp).
@@ -64,6 +65,7 @@ DocSearch includes a **Model Context Protocol (MCP) tool server**, so an AI agen
 | `search_documents` | Files, folders, pages and dates for a query, with the same options and results as the app and command line |
 | `read_page` | The text of one page, only if you allowed document text for that app |
 | `index_status` | How many files are indexed, and what is still being read |
+| `get_invoices` | The e-invoices in your folders, with the same filters as the command line; names and amounts only if the app may read document text |
 
 **You stay in control:**
 
@@ -76,7 +78,7 @@ Setup for Claude Desktop, Claude Code and other MCP clients: [Connect an AI agen
 
 ## Status
 
-In development. The desktop app, the command line, the installer and the MCP tool server work; they have not yet been tried by real finance staff. Next up: reading Vietnamese e-invoices, which agents will also be able to query.
+In development. The desktop app, the command line, the installer and the MCP tool server work; they have not yet been tried by real finance staff. Reading Vietnamese e-invoices works; field extraction from PDFs and scans comes next.
 
 ## More
 

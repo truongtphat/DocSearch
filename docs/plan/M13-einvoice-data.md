@@ -125,16 +125,16 @@
   - **Done when:** synthetic field precision and recall 1.0 and flags exact; the real run completes with zero silent skips; budgets met; `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – field precision/recall 1.0 and flag table exact on the synthetic set (file table sums to file count); counts-only real-data survey and 20-invoice spot-check sheet to reports/real/ (not run here: no owner data); speed: 5,032 e-invoices indexed in 141 s, list p95 0.107 s on 50,000 invoices.
 
-- [ ] **M13-T14 · Docs**
+- [x] **M13-T14 · Docs**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `requirements/DocSearch.md`, `docs/dev-guide.md`
   - **Depends on:** M13-T11, M13-T09
   - **Do:** user guide EN + VI: the Invoices tab, what each flag means and what to do, that signatures are not verified, the PDF link, the export; README features and commands.
   - **Done when:** every flag code and command appears in both guides; guide pictures refreshed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – e-invoice sections in the EN and VI user guides (tab, flag table, PDF link, signatures not verified, commands, agent tool), features and README; guide pictures guide-invoices(-en).png; Vietnamese marked for owner review.
 
 - [ ] **M13-T15 · Gate: e-invoice data**
   - **Files:** `docs/plan/M13-einvoice-data.md` (gate result)
-  - **Depends on:** M13-T01 … M13-T14, M13-T16, M13-T17, M13-T18
+  - **Depends on:** M13-T01 … M13-T14, M13-T16 … M13-T24
   - **Do:** run skill `docsearch-milestone-gate` against the gate above.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

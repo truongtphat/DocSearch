@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T14 Docs for e-invoices · v0.23.0
+- What: new "Invoices (e-invoices)" section (§8) in both user guides: the tab, the PDF link, a table of the eight checks with what to do, that signatures are not verified, `invoices list|show|export`, the agent tool; features and README updated; pictures `guide-invoices(-en).png`. Later sections renumbered (9–13).
+- Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/guide-invoices*.png`, `tests/unit/test_user_guide.py` (section count 12 → 13).
+- Decisions: none. Vietnamese text awaits owner review.
+
 ## 2026-12-18 · M13-T13 Field accuracy, real data and speed · v0.22.0
 - What: per-field precision/recall and a flag table for the e-invoice reader and checks (synthetic: all 1.0, flags exact, file table sums to the file count); counts-only survey of a real XML folder and a 20-invoice spot-check sheet, both written to `reports/real/` only; speed tests.
 - Measurements: 5,032 generated e-invoices indexed in 141 s (budget 600 s); `invoices list` p95 0.107 s, max 0.200 s over 50,000 invoices (budget p95 < 0.2 s). The real-data run still needs the owner's folder (D-085).

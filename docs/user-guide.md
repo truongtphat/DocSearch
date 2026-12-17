@@ -138,7 +138,69 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
 
-## 8. Extract archives (.zip, .7z, .rar)
+## 8. Invoices (e-invoices)
+
+<!-- owner review: e-invoices -->
+
+Vietnamese e-invoices (hóa đơn điện tử) are read from their XML files: the seller, the buyer, the tax codes, the number, the date, the items, the VAT and the totals. The values are copied exactly as the file writes them. DocSearch does not read the numbers of an invoice from a PDF or a scan, so no OCR is used for invoices. The invoices can also be found by the normal search, by number, seller or tax code.
+
+![Invoices tab](img/gui/guide-invoices-en.png)
+
+### The Invoices tab
+
+1. Select the **Invoices** tab in the top bar.
+2. Set the filters: **Seller**, **Buyer**, **Tax code**, **Total from** and **Total to**, **Issued from** and **Issued to**, **Quick period**, **Currency** and **Only invoices with problems**. Click **More filters** to show them all, and **Fewer filters** to hide some. Click **Reset** to clear them.
+3. Choose the order in **Sort by**: **Newest first** (the default), **Oldest first**, **Highest total first**, **Lowest total first** or **Seller name**.
+4. Click an invoice to see its details: the fields, the **Lines**, the **VAT rates**, the **Totals**, the **Total in words**, the **Problems** and the **PDF**.
+5. Under the list, one line for each currency gives the number of invoices, the subtotal, the VAT and the total of the invoices that match the filters.
+6. The buttons **Open PDF**, **Open XML** and **Show in folder** open the linked PDF, the XML file or its folder.
+7. Click **Export to Excel…** to save the matching invoices to an Excel file with three sheets: Invoices, Lines and Flags. Amounts and dates are numbers and dates in Excel, not text.
+
+### The linked PDF
+
+Many e-invoices also have a PDF copy. DocSearch links each XML file to its PDF:
+
+- **Linked by file name**: the PDF is in the same folder and has the same name as the XML file. Only the ending may differ.
+- **Linked by invoice number in the PDF**: no PDF has the same name, but exactly one PDF in the same folder shows the invoice serial, the number and the seller's tax code. The PDF must be indexed, like any other file.
+- **No PDF found**: no PDF in the folder matches the invoice.
+- **Several PDFs match; none linked**: more than one PDF matches, so DocSearch links none. Look at the folder. If one of the PDFs is the right copy, give it the same name as the XML file.
+
+The link is updated when the XML file or the PDF changes.
+
+### Problems: what each flag means
+
+Each invoice is checked by eight rules. A failed rule is shown in the **Problems** list with a plain sentence, and the invoice is marked in the list. A problem does not prove that an invoice is false. It means that the figures on the invoice do not agree with each other or with the rules. DocSearch never corrects a figure.
+
+| Flag | What it means | What to do |
+| --- | --- | --- |
+| `tax_code` | The seller's or the buyer's tax code is not in a valid form, or its check digit is wrong. | Compare the tax code with the paper or the PDF. Ask the seller to correct it. |
+| `line_amount` | On one line, the quantity times the unit price is not the amount written. | Compare the line with the PDF. Ask the seller which figure is right. |
+| `rate_sum` | For one VAT rate, the lines do not add up to the taxable amount, or the VAT is not the taxable amount times the rate. | Compare the VAT summary with the PDF. Ask the seller if the figures differ. |
+| `total` | The subtotal plus the VAT, minus any discount, is not the total written. | Compare the total with the PDF. Ask the seller if the figures differ. |
+| `vat_rate` | The VAT rate is not one of 0%, 5%, 8%, 10%, KCT, KKKNT or a rate written as KHAC. | Check the rate on the PDF. Ask the seller to correct it. |
+| `date` | The issue date is after today or too far in the past, or the signing date is before the issue date. | Check the dates on the PDF. Ask the seller if they are wrong. |
+| `words` | The total written in words does not say the same amount as the total. | Read the total in words against the figure. Ask the seller if they differ. |
+| `currency` | The currency code is not a standard code. | Check the currency on the PDF. Ask the seller. |
+
+### Digital signatures are not verified
+
+DocSearch records whether an invoice carries a digital signature. The detail of such an invoice says: **Signed. This program does not check the signature.** DocSearch does not verify digital signatures. It does not check that the signature is valid or that the invoice was not changed after it was signed.
+
+### Command line
+
+The same invoices are available in the command line. `docsearch-cli invoices list` lists the invoices that match the filters, with the totals per currency. `docsearch-cli invoices show` shows one invoice, with its fields, items, rates, flags and PDF, by the ID that `list` prints. `docsearch-cli invoices export` writes the matching invoices to an Excel file.
+
+- `docsearch-cli invoices list --period this-quarter --flagged` lists this quarter's invoices that have problems.
+- `docsearch-cli invoices show 12` shows invoice 12.
+- `docsearch-cli invoices export invoices.xlsx --min 1000000 --currency VND` saves the invoices of at least 1,000,000 VND to a file.
+
+The filters are the same as in the tab. Add `--json` before `invoices` (for example `docsearch-cli --json invoices list`) to print the result as data for a script. The command ends with code 0 when invoices are found, with code 5 when none match the filters, and with code 2 when a filter is not valid.
+
+### AI agents
+
+An AI agent app that you allowed to use DocSearch can list invoices with the `get_invoices` tool, using the same filters as `invoices list`. An app that may only see file details gets the file name, the form, the serial, the number, the date, the currency and the problems. It does not get the names of the parties, the tax codes, the amounts or the lines. These are document text, and they are sent only to an app that you allowed to see document text (see section 13).
+
+## 9. Extract archives (.zip, .7z, .rar)
 
 Some documents are kept inside an archive file (.zip, .7z or .rar). DocSearch can extract these archives so that the documents inside can be searched. It never does this by itself: you start it.
 
@@ -146,7 +208,7 @@ Some documents are kept inside an archive file (.zip, .7z or .rar). DocSearch ca
 2. The dialog looks for archives in your folders and shows how many fall in each group: **To extract**, **Already extracted**, **Folder with the same name exists** and **Changed since extracted**. It also shows the total size to extract.
 3. Click **Extract** to start, or **Cancel** to close the dialog. Cancel writes nothing.
 4. The dialog shows the progress: the archive being extracted and how many are done. Click **Stop** to end early. The archives already extracted stay extracted.
-5. When it finishes, the dialog shows how many archives were extracted and skipped, and the reasons for any that failed (see section 11). Click **Check for new files now** so DocSearch reads the new documents and they can be searched.
+5. When it finishes, the dialog shows how many archives were extracted and skipped, and the reasons for any that failed (see section 12). Click **Check for new files now** so DocSearch reads the new documents and they can be searched.
 
 Where the files go: each archive is extracted into a new folder next to it, with the archive's name. For example, `Hợp đồng 2024.zip` is extracted into a new folder named `Hợp đồng 2024` in the same place.
 
@@ -157,7 +219,7 @@ What is guaranteed:
 - An archive that was already extracted is skipped the next time, so running it again extracts only new archives.
 - Archives inside archives are extracted too, up to three levels deep.
 
-## 9. Scanned files
+## 10. Scanned files
 
 A scanned file is a PDF made from paper, so its text cannot be read directly. DocSearch must recognise the text on each page (this is called OCR). This runs in the background and can take a while.
 
@@ -167,7 +229,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**.
 - In **Settings**, the **Scanned files** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
 
-## 10. Tray and Ctrl+Alt+F
+## 11. Tray and Ctrl+Alt+F
 
 - When you close the window, DocSearch does not quit. It moves to the system tray (the area at the bottom right of the screen, near the clock) and keeps working.
 - Click the DocSearch icon in the tray to open its menu:
@@ -178,7 +240,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
 - DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
 
-## 11. Common problems
+## 12. Common problems
 
 - *The file was moved or deleted.* This message appears when a file is no longer where the index says it is. Click **Update now** so DocSearch updates the index.
 - *Password protected file.* DocSearch cannot read this file. Open it in the program it came from and enter the password there. It stays in the **Problems** part of the **Activity** tab.
@@ -202,7 +264,7 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 | **Archive changed since it was extracted** | DocSearch does not extract it again. The folder from the first extraction stays where it is. |
 | **Not enough free disk space** | Free some disk space, then click **Extract archives…** again. |
 
-## 12. Privacy
+## 13. Privacy
 
 - DocSearch runs on your computer and needs no network. DocSearch itself sends documents, search words and results nowhere. If you use DocSearch from an AI agent, the part below about AI agents explains what the agent sends to your AI provider.
 - DocSearch only reads your original files. They are never changed, moved or deleted.

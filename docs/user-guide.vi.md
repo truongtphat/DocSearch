@@ -138,7 +138,69 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
 
-## 8. Giải nén tệp nén (.zip, .7z, .rar)
+## 8. Hóa đơn điện tử
+
+<!-- owner review: e-invoices -->
+
+Hóa đơn điện tử được đọc từ tệp XML của chúng: người bán, người mua, mã số thuế, số hóa đơn, ngày lập, các dòng hàng, thuế GTGT và tổng tiền. Giá trị được chép đúng như tệp ghi. DocSearch không đọc số liệu của hóa đơn từ tệp PDF hay tệp scan, nên không dùng OCR cho hóa đơn. Hóa đơn cũng có thể tìm bằng tìm kiếm thường, theo số hóa đơn, tên người bán hoặc mã số thuế.
+
+![Tab Hóa đơn](img/gui/guide-invoices.png)
+
+### Tab Hóa đơn
+
+1. Chọn tab **Hóa đơn** trên thanh trên cùng.
+2. Đặt bộ lọc: **Người bán**, **Người mua**, **Mã số thuế**, **Tổng tiền từ** và **Tổng tiền đến**, **Ngày lập từ** và **Ngày lập đến**, **Khoảng thời gian**, **Tiền tệ** và **Chỉ hóa đơn có lỗi**. Bấm **Thêm bộ lọc** để hiện đủ, **Ẩn bớt bộ lọc** để ẩn bớt. Bấm **Đặt lại** để xóa hết.
+3. Chọn thứ tự trong **Sắp xếp theo**: **Mới nhất trước** (mặc định), **Cũ nhất trước**, **Tổng tiền cao nhất trước**, **Tổng tiền thấp nhất trước** hoặc **Tên người bán**.
+4. Bấm một hóa đơn để xem chi tiết: các trường, **Các dòng hàng**, **Thuế suất GTGT**, **Tổng cộng**, **Tổng tiền bằng chữ**, **Các lỗi phát hiện** và **PDF**.
+5. Dưới danh sách, mỗi loại tiền có một dòng cho biết số hóa đơn, tiền hàng, thuế GTGT và tổng tiền của các hóa đơn khớp bộ lọc.
+6. Các nút **Mở PDF**, **Mở XML** và **Hiện trong thư mục** mở tệp PDF được liên kết, tệp XML hoặc thư mục chứa tệp đó.
+7. Bấm **Xuất ra Excel…** để lưu các hóa đơn khớp bộ lọc vào tệp Excel gồm ba trang: Invoices, Lines và Flags. Số tiền và ngày là số và ngày trong Excel, không phải chữ.
+
+### Tệp PDF được liên kết
+
+Nhiều hóa đơn điện tử cũng có bản PDF. DocSearch liên kết mỗi tệp XML với tệp PDF của nó:
+
+- **Liên kết theo tên tệp**: tệp PDF nằm cùng thư mục và có cùng tên với tệp XML. Chỉ phần đuôi có thể khác.
+- **Liên kết theo số hóa đơn trong tệp PDF**: không có tệp PDF cùng tên, nhưng đúng một tệp PDF trong cùng thư mục ghi ký hiệu, số hóa đơn và mã số thuế của người bán. Tệp PDF phải đã được lập chỉ mục, như mọi tệp khác.
+- **Không tìm thấy tệp PDF**: không có tệp PDF nào trong thư mục khớp với hóa đơn.
+- **Có nhiều tệp PDF khớp; chưa liên kết tệp nào**: có nhiều hơn một tệp PDF khớp, nên DocSearch không liên kết tệp nào. Hãy xem thư mục. Nếu một tệp PDF là bản đúng, hãy đặt cho nó cùng tên với tệp XML.
+
+Liên kết được cập nhật khi tệp XML hoặc tệp PDF thay đổi.
+
+### Lỗi: mỗi mục nghĩa là gì
+
+Mỗi hóa đơn được kiểm tra theo tám quy tắc. Quy tắc không đạt được ghi trong danh sách **Các lỗi phát hiện** bằng một câu dễ hiểu, và hóa đơn được đánh dấu trong danh sách. Có lỗi không có nghĩa là hóa đơn là giả. Nó cho biết các số trên hóa đơn không khớp với nhau hoặc với quy tắc. DocSearch không bao giờ sửa một số liệu nào.
+
+| Mục | Nghĩa là | Nên làm gì |
+| --- | --- | --- |
+| `tax_code` | Mã số thuế của người bán hoặc người mua không đúng dạng, hoặc chữ số kiểm tra sai. | So mã số thuế với giấy tờ hoặc tệp PDF. Yêu cầu người bán sửa lại. |
+| `line_amount` | Ở một dòng hàng, số lượng nhân đơn giá không bằng thành tiền đã ghi. | So dòng hàng với tệp PDF. Hỏi người bán số nào đúng. |
+| `rate_sum` | Với một thuế suất GTGT, các dòng hàng không cộng ra tiền chịu thuế, hoặc thuế GTGT không bằng tiền chịu thuế nhân thuế suất. | So bảng tổng hợp thuế với tệp PDF. Hỏi người bán nếu số liệu khác nhau. |
+| `total` | Tiền hàng cộng thuế GTGT, trừ chiết khấu nếu có, không bằng tổng tiền đã ghi. | So tổng tiền với tệp PDF. Hỏi người bán nếu số liệu khác nhau. |
+| `vat_rate` | Thuế suất GTGT không thuộc 0%, 5%, 8%, 10%, KCT, KKKNT hoặc mức ghi dạng KHAC. | Kiểm tra thuế suất trên tệp PDF. Yêu cầu người bán sửa lại. |
+| `date` | Ngày lập hóa đơn sau hôm nay hoặc quá xa trong quá khứ, hoặc ngày ký trước ngày lập. | Kiểm tra các ngày trên tệp PDF. Hỏi người bán nếu sai. |
+| `words` | Tổng tiền viết bằng chữ không cùng số tiền với tổng tiền. | So tổng tiền bằng chữ với con số. Hỏi người bán nếu khác nhau. |
+| `currency` | Mã tiền tệ không phải mã chuẩn. | Kiểm tra loại tiền trên tệp PDF. Hỏi người bán. |
+
+### Chữ ký số không được kiểm tra
+
+DocSearch ghi nhận hóa đơn có chữ ký số hay không. Chi tiết của hóa đơn có chữ ký ghi: **Có chữ ký số. Chương trình này không kiểm tra chữ ký.** DocSearch không kiểm tra chữ ký số. Nó không xác minh chữ ký còn hợp lệ hay hóa đơn có bị sửa sau khi ký hay không.
+
+### Dòng lệnh
+
+Các hóa đơn này cũng có trên dòng lệnh. `docsearch-cli invoices list` liệt kê các hóa đơn khớp bộ lọc, kèm tổng tiền theo từng loại tiền. `docsearch-cli invoices show` xem một hóa đơn gồm các trường, dòng hàng, thuế suất, lỗi và PDF, theo mã số (ID) mà `list` in ra. `docsearch-cli invoices export` ghi các hóa đơn khớp bộ lọc ra tệp Excel.
+
+- `docsearch-cli invoices list --period this-quarter --flagged` liệt kê hóa đơn quý này có lỗi.
+- `docsearch-cli invoices show 12` xem hóa đơn 12.
+- `docsearch-cli invoices export invoices.xlsx --min 1000000 --currency VND` lưu các hóa đơn từ 1.000.000 VND trở lên ra tệp.
+
+Bộ lọc giống trên tab. Thêm `--json` trước `invoices` (ví dụ `docsearch-cli --json invoices list`) để in kết quả dạng dữ liệu cho script. Lệnh kết thúc với mã 0 khi tìm thấy hóa đơn, mã 5 khi không hóa đơn nào khớp bộ lọc, và mã 2 khi một bộ lọc không hợp lệ.
+
+### Tác nhân AI
+
+Ứng dụng tác nhân AI mà bạn đã cho phép dùng DocSearch có thể liệt kê hóa đơn bằng công cụ `get_invoices`, với cùng bộ lọc như `invoices list`. Ứng dụng chỉ được xem thông tin tệp sẽ nhận tên tệp, mẫu, ký hiệu, số, ngày, loại tiền và lỗi. Nó không nhận tên các bên, mã số thuế, số tiền hay dòng hàng. Đó là nội dung tài liệu, và chỉ được gửi cho ứng dụng mà bạn cho phép xem nội dung tài liệu (xem mục 13).
+
+## 9. Giải nén tệp nén (.zip, .7z, .rar)
 
 Một số tài liệu nằm bên trong tệp nén (.zip, .7z hoặc .rar). DocSearch có thể giải nén các tệp nén này để tìm được các tài liệu bên trong. DocSearch không tự làm việc này: bạn phải bắt đầu.
 
@@ -146,7 +208,7 @@ Một số tài liệu nằm bên trong tệp nén (.zip, .7z hoặc .rar). DocS
 2. Hộp thoại tìm tệp nén trong các thư mục của bạn và cho biết mỗi nhóm có bao nhiêu tệp: **Cần giải nén**, **Đã giải nén trước đó**, **Đã có thư mục cùng tên** và **Đã thay đổi sau khi giải nén**. Hộp thoại cũng cho biết tổng dung lượng cần giải nén.
 3. Bấm **Giải nén** để bắt đầu, hoặc bấm **Hủy** để đóng hộp thoại. Bấm **Hủy** không ghi gì vào máy.
 4. Hộp thoại hiện tiến trình: tệp nén đang giải nén và số tệp đã xong. Bấm **Dừng** để kết thúc sớm. Các tệp nén đã giải nén vẫn được giữ lại.
-5. Khi xong, hộp thoại cho biết số tệp nén đã giải nén và đã bỏ qua, cùng lý do của các tệp bị lỗi (xem mục 11). Bấm **Kiểm tra tệp mới ngay** để DocSearch đọc các tài liệu mới và chúng có thể được tìm thấy.
+5. Khi xong, hộp thoại cho biết số tệp nén đã giải nén và đã bỏ qua, cùng lý do của các tệp bị lỗi (xem mục 12). Bấm **Kiểm tra tệp mới ngay** để DocSearch đọc các tài liệu mới và chúng có thể được tìm thấy.
 
 Tệp được ghi ở đâu: mỗi tệp nén được giải nén vào một thư mục mới nằm cạnh nó, cùng tên với tệp nén. Ví dụ, tệp `Hợp đồng 2024.zip` được giải nén vào thư mục mới tên `Hợp đồng 2024` ở cùng vị trí.
 
@@ -157,7 +219,7 @@ Những điều được đảm bảo:
 - Tệp nén đã giải nén trước đó sẽ bị bỏ qua ở lần sau, nên chạy lại chỉ giải nén các tệp nén mới.
 - Tệp nén nằm trong tệp nén khác cũng được giải nén, tối đa ba cấp.
 
-## 9. Tệp scan
+## 10. Tệp scan
 
 Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc trực tiếp được. DocSearch phải nhận dạng chữ trên từng trang (gọi là OCR). Việc này chạy nền và có thể mất một lúc.
 
@@ -167,7 +229,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Việc đọc tạm dừng khi bạn bấm **Tạm dừng**. Nó cũng có thể tự tạm dừng khi máy dùng pin hoặc đang bận, nếu bạn bật tùy chọn đó trong **Cài đặt**.
 - Trong **Cài đặt**, mục **Tài liệu scan** có ba lựa chọn: chỉ lập chỉ mục (nhanh nhất), lập chỉ mục và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
 
-## 10. Khay hệ thống và Ctrl+Alt+F
+## 11. Khay hệ thống và Ctrl+Alt+F
 
 - Khi bạn đóng cửa sổ, DocSearch không thoát. Nó thu nhỏ xuống khay hệ thống (góc dưới bên phải màn hình, gần đồng hồ) và tiếp tục làm việc.
 - Bấm biểu tượng DocSearch ở khay để mở menu:
@@ -178,7 +240,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng lập chỉ mục** ở khay.
 - DocSearch có thể hiện thông báo khi cập nhật xong hoặc khi có tệp không đọc được. Bạn tắt thông báo trong **Cài đặt**.
 
-## 11. Khi gặp sự cố
+## 12. Khi gặp sự cố
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
 - *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Hoạt động**, mục **Sự cố**.
@@ -202,7 +264,7 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 | **Tệp nén đã thay đổi sau khi được giải nén** | DocSearch không giải nén lại. Thư mục từ lần giải nén đầu vẫn được giữ nguyên. |
 | **Không đủ dung lượng ổ đĩa trống** | Giải phóng bớt dung lượng ổ đĩa, rồi bấm **Giải nén tệp nén…** lại. |
 
-## 12. Riêng tư
+## 13. Riêng tư
 
 - DocSearch chạy trên máy tính của bạn và không cần mạng. Bản thân DocSearch không gửi tài liệu, từ tìm kiếm hay kết quả đi đâu. Nếu bạn dùng DocSearch từ một tác tử AI, phần bên dưới về tác tử AI giải thích những gì tác tử gửi tới nhà cung cấp AI của bạn.
 - DocSearch chỉ đọc tệp gốc. Tệp gốc không bao giờ bị thay đổi, di chuyển hay xóa.
@@ -214,6 +276,8 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 ### Ứng dụng tác nhân AI (MCP) – nên dùng
 
 MCP (Model Context Protocol) là một chuẩn cho phép ứng dụng tác nhân AI trên máy bạn yêu cầu DocSearch tìm kiếm. Khi đó DocSearch đóng vai trò máy chủ công cụ chỉ đọc cho ứng dụng đó. Nó chỉ nói chuyện với ứng dụng đã khởi động nó, không mở cổng mạng, và tắt cho tới khi bạn bật.
+
+Tác nhân nhận bốn công cụ chỉ đọc: `search_documents` (tìm hoặc liệt kê tệp), `read_page` (một trang chữ, chỉ khi được phép xem nội dung), `index_status` (chỉ số đếm) và `get_invoices` (liệt kê hóa đơn điện tử; tên các bên và số tiền chỉ khi được phép xem nội dung).
 
 Hãy đọc cảnh báo này trước khi bật. Ứng dụng cũng hiển thị đúng nội dung này:
 
