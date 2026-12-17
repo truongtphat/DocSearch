@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T24 Logs: CLI = app parity and docs · v0.29.0
+- What: parity suite (`docsearch logs --json` vs the Log tab view model: every level, `--contains`, `--lines`, older day, empty day); the Log tab, `docsearch-cli logs` options and Save for support described in both user guides, features and README; pictures `guide-log(-en).png`. The README demo does not show the Activity page, so it was not re-recorded.
+- Files: `tests/parity/test_logs_parity.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/guide-log*.png`.
+- Decisions: none. Vietnamese text awaits owner review.
+
 ## 2026-12-18 · M13-T23 Save logs for support · v0.28.0
 - What: **Save logs for support…** on the Log tab: a small dialog (warning that logs hold file and folder names, then 1 / 7 / 30 days and the place) writes a zip of DocSearch's own daily log files only. Written under a temp name, then renamed; a locked log file is skipped; an empty period or a target that cannot be written gives a plain message and a reason code. Nothing is sent anywhere.
 - Files: `services/log_bundle.py`, `gui/viewmodels/log_bundle_vm.py`, `gui/views/log_bundle_dialog.py`, containers, `gui/app.py`, i18n, tests.

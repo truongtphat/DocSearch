@@ -195,12 +195,12 @@
   - **Done when:** tests: the zip holds exactly the right days' DocSearch log files (no other files of the folder), an empty folder gives a clear message, a target that cannot be written is an error with a reason code; `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – LogBundleService zips DocSearch's own daily logs of the last 1/7/30 days (temp name then rename; reason codes no_logs, target_exists, cannot_write, bad_days); dialog behind Save logs for support… with the warning shown first; wired to the Log tab.
 
-- [ ] **M13-T24 · Logs: CLI = app parity and docs**
+- [x] **M13-T24 · Logs: CLI = app parity and docs**
   - **Files:** `tests/parity/` (logs), `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/architecture.md`, `docs/changelog.md`, `docs/img/gui/`
   - **Depends on:** M13-T20, M13-T22, M13-T23
   - **Do:** parity test (same entries for the same day and filters in CLI and view model); document the Log tab, the command and Save logs for support (Vietnamese texts to the owner for review); re-record the README demo if the Activity page changed visibly.
   - **Done when:** parity test passes; docs updated; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – parity test: docsearch logs --json = LogViewModel for every level, filter, line count, older day and an empty day; Log tab, logs command and Save logs for support documented in both guides, features and README; guide pictures guide-log(-en).png; Vietnamese marked for owner review.
 
 - [x] **M13-T25 · No console window for helper programs (bug fix)**
   - **Files:** `src/docsearch/common/subprocess_flags.py`, `src/docsearch/ocr/tesseract_engine.py`, `src/docsearch/ocr/preprocess.py`, `src/docsearch/platform/acl.py`, the four modules named in step 4, tests

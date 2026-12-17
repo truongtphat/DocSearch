@@ -138,6 +138,40 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
 
+<!-- owner review: logs -->
+**Nhật ký** là tab thứ ba của **Hoạt động**. Tab này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:
+
+![Tab Nhật ký](img/gui/guide-log.png)
+
+- **Ngày** chọn ngày. Mọi ngày có tệp nhật ký đều được liệt kê, và **Hôm nay** luôn có trong danh sách.
+- **Mức** hiện **Tất cả** các mục, **Cảnh báo và lỗi**, hoặc chỉ **Lỗi**.
+- **Chứa chữ** chỉ giữ các mục có chữ bạn gõ. Chữ hoa hay chữ thường không quan trọng; dấu thì có.
+- Bấm một dòng để xem toàn bộ mục: giờ, tiến trình, nguồn ghi, nội dung và các dòng của lỗi (nếu có) ở bên dưới.
+- Chọn **Theo dõi** để thấy các dòng mới khi chúng được ghi. Chỉ áp dụng cho nhật ký hôm nay, và chỉ khi tab đang mở.
+- **Sao chép** chép mục đang chọn, hoặc mọi mục đang hiện khi chưa chọn mục nào.
+- **Mở thư mục** mở File Explorer và chọn sẵn tệp nhật ký của ngày đó.
+- **Lưu để gửi hỗ trợ** lưu tệp nhật ký của 1, 7 hoặc 30 ngày gần đây (chọn **Khoảng thời gian**) thành một tệp ZIP ở nơi bạn chọn. Trước tiên có một cảnh báo: nhật ký có tên tệp và tên thư mục của bạn, nên chỉ gửi cho người bạn tin cậy. DocSearch không tự gửi gì; bạn tự gửi tệp ZIP.
+
+### Nhật ký trên dòng lệnh
+
+`docsearch-cli logs` in các mục mới nhất trong nhật ký của một ngày, mỗi mục một dòng. Các dòng thêm của một lỗi được thụt vào ngay dưới mục đó.
+
+- `docsearch-cli logs` hiện 200 mục mới nhất của hôm nay.
+- `docsearch-cli logs --day 2026-12-10 --level error --lines 50` hiện 50 lỗi mới nhất của ngày đó.
+- `docsearch-cli logs --contains "Sample folder A" --follow` hiện các mục khớp, rồi tiếp tục in mục mới cho đến khi bạn nhấn Ctrl+C.
+
+Các tùy chọn:
+
+- `--day YYYY-MM-DD`: ngày cần đọc. Mặc định: hôm nay.
+- `--level all`, `warning` hoặc `error`: `all` là mặc định; `warning` giữ cảnh báo và lỗi.
+- `--lines N`: số mục mới nhất cần hiện, từ 1 trở lên. Mặc định: 200.
+- `--contains CHỮ`: chỉ các mục có chữ này. Chữ hoa hay chữ thường không quan trọng; dấu thì có.
+- `--follow`: sau các mục mới nhất, tiếp tục in dòng mới cho đến khi bạn nhấn Ctrl+C.
+- `--folder`: chỉ in thư mục nhật ký; các tùy chọn khác bị bỏ qua.
+- `--json`: in các mục dạng dữ liệu cho script. Thêm trước `logs` (ví dụ `docsearch-cli --json logs --level error`). Khi có `--follow`, mỗi mục là một đối tượng JSON trên một dòng.
+
+Lệnh kết thúc với mã 0 khi có mục được hiện, với mã 5 khi không mục nào khớp (kèm một thông báo ngắn), và với mã 2 khi một tùy chọn không hợp lệ. Khi có `--follow`, lệnh kết thúc với mã 0 khi bạn nhấn Ctrl+C. Thư mục nhật ký là `%LOCALAPPDATA%\DocSearch\logs`; `docsearch-cli logs --folder` in ra thư mục này.
+
 ## 8. Hóa đơn điện tử
 
 <!-- owner review: e-invoices -->
@@ -249,6 +283,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Hoạt động**, mục **Sự cố**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
 - *Không tìm thấy tệp nào, hoặc việc đọc bị dừng.* DocSearch ghi lại những gì nó làm vào tệp nhật ký, mỗi ngày một tệp, ví dụ `docsearch-2026-12-10.log`. Để mở thư mục chứa tệp này, gõ `%LOCALAPPDATA%\DocSearch\logs` vào thanh địa chỉ của File Explorer. Nhật ký liệt kê các thư mục của bạn, các thư mục bị bỏ qua vì bị ẩn trong Windows, các thư mục không có tài liệu, các lỗi, và lượng bộ nhớ cũng như thời gian xử lý mà DocSearch dùng. Tệp nhật ký được giữ trong 90 ngày. Nhật ký có tên tệp và tên thư mục, nhưng không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm. Hãy gửi tệp này cho người phụ trách máy tính của bạn.
+- *Người hỗ trợ yêu cầu nhật ký.* Mở **Hoạt động**, vào tab **Nhật ký** và bấm **Lưu để gửi hỗ trợ**. Chọn **Khoảng thời gian**, bấm **Lưu…**, rồi gửi tệp ZIP đã lưu cho người hỗ trợ bạn. Để chỉ xem các lỗi của hôm nay, gõ `docsearch-cli logs --level error` trong dòng lệnh.
 - *Thông báo "Không thực hiện được thao tác này" hoặc "Không in được tệp".* Thao tác bị lỗi. Chi tiết được ghi trong nhật ký. Hãy báo cho người hỗ trợ máy của bạn.
 
 Các tệp nén mà DocSearch không giải nén được được liệt kê với số **Lỗi** trong hộp thoại **Giải nén tệp nén…**, kèm một trong các lý do sau:
@@ -271,6 +306,7 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 - Dữ liệu của DocSearch nằm trong thư mục **DocSearch** ở thư mục dữ liệu ứng dụng của Windows (biến môi trường LOCALAPPDATA). Thư mục này gồm chỉ mục tìm kiếm, bản sao tìm kiếm được, bản xem trước tệp Word và nhật ký.
 - Bản xem trước tệp Word là một bản PDF do Word tạo. Bản này được giữ trong thư mục dữ liệu, tổng dung lượng tối đa khoảng 500 MB. Bản cũ nhất sẽ bị xóa trước. Khi tệp gốc thay đổi, bản xem trước cũ bị xóa và tạo lại.
 - Thư mục dữ liệu chứa chữ trong tài liệu của bạn. Hãy giữ nó trong tài khoản Windows của bạn và không chia sẻ cho người khác.
+- Nhật ký chỉ có tên tệp và tên thư mục, không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm của bạn. Không có gì trong nhật ký được gửi đi đâu: nhật ký chỉ rời máy tính khi bạn lưu bằng **Lưu để gửi hỗ trợ** và tự gửi đi.
 
 <!-- owner review: agent apps (MCP) -->
 ### Ứng dụng tác nhân AI (MCP) – nên dùng

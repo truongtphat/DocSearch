@@ -138,6 +138,40 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
 
+<!-- owner review: logs -->
+**Log** is the third tab of **Activity**. It shows the entries of one day's log file, the oldest first and the newest at the bottom:
+
+![Log tab](img/gui/guide-log-en.png)
+
+- **Day** chooses the day. Every day with a log file is listed, and **Today** is always there.
+- **Level** shows **All** entries, **Warnings and errors**, or **Errors** only.
+- **Contains** keeps only the entries with the text you type. Capital letters do not matter; accents do.
+- Click a line to see the whole entry: the time, the process, the logger, the message and any lines of a traceback below it.
+- Tick **Follow** to see new lines as they are written. It works for today's log only, and only while the tab is open.
+- **Copy** copies the selected entry, or every shown entry when none is selected.
+- **Open folder** opens File Explorer with the log file of the day selected.
+- **Save for support** saves the log files of the last 1, 7 or 30 days (choose the **Period**) into one ZIP file that you pick. First a warning appears: the log holds the names of your files and folders, so send it only to someone you trust. DocSearch sends nothing; you send the ZIP yourself.
+
+### The log on the command line
+
+`docsearch-cli logs` prints the newest entries of a day's log, one line each. The extra lines of a traceback are indented below their entry.
+
+- `docsearch-cli logs` shows today's newest 200 entries.
+- `docsearch-cli logs --day 2026-12-10 --level error --lines 50` shows the 50 newest errors of that day.
+- `docsearch-cli logs --contains "Sample folder A" --follow` shows matching entries and then keeps printing new ones until you press Ctrl+C.
+
+The options are:
+
+- `--day YYYY-MM-DD`: the day to read. Default: today.
+- `--level all`, `warning` or `error`: `all` is the default; `warning` keeps warnings and errors.
+- `--lines N`: how many of the newest entries to show, 1 or more. Default: 200.
+- `--contains TEXT`: only entries with this text. Capital letters do not matter; accents do.
+- `--follow`: after the newest entries, keeps printing new lines until you press Ctrl+C.
+- `--folder`: prints the log folder and nothing else; the other options are ignored.
+- `--json`: prints the entries as data for a script. Add it before `logs` (for example `docsearch-cli --json logs --level error`). With `--follow`, each entry is one JSON object on its own line.
+
+The command ends with code 0 when entries are shown, with code 5 when no entry matches (a message on the error output says so), and with code 2 when an option is not valid. With `--follow`, it ends with code 0 when you press Ctrl+C. The log folder is `%LOCALAPPDATA%\DocSearch\logs`; `docsearch-cli logs --folder` prints it.
+
 ## 8. Invoices (e-invoices)
 
 <!-- owner review: e-invoices -->
@@ -249,6 +283,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed in the **Problems** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
 - *No files are found, or reading stops.* DocSearch writes what it does to a log file, one per day, named for example `docsearch-2026-12-10.log`. To open its folder, type `%LOCALAPPDATA%\DocSearch\logs` in the address bar of File Explorer. The log lists your folders, the folders skipped because they are hidden in Windows, any folder without documents, any errors, and how much memory and processor time DocSearch uses. Log files are kept for 90 days. They hold file and folder names, but never the text of your documents or your search words. Send it to the person who looks after your computer.
+- *Support asks for the log.* Open **Activity**, go to the **Log** tab and click **Save for support**. Choose the **Period**, click **Save…**, and send the ZIP file you saved to the person who helps you. To see only the errors of today, type `docsearch-cli logs --level error` in the command line.
 - *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
 
 Archives that DocSearch could not extract are listed with the count **Failed** in the **Extract archives…** dialog, with one of these reasons:
@@ -271,6 +306,7 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 - DocSearch's data is kept in the **DocSearch** folder inside the Windows application data folder (the LOCALAPPDATA environment variable). It holds the search index, the searchable copies, the Word previews and the log.
 - A Word preview is a PDF made by Word and kept in the data folder. The total size is limited to about 500 MB, and the oldest previews are removed first. When an original file changes, its old preview is removed and made again.
 - The data folder holds the text of your documents. Keep it in your own Windows account and do not share it with other people.
+- The log holds file and folder names, never the text of your documents or your search words. Nothing is sent anywhere: a log leaves your computer only when you save it with **Save for support** and send it yourself.
 
 <!-- owner review: agent apps (MCP) -->
 ### AI agent apps (MCP) – recommended
