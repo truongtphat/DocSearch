@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · Plan: no terminal window when a scanned PDF is clicked
+- What: planned the fix for the console window that opens when the app starts Tesseract (and `icacls`): one shared no-window constant, a guard test, and a split of `ocr/preprocess.py` (over 300 lines). Storing OCR boxes on disk is not scheduled; it is kept as BL-01 in the new `docs/plan/backlog.md`. New task M13-T25.
+- Files: `docs/plan/M13-einvoice-data.md`, `docs/plan/backlog.md`, `docs/decisions.md`, `docs/plan/STATE.md`.
+- Decisions: D-102.
+
 ## 2026-12-16 · Plan: show the logs in the app
 - What: planned a **Log** tab on the Activity page (day, level and word filters, follow, copy, open folder), a `docsearch logs` command and **Save logs for support** (zip of the last days' logs). New tasks M13-T19 to M13-T24, after the invoice tasks.
 - Files: `docs/plan/M13-einvoice-data.md`, `docs/decisions.md`, `requirements/DocSearch.md`, `docs/architecture.md`.

@@ -25,6 +25,8 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
+Ideas written down but not scheduled: [backlog.md](backlog.md).
+
 Beyond M13 (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075, D-080, D-085 and D-086): M14 invoice and contract fields from PDFs and scans, M15 finance checks, M16 meaning-based search, M17 cited local AI assistant, M18 optional cloud AI behind a privacy gateway (also the default for agent apps with text access), M19 built-in finance agent, M20 small-team use and data exchange, M21 plugin ecosystem – see [../roadmap.md](../roadmap.md). Each milestone adds agent tools for what it builds. When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)

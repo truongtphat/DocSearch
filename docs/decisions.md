@@ -810,3 +810,11 @@ Template:
   - Privacy unchanged (D-007): logs hold paths, settings, reason codes and tracebacks only; the viewer shows what is already in the file.
   - Rejected: an in-memory log handler in the app (misses the indexer's lines); showing the raw text file in a text box (slow on 20 MB, no filters).
 - **Consequences:** new tasks M13-T19 to M13-T24, done after the invoice tasks; requirements (logs can be read and saved in the app), architecture (logging paragraph), features and both user guides; Vietnamese texts go to the owner for review.
+
+## D-102 · No console window for helper programs; OCR boxes stay in memory only
+- **Date:** 2026-12-17 · **Status:** Accepted (owner chose A only; B not now, kept as BL-01, 2026-12-17)
+- **Context:** the owner saw a terminal window open when clicking a scanned PDF. The preview reads OCR word boxes for pages without a text layer and starts `tesseract.exe` with a plain `subprocess.run` (`ocr/tesseract_engine.py`, `ocr/preprocess.py`); `platform/acl.py` runs `icacls` the same way. A console program started from the windowed app gets its own console window. Four other modules already pass `CREATE_NO_WINDOW`, each with its own copy of the constant. The boxes are cached in memory only (small LRU), so every new page, and every page after a restart, runs Tesseract again.
+- **Decision:**
+  - **A (accepted):** every helper program the app starts runs without a console window, using one shared constant in `common/subprocess_flags.py`; a guard test fails when a new `subprocess` call has no `creationflags`. The cause is confirmed in M13-T25 before the fix.
+  - **B (not now, backlog BL-01):** keeping OCR word boxes on disk by content hash. The preview keeps storing nothing; boxes stay in the in-memory LRU cache. Not scheduled now; kept as backlog item BL-01 in `docs/plan/backlog.md`.
+- **Consequences:** task M13-T25, planned after the invoice tasks unless the owner asks sooner. No requirement change for A.
