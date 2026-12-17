@@ -160,12 +160,12 @@
   - **Done when:** CLI = app parity test (same files queued for the same index); exit codes and JSON tested; the command is in both user guides and `docs/features.md`; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – docsearch retry PATH|--all re-queues failed files through StatusService (same as the Problems tab); prints count or --json {"queued": N}; unknown path is a usage error (exit 2); CLI = app parity test; in features, user guides EN/VI and dev guide.
 
-- [ ] **M13-T19 · Log reader service**
+- [x] **M13-T19 · Log reader service**
   - **Files:** `src/docsearch/domain/log_entry.py`, `src/docsearch/services/logs.py`, tests
   - **Depends on:** – (added by D-101)
   - **Do:** `LogEntry` (frozen: time, pid, program, level, logger, message, extra lines). `LogService(log_dir)`: `days()` lists the days that have a file (newest first, from `common/logging.py` names); `tail(day, limit, min_level, contains)` reads the newest entries backwards in blocks and returns them with the end offset; `since(day, offset, …)` returns only entries written after the offset. Traceback lines join their entry; an unparsable line is a plain message; the program of a pid comes from its start-up line (else "?"). Open, read and close per call; a missing, locked or deleted file gives no entries, never an error.
   - **Done when:** tests for parsing, multi-line tracebacks, a 25 MB file read within the limit without loading it whole, level and contains filters, `since` after appends, a missing/deleted/locked file, a bad line, a line in Vietnamese (UTF-8); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – LogEntry and LogService (days, tail read backwards in 64 KB blocks, since after an offset) over the daily log files; tracebacks join their entry; program of a pid from its start-up line; missing, locked or deleted file gives no entries; 25 MB file read within the limit.
 
 - [ ] **M13-T20 · `docsearch logs` command**
   - **Files:** `src/docsearch/cli/commands/logs_cmd.py`, its registration, `docs/cli-json.md`, tests

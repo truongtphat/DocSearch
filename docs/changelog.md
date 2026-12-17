@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T19 Log reader service · v0.24.0
+- What: `LogEntry` and `LogService(log_dir)`: `days()`, `tail(day, limit, min_level, contains)` (newest entries, read backwards in blocks, never the whole file) and `since(day, offset, ...)` for follow mode. Tracebacks join their entry; the program of a process id comes from its start-up line; a missing, locked or deleted file gives no entries and no error.
+- Files: `domain/log_entry.py`, `services/logs.py`, `services/log_parse.py`, `tests/unit/services/test_logs.py`.
+- Decisions: none. Follow-up: `common/logging._file_day` is imported by the service; make it public.
+
 ## 2026-12-18 · M13-T14 Docs for e-invoices · v0.23.0
 - What: new "Invoices (e-invoices)" section (§8) in both user guides: the tab, the PDF link, a table of the eight checks with what to do, that signatures are not verified, `invoices list|show|export`, the agent tool; features and README updated; pictures `guide-invoices(-en).png`. Later sections renumbered (9–13).
 - Files: `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/guide-invoices*.png`, `tests/unit/test_user_guide.py` (section count 12 → 13).

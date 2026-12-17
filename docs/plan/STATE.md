@@ -5,14 +5,14 @@
 
 - **Updated:** 2026-12-18
 - **Milestone:** M13 – E-invoice data and the Invoices view
-- **Current task:** M13-T19
+- **Current task:** M13-T20
 - **Stage:** ready
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M12 (tag M12-done, 2026-12-16)
 - **Fix round:** 0
-- **Base commit for current task:** 4f4610f
+- **Base commit for current task:** 8a85d4d
 - **Last good commit:** 5257506
-- **Last committed task:** M13-T14
+- **Last committed task:** M13-T19
 - **Uncommitted work expected:** none
 - **Progress file:** none
 - **Last check (`scripts/check.ps1`):** CHECK OK (M13-T10, 2026-12-17)
@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-18 – M13-T19 log reader service (review passed first round; CHECK OK)
 - 2026-12-18 – M13-T14 e-invoice docs (review passed first round; CHECK OK)
 - 2026-12-18 – M13-T13 field accuracy, real data and speed (review passed first round; CHECK OK)
 - 2026-12-18 – M13-T16 invoice agent tool (review passed first round; CHECK OK)
 - 2026-12-17 – M13-T18 docsearch retry command (review passed first round; CHECK OK)
-- 2026-12-17 – M13-T17 retry pages failed for missing OCR (review passed first round; CHECK OK)
