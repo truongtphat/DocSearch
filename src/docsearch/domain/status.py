@@ -63,6 +63,8 @@ class OcrProgress:
             none was completed in that window.
         eta_seconds: Seconds until the queue is empty (``0`` when nothing remains), or ``None``
             when the rate is unknown.
+        unavailable: The reason code (e.g. ``tesseract_missing``) while OCR cannot run, else
+            ``None``. Pages wait, untouched, while it is set.
     """
 
     done: int = 0
@@ -72,6 +74,7 @@ class OcrProgress:
     paused: bool = False
     pages_per_minute: float | None = None
     eta_seconds: int | None = None
+    unavailable: str | None = None
 
     @property
     def remaining(self) -> int:

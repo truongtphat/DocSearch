@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T17 Retry pages that failed because OCR was missing · v0.19.0
+- What: when Tesseract or its language data is missing the OCR pass starts no workers and uses no page attempts; `status` (text and `--json` key `ocr.unavailable`) shows the reason. When OCR is available again, every page that failed only for that reason is queued again with attempts reset and its file leaves the problem list when done. Page-specific failures stay failed.
+- Files: `ocr/availability.py`, `services/ocr_ready.py`, `services/ocr_pass.py`, `index/requeue.py`, `index/control.py`, `domain/status.py`, `services/status.py`, `cli/commands/status_cmd.py`, `docs/cli-json.md`, tests.
+- Decisions: D-097.
+
 ## 2026-12-17 · M13-T12 CLI = app parity for invoices · v0.18.0
 - What: parity suite comparing `docsearch invoices list --json` with `InvoicesViewModel` (ids in order, count, totals per currency, empty result) for every filter, sort, quick period (today frozen to the newest issue date) and paging. No mismatch found.
 - Files: `tests/parity/__init__.py`, `tests/parity/test_invoices_parity.py`.

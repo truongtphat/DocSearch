@@ -6,6 +6,10 @@ not queued), then runs the worker pool and stores each result as a page. When th
 drained, ``done`` jobs without a stored page are re-queued (bounded by the queue's attempts),
 and each file with no jobs left becomes ``complete`` or ``failed``.
 
+While OCR is not available (Tesseract or its language data missing, see ``ocr_ready``), no pool
+is started and no page loses an attempt; once it is available again, the pages that failed only
+for that reason are queued again (M13-T17, D-097).
+
 Re-running is safe: enqueueing skips queued pages, so finished pages are not redone. In
 ``on-demand`` mode :meth:`OcrPass.run` does nothing; :meth:`OcrPass.ocr_files` does the same
 work for the paths it is given. Pools, queues and the connection are injected.
@@ -44,6 +48,7 @@ from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_strin
 from docsearch.services.failures import failure_reason_for
 from docsearch.services.indexing_pages import PageBuilder
 from docsearch.services.ocr_grace import wait_for_in_flight
+from docsearch.services.ocr_ready import Availability, prepare_ocr
 from docsearch.services.ocr_results import OcrResultWriter, PageCopySink, assemble_copy_quietly
 from docsearch.text.languages.base import LanguagePack
 
@@ -109,6 +114,7 @@ class OcrPass:
         clock: Callable[[], datetime],
         sleep: Callable[[float], None] = time.sleep,
         copies: PageCopySink | None = None,
+        availability: Availability | None = None,
     ) -> None:
         self._settings = settings
         # The engine gets the configured DPI and the enabled languages (never a literal).
@@ -125,6 +131,7 @@ class OcrPass:
         self._clock = clock
         self._sleep = sleep
         self._copies = copies
+        self._availability = availability
 
     def run(self) -> OcrPassCounts:
         """OCR every ``ocr_pending`` file. Does nothing in ``on-demand`` mode.
@@ -137,7 +144,8 @@ class OcrPass:
         copy = mode is OcrMode.INDEX_AND_COPY and self._copies is not None
         conn = self._connect()
         try:
-            return self._run_pending(conn, copy)
+            unavailable = prepare_ocr(conn, self._ocr_settings, self._availability)
+            return self._run_pending(conn, copy, unavailable)
         finally:
             conn.close()
 
@@ -151,18 +159,23 @@ class OcrPass:
             raise OcrPassError("searchable copies need a copy store")
         conn = self._connect()
         try:
-            return self._run_paths(conn, paths, with_copy)
+            unavailable = prepare_ocr(conn, self._ocr_settings, self._availability)
+            return self._run_paths(conn, paths, with_copy, unavailable)
         finally:
             conn.close()
 
-    def _run_pending(self, conn: IndexConnection, copy: bool) -> OcrPassCounts:
+    def _run_pending(
+        self, conn: IndexConnection, copy: bool, unavailable: str | None
+    ) -> OcrPassCounts:
         queue = self._queue_factory(conn)
         enqueued = 0
         for record in FileRepository(conn).iter_by_state(FileState.OCR_PENDING):
             enqueued += self._enqueue_file(conn, queue, record, fresh=False)
-        return self._drain(conn, queue, enqueued, copy)
+        return self._drain(conn, queue, enqueued, copy, unavailable)
 
-    def _run_paths(self, conn: IndexConnection, paths: Sequence[Path], copy: bool) -> OcrPassCounts:
+    def _run_paths(
+        self, conn: IndexConnection, paths: Sequence[Path], copy: bool, unavailable: str | None
+    ) -> OcrPassCounts:
         queue = self._queue_factory(conn)
         files = FileRepository(conn)
         enqueued = 0
@@ -174,7 +187,7 @@ class OcrPass:
             enqueued += added
             if queue.remaining(_id_of(record)) > 0 and record.state is not FileState.OCR_PENDING:
                 _set_state(conn, record, FileState.OCR_PENDING)
-        return self._drain(conn, queue, enqueued, copy)
+        return self._drain(conn, queue, enqueued, copy, unavailable)
 
     def _enqueue_file(
         self, conn: IndexConnection, queue: OcrJobQueue, record: FileRecord, *, fresh: bool
@@ -203,13 +216,21 @@ class OcrPass:
         return queue.enqueue(_id_of(record), numbers, priority=record.page_count or 1)
 
     def _drain(
-        self, conn: IndexConnection, queue: OcrJobQueue, enqueued: int, copy: bool
+        self,
+        conn: IndexConnection,
+        queue: OcrJobQueue,
+        enqueued: int,
+        copy: bool,
+        unavailable: str | None,
     ) -> OcrPassCounts:
-        """Run the pool until no job is pending, then finish the files that are done."""
+        """Run the pool until no job is pending, then finish the files that are done.
+
+        While OCR is ``unavailable`` no pool is started: the jobs stay pending, untouched.
+        """
         copies = self._copies if copy else None
         writer = OcrResultWriter(conn, queue, self._builder, self._clock, copies)
         stored = 0
-        if _has_work(queue):
+        if unavailable is None and _has_work(queue):
             if _is_paused(conn):
                 log.info("OCR paused: %d pages left pending", queue.counts().pending)
             else:

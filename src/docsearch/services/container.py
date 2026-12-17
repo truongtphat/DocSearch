@@ -15,6 +15,7 @@ from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
+from docsearch.ocr.availability import unavailable_reason
 from docsearch.ocr.base import OcrSettings, default_tessdata_dir, language_string
 from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.platform.opener import default_opener
@@ -76,6 +77,7 @@ def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPa
         registry=full_registry(),
         clock=utc_now,
         copies=copies,
+        availability=unavailable_reason,
     )
 
 

@@ -183,6 +183,7 @@ The `ocr` object of the status output.
 | `paused` | boolean | `true` when OCR is paused. |
 | `pages_per_minute` | number or null | Recent OCR speed, or `null` when not known yet. |
 | `eta_seconds` | number or null | Estimated seconds left, or `null` when not known. |
+| `unavailable` | string or null | Reason code while OCR cannot run (Tesseract or its language data missing); `null` otherwise. Pages wait until it clears. |
 
 ## Invoices
 

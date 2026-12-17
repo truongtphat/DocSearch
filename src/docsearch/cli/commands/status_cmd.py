@@ -82,18 +82,20 @@ def _print_kinds(report: StatusReport) -> None:
 
 
 def _print_ocr(ocr: OcrProgress) -> None:
-    print_table(
-        ["OCR", "Value"],
-        [
-            ("Pages done", ocr.done),
-            ("Pages total", ocr.total),
-            ("Running", ocr.running),
-            ("Failed", ocr.failed),
-            ("Paused", _yes_no(ocr.paused)),
-            ("Pages per minute", _or_unknown(ocr.pages_per_minute)),
-            ("ETA (seconds)", _or_unknown(ocr.eta_seconds)),
-        ],
-    )
+    rows: list[tuple[str, object]] = [
+        ("Pages done", ocr.done),
+        ("Pages total", ocr.total),
+        ("Running", ocr.running),
+        ("Failed", ocr.failed),
+        ("Paused", _yes_no(ocr.paused)),
+    ]
+    if ocr.unavailable is not None:
+        rows.append(("OCR not available", ocr.unavailable))
+    rows += [
+        ("Pages per minute", _or_unknown(ocr.pages_per_minute)),
+        ("ETA (seconds)", _or_unknown(ocr.eta_seconds)),
+    ]
+    print_table(["OCR", "Value"], rows)
 
 
 def _print_last_run(report: StatusReport) -> None:
@@ -131,6 +133,7 @@ def report_to_dict(report: StatusReport) -> dict[str, Any]:
             "paused": ocr.paused,
             "pages_per_minute": ocr.pages_per_minute,
             "eta_seconds": ocr.eta_seconds,
+            "unavailable": ocr.unavailable,
         },
         "last_run": None if report.last_run is None else summary_to_dict(report.last_run),
         "failures_by_reason": {

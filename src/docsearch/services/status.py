@@ -19,7 +19,7 @@ from docsearch.common.paths import db_path
 from docsearch.domain.enums import DaemonActivity, FileKind, FileState
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import OcrProgress, Problem, StatusReport
-from docsearch.index.control import ACTIVITY_KEY, read_control
+from docsearch.index.control import ACTIVITY_KEY, OCR_UNAVAILABLE_KEY, read_control
 from docsearch.index.db import IndexConnection
 from docsearch.index.requeue import requeue_all, requeue_file
 from docsearch.index.status_queries import (
@@ -167,6 +167,7 @@ def _ocr_progress(conn: IndexConnection, now: datetime) -> OcrProgress:
         running=counts.running,
         failed=counts.failed,
         paused=OcrControl(conn).get_state() is OcrRunState.PAUSED,
+        unavailable=read_control(conn, OCR_UNAVAILABLE_KEY),
     )
     rate = rate_per_minute(queue.done_since(now - RATE_WINDOW))
     return replace(

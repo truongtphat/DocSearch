@@ -146,12 +146,12 @@
   - **Done when:** tool results equal `invoices list --json` for the same filters (parity test); the canary leak test of M12-T08 covers the new tool; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M13-T17 · Retry pages that failed because OCR was missing**
+- [x] **M13-T17 · Retry pages that failed because OCR was missing**
   - **Files:** `src/docsearch/jobs/`, `src/docsearch/index/` (OCR job repository), `src/docsearch/services/` (OCR pass, status), tests
   - **Depends on:** – (added by D-097)
   - **Do:** keep "OCR not available" (`OcrUnavailableError`: engine or language data missing) apart from page-specific OCR failures. When OCR is not available, do not use up a page's attempts; report "OCR not available" in the status. When the OCR pass starts and the engine is available, put every page that failed only because OCR was not available back in the queue with its attempts reset; its file leaves the problem list once it completes. Page-specific failures are not retried automatically.
   - **Done when:** a test with a fake engine that is first unavailable and then available ends with every page done and no `ocr_failed` file, with no Retry click; a page that fails for a page-specific reason stays failed; `docsearch status` shows the "not available" reason while it lasts; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – OCR-not-available is kept apart from page failures: probe before the pool, no attempts used while unavailable, failed-for-missing-OCR pages requeued automatically when OCR works, reason shown in status (text and --json); probe/requeue step in services/ocr_ready.py.
 
 - [ ] **M13-T18 · `docsearch retry` command**
   - **Files:** `src/docsearch/cli/commands/retry_cmd.py`, its registration, `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, tests

@@ -17,6 +17,8 @@ WAKE_KEY = "daemon_wake"
 SUMMARY_SEEN_KEY = "summary_seen_at"
 NOTIFIED_RUN_KEY = "last_notified_run"
 PROBLEMS_SEEN_KEY = "problems_seen_id"
+# Reason code while OCR cannot run (Tesseract or its language data missing; M13-T17, D-097).
+OCR_UNAVAILABLE_KEY = "ocr_unavailable"
 
 
 def read_control(conn: sqlite3.Connection, key: str) -> str | None:
@@ -32,3 +34,8 @@ def write_control(conn: sqlite3.Connection, key: str, value: str) -> None:
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
         (key, value),
     )
+
+
+def delete_control(conn: sqlite3.Connection, key: str) -> None:
+    """Remove the stored value of ``key``; nothing happens when no row exists."""
+    conn.execute("DELETE FROM control WHERE key = ?", (key,))

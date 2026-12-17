@@ -8,12 +8,16 @@ next pass 1 sees it as changed and re-reads it.
 
 from __future__ import annotations
 
+from typing import Final
+
 from docsearch.domain.enums import FailureReason, FileState
 from docsearch.index.db import IndexConnection
 from docsearch.index.unit_of_work import UnitOfWork
 
 RETRY_STAMP_SIZE = -1  # never equal to a real file size, so pass 1 cannot skip the file
 REQUEUE_BATCH = 100
+# The class name the OCR worker stores for a page that failed because OCR was missing (M13-T17).
+UNAVAILABLE_ERROR: Final = "OcrUnavailableError"
 
 
 def requeue_file(conn: IndexConnection, file_id: int) -> None:
@@ -61,3 +65,33 @@ def _requeue_ocr(conn: IndexConnection, file_id: int) -> None:
         (file_id,),
     )
     conn.execute("UPDATE files SET state = ? WHERE id = ?", (str(FileState.OCR_PENDING), file_id))
+
+
+def requeue_ocr_unavailable(conn: IndexConnection) -> int:
+    """Put the OCR jobs that failed only because OCR was missing back in the queue (M13-T17).
+
+    Every failed job whose error is ``UNAVAILABLE_ERROR`` becomes pending with attempts reset
+    to 0. A file whose jobs are all of that kind loses its ``ocr_failed`` row and is set to
+    ``ocr_pending``. A file with a page-specific failed job keeps that job failed and keeps its
+    row; its state is set to ``ocr_pending`` so the pass completes it again. One transaction;
+    the statements are set-based. Returns the number of jobs queued again.
+    """
+    with UnitOfWork(conn):
+        conn.execute(
+            "UPDATE files SET state = ? WHERE id IN "
+            "(SELECT file_id FROM ocr_jobs WHERE state = 'failed' AND error = ?)",
+            (str(FileState.OCR_PENDING), UNAVAILABLE_ERROR),
+        )
+        conn.execute(
+            "DELETE FROM failures WHERE reason = ? AND file_id IN "
+            "(SELECT file_id FROM ocr_jobs WHERE state = 'failed' AND error = ?) "
+            "AND NOT EXISTS (SELECT 1 FROM ocr_jobs j WHERE j.file_id = failures.file_id "
+            "AND j.state = 'failed' AND (j.error IS NULL OR j.error != ?))",
+            (str(FailureReason.OCR_FAILED), UNAVAILABLE_ERROR, UNAVAILABLE_ERROR),
+        )
+        cursor = conn.execute(
+            "UPDATE ocr_jobs SET state = 'pending', attempts = 0, error = NULL, "
+            "lease_until = NULL, worker = NULL WHERE state = 'failed' AND error = ?",
+            (UNAVAILABLE_ERROR,),
+        )
+        return max(cursor.rowcount, 0)

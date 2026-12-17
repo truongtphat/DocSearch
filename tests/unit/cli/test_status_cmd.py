@@ -11,9 +11,15 @@ from typer.testing import CliRunner
 from docsearch.cli.app import app
 from docsearch.cli.output import ExitCode
 from docsearch.domain.enums import FailureReason, FileKind, FileState
-from docsearch.index.control import read_control
+from docsearch.index.control import (
+    OCR_UNAVAILABLE_KEY,
+    delete_control,
+    read_control,
+    write_control,
+)
 from docsearch.index.migrate import open_migrated_index
 from docsearch.jobs.control import OCR_KEY
+from docsearch.ocr.availability import LANGUAGE_DATA_MISSING, TESSERACT_MISSING
 from docsearch.services.status import OCR_PAUSED_NOTICE
 from docsearch_testkit.pdf_gen import generate_set_a
 from tests.unit.search._index_seed import add_file, local_ns, make_page, open_index
@@ -94,6 +100,7 @@ def test_status_json_without_index_reports_it(runner: CliRunner, isolated_data_d
             "paused": False,
             "pages_per_minute": None,
             "eta_seconds": None,
+            "unavailable": None,
         },
         "last_run": None,
         "failures_by_reason": {},
@@ -228,6 +235,7 @@ def test_status_json_matches_the_seeded_counts(runner: CliRunner, isolated_data_
         "paused": False,
         "pages_per_minute": SEED_RATE_PER_MINUTE,
         "eta_seconds": SEED_ETA_SECONDS,
+        "unavailable": None,
     }
     assert payload["last_run"]["kind"] == "watch"
     assert payload["last_run"]["new"] == LAST_RUN_NEW
@@ -327,3 +335,60 @@ def test_index_after_pause_says_so_and_leaves_the_pages_waiting(
     # The seeded completions have no stored page, so they are re-queued as lost results (D-040)
     # and no worker touches them while paused.
     assert payload["ocr"]["done"] == 0
+
+
+def _set_unavailable(data_dir: Path, code: str | None) -> None:
+    """Store (or clear) the OCR unavailable key the way the OCR pass does (M13-T17)."""
+    conn = open_migrated_index(data_dir / "index.db")
+    try:
+        if code is None:
+            delete_control(conn, OCR_UNAVAILABLE_KEY)
+        else:
+            write_control(conn, OCR_UNAVAILABLE_KEY, code)
+    finally:
+        conn.close()
+
+
+def test_status_table_shows_ocr_not_available_while_the_key_is_set(
+    runner: CliRunner, isolated_data_dir: Path
+) -> None:
+    _seed(isolated_data_dir)
+    _set_unavailable(isolated_data_dir, TESSERACT_MISSING)
+
+    result = runner.invoke(app, ["status"])
+
+    assert result.exit_code == ExitCode.OK
+    assert _value(result.stdout, "OCR not available") == TESSERACT_MISSING
+
+
+def test_status_table_has_no_ocr_not_available_row_when_ocr_is_usable(
+    runner: CliRunner, isolated_data_dir: Path
+) -> None:
+    _seed(isolated_data_dir)
+
+    result = runner.invoke(app, ["status"])
+
+    assert result.exit_code == ExitCode.OK
+    assert "OCR not available" not in result.stdout
+
+
+def test_status_json_reports_the_unavailable_reason(
+    runner: CliRunner, isolated_data_dir: Path
+) -> None:
+    _seed(isolated_data_dir)
+    _set_unavailable(isolated_data_dir, LANGUAGE_DATA_MISSING)
+
+    payload = json.loads(runner.invoke(app, ["--json", "status"]).stdout)
+
+    assert payload["ocr"]["unavailable"] == LANGUAGE_DATA_MISSING
+
+
+def test_status_json_unavailable_is_null_when_ocr_is_usable(
+    runner: CliRunner, isolated_data_dir: Path
+) -> None:
+    _seed(isolated_data_dir)
+
+    payload = json.loads(runner.invoke(app, ["--json", "status"]).stdout)
+
+    assert "unavailable" in payload["ocr"]
+    assert payload["ocr"]["unavailable"] is None
