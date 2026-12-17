@@ -208,3 +208,27 @@
   - **Do:** (1) **Confirm the cause first** and write it in the progress file: find which call starts `tesseract.exe` on a click (preview word boxes: `services/preview_boxes.py`; also check the open path in `gui/actions.py` and `platform/opener.py`). If another call opens the window, fix that one instead and say so. (2) Add `common/subprocess_flags.py` with `NO_WINDOW` (`getattr(subprocess, "CREATE_NO_WINDOW", 0)`, 0 off Windows) so the value lives once. (3) Pass `creationflags=NO_WINDOW` in `ocr/tesseract_engine.py::_run`, `ocr/preprocess.py::_run_osd` and `platform/acl.py::_run_icacls`. (4) Point the four modules that define their own copy (`archives/sevenzip_tool.py`, `gui/indexer_process.py`, `platform/office_convert.py`, `platform/scheduler.py`) at the shared constant; same behaviour. (5) `ocr/preprocess.py` is over 300 lines: split it in a separate step (D-100: same public names re-exported, same logic, existing tests unedited), then do the fix.
   - **Done when:** tests with a fake `subprocess.run` check that the Tesseract, orientation and icacls calls pass the flag; a repo guard test (AST scan of `src/`) fails when a `subprocess.run/Popen/call/check_output` call has no `creationflags` (documented exceptions for GUI programs started on purpose, e.g. the PDF viewer); no existing test edited; `scripts/check.ps1` passes. Manual check on Windows: click a scanned PDF in the installed app, no terminal window appears.
   - **Result:** 2026-12-17 – no console window for Tesseract (OCR and orientation check) and icacls; one shared NO_WINDOW constant replaces four private copies; guard test for every subprocess call; ocr/preprocess.py split (skew moved to ocr/skew.py, public names kept); files in changelog; D-102
+
+## Gate result (2026-12-18) – not closed: two criteria need the owner
+
+Every task except the gate (T15) is done. Measured here, on synthetic data:
+
+| Criterion | Result |
+| --- | --- |
+| Field precision and recall 1.0; flags exact (synthetic set) | Pass (`tests/accuracy/test_einvoice_fields.py`) |
+| Unsafe or malformed XML refused with a reason, no silent skip | Pass (file table sums to the file count) |
+| Every invoice filter, sort, period and total identical in CLI and app | Pass (`tests/parity/test_invoices_parity.py`) |
+| `invoices --json` matches `docs/cli-json.md` | Pass (schema test) |
+| Indexing 5,032 e-invoices | 141 s (budget 600 s) – pass |
+| Invoice list query p95 on 50,000 invoices | 0.107 s (budget < 0.2 s) – pass |
+| Search recall does not drop | Pass (golden accuracy tests unchanged) |
+| Screenshots of the Invoices tab (VI + EN) | Pass (`<lang>-invoices*.png`, looked at) |
+| Log tab, `docsearch logs`, Save logs for support, parity, screenshots (VI + EN) | Pass (`tests/parity/test_logs_parity.py`, `<lang>-activity-log.png`) |
+| `scripts/check.ps1` | CHECK OK (T24) |
+| Real XML folder: every file read or recorded with a reason; counts reported | **Not measured** – no e-invoice XML folder under `DOCSEARCH_REAL_DATA` (the survey code and the `real_data` test are ready and skip cleanly) |
+| Owner spot-checks 20 real invoices against their PDFs | **Not done** – needs the owner and the real folder (the sheet is written to `reports/real/` by the same run) |
+
+The gate stays open until the owner supplies the XML folder (D-085). Then: run
+`pytest -m real_data tests/accuracy/test_einvoice_fields.py`, give the owner `reports/real/einvoice_spotcheck.md`, record the counts here, tick T15 and push (`commit_tool.py push M13`).
+
+Retrospective: new `usage_error` and amount helpers live in CLI modules and are copied in `agent_tools/` (move down a layer); `ocr_pass.py` is 340 lines and `tests/integration/agents/_agent_index.py` 423 (split); `write_workbook` leaves an openpyxl ResourceWarning when saving fails; `common/logging._file_day` should be public. No new skill needed: the briefs and the commit/plan tools covered every step.
