@@ -19,6 +19,7 @@ import pytest
 from PIL import Image, ImageDraw
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.ocr import builtin_steps, preprocess
 from docsearch.ocr.base import OcrError, OcrUnavailableError, find_tesseract_exe
 from docsearch.ocr.preprocess import (
@@ -339,3 +340,16 @@ def test_builtin_pipeline_runs_on_a_page() -> None:
     result = pipeline.apply(page)
     assert result.mode == "L"
     assert result.size == page.size
+
+
+def test_osd_runs_without_a_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(preprocess, "find_tesseract_exe", lambda _explicit: Path("tesseract"))
+    flags: list[object] = []
+
+    def recording(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        flags.append(kwargs.get("creationflags"))
+        return subprocess.CompletedProcess(args, 0, b"Rotate: 0\n", b"")
+
+    monkeypatch.setattr(preprocess.subprocess, "run", recording)
+    assert tesseract_orientation(_block_top_left()) == 0
+    assert flags == [NO_WINDOW]

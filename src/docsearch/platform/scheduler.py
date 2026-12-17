@@ -15,6 +15,7 @@ from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import cli_program, is_frozen
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.config.settings import is_clock_time
 
 TASK_NAME = "DocSearch nightly check"
@@ -40,7 +41,7 @@ def run_schtasks(argv: Sequence[str]) -> subprocess.CompletedProcess[str]:
         text=True,
         errors="replace",
         check=False,
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        creationflags=NO_WINDOW,
     )
 
 

@@ -20,6 +20,7 @@ from pathlib import Path
 
 import pymupdf
 
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.domain.preview import WordBox
 from docsearch.ocr.base import (
     TESSDATA_ENV,
@@ -265,7 +266,11 @@ def _run(args: list[str], page_no: int) -> bytes:
     """
     try:
         completed = subprocess.run(
-            args, capture_output=True, timeout=OCR_TIMEOUT_SECONDS, check=False
+            args,
+            capture_output=True,
+            timeout=OCR_TIMEOUT_SECONDS,
+            check=False,
+            creationflags=NO_WINDOW,
         )
     except subprocess.TimeoutExpired as exc:
         raise OcrError(f"OCR timed out on page {page_no}") from exc

@@ -13,6 +13,7 @@ from pathlib import Path
 
 import pytest
 
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.platform import acl
 from docsearch.platform.acl import AclError, grant_argv, restrict_to_current_user
 
@@ -124,3 +125,15 @@ def test_icacls_leaves_only_the_current_user(tmp_path: Path) -> None:
     assert f"{getpass.getuser()}:" in listing
     for group in ("Everyone", "BUILTIN\\Users", "Authenticated Users"):
         assert group not in listing
+
+
+def test_icacls_runs_without_a_window(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    flags: list[object] = []
+
+    def recording(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[bytes]:
+        flags.append(kwargs.get("creationflags"))
+        return subprocess.CompletedProcess(args, 0, b"", b"")
+
+    monkeypatch.setattr(acl.subprocess, "run", recording)
+    assert restrict_to_current_user(tmp_path, user=_user, is_windows=_windows) is True
+    assert flags == [NO_WINDOW]

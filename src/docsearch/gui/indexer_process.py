@@ -15,6 +15,7 @@ from collections.abc import Callable, Sequence
 from typing import Protocol
 
 from docsearch.common.paths import cli_program, is_frozen
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.services.daemon import DaemonState
 
 log = logging.getLogger("docsearch.gui.indexer")
@@ -76,7 +77,7 @@ def launch_daemon(args: Sequence[str]) -> subprocess.Popen[bytes]:
             stdin=subprocess.DEVNULL,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
-            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            creationflags=NO_WINDOW,
         )
     except OSError:
         log.error("indexer could not be started", exc_info=True)

@@ -15,11 +15,11 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.subprocess_flags import NO_WINDOW
 
 LIST_TIMEOUT = (
     10.0  # for tasklist and taskkill, so a short conversion timeout cannot disable cleanup
 )
-_CREATE_NO_WINDOW: int = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 class ConversionError(DocSearchError):
@@ -38,7 +38,7 @@ def run_process(argv: Sequence[str], timeout: float) -> subprocess.CompletedProc
         timeout=timeout,
         check=False,
         shell=False,
-        creationflags=_CREATE_NO_WINDOW,
+        creationflags=NO_WINDOW,
     )
 
 

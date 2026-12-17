@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.subprocess_flags import NO_WINDOW
 
 ICACLS = "icacls"
 ICACLS_TIMEOUT_SECONDS = 60
@@ -50,6 +51,7 @@ def _run_icacls(argv: Sequence[str]) -> int:
         check=False,
         capture_output=True,
         timeout=ICACLS_TIMEOUT_SECONDS,
+        creationflags=NO_WINDOW,
     )
     return completed.returncode
 

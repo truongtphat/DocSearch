@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from docsearch.common.errors import ArchiveTimeoutError
+from docsearch.common.subprocess_flags import NO_WINDOW
 
 SEVENZIP_SUBDIR = ("tools", "7zip")
 SEVENZIP_EXE = "7z.exe"
@@ -21,7 +22,6 @@ PROGRAM_FOLDER_NAME = "7-Zip"
 LIST_TIMEOUT = 60.0
 EXTRACT_BASE_SECONDS = 120.0
 EXTRACT_FLOOR_BYTES_PER_SECOND = 5 * 1024**2
-_NO_WINDOW_FLAG = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,7 +86,7 @@ def run_hidden(argv: Sequence[str], timeout: float) -> RunResult:
             encoding="utf-8",
             errors="replace",
             timeout=timeout,
-            creationflags=_NO_WINDOW_FLAG,
+            creationflags=NO_WINDOW,
             check=False,
         )
     except subprocess.TimeoutExpired as exc:

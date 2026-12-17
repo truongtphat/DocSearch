@@ -15,6 +15,7 @@ from typing import Any
 
 import pytest
 
+from docsearch.common.subprocess_flags import NO_WINDOW
 from docsearch.ocr import tesseract_engine
 from docsearch.ocr.base import (
     OcrError,
@@ -393,3 +394,20 @@ def test_source_pdf_is_not_written_by_a_fake_run(
     _patch_run(monkeypatch, FakeRun())
     TesseractEngine().ocr_page(pdf, 1, _settings(exe, tessdata, want_pdf_page=True))
     assert pdf.read_bytes() == before
+
+
+def test_run_starts_tesseract_without_a_window(
+    fake_install: tuple[Path, Path, Path], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exe, tessdata, pdf = fake_install
+    fake = FakeRun()
+    flags: list[object] = []
+
+    def recording(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        flags.append(kwargs.get("creationflags"))
+        return fake(args, **kwargs)
+
+    monkeypatch.setattr(tesseract_engine.subprocess, "run", recording)
+    TesseractEngine().ocr_page(pdf, 1, _settings(exe, tessdata))
+    assert fake.calls
+    assert flags == [NO_WINDOW] * len(fake.calls)

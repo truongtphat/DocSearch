@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T25 No console window for helper programs · v0.12.2
+- What: clicking a scanned PDF opened a terminal because the app started `tesseract.exe` (OCR and orientation check) and `icacls` without `CREATE_NO_WINDOW`. All three now hide the window; one shared constant in `common/subprocess_flags.py` replaces four private copies; a guard test fails on any new `subprocess` call without `creationflags` (GUI programs started on purpose are listed as exceptions). `ocr/preprocess.py` (323 lines) was split first: skew estimation moved to `ocr/skew.py`, same public names.
+- Files: `src/docsearch/common/subprocess_flags.py`, `src/docsearch/ocr/{skew,preprocess,tesseract_engine}.py`, `src/docsearch/platform/{acl,office_convert,scheduler}.py`, `src/docsearch/archives/sevenzip_tool.py`, `src/docsearch/gui/indexer_process.py`, tests.
+- Decisions: D-102.
+
 ## 2026-12-17 · Plan: no terminal window when a scanned PDF is clicked
 - What: planned the fix for the console window that opens when the app starts Tesseract (and `icacls`): one shared no-window constant, a guard test, and a split of `ocr/preprocess.py` (over 300 lines). Storing OCR boxes on disk is not scheduled; it is kept as BL-01 in the new `docs/plan/backlog.md`. New task M13-T25.
 - Files: `docs/plan/M13-einvoice-data.md`, `docs/plan/backlog.md`, `docs/decisions.md`, `docs/plan/STATE.md`.
