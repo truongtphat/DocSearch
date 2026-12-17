@@ -111,12 +111,12 @@
   - **Done when:** widget tests; screenshots `<lang>-invoices.png` and `<lang>-invoices-detail.png` reviewed in VI and EN; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – 2026-12-17 – Invoices tab: filter row with folded panel, list with flag badges and totals, detail pane (fields, lines, flags, PDF link), export; fits 1280 px; container split (config_io, index_access); pictures VI/EN reviewed.
 
-- [ ] **M13-T12 · CLI = app parity for invoices**
+- [x] **M13-T12 · CLI = app parity for invoices**
   - **Files:** tests (parity suite)
   - **Depends on:** M13-T09, M13-T10
   - **Do:** every filter, sort, period and the totals give the same invoices in `docsearch invoices list --json` and the view model on the synthetic set.
   - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – parity suite tests/parity/test_invoices_parity.py: every filter, sort, period (counted from a frozen today), paging and the empty result give the same invoices and totals in docsearch invoices list --json and the view model; no mismatch found.
 
 - [ ] **M13-T13 · Field accuracy, real data and speed**
   - **Files:** `src/docsearch/accuracy/` (field metrics and report section), `tests/accuracy/test_einvoice_fields.py`, `tests/performance/test_invoice_speed.py`, `docs/dev-guide.md`

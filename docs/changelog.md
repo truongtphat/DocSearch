@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T12 CLI = app parity for invoices · v0.18.0
+- What: parity suite comparing `docsearch invoices list --json` with `InvoicesViewModel` (ids in order, count, totals per currency, empty result) for every filter, sort, quick period (today frozen to the newest issue date) and paging. No mismatch found.
+- Files: `tests/parity/__init__.py`, `tests/parity/test_invoices_parity.py`.
+- Decisions: none.
+
 ## 2026-12-17 · M13-T11 Invoices tab · v0.17.0
 - What: fourth tab with filter row and folded amount/period panel, paged list with flag badges, totals row, detail pane (fields, lines, flags, linked PDF, open and export); fits 1280 px, keyboard reachable. `container.py` split: config savers to `gui/config_io.py`, index access to `gui/index_access.py` (names re-exported). Screenshot tool gained invoices screens.
 - Files: `gui/views/invoices_page.py`, `invoice_filter_panel.py`, `invoice_table.py`, `invoice_detail.py`, `main_window.py`, `gui/container.py`, `gui/app.py`, i18n, `tests/gui/test_invoices_page.py`, `test_invoice_filter_panel.py`, gui-screenshot skill.
