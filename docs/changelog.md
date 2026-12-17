@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T21 Log tab view model · v0.26.0
+- What: `LogViewModel` (no Qt): day list, level and contains filters, rows with severity, entry detail, copy text, Follow (reads new entries only while the tab is shown, one read at a time), row cap 5,000; `[log]` texts in English and Vietnamese, including the Save-logs-for-support texts.
+- Files: `gui/viewmodels/log_vm.py`, `log_rows.py`, `log_ports.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_log_vm.py`.
+- Decisions: none. Vietnamese `[log]` texts await owner review.
+
 ## 2026-12-18 · M13-T20 `docsearch logs` command · v0.25.0
 - What: `docsearch logs` prints the newest entries of a day (`--day`, `--level all|warning|error`, `--lines`, `--contains`, `--follow`, `--folder`, `--json`); exit 5 when there is nothing; JSON schema in `docs/cli-json.md`.
 - Files: `cli/commands/logs_cmd.py`, `cli/app.py`, `services/container.py` (`logs`), `docs/cli-json.md`, `docs/dev-guide.md`, `tests/cli/test_logs_cmd.py`.

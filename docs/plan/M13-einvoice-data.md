@@ -174,12 +174,12 @@
   - **Done when:** tests for each option, exit codes and the JSON schema; `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – docsearch logs: --day, --level, --lines, --contains, --follow, --folder, --json (schema in cli-json.md, compared in a test); exit 0/2/5; thin layer over LogService.
 
-- [ ] **M13-T21 · Log tab view model**
+- [x] **M13-T21 · Log tab view model**
   - **Files:** `src/docsearch/gui/viewmodels/log_vm.py`, tests
   - **Depends on:** M13-T19
   - **Do:** day list, level and contains filters, rows (time, program, level, message) and the selected entry's detail; **Follow** loads new entries through `since` every 2 s, only while visible, off the UI thread (`viewmodels/background.py`); a cap on rows kept (default 5,000, oldest dropped); texts from the catalog.
   - **Done when:** tests with a fake service for filters, follow on/off, hidden stops refresh, row cap and day change; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – LogViewModel (day list, level and contains filters, rows, detail, copy text, Follow via tick(visible=) every 2 s only while shown, row cap 5,000); split into log_vm/log_rows/log_ports; [log] texts in EN and VI incl. Save-for-support texts.
 
 - [ ] **M13-T22 · Log tab on the Activity page**
   - **Files:** `src/docsearch/gui/views/log_view.py`, `src/docsearch/gui/views/activity_page.py`, `src/docsearch/gui/i18n/` (en, vi), tests
