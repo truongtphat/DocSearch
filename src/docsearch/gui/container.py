@@ -32,6 +32,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.log_bundle_vm import LogBundleViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
@@ -87,6 +88,7 @@ class GuiContainer:
     agents: AgentsViewModel
     invoices: InvoicesViewModel
     log: LogViewModel
+    log_bundle: LogBundleViewModel
     alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
@@ -151,6 +153,7 @@ def build_gui_container(
         opener=container.opening,
         folder=app_data_dir() / LOGS_DIR_NAME,
     )
+    log_bundle = LogBundleViewModel(container.log_bundle, catalog, runner=PoolRunner())
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -167,6 +170,7 @@ def build_gui_container(
         agents=agents,
         invoices=invoices,
         log=log,
+        log_bundle=log_bundle,
         alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),

@@ -37,6 +37,7 @@ from docsearch.gui.theme import apply_theme
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
+from docsearch.gui.views.log_bundle_dialog import LogBundleDialog
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
@@ -94,9 +95,14 @@ def _open_archives(parent: QWidget, gui: GuiContainer) -> None:
     ArchivesDialog(vm, gui.catalog, parent).exec()
 
 
+def _open_log_bundle(parent: QWidget, gui: GuiContainer) -> None:
+    """Show the Save logs for support dialog of the Log tab (M13-T23)."""
+    LogBundleDialog(gui.log_bundle, gui.catalog, parent).exec()
+
+
 def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> MainWindow:
     """The main window wired to the GUI container."""
-    return MainWindow(
+    window = MainWindow(
         gui.search,
         gui.shell,
         gui.catalog,
@@ -115,7 +121,9 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         agents=gui.agents,
         invoices=gui.invoices,
         log=gui.log,
+        on_save_logs=lambda: _open_log_bundle(window, gui),
     )
+    return window
 
 
 def run_smoke(config_file: Path | None = None) -> int:

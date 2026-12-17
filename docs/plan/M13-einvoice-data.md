@@ -188,12 +188,12 @@
   - **Done when:** GUI smoke test (tab opens on a synthetic log, filters change the rows, follow shows an appended line); screenshots in EN and VI with `docsearch-gui-screenshot` looked at; `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – third tab Log on the Activity page: day, level, contains, Follow (2 s, only while shown), Copy, Open folder (selects the log file in Explorer), coloured rows, detail pane; Save-for-support button hidden until T23; screenshots EN/VI (activity-log) looked at; screenshot tool writes a synthetic log.
 
-- [ ] **M13-T23 · Save logs for support**
+- [x] **M13-T23 · Save logs for support**
   - **Files:** `src/docsearch/services/log_bundle.py`, a small dialog in `src/docsearch/gui/views/`, tests
   - **Depends on:** M13-T19, M13-T22
   - **Do:** `LogBundleService.save(target, days=7)` zips DocSearch's own daily log files of the last N days (written to a temp name, then renamed); the dialog asks for the days (1/7/30) and the place, shows the warning that logs hold file and folder names, and says where the zip went. Nothing else is written; nothing is sent.
   - **Done when:** tests: the zip holds exactly the right days' DocSearch log files (no other files of the folder), an empty folder gives a clear message, a target that cannot be written is an error with a reason code; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – LogBundleService zips DocSearch's own daily logs of the last 1/7/30 days (temp name then rename; reason codes no_logs, target_exists, cannot_write, bad_days); dialog behind Save logs for support… with the warning shown first; wired to the Log tab.
 
 - [ ] **M13-T24 · Logs: CLI = app parity and docs**
   - **Files:** `tests/parity/` (logs), `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `docs/architecture.md`, `docs/changelog.md`, `docs/img/gui/`

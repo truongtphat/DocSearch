@@ -28,6 +28,7 @@ from docsearch.services.indexing import IndexingService, open_default_index, utc
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
 from docsearch.services.invoices import InvoiceService
+from docsearch.services.log_bundle import LogBundleService
 from docsearch.services.logs import LogService
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
@@ -57,6 +58,7 @@ class Container:
     archives: ArchiveService
     invoices: InvoiceService
     logs: LogService
+    log_bundle: LogBundleService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -118,6 +120,8 @@ def build_container(settings: Settings) -> Container:
         ),
         # The folder path only: the log folder is created by the logging setup, not here.
         logs=LogService(app_data_dir() / LOGS_DIR_NAME),
+        # Reads the same folder only; nothing is created here (M13-T23).
+        log_bundle=LogBundleService(app_data_dir() / LOGS_DIR_NAME),
     )
 
 
