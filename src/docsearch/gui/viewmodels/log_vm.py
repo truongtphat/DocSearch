@@ -13,13 +13,15 @@ from __future__ import annotations
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 from typing import Final
 
 from docsearch.common.observable import Observable
 from docsearch.domain.log_entry import LogEntry, LogTail
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
-from docsearch.gui.viewmodels.log_ports import LogSource
+from docsearch.gui.viewmodels.log_folder import LogFolderOpener
+from docsearch.gui.viewmodels.log_ports import LogFileOpener, LogSource
 from docsearch.gui.viewmodels.log_rows import LogDetail, LogRow, detail_of, entry_text, row_of
 from docsearch.services.log_parse import LevelFilter
 
@@ -37,6 +39,7 @@ LEVEL_KEYS: Final[dict[str, str]] = {
 TODAY_KEY: Final = "log.today"
 ERROR_READ: Final[str] = "log.read_failed"
 NOTICE_COPIED: Final = "log.copied"
+ERROR_OPEN_FOLDER: Final = "log.open_folder_failed"
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +67,8 @@ class LogViewModel:
         today: Callable[[], date] = date.today,
         row_cap: int = ROW_CAP,
         tail_limit: int = TAIL_LIMIT,
+        opener: LogFileOpener | None = None,
+        folder: Path | None = None,
     ) -> None:
         self._service = service
         self._catalog = catalog
@@ -71,6 +76,7 @@ class LogViewModel:
         self._today = today
         self._cap = row_cap
         self._tail_limit = tail_limit
+        self._folder_opener = LogFolderOpener(opener, folder)
         self._day: date = today()
         self._days: tuple[date, ...] = (self._day,)
         self._level: LevelFilter = "all"
@@ -202,6 +208,15 @@ class LogViewModel:
         self._notice_count = len(targets)
         self._publish()
         return "\n".join(entry_text(entry) for entry in targets)
+
+    def open_log_folder(self) -> None:
+        """Select the log file of the shown day (or the newest day's) in Explorer.
+
+        Without a file, or without an opener, :attr:`error` becomes ``log.open_folder_failed``.
+        """
+        if not self._folder_opener.open_newest(self._day, self._days):
+            self._error = ERROR_OPEN_FOLDER
+            self._publish()
 
     def tick(self, *, visible: bool) -> None:
         """Called on each Follow interval by the view: read new lines only when they are shown."""

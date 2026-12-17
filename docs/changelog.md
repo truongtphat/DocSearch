@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T22 Log tab on the Activity page · v0.27.0
+- What: a third tab **Log** on the Activity page: toolbar (day, level, contains, Follow, Copy, Open folder), table with warnings amber and errors red from the theme, detail pane with the whole entry; Follow reads new lines every 2 s only while the tab is shown. The Save-logs button appears when T23 supplies its dialog. Screenshot tool writes `<lang>-activity-log.png` from a synthetic log.
+- Files: `gui/views/log_view.py`, `log_table.py`, `log_toolbar.py`, `activity_page.py`, `main_window.py`, `gui/container.py`, `gui/app.py`, `gui/viewmodels/log_folder.py`, `log_vm.py`, `log_ports.py`, gui-screenshot skill, tests.
+- Decisions: none.
+
 ## 2026-12-18 · M13-T21 Log tab view model · v0.26.0
 - What: `LogViewModel` (no Qt): day list, level and contains filters, rows with severity, entry detail, copy text, Follow (reads new entries only while the tab is shown, one read at a time), row cap 5,000; `[log]` texts in English and Vietnamese, including the Save-logs-for-support texts.
 - Files: `gui/viewmodels/log_vm.py`, `log_rows.py`, `log_ports.py`, `gui/i18n/{en,vi}.toml`, `tests/gui/test_log_vm.py`.

@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from docsearch.common.errors import ConfigError
+from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir
 from docsearch.config.settings import Settings
 from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.config_io import (
@@ -31,6 +32,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -84,6 +86,7 @@ class GuiContainer:
     overview: OverviewViewModel
     agents: AgentsViewModel
     invoices: InvoicesViewModel
+    log: LogViewModel
     alerts: AlertService
     maintenance: MaintenanceService
     save: Callable[[Settings], None]
@@ -141,6 +144,13 @@ def build_gui_container(
     overview = OverviewViewModel(shell)
     agents = build_agents_view_model(config_file)
     invoices = build_invoices_view_model(container, catalog)
+    log = LogViewModel(
+        container.logs,
+        catalog,
+        runner=PoolRunner(),
+        opener=container.opening,
+        folder=app_data_dir() / LOGS_DIR_NAME,
+    )
     return GuiContainer(
         container=container,
         indexer=indexer,
@@ -156,6 +166,7 @@ def build_gui_container(
         overview=overview,
         agents=agents,
         invoices=invoices,
+        log=log,
         alerts=AlertService(),
         maintenance=MaintenanceService(container.status),
         save=config_saver(config_file),

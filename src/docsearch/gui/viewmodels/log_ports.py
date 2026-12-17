@@ -6,10 +6,19 @@ A protocol, so the tests pass a fake. ``LogService`` fits it. No Qt.
 from __future__ import annotations
 
 from datetime import date
+from pathlib import Path
 from typing import Protocol
 
 from docsearch.domain.log_entry import LogTail
 from docsearch.services.log_parse import LevelFilter
+
+
+class LogFileOpener(Protocol):
+    """The part of ``OpenService`` the Log tab uses: select a file in Explorer."""
+
+    def open_file(self, path: Path, page: int, *, in_folder: bool = False) -> object:
+        """Open ``path``, or select it in Explorer when ``in_folder``; raises on a missing file."""
+        ...
 
 
 class LogSource(Protocol):

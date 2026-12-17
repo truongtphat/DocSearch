@@ -6,10 +6,13 @@ import argparse
 import shutil
 import subprocess
 import sys
+from datetime import date
 from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QColor, QImage
+
+from docsearch.services.log_parse import parse_lines
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -22,6 +25,7 @@ EXPECTED_FILES = (
     "vi-search.png",
     "vi-activity.png",
     "vi-invoices.png",
+    "vi-activity-log.png",
     "vi-invoices-detail.png",
     "vi-settings.png",
     "vi-wizard.png",
@@ -39,6 +43,7 @@ EXPECTED_DARK_FILES = (
     "vi-search-dark.png",
     "vi-activity-dark.png",
     "vi-invoices-dark.png",
+    "vi-activity-log-dark.png",
     "vi-invoices-detail-dark.png",
     "vi-settings-dark.png",
     "vi-wizard-dark.png",
@@ -113,6 +118,22 @@ def test_expected_names_for_a_light_run() -> None:
 
 def test_expected_names_for_a_dark_run() -> None:
     assert gui_shots.expected_names("vi", dark=True) == EXPECTED_DARK_FILES
+
+
+def test_log_fixture_has_each_level_and_a_traceback_on_the_error() -> None:
+    day = date(2026, 12, 18)
+    entries = parse_lines(list(gui_shots.log_fixture_lines(day)), day)
+
+    assert [entry.level for entry in entries] == [
+        "INFO",
+        "INFO",
+        "WARNING",
+        "INFO",
+        "ERROR",
+        "WARNING",
+    ]
+    error = next(entry for entry in entries if entry.level == "ERROR")
+    assert error.extra[0] == "Traceback (most recent call last):"
 
 
 def test_is_blank_true_for_one_colour() -> None:

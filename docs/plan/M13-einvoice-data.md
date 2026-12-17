@@ -181,12 +181,12 @@
   - **Done when:** tests with a fake service for filters, follow on/off, hidden stops refresh, row cap and day change; `scripts/check.ps1` passes.
   - **Result:** 2026-12-18 – LogViewModel (day list, level and contains filters, rows, detail, copy text, Follow via tick(visible=) every 2 s only while shown, row cap 5,000); split into log_vm/log_rows/log_ports; [log] texts in EN and VI incl. Save-for-support texts.
 
-- [ ] **M13-T22 · Log tab on the Activity page**
+- [x] **M13-T22 · Log tab on the Activity page**
   - **Files:** `src/docsearch/gui/views/log_view.py`, `src/docsearch/gui/views/activity_page.py`, `src/docsearch/gui/i18n/` (en, vi), tests
   - **Depends on:** M13-T21
   - **Do:** a third tab **Log**: toolbar (day, level, contains, Follow, Copy, Open log folder, Save logs for support…), table with warnings and errors coloured from the theme, detail pane below. Open log folder goes through the existing open service.
   - **Done when:** GUI smoke test (tab opens on a synthetic log, filters change the rows, follow shows an appended line); screenshots in EN and VI with `docsearch-gui-screenshot` looked at; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – third tab Log on the Activity page: day, level, contains, Follow (2 s, only while shown), Copy, Open folder (selects the log file in Explorer), coloured rows, detail pane; Save-for-support button hidden until T23; screenshots EN/VI (activity-log) looked at; screenshot tool writes a synthetic log.
 
 - [ ] **M13-T23 · Save logs for support**
   - **Files:** `src/docsearch/services/log_bundle.py`, a small dialog in `src/docsearch/gui/views/`, tests

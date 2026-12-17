@@ -28,6 +28,7 @@ import tempfile
 import time
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool
@@ -35,7 +36,8 @@ from PySide6.QtGui import QImage
 from PySide6.QtWidgets import QApplication, QWidget
 
 from docsearch.common.errors import DocSearchError
-from docsearch.common.paths import ENV_DATA_DIR
+from docsearch.common.logging import log_file_name
+from docsearch.common.paths import ENV_DATA_DIR, LOGS_DIR_NAME
 from docsearch.config.loader import write_settings
 from docsearch.config.settings import Settings
 from docsearch.domain.agent import WARNING_VERSION
@@ -54,6 +56,7 @@ from docsearch.gui.theme import apply_theme
 from docsearch.gui.viewmodels.agents_vm import AgentWarning
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
+from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agent_warning_dialog import AgentWarningDialog
 from docsearch.gui.views.archives_dialog import ArchivesDialog
@@ -103,7 +106,19 @@ PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
 INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
-SCREENS = (*TAB_IDS, INVOICE_DETAIL_SCREEN, *DIALOG_IDS, PREVIEW_PDF, PREVIEW_WORD, ADVANCED_SCREEN)
+ACTIVITY_LOG_SCREEN = (
+    "activity-log"  # the Log tab of the Activity page, on a synthetic log (M13-T22)
+)
+LOG_PID = 4242  # the process of the synthetic log lines (M13-T22)
+SCREENS = (
+    *TAB_IDS,
+    ACTIVITY_LOG_SCREEN,
+    INVOICE_DETAIL_SCREEN,
+    *DIALOG_IDS,
+    PREVIEW_PDF,
+    PREVIEW_WORD,
+    ADVANCED_SCREEN,
+)
 DARK_SUFFIX = "-dark"
 PDF_SUFFIX = ".pdf"
 DOCX_SUFFIX = ".docx"
@@ -356,6 +371,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     IndexingService(settings).run(RunKind.MANUAL)
     queue_scanned_pages()
     write_sample_archive(docs)
+    write_log_fixture(work / "data" / LOGS_DIR_NAME, date.today())
     seed_agent_apps(config_file)
     app = _application(dark)
     apply_theme(app)
@@ -370,6 +386,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     settle(app)
     results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
     results.append(_capture_invoice_detail(app, window, shots))
+    results.append(_capture_activity_log(app, window, shots))
     results.append(_capture_settings(app, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
     results.append(_capture_archives(app, gui, shots))
@@ -421,6 +438,17 @@ def _capture_invoice_detail(app: QApplication, window: MainWindow, shots: ShotSe
             return _save_grab(app, window, shots.out, name)
     print(f"NO-RESULT {name}")
     return False
+
+
+def _capture_activity_log(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The Log tab of the Activity page, on today's synthetic log: ``<lang>-activity-log.png``."""
+    window.show_tab(TAB_ACTIVITY)
+    page = window.findChild(ActivityPage)
+    if page is None:
+        raise DocSearchError("the window has no activity page")
+    page.show_log_tab()
+    settle(app)
+    return _save_grab(app, window, shots.out, shots.name(ACTIVITY_LOG_SCREEN))
 
 
 def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
@@ -497,6 +525,37 @@ def _capture_wizard(
     wizard.close()
     app.processEvents()
     return ok
+
+
+def log_fixture_lines(day: date) -> tuple[str, ...]:
+    """Synthetic log lines of one day: start-up, INFO, WARNING, an ERROR with a traceback.
+
+    The names are fictional; the lines are in the format the app's daily log file uses.
+    """
+
+    def stamp(minute: int) -> str:
+        return f"{day.isoformat()} 09:{minute:02d}:00,000 [{LOG_PID}]"
+
+    return (
+        f"{stamp(0)} INFO docsearch.start: desktop app started: DocSearch 1.0.0, Python 3.12, "
+        "fictional platform, packaged=False",
+        f"{stamp(1)} INFO docsearch.indexer: Indexed folder Sample folder A",
+        f"{stamp(2)} WARNING docsearch.extract: Tệp mẫu chưa có lớp chữ, cần OCR: Hồ sơ mẫu 01.pdf",
+        f"{stamp(3)} INFO docsearch.search: Search finished in 0.12 s",
+        f"{stamp(4)} ERROR docsearch.extract: Could not read the file: Biên bản mẫu 02.docx",
+        "Traceback (most recent call last):",
+        '  File "fictional/extract.py", line 42, in read',
+        "docsearch.common.errors.CorruptFileError: the file is damaged",
+        f"{stamp(5)} WARNING docsearch.invoices: Hóa đơn mẫu có tổng tiền không khớp với các dòng",
+    )
+
+
+def write_log_fixture(log_dir: Path, day: date) -> Path:
+    """Write the synthetic log of ``day`` into the run's log folder; the Log tab reads it."""
+    log_dir.mkdir(parents=True, exist_ok=True)
+    path = log_dir / log_file_name(day)
+    path.write_text("\n".join(log_fixture_lines(day)) + "\n", encoding="utf-8")
+    return path
 
 
 def write_sample_archive(docs: Path) -> Path:

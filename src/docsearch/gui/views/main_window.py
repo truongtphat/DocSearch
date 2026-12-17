@@ -24,6 +24,7 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
@@ -73,6 +74,8 @@ class MainWindow(QMainWindow):
         remember_advanced_open: Callable[[bool], None] | None = None,
         agents: AgentsViewModel | None = None,
         invoices: InvoicesViewModel | None = None,
+        log: LogViewModel | None = None,
+        on_save_logs: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -107,7 +110,9 @@ class MainWindow(QMainWindow):
         self._build_central()
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
         if activity is not None and problems is not None:
-            self._activity_page = ActivityPage(shell, activity, problems, catalog, self)
+            self._activity_page = ActivityPage(
+                shell, activity, problems, catalog, self, log=log, on_save_logs=on_save_logs
+            )
             self.add_page(TAB_ACTIVITY, "tab.activity", self._activity_page)
         if invoices is not None:
             # The list is read the first time the tab is shown (M13-T11), not at start-up.

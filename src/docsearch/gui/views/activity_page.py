@@ -7,6 +7,8 @@ problem list reads its page when shown. Stacked pages get show and hide events a
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
@@ -30,8 +32,10 @@ from docsearch.gui.viewmodels.activity_vm import (
     resource_lines,
     run_rows,
 )
+from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
+from docsearch.gui.views.log_view import LogView
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.problem_list import ProblemListWidget
@@ -50,7 +54,7 @@ RUN_HEADER_KEYS = (
 
 
 class ActivityPage(QWidget):
-    """Now, queue, run history (first tab) and the problem list (second tab)."""
+    """Now, queue, run history, problem list and (M13-T22) the log: one tab each."""
 
     def __init__(
         self,
@@ -59,6 +63,9 @@ class ActivityPage(QWidget):
         problems: ProblemsViewModel,
         catalog: Catalog,
         parent: QWidget | None = None,
+        *,
+        log: LogViewModel | None = None,
+        on_save_logs: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self._shell = shell
@@ -77,6 +84,10 @@ class ActivityPage(QWidget):
         self._tabs = QTabWidget(self)
         self._tabs.addTab(self._history_page(), "")
         self._tabs.addTab(self._problems, "")
+        self._log: LogView | None = None
+        if log is not None:
+            self._log = LogView(log, catalog, on_save_logs, self)
+            self._tabs.addTab(self._log, "")
         self._app_use = QLabel(self)
         self._app_use.setProperty("role", "title")
         self._machine_use = QLabel(self)
@@ -143,6 +154,17 @@ class ActivityPage(QWidget):
         for unsubscribe in self._unsubscribers:
             unsubscribe()
         self._problems.dispose()
+        if self._log is not None:
+            self._log.dispose()
+
+    def show_log_tab(self) -> None:
+        """Make the Log tab the current tab (no-op when the page has no log)."""
+        if self._log is not None:
+            self._tabs.setCurrentWidget(self._log)
+
+    def log_view(self) -> LogView | None:
+        """The Log tab's view, or None when the page was built without a log."""
+        return self._log
 
     def now_text(self) -> str:
         """The "Now" line as shown."""
@@ -181,6 +203,8 @@ class ActivityPage(QWidget):
     def _apply_texts(self) -> None:
         self._tabs.setTabText(0, self._catalog.t("activity.tab_now"))
         self._tabs.setTabText(1, self._catalog.t("activity.tab_problems"))
+        if self._log is not None:
+            self._tabs.setTabText(2, self._catalog.t("log.title"))
         self._runs.setHorizontalHeaderLabels([self._catalog.t(key) for key in RUN_HEADER_KEYS])
         self._on_state(self._shell.state)
         self._redraw_resources()

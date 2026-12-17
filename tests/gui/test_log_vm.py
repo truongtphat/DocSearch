@@ -8,11 +8,13 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from datetime import date, datetime
+from pathlib import Path
 from typing import cast
 
 import pytest
 
 from docsearch.common.errors import DocSearchError
+from docsearch.common.logging import log_file_name
 from docsearch.domain.log_entry import LogEntry, LogTail
 from docsearch.gui.viewmodels.background import Runner
 from docsearch.gui.viewmodels.log_vm import ERROR_READ, LogViewModel
@@ -461,3 +463,92 @@ def contains_of(vm: LogViewModel) -> str | None:
 
 def level_of(vm: LogViewModel) -> LevelFilter:
     return vm.level
+
+
+# Open log folder (M13-T22): the opener selects a file; the fake opener knows which exist.
+
+OPEN_FOLDER_FOLDER = Path("fictional-logs")
+
+
+class FakeOpener:
+    """Records each request; a path that is not in ``existing`` fails as a moved file does."""
+
+    def __init__(self, existing: set[Path]) -> None:
+        self.existing = existing
+        self.calls: list[tuple[Path, int, bool]] = []
+
+    def open_file(self, path: Path, page: int, *, in_folder: bool = False) -> object:
+        self.calls.append((path, page, in_folder))
+        if path not in self.existing:
+            raise DocSearchError("moved or deleted", path=path)
+        return path
+
+
+def make_folder_vm(
+    source: FakeLogSource,
+    opener: FakeOpener | None,
+    folder: Path | None = OPEN_FOLDER_FOLDER,
+) -> LogViewModel:
+    return LogViewModel(
+        source,
+        english_catalog(),
+        runner=sync_runner,
+        today=lambda: TODAY,
+        opener=opener,
+        folder=folder,
+    )
+
+
+def test_open_log_folder_selects_the_shown_days_file() -> None:
+    source = FakeLogSource({TODAY: [entry(1)], YESTERDAY: [entry(2)]})
+    opener = FakeOpener({OPEN_FOLDER_FOLDER / log_file_name(TODAY)})
+    vm = make_folder_vm(source, opener)
+    vm.refresh()
+
+    vm.open_log_folder()
+
+    assert opener.calls == [(OPEN_FOLDER_FOLDER / log_file_name(TODAY), 1, True)]
+    assert error_of(vm) is None
+
+
+def test_open_log_folder_falls_back_to_the_newest_day_with_a_file() -> None:
+    source = FakeLogSource({YESTERDAY: [entry(2)]})
+    opener = FakeOpener({OPEN_FOLDER_FOLDER / log_file_name(YESTERDAY)})
+    vm = make_folder_vm(source, opener)
+    vm.refresh()
+
+    vm.open_log_folder()
+
+    assert opener.calls[-1] == (OPEN_FOLDER_FOLDER / log_file_name(YESTERDAY), 1, True)
+    assert error_of(vm) is None
+
+
+def test_open_log_folder_without_any_file_sets_the_error() -> None:
+    opener = FakeOpener(set())
+    vm = make_folder_vm(FakeLogSource(), opener)
+    vm.refresh()
+
+    vm.open_log_folder()
+
+    assert error_of(vm) == "log.open_folder_failed"
+    assert vm.notice is None
+
+
+def test_open_log_folder_without_an_opener_sets_the_error() -> None:
+    vm = make_folder_vm(FakeLogSource({TODAY: [entry(1)]}), None)
+    vm.refresh()
+
+    vm.open_log_folder()
+
+    assert error_of(vm) == "log.open_folder_failed"
+
+
+def test_open_log_folder_without_a_folder_never_opens() -> None:
+    opener = FakeOpener({OPEN_FOLDER_FOLDER / log_file_name(TODAY)})
+    vm = make_folder_vm(FakeLogSource({TODAY: [entry(1)]}), opener, folder=None)
+    vm.refresh()
+
+    vm.open_log_folder()
+
+    assert opener.calls == []
+    assert error_of(vm) == "log.open_folder_failed"
