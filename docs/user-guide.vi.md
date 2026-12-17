@@ -135,7 +135,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - Phần **Công việc nền** cho biết DocSearch đang kiểm tra thư mục, đang đọc tệp nào và còn bao nhiêu trang chờ đọc.
 - Ô thứ ba cho biết DocSearch dùng tổng cộng bao nhiêu bộ nhớ và bộ xử lý, kể cả phần đọc chạy nền, và máy tính đang bận đến mức nào. Số liệu được cập nhật hai giây một lần khi tab đang mở. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**.
 - Tab **Hiện tại và lịch sử** có bảng các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
-- Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách.
+- Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
 
 ## 8. Giải nén tệp nén (.zip, .7z, .rar)

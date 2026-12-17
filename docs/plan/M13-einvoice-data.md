@@ -153,12 +153,12 @@
   - **Done when:** a test with a fake engine that is first unavailable and then available ends with every page done and no `ocr_failed` file, with no Retry click; a page that fails for a page-specific reason stays failed; `docsearch status` shows the "not available" reason while it lasts; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – OCR-not-available is kept apart from page failures: probe before the pool, no attempts used while unavailable, failed-for-missing-OCR pages requeued automatically when OCR works, reason shown in status (text and --json); probe/requeue step in services/ocr_ready.py.
 
-- [ ] **M13-T18 · `docsearch retry` command**
+- [x] **M13-T18 · `docsearch retry` command**
   - **Files:** `src/docsearch/cli/commands/retry_cmd.py`, its registration, `docs/features.md`, `docs/user-guide.md`, `docs/user-guide.vi.md`, tests
   - **Depends on:** – (added by D-097)
   - **Do:** skill `docsearch-cli-command`. `docsearch retry PATH` re-queues one failed file and `docsearch retry --all` every failed file, through the same service calls as the Problems tab (`StatusService.retry` / `retry_all`). Prints how many files were queued; `--json` gives `{"queued": N}`. A path that is not in the problem list is a usage error with a plain message. No document text, no other paths.
   - **Done when:** CLI = app parity test (same files queued for the same index); exit codes and JSON tested; the command is in both user guides and `docs/features.md`; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – docsearch retry PATH|--all re-queues failed files through StatusService (same as the Problems tab); prints count or --json {"queued": N}; unknown path is a usage error (exit 2); CLI = app parity test; in features, user guides EN/VI and dev guide.
 
 - [ ] **M13-T19 · Log reader service**
   - **Files:** `src/docsearch/domain/log_entry.py`, `src/docsearch/services/logs.py`, tests

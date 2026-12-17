@@ -52,6 +52,7 @@ Each file is listed once. `--no-group` prints one entry per page instead. The te
 - **Match types and sorting:** `--match all|any|prefix|contains` (the default is the exact phrase), `--sort newest|oldest`, `--limit N`, and `--no-snippets` for output without document text.
 - **Dates:** months, quarters or periods such as `date:last-quarter`. A search with only a filter lists files, newest first: `docsearch search --type pdf "date:this-month"`.
 - **For scripts and AI agents:** `--json` prints the results as data, with the layout described in [cli-json.md](cli-json.md). The exit code is 0 when something is found, 5 when nothing is found and 2 for a bad query or option.
+- **Retry failed files:** `docsearch retry PATH` re-queues one failed file and `docsearch retry --all` every failed file, as the Problems tab's Retry buttons do. Both print how many were queued (`--json`: `{"queued": N}`).
 - **AI agent access (MCP):** the `docsearch-cli mcp` commands turn agent access on after a warning, list and approve the agent apps that connect, and print the setup for Claude Desktop, Claude Code and other MCP clients: `docsearch-cli mcp enable`, `docsearch-cli mcp clients`, `docsearch-cli mcp approve "<name>"`, `docsearch-cli mcp config`. The server is read-only, runs only when an agent app starts it, and opens no network port. See [connect an AI agent app](../integrations/agents/mcp/README.md) and [agent tools](agent-tools.md). A ready-made command in `integrations/agents/` remains as an alternative.
 
 ## Privacy: 100% offline

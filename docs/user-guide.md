@@ -135,7 +135,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - The **Background work** section says whether DocSearch is checking folders, which file it is reading, and how many pages are still waiting.
 - The third box shows how much memory and processor time DocSearch uses in total, including its background reading, and how busy the computer is. The figures change every two seconds while the tab is open. If the computer is slow while DocSearch reads scanned files, click **Pause**.
 - The **Now and history** tab has a table of recent updates, with the number of new, changed and deleted files and the errors.
-- The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list.
+- The **Problems** tab lists the files that could not be read and the reason. Click **Retry** for one file, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - At the bottom of the window: **Update now** checks for new files at once, **Pause** stops reading, **Start** starts the indexer again when it is stopped, and **Details** opens the Activity tab.
 
 ## 8. Extract archives (.zip, .7z, .rar)

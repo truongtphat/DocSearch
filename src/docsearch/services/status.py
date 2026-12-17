@@ -14,6 +14,7 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import datetime, timedelta
+from pathlib import Path
 
 from docsearch.common.paths import db_path
 from docsearch.domain.enums import DaemonActivity, FileKind, FileState
@@ -28,6 +29,7 @@ from docsearch.index.status_queries import (
     files_by_kind,
     files_by_state,
     latest_run,
+    problem_by_path,
     problem_count,
     problems,
     recent_runs,
@@ -82,6 +84,10 @@ class StatusService:
     def problem_count(self) -> int:
         """How many failed paths the index holds; 0 when no index exists."""
         return self._read(problem_count, 0)
+
+    def find_problem(self, path: Path) -> Problem | None:
+        """The problem list row of ``path`` (case-insensitive); ``None`` when it is not listed."""
+        return self._read(lambda conn: problem_by_path(conn, path), None)
 
     def retry(self, file_id: int) -> None:
         """Re-queue the failed file ``file_id`` for the next pass (see ``index/requeue.py``).

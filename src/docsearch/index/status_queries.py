@@ -6,7 +6,7 @@ Only counts are read here, never paths or document text. The OCR queue counts co
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from docsearch.domain.enums import FailureReason, FileKind, FileState, RunKind
@@ -93,13 +93,28 @@ def problems(conn: IndexConnection, limit: int, offset: int) -> tuple[Problem, .
         "SELECT file_id, path, reason FROM failures ORDER BY id LIMIT ? OFFSET ?",
         (limit, offset),
     ).fetchall()
-    return tuple(
-        Problem(
-            file_id=None if row[0] is None else int(str(row[0])),
-            path=Path(str(row[1])),
-            reason=FailureReason(str(row[2])),
-        )
-        for row in rows
+    return tuple(_problem(row) for row in rows)
+
+
+def problem_by_path(conn: IndexConnection, path: Path) -> Problem | None:
+    """Return the failure row of ``path``: exact match first, then a case-insensitive match
+    (Windows paths); ``None`` when the path is not in the problem list."""
+    row = conn.execute(
+        "SELECT file_id, path, reason FROM failures WHERE path = ? LIMIT 1", (str(path),)
+    ).fetchone()
+    if row is None:
+        row = conn.execute(
+            "SELECT file_id, path, reason FROM failures WHERE path = ? COLLATE NOCASE LIMIT 1",
+            (str(path),),
+        ).fetchone()
+    return None if row is None else _problem(row)
+
+
+def _problem(row: Sequence[object]) -> Problem:
+    return Problem(
+        file_id=None if row[0] is None else int(str(row[0])),
+        path=Path(str(row[1])),
+        reason=FailureReason(str(row[2])),
     )
 
 

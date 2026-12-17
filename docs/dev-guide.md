@@ -182,6 +182,10 @@ No problems found.
   A pause survives `docsearch index`: while OCR is paused the index run does not start the
   workers, the pages stay queued, and the run prints `OCR is paused - run docsearch resume`
   on stderr. The next `docsearch index` after `resume` OCRs them.
+- `docsearch retry PATH` re-queues one failed file and `docsearch retry --all` every failed file,
+  through the same `StatusService.retry` / `retry_all` calls as the Problems tab. Both print
+  `Queued N file(s) ...` (`--json`: `{"queued": N}`). PATH must be in the problem list (matched
+  case-insensitively), else exit 2. Give exactly one of PATH or `--all`.
 
 Sample from a generated set (synthetic names; paths shortened; per-page view, `--no-group`):
 

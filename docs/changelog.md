@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T18 `docsearch retry` command · v0.20.0
+- What: `docsearch retry PATH` re-queues one failed file and `retry --all` every failed file, through the same service calls as the Problems tab; prints how many were queued (`--json` gives `{"queued": N}`); a path not in the problem list is a usage error (exit 2).
+- Files: `cli/commands/retry_cmd.py`, `cli/app.py`, `index/status_queries.py`, `services/status.py`, `docs/features.md`, user guides EN/VI, `docs/dev-guide.md`, `tests/support/retry_index.py`, tests.
+- Decisions: none. Follow-up: `usage_error` still lives in `invoices_filters.py`; move it to `cli/output.py`. Vietnamese guide sentence awaits owner review.
+
 ## 2026-12-17 · M13-T17 Retry pages that failed because OCR was missing · v0.19.0
 - What: when Tesseract or its language data is missing the OCR pass starts no workers and uses no page attempts; `status` (text and `--json` key `ocr.unavailable`) shows the reason. When OCR is available again, every page that failed only for that reason is queued again with attempts reset and its file leaves the problem list when done. Page-specific failures stay failed.
 - Files: `ocr/availability.py`, `services/ocr_ready.py`, `services/ocr_pass.py`, `index/requeue.py`, `index/control.py`, `domain/status.py`, `services/status.py`, `cli/commands/status_cmd.py`, `docs/cli-json.md`, tests.
