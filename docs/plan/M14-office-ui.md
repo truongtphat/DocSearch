@@ -1,7 +1,7 @@
 # M14 – Office-first UI refresh
 
 **Goal:** make DocSearch calm, fast and jargon-free for finance, admin and operations staff, following the owner's UI/UX plan ([../ui-ux-refactor-plan.md](../ui-ux-refactor-plan.md)) and mockup ([../img/gui/ui-refactor-style.png](../img/gui/ui-refactor-style.png)). The work builds on what the app already does: **every current feature keeps a home** (feature map below). Where the plan is better, the plan wins; where it conflicts with existing features, the feature map decides. The milestone runs after M13, so the M13 Invoices tab and Log viewer are part of the new layout. Owner request (D-103).
-**Gate:** every screen uses theme tokens only (no colour or font literal outside `gui/theme/`), in light and dark; the bundled fonts load and the app falls back to Segoe UI without them; search results are unchanged against the CLI on the golden list, and the "Searching for" explanation and the exact/normalized match kinds are identical in the CLI JSON and the app; the keyboard loop test passes; offscreen screenshots of every tab and dialog at 100 %, 125 % and 150 % scaling in both themes are reviewed, with no clipped Vietnamese diacritics; every row of the feature map can be reached in the app (test); the app stays responsive during OCR (M5 tests); the user guides (VI + EN), features page and README demo are updated; `scripts/check.ps1` passes.
+**Gate:** every screen uses theme tokens only (no colour or font literal outside `gui/theme/`), in light and dark; the bundled fonts load and the app falls back to Segoe UI without them; search results are unchanged against the CLI on the golden list, and the "Searching for" explanation and the exact/normalized match kinds are identical in the CLI JSON and the app; the keyboard loop test passes; offscreen screenshots of every tab and dialog at 100 %, 125 % and 150 % scaling in both themes are reviewed, with no clipped Vietnamese diacritics; every row of the feature map can be reached in the app and the feature-baseline test from M14-T23 still passes (test); no protected test was edited (review of the M14 ledger); an index and a config made by the M13 build load unchanged; the app stays responsive during OCR (M5 tests); the user guides (VI + EN), features page and README demo are updated; `scripts/check.ps1` passes.
 **Status:** Not started
 
 ## Design (D-103)
@@ -24,6 +24,19 @@ The visual system, colours, type scale, button variants and copy follow the owne
 ### "Searching for" strip and two highlight colours
 
 Under the search box, one line says what DocSearch actually looked for: `✓ Đang tìm: 'hợp đồng' • 'hop dong' | Số tiền: '1.500.000' • '1500000'` (also dates, tax codes and OCR-typo variants when they are on). In the preview, a match on the **literal text the user typed** is amber (`highlight-exact`). A match found only **after normalization** (accents, amount, date or code forms, OCR typos) is blue (`highlight-normalized`). Both come from the search service, not the GUI: `SearchService` returns a `SearchExplanation` (term groups by kind) and every highlight span carries a `MatchKind` (`exact` / `normalized`). `docsearch search --json` carries the same data and the plain CLI prints the same line, so CLI = app. This is a services change; it does not change which files are found or their order.
+
+### Not breaking what works
+
+The refresh changes how features look and where they sit, never what they do. Rules for every M14 task (the reviewer checks each one):
+
+1. **Baseline first.** Before any UI change, M14-T23 records what works today. It adds a feature-baseline test (each feature-map row driven through its view model or service, with its expected outcome) and a reference screenshot set, both on the synthetic corpus. Every later task must keep the baseline test green.
+2. **Protected tests are not edited.** Tests of `services`, `cli`, `search`, `index`, the MCP server, the view models, CLI = app parity, the golden queries and settings round-trips must pass **unchanged** (D-100 rule). A task that needs new behaviour adds tests; it does not rewrite old ones.
+3. **Screen tests may change only how they find a widget.** About 22 GUI test files use the views being redesigned (settings dialog, Activity page, top bar, status bar, searches panel, Advanced panel, filter bar, row actions, wizard). A task may update their locators (object names, which tab or menu holds the widget), never their assertions. Every such edit is listed in the progress file with a one-line reason and reviewed.
+4. **Same data, same settings.** No config key is renamed or removed; a config file and an index written by the M13 build load unchanged (test). The only schema change is one additive migration (agent activity, M14-T17). Saved and recent searches made before M14 rerun with the same results.
+5. **Output stays compatible.** The CLI JSON and the MCP tool results only **gain** optional fields (`explanation`, span `kind`); existing fields, their meaning, exit codes and the agent command keep working. The plain CLI output gains one line and loses none.
+6. **No silent drops.** A feature leaves the app only by an owner-confirmed decision. Until the owner confirms the three *proposed drops* (D-103), they stay, moved into the options panel or a `⋯` menu.
+7. **Documents look as they are.** The dark theme recolours the app, never the rendered page in the preview (PDF and Word pages stay as rendered; only the highlight overlays follow the theme).
+8. **The app stays usable after every task.** Each task ends with `scripts/check.ps1` green and the app working end to end. Screens are swapped in place (the old screen works until its replacement is complete), so the milestone can stop after any task without a half-finished app.
 
 ### Feature map – where every current feature lives
 
@@ -52,7 +65,7 @@ Under the search box, one line says what DocSearch actually looked for: `✓ Đa
 
 - [ ] **M14-T01 · Bundled fonts**
   - **Files:** `src/docsearch/gui/resources/fonts/` (TTF files + `OFL.txt` + `SHA256SUMS`), `src/docsearch/gui/theme/fonts.py`, `build/docsearch.spec`, `THIRD_PARTY_NOTICES.md` (via `scripts/gen_notices.py`), `tests/gui/test_fonts.py`
-  - **Depends on:** M13-T15
+  - **Depends on:** M13-T15, M14-T23
   - **Do:** add static Be Vietnam Pro (400/500/600) and Inter (400/500/600) from their official releases; `load_fonts(QFontDatabase) -> FontFamilies` registers them and reports which loaded; a missing or broken file falls back to Segoe UI with one log line (no crash). The bundle includes the fonts; the notices list OFL-1.1.
   - **Done when:** the fonts load in the app and the smoke run; the fallback is tested; the file hashes match `SHA256SUMS` (test); the frozen build contains them.
   - **Result:**
@@ -94,8 +107,8 @@ Under the search box, one line says what DocSearch actually looked for: `✓ Đa
 
 - [ ] **M14-T07 · Search explanation and match kinds (services + CLI)**
   - **Files:** `src/docsearch/domain/search_explain.py`, `src/docsearch/search/query.py`, `src/docsearch/services/search.py`, `src/docsearch/services/preview_words.py`, `src/docsearch/cli/commands/search_cmd.py`, tests
-  - **Depends on:** M13-T15
-  - **Do:** a frozen `SearchExplanation` (groups: words with and without accents, amounts, dates, codes, OCR-typo variants), built from the parsed query and `text/finance.py`; each highlight span gets `MatchKind.EXACT` or `MatchKind.NORMALIZED`. `docsearch search` prints one "Searching for" line; `--json` gains `explanation` and per-span `kind` (schema version bumped, schema test updated). Results and their order do not change.
+  - **Depends on:** M13-T15, M14-T23
+  - **Do:** a frozen `SearchExplanation` (groups: words with and without accents, amounts, dates, codes, OCR-typo variants), built from the parsed query and `text/finance.py`; each highlight span gets `MatchKind.EXACT` or `MatchKind.NORMALIZED`. `docsearch search` prints one "Searching for" line; `--json` and the MCP `search_documents` result gain the optional fields `explanation` and per-span `kind` (additive: existing fields, exit codes and the agent command unchanged; new schema tests added, old ones untouched). Results and their order do not change.
   - **Done when:** golden queries return the same files, pages and order as before; the explanation and kinds are equal between CLI JSON and the app view model (parity test); query text is still never logged.
   - **Result:**
 
@@ -179,14 +192,14 @@ Under the search box, one line says what DocSearch actually looked for: `✓ Đa
 - [ ] **M14-T19 · Plain-language copy and feature-map test**
   - **Files:** `src/docsearch/gui/i18n/{vi,en}.toml`, `tests/gui/test_feature_map.py`
   - **Depends on:** M14-T08 … M14-T18
-  - **Do:** apply the copy table (plan §6) and remove technical words from user-facing text (index, daemon, OCR queue, MCP outside the IT section); a test opens every screen and finds each feature-map action by object name.
+  - **Do:** apply the copy table (plan §6) and remove technical words from user-facing text (index, daemon, OCR queue, MCP outside the IT section); a test opens every screen and finds each feature-map action by object name, using the M14-T23 locator map; the feature-baseline test passes with only that map updated.
   - **Done when:** no key is missing in either language; the feature-map test passes; Vietnamese texts listed for owner review.
   - **Result:**
 
 - [ ] **M14-T20 · Screenshot review at three scalings and two themes**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests
   - **Depends on:** M14-T19
-  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; review for clipping, overlap and contrast; fix rounds go back to the owning task.
+  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task.
   - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
   - **Result:**
 
@@ -202,4 +215,11 @@ Under the search box, one line says what DocSearch actually looked for: `✓ Đa
   - **Depends on:** M14-T21
   - **Do:** verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
   - **Done when:** the gate holds; `scripts/check.ps1` passes.
+  - **Result:**
+
+- [ ] **M14-T23 · Feature baseline before any change** _(do first)_
+  - **Files:** `tests/gui/test_feature_baseline.py`, `tests/compat/test_m13_data_loads.py`, `tests/compat/fixtures/` (synthetic config, index made by the M13 build), `reports/screens/m14-baseline/` (git-ignored reference screenshots)
+  - **Depends on:** M13-T15
+  - **Do:** one test per feature-map row, driven through today's view models and services on the synthetic corpus, asserting the outcome (results and counts, export file written, search saved and rerun, preview page and match position, row actions, Advanced options, history and problem counts, retry, settings saved, agent approve/text/revoke, archives plan, wizard settings, tray and hot key, invoices filters). The test finds features through a small locator map, so later tasks update only the map, never the assertions. A compatibility test loads a config and an index written by the M13 build. Take the reference screenshot set with `docsearch-gui-screenshot`.
+  - **Done when:** the baseline passes on the current app, before any M14 change; every feature-map row has at least one assertion; the screenshot set is recorded for comparison at M14-T20.
   - **Result:**
