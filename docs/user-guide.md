@@ -213,7 +213,7 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 <!-- owner review: agent apps (MCP) -->
 ### AI agent apps (MCP) – recommended
 
-MCP (Model Context Protocol) is a standard that lets an AI agent app on your PC ask DocSearch to search. DocSearch then acts as a read-only tool server for that app. It talks only to the app that starts it, it has no network port, and it is off until you turn it on. The agent gets three read-only tools: `search_documents` (search or list files), `read_page` (one page of text, only with text access) and `index_status` (counts only).
+MCP (Model Context Protocol) is a standard that lets an AI agent app on your PC ask DocSearch to search. DocSearch then acts as a read-only tool server for that app. It talks only to the app that starts it, it has no network port, and it is off until you turn it on. The agent gets four read-only tools: `search_documents` (search or list files), `read_page` (one page of text, only with text access), `index_status` (counts only) and `get_invoices` (list the e-invoices; parties and amounts only with text access).
 
 Read this warning before you turn it on. It is shown in the app too:
 

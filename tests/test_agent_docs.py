@@ -25,6 +25,7 @@ import typer.main
 from docsearch.agent_tools import build_registry
 from docsearch.cli.app import app
 from docsearch.domain.agent import CLOUD_WARNING, TEXT_WARNING, AgentAccess
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -53,6 +54,7 @@ def _tool_names() -> list[str]:
         pages=cast(PageTextService, None),
         status=cast(StatusService, None),
         roots=(),
+        invoices=cast(InvoiceService, None),
     )
     return [tool.name for tool in registry.listed(AgentAccess.TEXT)]
 
@@ -68,7 +70,7 @@ def _access_values() -> list[str]:
 
 
 def test_the_tool_list_has_the_three_tools() -> None:
-    assert _tool_names() == ["search_documents", "read_page", "index_status"]
+    assert _tool_names() == ["search_documents", "read_page", "index_status", "get_invoices"]
 
 
 def test_the_mcp_group_has_the_seven_commands() -> None:

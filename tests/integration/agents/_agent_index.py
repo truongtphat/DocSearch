@@ -11,9 +11,12 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import random
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from typing import Final
 
@@ -30,11 +33,14 @@ from docsearch.mcp.session import McpSession
 from docsearch.ocr.base import OcrResult, OcrSettings
 from docsearch.services.agent_access import AgentAccessService
 from docsearch.services.indexing import IndexingService
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchResult, SearchService
 from docsearch.services.status import StatusService
 from docsearch_testkit.agent_corpus import SEARCH_WORDS, SEED, generate_agent_corpus
 from docsearch_testkit.agent_truth import AgentCorpus, CorpusFile
+from docsearch_testkit.einvoice_build import Head, assemble, authority_code, line, party, tax_code
+from docsearch_testkit.einvoice_xml import XmlLayout, build_xml_bytes
 from tests.integration.indexing_support import T0, Clock, file_row
 from tests.integration.ocr_support import FakeClock, FakeEngine, FakeOcrPool
 from tests.integration.pass_two_support import ocr_pass_with, page_of, queue_counts_of
@@ -49,6 +55,9 @@ from tests.unit.mcp._mcp_support import (
 )
 
 SCAN_NAME: Final = "canary_scan_01.pdf"
+CANARY_INVOICE_FILE: Final = "canary_invoice_01.xml"
+INVOICE_CANARY: Final = "zqinvoicecanary"
+INVOICE_SEED: Final = 7
 OCR_CONFIDENCE: Final = 90.0
 OCR_PREFIX: Final = "Biên bản thanh lý settlement "
 # A limit far above what one suite sends: these suites test leaks and state, not rate limits.
@@ -103,6 +112,7 @@ def build_agent_index(root: Path) -> AgentIndex:
         agents=AgentSettings(enabled=True, warning_version=WARNING_VERSION),
     )
     _pass_one(db, settings)
+    _pass_invoices(db, settings, docs)
     _pass_two(db, settings, truth)
     index = AgentIndex(db=db, docs=docs, truth=truth, settings=settings)
     _check_indexed(index)
@@ -117,6 +127,47 @@ def _pass_one(db: Path, settings: Settings) -> None:
         clock=Clock(T0),
     )
     service.run(RunKind.MANUAL)
+
+
+def _write_canary_invoice(docs: Path) -> None:
+    """One synthetic e-invoice; the invoice canary is in its seller name and a line description."""
+    rng = random.Random(INVOICE_SEED)
+    head = Head(
+        form="1",
+        serial="C24TCM",
+        number="0000001",
+        issue_date=date(2024, 3, 15),
+        signing_date=None,
+        currency="VND",
+        exchange_rate=None,
+        tax_authority_code=authority_code(rng),
+        signature_present=False,
+    )
+    seller = party(f"Công ty {INVOICE_CANARY}", tax_code(rng), "Số 1 Đường Mẫu")
+    buyer = party("Công ty Khách Mẫu", tax_code(rng), "Số 2 Đường Mẫu")
+    goods = [
+        line(
+            1,
+            (f"Dịch vụ {INVOICE_CANARY}", "gói"),
+            qty=Decimal(2),
+            price=Decimal(50_000),
+            rate="10%",
+            currency="VND",
+        )
+    ]
+    invoice = assemble(seller, buyer, goods, head)
+    (docs / CANARY_INVOICE_FILE).write_bytes(build_xml_bytes(invoice, XmlLayout()))
+
+
+def _pass_invoices(db: Path, settings: Settings, docs: Path) -> None:
+    """Index the canary invoice, as ``index_dataset`` does for the e-invoice sets."""
+    _write_canary_invoice(docs)
+    IndexingService(settings, connect=connect_to(db), clock=Clock(T0)).run(RunKind.MANUAL)
+
+
+def all_markers(index: AgentIndex) -> tuple[str, ...]:
+    """Every canary the leak suites look for: the corpus markers and the invoice canary."""
+    return (*index.truth.markers, INVOICE_CANARY)
 
 
 def _pass_two(db: Path, settings: Settings, truth: AgentCorpus) -> None:
@@ -169,6 +220,7 @@ def session_for(
         pages=PageTextService(connect=connect),
         status=StatusService(connect=connect, exists=lambda: True),
         roots=index.settings.roots,
+        invoices=InvoiceService(connect, today=date.today, index_exists=lambda: True),
     )
     session = McpSession(registry, access, limiter=CallRateLimiter(max_calls=SUITE_CALL_LIMIT))
     return session, access, store
@@ -194,6 +246,12 @@ def standard_calls(index: AgentIndex) -> list[dict[str, object]]:
         tool_call("read_page", {"document_id": 999_999, "page": 1}),
         tool_call("search_documents", {"limit": "x"}),
         tool_call("no_such_tool", {}),
+        tool_call("get_invoices", {"limit": 50}),
+        tool_call("get_invoices", {"sort": "seller", "limit": 50, "page": 1}),
+        tool_call("get_invoices", {"flagged_only": True, "limit": 50}),
+        tool_call("get_invoices", {"min_total": "1000", "max_total": "900000000", "limit": 50}),
+        tool_call("get_invoices", {"min_total": "many"}),
+        tool_call("get_invoices", {"period": "forever"}),
     ]
     return [_with_id(request, number) for number, request in enumerate(requests, start=1)]
 
@@ -268,9 +326,10 @@ def _documents(docs: Path) -> dict[str, str]:
 def labelled_strings(value: object, inside: bool = False) -> Iterator[tuple[str, bool]]:
     """Every string of a JSON value with a flag: True only for the text of document content.
 
-    The ``text`` of a dict whose ``notice`` is the document-content notice is inside. The
-    ``content`` entries of an MCP ``tools/call`` result repeat the structured data as JSON text;
-    those are parsed and walked, so the same rule applies to them.
+    Every value of a dict whose ``notice`` is the document-content notice, except the notice
+    itself, is inside (a snippet's ``text``, an invoice's parties and amounts). The ``content``
+    entries of an MCP ``tools/call`` result repeat the structured data as JSON text; those are
+    parsed and walked, so the same rule applies to them.
     """
     if isinstance(value, str):
         yield value, inside
@@ -285,8 +344,8 @@ def _dict_strings(value: dict[str, object], inside: bool) -> Iterator[tuple[str,
     is_content = value.get("notice") == DOCUMENT_CONTENT_NOTICE
     is_mcp_text = value.get("type") == "text" and isinstance(value.get("text"), str)
     for key, item in value.items():
-        if is_content and key == "text" and isinstance(item, str):
-            yield item, True
+        if is_content and key != "notice":
+            yield from labelled_strings(item, True)
         elif is_mcp_text and key == "text" and isinstance(item, str):
             yield from labelled_strings(json.loads(item), inside)
         else:

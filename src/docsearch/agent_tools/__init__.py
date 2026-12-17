@@ -19,10 +19,12 @@ from docsearch.agent_tools.base import (
     ToolRegistry,
     ToolResult,
 )
+from docsearch.agent_tools.invoices_tool import InvoicesTool
 from docsearch.agent_tools.read_page_tool import MAX_PAGE_CHARS, ReadPageTool
 from docsearch.agent_tools.search_tool import SearchDocumentsTool
 from docsearch.agent_tools.shaping import DETAIL_KEYS
 from docsearch.agent_tools.status_tool import IndexStatusTool
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -34,6 +36,7 @@ __all__ = [
     "MAX_LIMIT",
     "MAX_PAGE_CHARS",
     "IndexStatusTool",
+    "InvoicesTool",
     "ReadPageTool",
     "SearchDocumentsTool",
     "Tool",
@@ -50,11 +53,13 @@ def build_registry(
     pages: PageTextService,
     status: StatusService,
     roots: Sequence[Path],
+    invoices: InvoiceService,
 ) -> ToolRegistry:
-    """The registry of the three tools, in the order search, read page, index status."""
+    """The registry of the four tools: search, read page, index status, then invoices."""
     tools: list[Tool] = [
         SearchDocumentsTool(search, roots),
         ReadPageTool(pages, roots),
         IndexStatusTool(status),
+        InvoicesTool(invoices),
     ]
     return ToolRegistry(tools)

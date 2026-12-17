@@ -75,7 +75,7 @@ def test_tools_list_and_call_work_without_meta(session: McpSession) -> None:
     _init(session)
     listed = result_of(session.handle(_plain("tools/list", 2)))
     tools = cast("list[dict[str, object]]", listed["tools"])
-    assert [tool["name"] for tool in tools] == ["search_documents", "index_status"]
+    assert [tool["name"] for tool in tools] == ["search_documents", "index_status", "get_invoices"]
     assert "resultType" not in listed
 
     reply = session.handle(

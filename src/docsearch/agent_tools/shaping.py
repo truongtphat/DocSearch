@@ -38,6 +38,16 @@ _FIXED_KEYS: Final = frozenset(
         "ocr_confidence",
         "not_fully_read",
         "page_count",
+        # e-invoice list (get_invoices, M13-T16): no party, tax code, amount or line
+        "invoices",
+        "total_count",
+        "form",
+        "serial",
+        "number",
+        "issue_date",
+        "currency",
+        "flags",
+        "has_pdf",
         # index status
         "indexed",
         "files_by_state",

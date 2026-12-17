@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from datetime import date
 from pathlib import Path
 from typing import Final, cast
 
@@ -19,12 +20,21 @@ from docsearch.agent_tools.base import ToolResult
 from docsearch.config.settings import Settings
 from docsearch.domain.agent import AgentAccess
 from docsearch.domain.search_spec import MatchType
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
 from tests.unit.agent_tools._agent_seed import PACKS, ROOTS, connect_to, seed_index
 
 MARKER: Final = "zqcanarytext"
+INVOICE_ARGUMENTS: Final[list[dict[str, object]]] = [
+    {},
+    {"seller": MARKER},
+    {"min_total": "1000", "max_total": "5000000.50"},
+    {"period": "this-year", "sort": "total-desc", "flagged_only": True},
+    {"from": "2024-01-01", "to": "2024-12-31", "currency": "VND", "limit": 50, "page": 2},
+    {"tax_code": "0100000000", "sort": "seller"},
+]
 SEARCH_ARGUMENTS: Final[list[dict[str, object]]] = [
     {"query": "thue"},
     {"query": MARKER},
@@ -48,6 +58,7 @@ def _registry(db: Path) -> ToolRegistry:
         pages=PageTextService(connect=connect_to(db)),
         status=StatusService(connect=connect_to(db), exists=lambda: True),
         roots=ROOTS,
+        invoices=InvoiceService(connect_to(db), today=date.today, index_exists=lambda: True),
     )
 
 
@@ -85,6 +96,13 @@ def db(tmp_path: Path) -> Path:
 @pytest.mark.parametrize("arguments", SEARCH_ARGUMENTS, ids=json.dumps)
 def test_search_for_details_holds_no_text(db: Path, arguments: dict[str, object]) -> None:
     result = _registry(db).call("search_documents", arguments, AgentAccess.DETAILS)
+    assert not result.is_error
+    _assert_no_text(result)
+
+
+@pytest.mark.parametrize("arguments", INVOICE_ARGUMENTS, ids=json.dumps)
+def test_invoices_for_details_holds_no_text(db: Path, arguments: dict[str, object]) -> None:
+    result = _registry(db).call("get_invoices", arguments, AgentAccess.DETAILS)
     assert not result.is_error
     _assert_no_text(result)
 

@@ -1,17 +1,25 @@
-"""Canary leaks (M12-T08): no marker reaches a details client, and text reaches text clients only
-inside the document-content label. The corpus is really indexed (see ``conftest.py``)."""
+"""Canary leaks (M12-T08, M13-T16).
+
+No marker reaches a details client, and text reaches text clients only inside the document-content
+label. The corpus is really indexed (see ``conftest.py``). The canary set holds the corpus markers
+and the invoice canary, which sits in an invoice seller name and a line description and is reached
+through ``get_invoices``.
+"""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import cast
 
 import pytest
 
 from docsearch.mcp.session import McpSession
 from tests.integration.agents._agent_index import (
+    INVOICE_CANARY,
     AgentIndex,
     Reply,
+    all_markers,
     audit_messages,
     file_log_lines,
     hits_of_reply,
@@ -25,6 +33,7 @@ from tests.integration.agents._agent_index import (
     strings_outside_document_content,
     tool_call_count,
 )
+from tests.unit.mcp._mcp_support import tool_call
 
 # The marker kinds of the truth file (``CorpusMarker.where``) that a text client can reach.
 NEAR_KIND = "near"
@@ -50,13 +59,30 @@ def _markers_of_kind(index: AgentIndex, kind: str) -> set[str]:
     }
 
 
+def _invoice_list(session: McpSession, arguments: dict[str, object]) -> dict[str, object]:
+    """The structured data of one ``get_invoices`` call, with its id as the request id."""
+    reply = session.handle(tool_call("get_invoices", arguments, id=900))
+    assert reply is not None
+    result = cast("dict[str, object]", reply["result"])
+    return cast("dict[str, object]", result["structuredContent"])
+
+
 def test_no_marker_in_any_details_reply(agent_index: AgentIndex) -> None:
     session, calls = _details_run(agent_index)
     replies = run_calls(session, calls)
     found_hits = [hit for reply in replies for hit in hits_of_reply(reply)]
     assert found_hits, "the call set must find documents, or the leak check proves nothing"
     text = json.dumps(replies, ensure_ascii=False)
-    assert markers_in(text, agent_index.truth.markers) == []
+    assert markers_in(text, all_markers(agent_index)) == []
+
+
+def test_details_list_finds_the_invoice_without_its_text(agent_index: AgentIndex) -> None:
+    session, _, _ = session_for(agent_index, allow_text=False)
+    listed = _invoice_list(session, {"limit": 50})
+    invoices = cast("list[dict[str, object]]", listed["invoices"])
+    assert invoices, "the invoice canary must be indexed, or the leak check proves nothing"
+    assert INVOICE_CANARY not in json.dumps(listed, ensure_ascii=False)
+    assert "content" not in json.dumps(invoices, ensure_ascii=False)
 
 
 def test_no_marker_in_errors(agent_index: AgentIndex) -> None:
@@ -65,7 +91,7 @@ def test_no_marker_in_errors(agent_index: AgentIndex) -> None:
     errors: list[Reply] = [reply for reply in replies if is_error_reply(reply)]
     assert len(errors) >= 3, "bad arguments, unknown tool and an invalid page must be errors"
     text = json.dumps(errors, ensure_ascii=False)
-    assert markers_in(text, agent_index.truth.markers) == []
+    assert markers_in(text, all_markers(agent_index)) == []
 
 
 def test_no_marker_in_logs_or_audit(
@@ -73,7 +99,7 @@ def test_no_marker_in_logs_or_audit(
 ) -> None:
     session, calls = _details_run(agent_index)
     run_calls(session, calls)
-    assert markers_in(log_text(caplog, log_dir), agent_index.truth.markers) == []
+    assert markers_in(log_text(caplog, log_dir), all_markers(agent_index)) == []
     expected = tool_call_count(calls)
     assert len(audit_messages(caplog)) == expected
     file_audit = [line for line in file_log_lines(log_dir) if "agent call" in line]
@@ -85,10 +111,11 @@ def test_text_client_gets_markers_only_inside_document_content(
 ) -> None:
     session, calls = _text_run(agent_index)
     replies = run_calls(session, calls)
-    markers = agent_index.truth.markers
+    markers = all_markers(agent_index)
     inside = set(markers_in("\n".join(strings_inside_document_content(replies)), markers))
     assert inside & _markers_of_kind(agent_index, NEAR_KIND), "a NEAR marker must be reachable"
     assert inside & _markers_of_kind(agent_index, OCR_KIND), "the OCR marker must be reachable"
+    assert INVOICE_CANARY in inside, "the invoice canary must be reachable for a text client"
     for reply in replies:
         outside = "\n".join(strings_outside_document_content(reply))
         assert markers_in(outside, markers) == []
@@ -99,4 +126,4 @@ def test_text_client_logs_hold_no_marker_either(
 ) -> None:
     session, calls = _text_run(agent_index)
     run_calls(session, calls)
-    assert markers_in(log_text(caplog, log_dir), agent_index.truth.markers) == []
+    assert markers_in(log_text(caplog, log_dir), all_markers(agent_index)) == []

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from docsearch.config.settings import Settings
 from docsearch.domain.agent import AgentAccess
 from docsearch.domain.enums import FileKind
 from docsearch.index.migrate import open_migrated_index
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -111,11 +113,12 @@ def test_read_page_is_listed_only_for_text_access(index: tuple[Path, dict[str, i
         pages=PageTextService(connect=connect_to(db)),
         status=StatusService(connect=connect_to(db), exists=lambda: True),
         roots=ROOTS,
+        invoices=InvoiceService(connect_to(db), today=date.today, index_exists=lambda: True),
     )
     details = [tool.name for tool in registry.listed(AgentAccess.DETAILS)]
     text = [tool.name for tool in registry.listed(AgentAccess.TEXT)]
-    assert details == ["search_documents", "index_status"]
-    assert text == ["search_documents", "read_page", "index_status"]
+    assert details == ["search_documents", "index_status", "get_invoices"]
+    assert text == ["search_documents", "read_page", "index_status", "get_invoices"]
 
 
 def test_a_missing_page_is_an_error_result(index: tuple[Path, dict[str, int]]) -> None:

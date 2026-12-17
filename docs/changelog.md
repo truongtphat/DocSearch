@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T16 Invoice agent tool · v0.21.0
+- What: MCP tool `get_invoices` with the `invoices list` filters. A file-details client gets only file name, form, serial, number, date, currency, flags and the count; party names, tax codes, amounts and totals come only to a text client, inside a document-content object. Same invoices, order and totals as `invoices list --json`. The canary leak test covers the tool.
+- Files: `agent_tools/invoices_{tool,args,shape}.py`, `agent_tools/{base,search_tool,shaping,__init__}.py`, `mcp/server.py`, `docs/agent-tools.md`, `docs/user-guide.md`, tests.
+- Decisions: none. Follow-ups: Vietnamese guide still says three tools (M13-T14); amount/totals helpers exist in the CLI and the tool (move down a layer); `tests/integration/agents/_agent_index.py` is 423 lines.
+
 ## 2026-12-17 · M13-T18 `docsearch retry` command · v0.20.0
 - What: `docsearch retry PATH` re-queues one failed file and `retry --all` every failed file, through the same service calls as the Problems tab; prints how many were queued (`--json` gives `{"queued": N}`); a path not in the problem list is a usage error (exit 2).
 - Files: `cli/commands/retry_cmd.py`, `cli/app.py`, `index/status_queries.py`, `services/status.py`, `docs/features.md`, user guides EN/VI, `docs/dev-guide.md`, `tests/support/retry_index.py`, tests.

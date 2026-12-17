@@ -30,6 +30,7 @@ from docsearch.domain.agent import WARNING_VERSION
 from docsearch.domain.search_spec import SortOrder
 from docsearch.mcp.limits import CallRateLimiter
 from docsearch.mcp.session import McpSession
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -144,6 +145,7 @@ def tool_session(db: Path, root: Path, today: date) -> McpSession:
         pages=PageTextService(connect=connect_to(db)),
         status=StatusService(connect=connect_to(db), exists=lambda: True),
         roots=settings.roots,
+        invoices=InvoiceService(connect_to(db), today=date.today, index_exists=lambda: True),
     )
     limiter = CallRateLimiter(max_calls=RATE_LIMIT_NOT_UNDER_TEST)
     return McpSession(registry, access, limiter=limiter)

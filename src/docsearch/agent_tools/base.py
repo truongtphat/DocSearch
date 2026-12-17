@@ -7,8 +7,10 @@ argument value or document text.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Final, Protocol, cast
 
 from docsearch.common.errors import DocSearchError
@@ -21,6 +23,7 @@ MAX_LIMIT: Final = 50
 DEFAULT_LIMIT: Final = 10
 
 _REFUSED: Final = "access refused"
+_DATE_FORM: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class ToolInputError(DocSearchError):
@@ -73,6 +76,19 @@ def whole_argument(arguments: Mapping[str, object], key: str, default: int | Non
     if isinstance(value, bool) or not isinstance(value, int):
         raise ToolInputError(f"{key} must be a whole number")
     return value
+
+
+def iso_day(arguments: Mapping[str, object], key: str) -> date | None:
+    """A ``YYYY-MM-DD`` argument as a calendar day, or ``None`` when absent."""
+    if key not in arguments:
+        return None
+    text = arguments[key]
+    if not isinstance(text, str) or not _DATE_FORM.fullmatch(text):
+        raise ToolInputError(f"{key} must be a date like 2024-03-31")
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        raise ToolInputError(f"{key} must be a date like 2024-03-31") from None
 
 
 def error_result(message: str) -> ToolResult:

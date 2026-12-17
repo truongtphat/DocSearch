@@ -7,10 +7,8 @@ files (a browse), and a browse never carries text.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import date
 from enum import StrEnum
 from pathlib import Path, PureWindowsPath
 from typing import Final
@@ -20,6 +18,7 @@ from docsearch.agent_tools.base import (
     MAX_LIMIT,
     ToolInputError,
     ToolResult,
+    iso_day,
     whole_argument,
 )
 from docsearch.agent_tools.shaping import browsed_details, hit_details, hit_with_text
@@ -30,7 +29,6 @@ from docsearch.services.search import FILE_TYPES, SearchService, build_filters
 MAX_QUERY_CHARS: Final = 500
 MAX_FOLDER_CHARS: Final = 500
 MAX_PAGE: Final = 10000
-_DATE_FORM: Final = re.compile(r"\d{4}-\d{2}-\d{2}")
 _FOLDER_MESSAGE: Final = "folder must be a folder below an indexed folder, as shown in results"
 _NO_ROOTS_MESSAGE: Final = "no indexed folders are set up"
 _PERIOD_MESSAGE: Final = "use period or from/to, not both"
@@ -200,8 +198,8 @@ class SearchDocumentsTool:
 
 def _request(arguments: Mapping[str, object], roots: Sequence[Path]) -> _Request:
     """Check the arguments in the order of the rules, and turn them into service values."""
-    from_day = _iso_day(arguments, "from")
-    to_day = _iso_day(arguments, "to")
+    from_day = iso_day(arguments, "from")
+    to_day = iso_day(arguments, "to")
     period = _enum(Period, arguments, "period")
     if period is not None and (from_day is not None or to_day is not None):
         raise ToolInputError(_PERIOD_MESSAGE)
@@ -230,19 +228,6 @@ def _enum[E: StrEnum](enum_type: type[E], arguments: Mapping[str, object], key: 
     if key not in arguments:
         return None
     return enum_type(str(arguments[key]))
-
-
-def _iso_day(arguments: Mapping[str, object], key: str) -> date | None:
-    """A ``YYYY-MM-DD`` argument as a calendar day, or ``None`` when absent."""
-    if key not in arguments:
-        return None
-    text = arguments[key]
-    if not isinstance(text, str) or not _DATE_FORM.fullmatch(text):
-        raise ToolInputError(f"{key} must be a date like 2024-03-31")
-    try:
-        return date.fromisoformat(text)
-    except ValueError:
-        raise ToolInputError(f"{key} must be a date like 2024-03-31") from None
 
 
 def _folder_text(arguments: Mapping[str, object], roots: Sequence[Path]) -> str | None:

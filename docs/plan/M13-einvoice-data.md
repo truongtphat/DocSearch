@@ -139,12 +139,12 @@
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
 
-- [ ] **M13-T16 · Invoice agent tool**
+- [x] **M13-T16 · Invoice agent tool**
   - **Files:** `src/docsearch/agent_tools/invoices_tool.py`, its registration, `docs/agent-tools.md`, tests
   - **Depends on:** M13-T08 (and the M12 tool server)
   - **Do:** an MCP tool `get_invoices` (the `invoices list` filters; added by D-086) over the invoice service, behind the same access rules as every agent tool (M12): for a client that may only see file details, invoice rows give document id, file name, form, serial, number, date, currency and the flags; party names, tax codes, amounts and lines are document content and are returned only to a client allowed to see document text. Results are labelled as document content.
   - **Done when:** tool results equal `invoices list --json` for the same filters (parity test); the canary leak test of M12-T08 covers the new tool; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – get_invoices agent tool: details clients get file name, form, serial, number, date, currency, flags only; text clients also get parties, tax codes, amounts and totals labelled as document content; equals invoices list --json (parity); canary leak test covers it; page is 1-based like search.
 
 - [x] **M13-T17 · Retry pages that failed because OCR was missing**
   - **Files:** `src/docsearch/jobs/`, `src/docsearch/index/` (OCR job repository), `src/docsearch/services/` (OCR pass, status), tests

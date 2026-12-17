@@ -54,7 +54,7 @@ def test_server_discover_lists_both_eras_and_server_info(session: McpSession) ->
 
 def test_tools_list_hides_read_page_without_text_access(session: McpSession) -> None:
     reply = session.handle(modern("tools/list"))
-    assert _names(reply) == ["search_documents", "index_status"]
+    assert _names(reply) == ["search_documents", "index_status", "get_invoices"]
     body = result_of(reply)
     assert body["resultType"] == "complete"
     assert body["ttlMs"] == 10_000

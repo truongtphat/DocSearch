@@ -82,7 +82,7 @@ def test_access_for_failure_lists_the_file_details_tools(
     with caplog.at_level(logging.ERROR, logger="docsearch"):
         listed = result_of(session.handle(modern("tools/list")))
     tools = cast("list[dict[str, object]]", listed["tools"])
-    assert [tool["name"] for tool in tools] == ["search_documents", "index_status"]
+    assert [tool["name"] for tool in tools] == ["search_documents", "index_status", "get_invoices"]
     messages = _messages(caplog)
     assert "agent access failed: OperationalError" in messages
     assert not any(LOCKED in message for message in messages)
