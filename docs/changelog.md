@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T09 `docsearch invoices` command · v0.15.0
+- What: `invoices list` (filters, sort, paging, totals per currency, exit 5 when nothing matches), `invoices show <id|xml path>` and `invoices export <file.xlsx> [--overwrite]`; text and `--json` output; thin layer over `InvoiceService`. CLI fixtures moved to `tests/support/`.
+- Files: `cli/commands/invoices_cmd.py`, `invoices_filters.py`, `invoices_print.py`, `cli/app.py`, `docs/cli-json.md`, `docs/dev-guide.md`, `tests/cli/`, `tests/support/`.
+- Decisions: none. Follow-up noted: `write_workbook` should close the workbook when saving fails (ResourceWarning in tests).
+
 ## 2026-12-17 · M13-T08 Invoice service and Excel export · v0.14.0
 - What: one `InvoiceService` for the command line and the app: list invoices with filters (seller, buyer, tax code, total range, quick period or dates, flagged only, currency), sort and paging; totals per currency; one invoice in full; lookup by XML path. Excel export with Invoices, Lines and Flags sheets (amounts as numbers, issue dates as dates, text guarded against formulas). The temp-file save of the search export moved to a shared `write_workbook` (same behaviour).
 - Files: `src/docsearch/domain/invoice_query.py`, `src/docsearch/services/{invoices,invoice_export,export,container}.py`, tests.

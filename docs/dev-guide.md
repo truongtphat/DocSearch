@@ -198,6 +198,20 @@ Found 16 results in 0.00 s  (searched 6 files, 16 pages)
 Showing 1–10 of 16.  Open: docsearch open 1   More: --page 2
 ```
 
+## E-invoices (M13)
+
+Commands of `docsearch invoices` (M13-T09). Each one is a thin layer over the invoice service: the
+filters, sorts and totals are the same as in the Invoices tab. `--json` (a global option, put before
+`invoices`) prints the schema of [cli-json.md](cli-json.md#invoices); amounts are strings there.
+
+- `docsearch invoices list [--seller TEXT] [--buyer TEXT] [--tax-code TEXT] [--min AMOUNT] [--max AMOUNT] [--period PERIOD] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--flagged] [--currency CODE] [--sort date-desc|date-asc|total-desc|total-asc|seller] [--limit N] [--offset N]` prints a table, the rows shown and the totals per currency. Example: `docsearch invoices list --period this-quarter --flagged`.
+- `docsearch invoices show ID_OR_PATH` shows one invoice: parties, items, rates, totals, flags with their values and the linked PDF. Example: `docsearch invoices show 12`.
+- `docsearch invoices export FILE.xlsx [--overwrite]` writes the matching invoices to an Excel file with the Invoices, Lines and Flags sheets; it takes the same filters. Example: `docsearch invoices export invoices.xlsx --min 1000000 --currency VND`.
+
+Exit codes: 0 ok, 1 failure (for example the Excel file cannot be written), 2 bad option or value
+(a non-plain amount such as `1e3`, a date that is not real, an unknown invoice, or an existing
+export file without `--overwrite`), 5 `list` found no invoice (the output is still printed).
+
 ## AI agent access (MCP)
 
 Commands of `docsearch mcp` (M12-T04, D-088). Each one is a thin layer over the access service;

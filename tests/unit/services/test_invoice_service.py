@@ -11,41 +11,30 @@ from __future__ import annotations
 
 import unicodedata
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from docsearch.config.settings import Settings
-from docsearch.domain.enums import RunKind
 from docsearch.domain.invoice import CurrencyTotals, EInvoice, InvoiceSort
 from docsearch.domain.invoice_query import InvoicePage, InvoiceQuery
 from docsearch.domain.search_spec import Period
 from docsearch.index.db import IndexConnection
-from docsearch.index.migrate import open_migrated_index
-from docsearch.index.unit_of_work import UnitOfWork
-from docsearch.services.indexing import IndexingService
 from docsearch.services.invoices import InvoiceService
 from docsearch.text.languages import builtin_packs
 from docsearch.text.normalize import Normalizer
-from docsearch_testkit.einvoice_gen import EInvoiceSet, generate_einvoices
-from docsearch_testkit.einvoice_truth import read_truth
+from docsearch_testkit.einvoice_gen import EInvoiceSet
+from tests.support.invoice_index import (
+    Truth,
+    index_dataset,
+    load_truth,
+    migrated_connector,
+)
 
 PINNED_TODAY = date(2025, 3, 15)
 ALL = InvoiceQuery(limit=1000)
-
-
-@dataclass(frozen=True, slots=True)
-class Truth:
-    """One good or broken invoice: its stored id, its file and what the truth file says."""
-
-    invoice_id: int
-    path: Path
-    invoice: EInvoice
-    flags: tuple[str, ...]
-    group: str
 
 
 def _plain(text: str) -> str:
@@ -64,9 +53,7 @@ def _sum(values: Iterable[Decimal | None]) -> Decimal:
 
 
 def _service(db: Path, today: date = PINNED_TODAY) -> InvoiceService:
-    return InvoiceService(
-        lambda: open_migrated_index(db), today=lambda: today, index_exists=lambda: True
-    )
+    return InvoiceService(migrated_connector(db), today=lambda: today, index_exists=lambda: True)
 
 
 def _matching(service: InvoiceService, query: InvoiceQuery) -> set[int]:
@@ -81,53 +68,17 @@ def _expected(truth: tuple[Truth, ...], keep: Callable[[EInvoice], bool]) -> set
     return chosen
 
 
-def _stored_id(db: Path, path: Path) -> int:
-    conn = open_migrated_index(db)
-    try:
-        uow = UnitOfWork(conn)
-        record = uow.files.get_by_path(path)
-        assert record is not None and record.id is not None, path.name
-        stored = uow.invoices.get_by_file(record.id)
-        assert stored is not None, path.name
-        return stored.id
-    finally:
-        conn.close()
-
-
 @pytest.fixture(scope="module")
 def indexed(tmp_path_factory: pytest.TempPathFactory) -> tuple[EInvoiceSet, Path]:
     base = tmp_path_factory.mktemp("invoice_service")
-    root = base / "docs"
     db = base / "index.db"
-    dataset = generate_einvoices(root, seed=13)
-    IndexingService(Settings(roots=(root,)), connect=lambda: open_migrated_index(db)).run(
-        RunKind.MANUAL
-    )
-    return dataset, db
+    return index_dataset(base / "docs", migrated_connector(db)), db
 
 
 @pytest.fixture(scope="module")
 def truth(indexed: tuple[EInvoiceSet, Path]) -> tuple[Truth, ...]:
     dataset, db = indexed
-    items: list[Truth] = []
-    for item in dataset.files:
-        if item.group not in ("good", "broken"):
-            continue
-        path = dataset.root / item.path
-        entry = read_truth(path.with_name(f"{path.name}.truth.json"))
-        if entry.invoice is None:
-            raise AssertionError(f"no invoice in the truth of {item.path}")
-        items.append(
-            Truth(
-                invoice_id=_stored_id(db, path),
-                path=path,
-                invoice=entry.invoice,
-                flags=entry.expected_flags,
-                group=item.group,
-            )
-        )
-    assert len({item.invoice_id for item in items}) == len(items), "one invoice per file"
-    return tuple(items)
+    return load_truth(dataset, migrated_connector(db))
 
 
 @pytest.fixture(scope="module")

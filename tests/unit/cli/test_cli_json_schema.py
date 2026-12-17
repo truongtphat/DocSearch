@@ -17,6 +17,8 @@ from typer.testing import CliRunner
 
 from docsearch.cli.app import app
 from docsearch.cli.output import ExitCode
+from docsearch.services.indexing import open_default_index
+from tests.support.invoice_index import index_dataset
 from tests.unit.cli._support import install_fake_opener, seed_default_index
 
 DOC = Path(__file__).resolve().parents[3] / "docs" / "cli-json.md"
@@ -217,3 +219,37 @@ def test_modified_is_the_file_date(runner: CliRunner) -> None:
     file_hits = [hit for entry in files["files"] for hit in entry["hits"]]
     assert file_hits, "the files view has no hits to check"
     assert_modified_is_the_file_date(file_hits)
+
+
+def test_invoices_json_matches_the_doc(runner: CliRunner, tmp_path: Path) -> None:
+    index_dataset(tmp_path / "docs", open_default_index)
+
+    listed = runner.invoke(app, ["--json", "invoices", "list"])
+    assert listed.exit_code == ExitCode.OK
+    payload = json.loads(listed.stdout)
+    assert payload["total"] > 0, "the synthetic set has invoices"
+    assert_shape(payload, "Invoices: list")
+    assert_shape(payload["query"], "Invoice query")
+    for row in payload["invoices"]:
+        assert_shape(row, "Invoice row")
+    assert payload["totals"]
+    for totals in payload["totals"]:
+        assert_shape(totals, "Invoice totals")
+
+    flagged = json.loads(runner.invoke(app, ["--json", "invoices", "list", "--flagged"]).stdout)
+    assert flagged["invoices"], "the synthetic set has broken invoices"
+    detail = json.loads(
+        runner.invoke(app, ["--json", "invoices", "show", str(flagged["invoices"][0]["id"])]).stdout
+    )
+    assert_shape(detail, "Invoice detail")
+    assert detail["flag_details"], "a broken invoice carries its failed checks"
+    for line in detail["lines"]:
+        assert_shape(line, "Invoice line")
+    for rate in detail["rates"]:
+        assert_shape(rate, "Invoice rate")
+    for flag in detail["flag_details"]:
+        assert_shape(flag, "Invoice flag")
+
+    exported = runner.invoke(app, ["--json", "invoices", "export", str(tmp_path / "all.xlsx")])
+    assert exported.exit_code == ExitCode.OK
+    assert_shape(json.loads(exported.stdout), "Invoices: export")

@@ -1,8 +1,8 @@
 # DocSearch command-line JSON
 
 This page is the contract for scripts and AI agents that call `docsearch` with `--json`.
-It lists every key that `docsearch search --json` and `docsearch status --json` print, with
-its type and meaning. The test suite checks the real output against these tables, so the
+It lists every key that `docsearch search --json`, `docsearch status --json` and
+`docsearch invoices ... --json` print, with its type and meaning. The test suite checks the real output against these tables, so the
 page and the program agree.
 
 ## Versioning
@@ -24,11 +24,11 @@ A browse (`search` with no words) never prints document text.
 | Code | Meaning |
 | --- | --- |
 | 0 | OK: the command ran and found something (search) or finished (other commands). |
-| 1 | Failure: for example the index cannot be read. |
-| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. |
+| 1 | Failure: for example the index cannot be read, or the Excel file cannot be written (`invoices export`). |
+| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices`: a bad amount or date, an unknown invoice, or an export file that exists without `--overwrite`. |
 | 3 | Configuration error: the settings file is invalid. |
 | 4 | All source folders are offline. |
-| 5 | Nothing found (search only): the search ran, but no page or file matched. The JSON on stdout is still complete. |
+| 5 | Nothing found (search and `invoices list`): the search ran, but no page, file or invoice matched. The JSON on stdout is still complete. |
 
 Exit code 5 is raised after the output is printed, so a script can read the JSON and still
 check the code. A page past the end of the results with matches above 0 still exits 0.
@@ -183,6 +183,162 @@ The `ocr` object of the status output.
 | `paused` | boolean | `true` when OCR is paused. |
 | `pages_per_minute` | number or null | Recent OCR speed, or `null` when not known yet. |
 | `eta_seconds` | number or null | Estimated seconds left, or `null` when not known. |
+
+## Invoices
+
+Printed by `docsearch invoices list|show|export --json`. Amounts are **strings**, never JSON
+numbers: they are exact decimals as written in the e-invoice (`"1358023.00"`), and a JSON number
+would be read as a float by many tools and lose cents. Dates are `YYYY-MM-DD`. The `sort` value
+is the `--sort` spelling: `date-desc`, `date-asc`, `total-desc`, `total-asc` or `seller`.
+
+### Invoices: list
+
+Printed by `docsearch invoices list --json`. `invoices` holds one Invoice row per invoice of this
+page, `totals` one Invoice totals object per currency of all matching invoices.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer | Version of this output (see Versioning). |
+| `query` | object | The filters, sort and paging as used; see Invoice query. |
+| `total` | integer | Number of matching invoices over all pages. |
+| `offset` | integer | Rows skipped before this page. |
+| `invoices` | array | Invoices on this page. Each item has the keys of Invoice row. |
+| `totals` | array | Count and sums per currency of all matching invoices. Each item has the keys of Invoice totals. |
+
+### Invoice query
+
+The `query` object of the list. Filters the command did not get are `null` (or `false`).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `seller` | string or null | Part of the seller name; accents and case are ignored. |
+| `buyer` | string or null | Part of the buyer name; accents and case are ignored. |
+| `tax_code` | string or null | Seller or buyer tax code; spaces are ignored. |
+| `total_min` | string or null | Lowest total, inclusive. |
+| `total_max` | string or null | Highest total, inclusive. |
+| `period` | string or null | Quick period on the issue date, for example `this-month`. |
+| `date_from` | string or null | First issue date, inclusive. |
+| `date_to` | string or null | Last issue date, inclusive. |
+| `flagged_only` | boolean | Only invoices with at least one failed check. |
+| `currency` | string or null | Currency code, for example `VND`. |
+| `sort` | string | Order used: `date-desc`, `date-asc`, `total-desc`, `total-asc` or `seller`. |
+| `limit` | integer | Rows per page. |
+| `offset` | integer | Rows skipped. |
+
+### Invoice row
+
+One invoice of a list, as the items of `invoices`. The same keys start the Invoice detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | Invoice ID; use it with `invoices show`. |
+| `file` | string | Path of the e-invoice XML file. |
+| `form` | string | Invoice form number. |
+| `serial` | string | Invoice serial. |
+| `number` | string | Invoice number, as text (leading zeros kept). |
+| `issue_date` | string | Issue date (`YYYY-MM-DD`). |
+| `seller` | string | Seller name. |
+| `seller_tax_code` | string or null | Seller tax code as written. |
+| `buyer` | string | Buyer name. |
+| `buyer_tax_code` | string or null | Buyer tax code as written. |
+| `currency` | string | Currency code, for example `VND`. |
+| `subtotal` | string or null | Total before VAT (exact decimal). |
+| `vat` | string or null | Total VAT (exact decimal). |
+| `total` | string | Total payable (exact decimal). |
+| `flags` | array | Codes of the failed checks, for example `total`; empty when none. |
+| `pdf` | string or null | Path of the linked PDF, or `null` when no single PDF is linked. |
+
+### Invoice totals
+
+One currency of the totals of a list. Sums of missing amounts count as zero.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `currency` | string | Currency code. |
+| `count` | integer | Number of invoices in this currency. |
+| `subtotal` | string | Sum of the totals before VAT (exact decimal). |
+| `vat` | string | Sum of the VAT (exact decimal). |
+| `total` | string | Sum of the totals payable (exact decimal). |
+
+### Invoice detail
+
+Printed by `docsearch invoices show ID_OR_PATH --json`. The keys from `id` to `flags` and `pdf`
+have the meaning of Invoice row; the others are listed here too:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | Invoice ID. |
+| `file` | string | Path of the e-invoice XML file. |
+| `form` | string | Invoice form number. |
+| `serial` | string | Invoice serial. |
+| `number` | string | Invoice number, as text. |
+| `issue_date` | string | Issue date (`YYYY-MM-DD`). |
+| `seller` | string | Seller name. |
+| `seller_tax_code` | string or null | Seller tax code as written. |
+| `buyer` | string | Buyer name. |
+| `buyer_tax_code` | string or null | Buyer tax code as written. |
+| `currency` | string | Currency code. |
+| `subtotal` | string or null | Total before VAT (exact decimal). |
+| `vat` | string or null | Total VAT (exact decimal). |
+| `total` | string | Total payable (exact decimal). |
+| `flags` | array | Codes of the failed checks. |
+| `pdf` | string or null | Path of the linked PDF, or `null`. |
+| `exchange_rate` | string or null | Exchange rate of a foreign-currency invoice. |
+| `discount` | string or null | Total commercial discount. |
+| `total_in_words` | string or null | Total in words, as written. |
+| `signing_date` | string or null | Date of the signature (`YYYY-MM-DD`); not verified. |
+| `kind` | string | `original`, `adjustment` or `replacement`. |
+| `related_invoice` | string or null | `form/serial/number` of the adjusted or replaced invoice. |
+| `signature_present` | boolean | `true` when a signature block exists; not verified. |
+| `tax_authority_code` | string or null | Tax authority code. |
+| `pdf_link` | string | How the PDF was linked: `stem`, `text`, `none` or `several`. |
+| `lines` | array | Item lines in document order. Each item has the keys of Invoice line. |
+| `rates` | array | Tax summary rows, one per VAT rate. Each item has the keys of Invoice rate. |
+| `flag_details` | array | Failed checks with their values. Each item has the keys of Invoice flag. |
+
+### Invoice line
+
+One item line, as the items of `lines` in Invoice detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `number` | integer or null | Line number (STT). |
+| `name` | string | Item name. |
+| `unit` | string or null | Unit name. |
+| `quantity` | string or null | Quantity (exact decimal). |
+| `unit_price` | string or null | Unit price (exact decimal). |
+| `discount` | string or null | Discount amount of the line. |
+| `amount` | string or null | Amount before VAT (exact decimal). |
+| `vat_rate` | string or null | VAT rate as written, for example `10%`, `KCT` or `0%`. |
+| `discount_line` | boolean | `true` when the line is a commercial discount. |
+
+### Invoice rate
+
+One VAT-rate row of the tax summary, as the items of `rates` in Invoice detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `vat_rate` | string | VAT rate as written. |
+| `taxable_amount` | string | Taxable base for this rate (exact decimal). |
+| `vat_amount` | string or null | VAT for this rate; `null` for `KCT` and `KKKNT`. |
+
+### Invoice flag
+
+One failed check, as the items of `flag_details` in Invoice detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `code` | string | Stable check code, for example `total` or `tax_code`. |
+| `values` | object | The values the check found, by name, for example `expected` and `found` (strings). |
+
+### Invoices: export
+
+Printed by `docsearch invoices export FILE.xlsx --json`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `exported` | integer | Number of invoices written to the Excel file. |
+| `file` | string | Path of the Excel file written. |
 
 ## Examples
 

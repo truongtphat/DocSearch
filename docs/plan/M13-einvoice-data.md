@@ -90,12 +90,12 @@
   - **Done when:** service tests for each filter, sort, paging and totals on the synthetic set; export test reads the workbook back; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – InvoiceService (list with filters, sort and paging; totals per currency; show; show by path) and a three-sheet Excel export (Invoices, Lines, Flags; numbers and dates typed); shared workbook save moved into export.py (write_workbook, behaviour unchanged). Files: domain/invoice_query.py, services/{invoices,invoice_export,export,container}.py, tests.
 
-- [ ] **M13-T09 · `docsearch invoices` command**
+- [x] **M13-T09 · `docsearch invoices` command**
   - **Files:** `src/docsearch/cli/commands/invoices_cmd.py` (+ printing module), `docs/cli-json.md`, tests
   - **Depends on:** M13-T08
   - **Do:** `invoices list` (filters as options, totals line), `invoices show N` (fields, lines, flags, linked PDF), `invoices export FILE`; `--json` with a documented schema; exit codes 0 / 5 / 2 (D-083). Skill `docsearch-cli-command`.
   - **Done when:** CLI tests for every option and bad value; the JSON schema test reads the field list from `docs/cli-json.md`; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – docsearch invoices list/show/export over InvoiceService, text and --json, exit 5 on no match; filters in invoices_filters.py, printing in invoices_print.py; test fixtures moved to tests/support/. No deviations.
 
 - [ ] **M13-T10 · Invoices tab view model**
   - **Files:** `src/docsearch/gui/viewmodels/invoices_vm.py`, `src/docsearch/gui/i18n/*.toml`, tests
