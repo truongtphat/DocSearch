@@ -7,6 +7,7 @@ receive a ``Container`` and never construct infrastructure themselves.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 
 from docsearch.archives import builtin_archive_readers
 from docsearch.common.paths import app_data_dir, db_path
@@ -25,6 +26,7 @@ from docsearch.services.copy_store import CopyStore
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
+from docsearch.services.invoices import InvoiceService
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
 from docsearch.services.preview import PreviewService
@@ -32,7 +34,7 @@ from docsearch.services.preview_cache import CACHE_FOLDER, PreviewCache
 from docsearch.services.preview_layout import WordLayout
 from docsearch.services.privacy import secure_data_dir
 from docsearch.services.search import SearchService
-from docsearch.services.status import StatusService
+from docsearch.services.status import StatusService, default_index_exists
 from docsearch.services.survey import SurveyService
 from docsearch.text import languages
 from docsearch.text.normalize import Normalizer
@@ -51,6 +53,7 @@ class Container:
     status: StatusService
     preview: PreviewService
     archives: ArchiveService
+    invoices: InvoiceService
 
 
 def build_ocr_pass(settings: Settings, copies: CopyStore | None = None) -> OcrPass:
@@ -105,6 +108,9 @@ def build_container(settings: Settings) -> Container:
             registry=builtin_archive_readers(),
             connect=open_default_index,
             clock=utc_now,
+        ),
+        invoices=InvoiceService(
+            open_default_index, today=date.today, index_exists=default_index_exists
         ),
     )
 

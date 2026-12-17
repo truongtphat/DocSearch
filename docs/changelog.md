@@ -12,6 +12,10 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · M13-T08 Invoice service and Excel export · v0.14.0
+- What: one `InvoiceService` for the command line and the app: list invoices with filters (seller, buyer, tax code, total range, quick period or dates, flagged only, currency), sort and paging; totals per currency; one invoice in full; lookup by XML path. Excel export with Invoices, Lines and Flags sheets (amounts as numbers, issue dates as dates, text guarded against formulas). The temp-file save of the search export moved to a shared `write_workbook` (same behaviour).
+- Files: `src/docsearch/domain/invoice_query.py`, `src/docsearch/services/{invoices,invoice_export,export,container}.py`, tests.
+
 ## 2026-12-17 · Plan: office-first UI refresh (M14)
 - What: planned a new milestone M14 from the owner's UI/UX plan and mockup, built on the current features: four tabs, one language at a time, bundled Be Vietnam Pro and Inter, light and dark themes, a "Searching for" explanation and two highlight colours from the search service, page chips, a folder pane, an Overview hub that takes over the Activity tab, a Settings tab with a clearer AI-agents section and a three-step first run. Every current feature keeps a home (feature map). Later milestones move up by one (M14–M21 become M15–M22).
 - Files: `docs/plan/M14-office-ui.md`, `docs/plan/README.md`, `docs/roadmap.md`, `docs/decisions.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `docs/plan/M12-mcp-agents.md`, `docs/plan/M13-einvoice-data.md`.

@@ -83,12 +83,12 @@
   - **Done when:** tests for stem match, text match, ambiguous, missing, and re-link after a PDF is added, renamed or deleted; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – 2026-12-17 – each indexed e-invoice is linked to its PDF at the end of every indexing run: same folder and stem first (.pdf in any letter case), else the one PDF in the folder whose indexed text holds serial, number (also zero-padded to 7 and 8 digits) and seller tax code; none -> 'none', several -> 'several' (no link). The folders where a PDF or e-invoice was added, changed, moved or deleted are relinked, one transaction per folder; a stem PDF is never claimed by text. Files: invoice_links.py, invoice_link_queries.py, PdfLink enum, indexing.py/indexing_events.py hooks. Terms are quoted in services (index may not import search).
 
-- [ ] **M13-T08 · Invoice service and Excel export**
+- [x] **M13-T08 · Invoice service and Excel export**
   - **Files:** `src/docsearch/domain/invoice_query.py`, `src/docsearch/services/invoices.py`, `src/docsearch/services/export*.py`, tests
   - **Depends on:** M13-T07
   - **Do:** `InvoiceQuery` (seller, buyer, tax code, amount from/to, period or From/To on the issue date, flagged only, currency, sort, paging); `InvoiceService.list/show/totals/export_xlsx`; totals per currency; the export writes Invoices, Lines and Flags sheets (values as numbers and dates, not text).
   - **Done when:** service tests for each filter, sort, paging and totals on the synthetic set; export test reads the workbook back; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-17 – InvoiceService (list with filters, sort and paging; totals per currency; show; show by path) and a three-sheet Excel export (Invoices, Lines, Flags; numbers and dates typed); shared workbook save moved into export.py (write_workbook, behaviour unchanged). Files: domain/invoice_query.py, services/{invoices,invoice_export,export,container}.py, tests.
 
 - [ ] **M13-T09 · `docsearch invoices` command**
   - **Files:** `src/docsearch/cli/commands/invoices_cmd.py` (+ printing module), `docs/cli-json.md`, tests

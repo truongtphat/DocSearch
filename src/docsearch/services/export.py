@@ -80,6 +80,33 @@ def cell_text(value: str) -> str:
     return cleaned
 
 
+def write_workbook(target: Path, *, overwrite: bool, fill: Callable[[Workbook], int]) -> int:
+    """Fill a write-only workbook with ``fill`` and save it to ``target`` through ``<target>.tmp``.
+
+    ``fill`` adds the sheets and returns the rows it wrote. Raises :class:`TargetExistsError`
+    when ``target`` exists and ``overwrite`` is False, and :class:`ExportError` when the
+    workbook cannot be saved. The temporary file never outlives the call.
+    """
+    if target.exists() and not overwrite:
+        raise TargetExistsError("the file already exists", path=target)
+    temp = target.with_name(target.name + TEMP_SUFFIX)
+    try:
+        workbook = Workbook(write_only=True)
+        rows = fill(workbook)
+        _save(workbook, temp, target)
+        return rows
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def _save(workbook: Workbook, temp: Path, target: Path) -> None:
+    try:
+        workbook.save(temp)
+        temp.replace(target)
+    except OSError as exc:
+        raise ExportError("the workbook could not be written", path=target) from exc
+
+
 class ExportService:
     """Writes every hit of a search to an ``.xlsx`` file. Collaborators are injected."""
 
@@ -112,35 +139,25 @@ class ExportService:
         ``overwrite`` is False, :class:`ExportError` when the workbook cannot be written, and
         the search's own ``DocSearchError`` for a bad query.
         """
-        if target.exists() and not overwrite:
-            raise TargetExistsError("the file already exists", path=target)
-        temp = target.with_name(target.name + TEMP_SUFFIX)
         options = SearchOptions(match=match, sort=sort, period=period)
-        try:
-            return self._write(
-                text=text,
-                target=target,
-                temp=temp,
-                mode=mode,
-                filters=filters,
-                limit=limit,
-                options=options,
-            )
-        finally:
-            temp.unlink(missing_ok=True)
+        return write_workbook(
+            target,
+            overwrite=overwrite,
+            fill=lambda workbook: self._fill(
+                workbook, text=text, mode=mode, filters=filters, limit=limit, options=options
+            ),
+        )
 
-    def _write(
+    def _fill(
         self,
+        workbook: Workbook,
         *,
         text: str,
-        target: Path,
-        temp: Path,
         mode: SearchMode,
         filters: FilterSpec | None,
         limit: int,
         options: SearchOptions,
     ) -> int:
-        workbook = Workbook(write_only=True)
         sheet = workbook.create_sheet(SHEET_TITLE)
         for column, width in enumerate(COLUMN_WIDTHS, start=1):
             sheet.column_dimensions[get_column_letter(column)].width = width
@@ -149,11 +166,6 @@ class ExportService:
         for hit in self._iter_hits(text, mode, filters, limit, options):
             sheet.append(self._row(hit))
             rows += 1
-        try:
-            workbook.save(temp)
-            temp.replace(target)
-        except OSError as exc:
-            raise ExportError("the workbook could not be written", path=target) from exc
         return rows
 
     def _iter_hits(
