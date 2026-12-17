@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M13-T13 Field accuracy, real data and speed · v0.22.0
+- What: per-field precision/recall and a flag table for the e-invoice reader and checks (synthetic: all 1.0, flags exact, file table sums to the file count); counts-only survey of a real XML folder and a 20-invoice spot-check sheet, both written to `reports/real/` only; speed tests.
+- Measurements: 5,032 generated e-invoices indexed in 141 s (budget 600 s); `invoices list` p95 0.107 s, max 0.200 s over 50,000 invoices (budget p95 < 0.2 s). The real-data run still needs the owner's folder (D-085).
+- Files: `accuracy/einvoice_{observe,fields,flags,eval,report,real}.py`, `tests/accuracy/test_einvoice_fields.py`, `tests/performance/test_invoice_speed.py`, `docs/dev-guide.md`.
+- Decisions: none.
+
 ## 2026-12-18 · M13-T16 Invoice agent tool · v0.21.0
 - What: MCP tool `get_invoices` with the `invoices list` filters. A file-details client gets only file name, form, serial, number, date, currency, flags and the count; party names, tax codes, amounts and totals come only to a text client, inside a document-content object. Same invoices, order and totals as `invoices list --json`. The canary leak test covers the tool.
 - Files: `agent_tools/invoices_{tool,args,shape}.py`, `agent_tools/{base,search_tool,shaping,__init__}.py`, `mcp/server.py`, `docs/agent-tools.md`, `docs/user-guide.md`, tests.

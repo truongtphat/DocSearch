@@ -261,6 +261,11 @@ It prints one line per run, for example `baseline: 5/5 verdicts passed` and `los
 
 **Targets** are the defaults of `docsearch.accuracy.runner.Targets` (requirements/DocSearch.md, "Targets"). Do not change them to make a run pass; fix the cause instead.
 
+**E-invoice accuracy and speed (M13-T13).** Code: `src/docsearch/accuracy/einvoice_*.py`; the synthetic set comes from `docsearch_testkit.einvoice_gen`.
+- Synthetic (fast, in the default run): `.venv\Scripts\python -m pytest -q tests/accuracy/test_einvoice_fields.py`. Every field is compared with the sidecar truth (precision and recall must be 1.0), every broken invoice must raise exactly its rule, and every file must end with its expected outcome. `write_einvoice_report(path, fields, flags)` writes `path` (Markdown) and `path.json`; it holds numbers only.
+- Real data (never committed): set `DOCSEARCH_REAL_DATA` to the folder that has an `einvoice` subfolder, then `.venv\Scripts\python -m pytest -q -m real_data tests/accuracy/test_einvoice_fields.py`. It writes `reports/real/einvoice_survey.md` (counts by outcome, reason code and rule only) and `reports/real/einvoice_spotcheck.md` (20 random invoices with file names and values, for the owner to check against the PDFs). Both are git-ignored; do not copy values from them into committed files.
+- Speed (slow): `.venv\Scripts\python -m pytest -q -s -m slow tests/performance/test_invoice_speed.py` prints the indexing time of 5,000 generated e-invoices (budget 10 minutes) and the p95 of 30 invoice list queries on 50,000 invoices (budget 0.2 s).
+
 **Searchers.** A searcher is any callable `(query, options) -> list[Location]`; a text provider is `(file, unit) -> str | None`. The demo uses `BaselineSearcher` (scans the truth texts, so it is a perfect extractor plus a simple search) and `truth_text_fn`. Its matching also normalises the forms the golden list asks for (number and date formats, spaces and dashes in codes, line-break hyphens), so it scores 100%; a plain substring search does not. From M2 on, the real `SearchService` replaces the baseline: wrap its search method in a `SearchFn`, pass it to `run_search` in place of `BaselineSearcher`, and read the text from the real extracted store. The rest of the harness stays unchanged.
 
 ## OCR setup (M3)

@@ -118,12 +118,12 @@
   - **Done when:** the parity suite passes for every combination listed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-17 – parity suite tests/parity/test_invoices_parity.py: every filter, sort, period (counted from a frozen today), paging and the empty result give the same invoices and totals in docsearch invoices list --json and the view model; no mismatch found.
 
-- [ ] **M13-T13 · Field accuracy, real data and speed**
+- [x] **M13-T13 · Field accuracy, real data and speed**
   - **Files:** `src/docsearch/accuracy/` (field metrics and report section), `tests/accuracy/test_einvoice_fields.py`, `tests/performance/test_invoice_speed.py`, `docs/dev-guide.md`
   - **Depends on:** M13-T06
   - **Do:** per-field precision and recall and a flag table in the accuracy report; synthetic run; a `real_data` run that reads every XML in the owner's folder and reports counts only (read, not an invoice, failed by reason, flagged by rule) to `reports/real/`; a spot-check sheet listing 20 random real invoices for the owner (in `reports/real/`, never committed); performance: index 5,000 generated e-invoices, list query p95 on 50,000 invoices.
   - **Done when:** synthetic field precision and recall 1.0 and flags exact; the real run completes with zero silent skips; budgets met; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-18 – field precision/recall 1.0 and flag table exact on the synthetic set (file table sums to file count); counts-only real-data survey and 20-invoice spot-check sheet to reports/real/ (not run here: no owner data); speed: 5,032 e-invoices indexed in 141 s, list p95 0.107 s on 50,000 invoices.
 
 - [ ] **M13-T14 · Docs**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `README.md`, `requirements/DocSearch.md`, `docs/dev-guide.md`
