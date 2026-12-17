@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-17 · Plan: office-first UI refresh (M14)
+- What: planned a new milestone M14 from the owner's UI/UX plan and mockup, built on the current features: four tabs, one language at a time, bundled Be Vietnam Pro and Inter, light and dark themes, a "Searching for" explanation and two highlight colours from the search service, page chips, a folder pane, an Overview hub that takes over the Activity tab, a Settings tab with a clearer AI-agents section and a three-step first run. Every current feature keeps a home (feature map). Later milestones move up by one (M14–M21 become M15–M22).
+- Files: `docs/plan/M14-office-ui.md`, `docs/plan/README.md`, `docs/roadmap.md`, `docs/decisions.md`, `docs/architecture.md`, `requirements/DocSearch.md`, `docs/plan/M12-mcp-agents.md`, `docs/plan/M13-einvoice-data.md`.
+- Decisions: D-103.
+
 ## 2026-12-17 · M13-T25 No console window for helper programs · v0.12.2
 - What: clicking a scanned PDF opened a terminal because the app started `tesseract.exe` (OCR and orientation check) and `icacls` without `CREATE_NO_WINDOW`. All three now hide the window; one shared constant in `common/subprocess_flags.py` replaces four private copies; a guard test fails on any new `subprocess` call without `creationflags` (GUI programs started on purpose are listed as exceptions). `ocr/preprocess.py` (323 lines) was split first: skew estimation moved to `ocr/skew.py`, same public names.
 - Files: `src/docsearch/common/subprocess_flags.py`, `src/docsearch/ocr/{skew,preprocess,tesseract_engine}.py`, `src/docsearch/platform/{acl,office_convert,scheduler}.py`, `src/docsearch/archives/sevenzip_tool.py`, `src/docsearch/gui/indexer_process.py`, tests.

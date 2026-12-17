@@ -1,6 +1,6 @@
 # M12 – Tool server for AI agents (MCP), with a cloud warning
 
-**Goal:** let a user's own AI agent app (Claude Desktop, Claude Code, other MCP clients) search DocSearch through a local **MCP tool server**. The server is read-only, uses stdio only (no network port) and is off by default. DocSearch itself stays 100 % offline. An agent that runs a cloud AI model sends what DocSearch gives it to its AI provider, so DocSearch **warns the user and asks for explicit consent** before any agent can connect. By default an agent gets file details only (file name, folder, page, date, text source, OCR confidence) and **no document text**. Page text and snippets are an opt-in per agent app, with a second warning. The privacy gateway (roadmap M18) is not built yet. The warning and the no-text default stand in for it until then (owner choice, D-086).
+**Goal:** let a user's own AI agent app (Claude Desktop, Claude Code, other MCP clients) search DocSearch through a local **MCP tool server**. The server is read-only, uses stdio only (no network port) and is off by default. DocSearch itself stays 100 % offline. An agent that runs a cloud AI model sends what DocSearch gives it to its AI provider, so DocSearch **warns the user and asks for explicit consent** before any agent can connect. By default an agent gets file details only (file name, folder, page, date, text source, OCR confidence) and **no document text**. Page text and snippets are an opt-in per agent app, with a second warning. The privacy gateway (roadmap M19) is not built yet. The warning and the no-text default stand in for it until then (owner choice, D-086).
 **Gate:**
 - The MCP protocol tests pass: initialize and version negotiation, tools/list, tools/call, ping, notifications and error cases. A real agent app connects to `docsearch.exe mcp serve` from the packaged build, and the owner confirms this on their PC.
 - **Consent:**
@@ -19,7 +19,7 @@
 
 ## Design (D-086)
 
-**Why now, before the gateway:** the owner wants agents to use DocSearch now. The `/docsearch` CLI command (D-081) already lets an agent search without document text. MCP is the standard way agent apps use tools. The privacy gateway (M18) will later redact results and become the default for clients that may see text.
+**Why now, before the gateway:** the owner wants agents to use DocSearch now. The `/docsearch` CLI command (D-081) already lets an agent search without document text. MCP is the standard way agent apps use tools. The privacy gateway (M19) will later redact results and become the default for clients that may see text.
 
 **Transport and protocol:**
 - MCP over **stdio only**. The agent app starts `docsearch mcp serve` as a child process and exchanges newline-delimited JSON-RPC 2.0 on stdin/stdout.
@@ -54,7 +54,7 @@
   - The app shows pending apps with a badge and the warning again. The user approves the app with *file details only* (default) or *with document text*, which needs a second, stronger warning. Approval is revocable.
   - The client name is self-declared, so it is not proof of identity. Any program that runs as the same Windows user can already read the index, so approval is a consent step, not a security boundary. The user guide says so.
 - **Audit:** every call is logged with the client, tool, result count, duration and whether text was returned. The log never holds the query text or document text. The app shows each client's last-use time.
-- **Gateway later:** when the privacy gateway ships (M18), it becomes the default for clients with text access (D-014). Until then the warning above is the only protection for text, and the warning says so plainly.
+- **Gateway later:** when the privacy gateway ships (M19), it becomes the default for clients with text access (D-014). Until then the warning above is the only protection for text, and the warning says so plainly.
 
 **Storage:** migration `0010_agent_clients.sql` adds an `agent_clients` table (name, version seen, state pending/approved/revoked, text allowed, first seen, approved at, last used). The global switch and the accepted warning version live in config `[agents]` (`enabled = false`, `warning_version = 0`). The e-invoice migration becomes 0011 (M13).
 

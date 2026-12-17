@@ -818,3 +818,20 @@ Template:
   - **A (accepted):** every helper program the app starts runs without a console window, using one shared constant in `common/subprocess_flags.py`; a guard test fails when a new `subprocess` call has no `creationflags`. The cause is confirmed in M13-T25 before the fix.
   - **B (not now, backlog BL-01):** keeping OCR word boxes on disk by content hash. The preview keeps storing nothing; boxes stay in the in-memory LRU cache. Not scheduled now; kept as backlog item BL-01 in `docs/plan/backlog.md`.
 - **Consequences:** task M13-T25, planned after the invoice tasks unless the owner asks sooner. No requirement change for A.
+
+## D-103 · Office-first UI refresh (M14): four tabs, one language at a time, bundled fonts, every feature kept
+- **Date:** 2026-12-17 · **Status:** Accepted (owner request); the three drops marked *proposed* below wait for the owner
+- **Context:** the owner wrote a UI/UX plan for finance, admin and operations staff (`docs/ui-ux-refactor-plan.md`) with a mockup of the Search screen (`docs/img/gui/ui-refactor-style.png`): calmer light palette, plain words, a "Searching for" explanation, page chips, a three-pane search, an Overview hub, a Settings tab with a safer AI-agents section and a three-step first run. The app already has many features the plan does not mention (Advanced search options, saved and recent searches, Excel export, row actions, the Activity tab, the M13 Invoices tab and Log viewer). The owner asked to build on the current features and take what the plan does better.
+- **Decision:**
+  - New milestone **M14 – Office-first UI refresh**, run after M13 so the Invoices tab and the Log viewer are part of the new layout. Later milestones move up by one (M14–M21 become M15–M22).
+  - **Every current feature keeps a home**; a feature-map table in the milestone file says where, and a test checks it. Rare actions are folded away (options chip, `⋯` menus, right-click, the IT section), not removed.
+  - **Four tabs:** Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt. The Activity tab moves into Overview; the Settings dialog becomes a tab.
+  - **One language at a time** with a `VI | EN` toggle; both languages side by side only on the first-run language step.
+  - **Fonts:** Be Vietnam Pro and Inter are bundled (OFL-1.1, static 400/500/600), with Segoe UI as fallback. Supersedes the "no fonts bundled" note of D-058.
+  - **Theme:** the plan's light tokens replace the M8 palette (D-065 module kept); a dark theme and a System / Light / Dark setting are added. D-068 now means "the chosen theme's palette whatever the Windows mode".
+  - **Mockup fixes:** the left pane is Folders only (type stays as chips); page and match navigation are two separate groups in the preview; the folder pane is collapsed by default below 1440 px and remembers its width.
+  - **Search explanation and match kinds come from the services layer** (`SearchExplanation`, `MatchKind` exact / normalized), and the CLI prints and returns the same data, so CLI = app. Results and their order do not change.
+  - **Agent activity:** the tool server records time, client, tool and allowed/blocked per call (never arguments, queries or text), newest 200, shown in the app and by `docsearch mcp clients --activity`. The D-086 warnings stay word for word.
+  - *Proposed drops (owner to confirm):* the "Group by file" switch (always grouped in the app; the CLI keeps its flag); the Start and Details footer buttons (merged into one Pause/Resume; the status text links to Overview); the Overview donut and bar charts (their numbers move into cards and lists).
+  - Rejected: three tabs as in the plan (would hide Invoices or crowd Overview); two languages on every label (doubles widths, defeats the toggle); colouring highlights in the GUI alone (the CLI would differ).
+- **Consequences:** milestone file `docs/plan/M14-office-ui.md` (22 tasks); roadmap, plan README, requirements and architecture renumbered; requirements gain the theme setting, the language toggle and the agent activity list; Vietnamese texts go to the owner for review; installer licence notices gain OFL-1.1.

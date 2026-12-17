@@ -144,7 +144,8 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - Each new agent app waits until the user approves it in the app or with `docsearch-cli mcp approve`; approval can be revoked and applies from the next call. The app name is self-declared, so approval is consent, not proof of identity.
 - Limits: 50 results per call at most, 1 MB per message, 30 calls in 10 s per session.
 - Document text in results is labelled as untrusted data; tools never change anything. Every call is logged (client, tool, counts) without the query or document text.
-- When the privacy gateway exists (M18) it becomes the default for agent apps with text access (D-014).
+- The app and `docsearch-cli mcp clients --activity` show the recent calls (time, agent app, tool, allowed or blocked) – never the query or document text (D-103).
+- When the privacy gateway exists (M19) it becomes the default for agent apps with text access (D-014).
 
 ## E-invoice data (planned, M13, D-085, D-086)
 
@@ -153,7 +154,7 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - XML is untrusted input: no DTDs or entities, size and depth limits. Other XML files are counted by the survey and not indexed.
 - An **Invoices** tab and `docsearch invoices list|show|export` give the same filters (seller, buyer, tax code, amount range, period, flagged only), totals per currency and an Excel export.
 - AI agents get invoices through a `get_invoices` MCP tool; parties, tax codes and amounts only for agent apps allowed to see document text.
-- Field extraction from PDFs and scans without XML follows in M14.
+- Field extraction from PDFs and scans without XML follows in M15.
 
 ## Easy to use for finance and accounting staff
 
@@ -162,9 +163,10 @@ The desktop app is built for office staff, not IT: one search box, plain words, 
 **Simple by default**
 
 - One search box like Google: type words, press Enter. No special syntax; quotes are optional.
-- Interface in Vietnamese by default, with an English switch.
-- First-run wizard asks only one thing: which folders to search. All technical settings (OCR, DPI, workers) are hidden under Advanced.
-- Opens from a desktop shortcut, a tray icon, or a hotkey (Ctrl+Alt+F) from any program.
+- Interface in Vietnamese by default, with a `VI | EN` switch that changes the whole interface at once (one language at a time, D-103).
+- Four tabs: Search, Invoices, Overview, Settings. Light or dark theme, or follow Windows (D-103).
+- First-run wizard asks only the language and which folders to search, then opens Search while files are read in the background. All technical settings (OCR, DPI, workers) are hidden under Advanced.
+- Opens from a desktop shortcut, a tray icon, or a hotkey (Ctrl+Alt+F, can be changed) from any program; the hotkey puts the cursor in the search box with the last query selected. The whole search can be done with the keyboard.
 
 **Built for finance documents**
 
@@ -177,7 +179,8 @@ The desktop app is built for office staff, not IT: one search box, plain words, 
 
 - Preview shows the real page image with the match highlighted, so staff can check a scan with their own eyes.
 - Word files (`.docx`, `.doc`) are previewed with their original layout (fonts, tables, images) and the match highlighted. Microsoft Word makes a PDF copy in DocSearch's own data folder, kept until the file changes; the original file is never changed (D-067). If Word cannot do it, the preview shows the text.
-- Buttons for the next and previous match in the same file.
+- Buttons for the next and previous match in the same file, and one button per page with matches, showing how many.
+- A line under the search box shows what DocSearch actually searched for (with and without accents, amount, date and code forms). Matches of the exact typed text are amber, matches found after normalization are blue – the same in the app and the command line (D-103).
 - Plain-language warnings: "Blurry scan: some words may be missed" instead of "OCR 74%".
 - Actions: Open at page, Open folder, Copy file path, Copy text, Print, and **Export results to Excel**.
 - Recent and saved searches for repeated monthly or quarterly checks.
@@ -209,7 +212,7 @@ DocSearch never sends anything to the internet: no document text, no file names,
 
 **Your own AI agent (built, M12, D-086):** DocSearch still sends nothing itself. If you connect an AI agent app through MCP and that agent uses a cloud AI model, the agent sends what DocSearch gives it to its AI provider. MCP is therefore off by default, needs an accepted warning to turn on, needs your approval for each agent app, and gives no document text unless you allow it for that app.
 
-**Future exception – optional cloud AI (roadmap M18, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
+**Future exception – optional cloud AI (roadmap M19, decision D-014):** a separately installed connector, off by default and lockable off by IT. Before anything is sent, a local privacy gateway replaces sensitive data (tax codes, ID and account numbers, phones, emails, invoice/contract numbers, names, companies, addresses, file names) with placeholders, sends only the minimum snippets, and shows the user the exact payload to approve. Answers are restored locally. The core app keeps every guarantee below.
 
 **Offline by design**
 

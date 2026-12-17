@@ -1,0 +1,205 @@
+# M14 – Office-first UI refresh
+
+**Goal:** make DocSearch calm, fast and jargon-free for finance, admin and operations staff, following the owner's UI/UX plan ([../ui-ux-refactor-plan.md](../ui-ux-refactor-plan.md)) and mockup ([../img/gui/ui-refactor-style.png](../img/gui/ui-refactor-style.png)). The work builds on what the app already does: **every current feature keeps a home** (feature map below). Where the plan is better, the plan wins; where it conflicts with existing features, the feature map decides. The milestone runs after M13, so the M13 Invoices tab and Log viewer are part of the new layout. Owner request (D-103).
+**Gate:** every screen uses theme tokens only (no colour or font literal outside `gui/theme/`), in light and dark; the bundled fonts load and the app falls back to Segoe UI without them; search results are unchanged against the CLI on the golden list, and the "Searching for" explanation and the exact/normalized match kinds are identical in the CLI JSON and the app; the keyboard loop test passes; offscreen screenshots of every tab and dialog at 100 %, 125 % and 150 % scaling in both themes are reviewed, with no clipped Vietnamese diacritics; every row of the feature map can be reached in the app (test); the app stays responsive during OCR (M5 tests); the user guides (VI + EN), features page and README demo are updated; `scripts/check.ps1` passes.
+**Status:** Not started
+
+## Design (D-103)
+
+The visual system, colours, type scale, button variants and copy follow the owner's plan §1–§6. This section records only where M14 **differs from it or adds to it**.
+
+### Decisions taken against the mockup
+
+| Mockup / plan | M14 |
+| --- | --- |
+| Every label is in two languages ("Tìm kiếm / Search", buttons with two lines) next to a `VI \| EN` toggle | **One language at a time.** The `VI \| EN` segmented toggle in the top bar switches the whole UI at once. Both languages side by side appear only on the first-run language step. |
+| File-type chips on top **and** a "Folders & Filters" pane on the left | The left pane is **Thư mục / Folders** only (scope: which watched folders to search). File type stays as chips. |
+| Page stepper, `− +` and `◀ ▶` in the preview, with no visible match navigation | Two clear groups: **page navigation** (`Trang [2] / 24 ‹ ›`) on the left, **match navigation** (`‹ khớp 1/5 ›`, Shift+Enter / Enter in the preview) next to the actions. |
+| Three panes always visible | The folder pane collapses (a toggle in the results header). It is **collapsed by default when the window is narrower than 1440 px**. Pane widths and the collapsed state are remembered. |
+| 3 tabs (Search · Overview · Settings) | **4 tabs: Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt.** Invoices (M13) is a core finance feature. Activity moves into Overview. Settings becomes a tab instead of a dialog. |
+| `Be Vietnam Pro` + `Inter` | Bundled with the app (OFL-1.1, static weights 400/500/600 only, licence notices in the installer), loaded at start; Segoe UI Variable / Segoe UI as fallback. Supersedes the "no fonts bundled" note of D-058. |
+| Light and dark tokens | Light is the default. Theme setting **System / Light / Dark**; *System* follows the Windows app mode. D-068 (light palette whatever the Windows mode) becomes "the chosen theme's palette whatever the Windows mode". |
+| The mockup's preview text and counts | A mood board only: the text is garbled and the counts disagree. Never reused in docs or screenshots (synthetic corpus only). |
+
+### "Searching for" strip and two highlight colours
+
+Under the search box, one line says what DocSearch actually looked for: `✓ Đang tìm: 'hợp đồng' • 'hop dong' | Số tiền: '1.500.000' • '1500000'` (also dates, tax codes and OCR-typo variants when they are on). In the preview, a match on the **literal text the user typed** is amber (`highlight-exact`). A match found only **after normalization** (accents, amount, date or code forms, OCR typos) is blue (`highlight-normalized`). Both come from the search service, not the GUI: `SearchService` returns a `SearchExplanation` (term groups by kind) and every highlight span carries a `MatchKind` (`exact` / `normalized`). `docsearch search --json` carries the same data and the plain CLI prints the same line, so CLI = app. This is a services change; it does not change which files are found or their order.
+
+### Feature map – where every current feature lives
+
+| Today | After M14 |
+| --- | --- |
+| Top bar: Overview · Search · Activity, ⚙ Settings button, Language menu, `?` | Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt tabs; **Offline** pill; `VI \| EN` toggle; `?` user guide; agent badge on the Cài đặt tab |
+| Search box + Search button | Search box with 🔍, keycap hint `Ctrl+Alt+F`, ✕ clear; Enter searches; the primary Search button stays (mouse users) |
+| Advanced ▾ panel (match type, accents, OCR typos, period, From/To, sort, folder, type) | A **"Thêm tùy chọn ▾"** chip at the end of the chip row opens the same panel, folded; the "Filtered: …" summary stays. Type → chips with counts, folder → left pane |
+| "Group by file" switch | *Proposed drop:* results are always grouped in the app (the CLI keeps its flag) |
+| Searches panel (Recent / Saved; rename, delete) | Dropdown under the search box (recent 5 + saved), the empty state shows recent searches and 3 example tips; rename/delete in the dropdown's item menu |
+| Save search, Export to Excel… | `⋯` menu in the results header |
+| Result row actions: Open at page, Show in folder, Copy path, Copy text, Print, Make searchable copy | Preview toolbar: **Mở tại trang này (Enter)** (primary), **Mở thư mục**, **Sao chép chữ**. The rest stay in the result's right-click menu and the toolbar `⋯` |
+| Preview: previous/next match, "Page x of y, match m of n", Word layout preview | Page and match navigation groups (above); two-colour highlights; Word layout preview unchanged (D-067) |
+| Banner "Index incomplete: …" | Footer status ("Đang đọc tệp mới… · 3 tệp chờ") plus a dismissible info strip only while files are being read for the first time |
+| Footer: status line, Pause, Start, Update now, Details, version/author/GitHub link | Slim footer on every tab: status dot + text, one **Pause / Resume** ghost button (Resume also starts a stopped indexer), version/author link kept (D-092). *Proposed drop:* Start and Details buttons (merged into Resume; Details → the status text links to Tổng quan). Update now → **Quét lại** on the folder card |
+| Overview: 4 gradient tiles, 2 donuts, problems-by-reason bars, night summary banner | Summary cards (files ready, scanned pages, status), **Thư mục theo dõi** card, **Đọc bản quét** progress card with Pause/Resume, **Cần xử lý** card (problems by reason, plain words, Retry / Retry all / Open folder), night summary kept. *Proposed drop:* the donut and bar charts (their numbers move into the cards and lists; Overview numbers still equal `docsearch status`) |
+| Activity tab: Now and history, Problems, Log (M13) | Overview: **Lịch sử** card (runs table) and **Cần xử lý**; the Log viewer opens from Overview ("Xem nhật ký") and from Cài đặt → Dành cho bộ phận IT. Memory/CPU line → IT section |
+| Settings dialog: General (folders, language, notifications, startup check, watch folders, nightly, auto pause), Advanced (OCR mode, dpi, workers, skip folders, rebuild/delete index), Agents | Cài đặt tab: **Chung** (language, theme, global shortcut, notifications), **Thư mục và lịch quét** (folders, skip folders, startup/watch/nightly, auto pause), **Bản quét** (OCR mode, quality, workers), **Ứng dụng AI được kết nối**, **Dành cho bộ phận IT** (folded: CLI examples, log folder, Save logs for support, memory/CPU, rebuild/delete index) |
+| Agents page: list, approve, allow text (second warning), revoke, last used | Shield banner (off / on), one card per agent app with status pill, the two permission switches, danger **Thu hồi quyền**; the existing warnings stay word for word (D-086); a **Hoạt động gần đây** list (time · app · action · allowed/blocked; never queries or text) |
+| Archives dialog | Opened from the folder card (`⋯` → Giải nén tệp nén…) |
+| First-run wizard: folders, start | 3 steps: language cards → folders (Documents, Desktop, Choose another folder…) → opens Tìm kiếm with the "reading in the background" strip |
+| Tray icon, `Ctrl+Alt+F` hot key, notifications | Kept. `Ctrl+Alt+F` also focuses the box and selects the query; the shortcut can be changed in Cài đặt |
+| Invoices tab (M13) | Kept as a tab and restyled with the same tokens, chips and cards |
+
+## Tasks
+
+- [ ] **M14-T01 · Bundled fonts**
+  - **Files:** `src/docsearch/gui/resources/fonts/` (TTF files + `OFL.txt` + `SHA256SUMS`), `src/docsearch/gui/theme/fonts.py`, `build/docsearch.spec`, `THIRD_PARTY_NOTICES.md` (via `scripts/gen_notices.py`), `tests/gui/test_fonts.py`
+  - **Depends on:** M13-T15
+  - **Do:** add static Be Vietnam Pro (400/500/600) and Inter (400/500/600) from their official releases; `load_fonts(QFontDatabase) -> FontFamilies` registers them and reports which loaded; a missing or broken file falls back to Segoe UI with one log line (no crash). The bundle includes the fonts; the notices list OFL-1.1.
+  - **Done when:** the fonts load in the app and the smoke run; the fallback is tested; the file hashes match `SHA256SUMS` (test); the frozen build contains them.
+  - **Result:**
+
+- [ ] **M14-T02 · Light tokens and type scale**
+  - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/gui/theme/stylesheet.py`, `tests/gui/test_theme.py`
+  - **Depends on:** M14-T01
+  - **Do:** replace the M8 palette with the plan's light tokens (§2.1), the type scale (§3), the 4 px spacing grid and the radii; button, chip, page-chip, keycap, pill and focus-ring rules (§4); the Vietnamese diacritic rule (line height ≥ 1.4, no fixed height under 24 px for pills). Keep token names that other modules use, or re-export them.
+  - **Done when:** the literal-colour test still passes; a test checks every text-bearing control's minimum height against the font's ascent + descent for a stacked-diacritic sample (`Ệ ổ ữ ậ ặ`).
+  - **Result:**
+
+- [ ] **M14-T03 · Dark theme and theme setting**
+  - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/platform/app_mode.py`, `src/docsearch/config/…` (setting `theme`), `src/docsearch/gui/app.py`, tests
+  - **Depends on:** M14-T02
+  - **Do:** dark tokens (§2.2); setting `theme = system | light | dark` (default `system`); `platform.app_mode` reads the Windows app mode; the palette and stylesheet are rebuilt when the setting changes, without a restart.
+  - **Done when:** both palettes pass the literal and diacritic tests; switching the theme in a running app restyles every open screen (test); text/background contrast is ≥ 4.5:1 for every text token (test).
+  - **Result:**
+
+- [ ] **M14-T04 · Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips**
+  - **Files:** `src/docsearch/gui/widgets/{buttons,chips,keycap,pill,toast}.py`, tests
+  - **Depends on:** M14-T02
+  - **Do:** small reusable widgets for the variants in §4.1 (primary, secondary, ghost, danger with confirmation), filter chips with a count, page chips, keycaps, status pills, and a non-blocking toast (bottom right, 2.5 s). Every icon-only button needs a tooltip with its shortcut (a test walks all widgets).
+  - **Done when:** each widget is tested for its states (hover, focus, disabled, selected); the tooltip test passes on every screen.
+  - **Result:**
+
+- [ ] **M14-T05 · Top bar, four tabs and the Settings tab shell**
+  - **Files:** `src/docsearch/gui/views/{top_bar,shell_window,main_window}.py`, `src/docsearch/gui/views/settings.py` (becomes a page), `src/docsearch/gui/app.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
+  - **Depends on:** M14-T04
+  - **Do:** a 48 px top bar: logo, Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt, Offline pill, `VI | EN` segmented toggle (one language, switches live), `?` user guide, agent badge. The Settings dialog content becomes the Cài đặt tab (sections filled by M14-T16). The Activity tab is removed only once M14-T15 gives it a new home.
+  - **Done when:** every tab opens from the bar and the keyboard (Ctrl+1…4); the language toggle changes every visible text; the old settings entry points (tray menu, agent badge) open the Cài đặt tab at the right section.
+  - **Result:**
+
+- [ ] **M14-T06 · Slim status footer on every tab**
+  - **Files:** `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/shell_vm.py`, tests
+  - **Depends on:** M14-T05
+  - **Do:** status dot + plain text (ready / reading new files / reading scans x of y / paused / stopped), one Pause/Resume ghost button (Resume starts a stopped indexer), a "Nhấn Ctrl+Alt+F…" hint, the version/author link (D-092). The status text links to Tổng quan. The incomplete-index banner becomes a dismissible strip shown only during the first read.
+  - **Done when:** every daemon state maps to one text and one button state (table test); Start/Details/Update now are no longer in the footer and their actions are reachable elsewhere (feature-map test, M14-T19).
+  - **Result:**
+
+- [ ] **M14-T07 · Search explanation and match kinds (services + CLI)**
+  - **Files:** `src/docsearch/domain/search_explain.py`, `src/docsearch/search/query.py`, `src/docsearch/services/search.py`, `src/docsearch/services/preview_words.py`, `src/docsearch/cli/commands/search_cmd.py`, tests
+  - **Depends on:** M13-T15
+  - **Do:** a frozen `SearchExplanation` (groups: words with and without accents, amounts, dates, codes, OCR-typo variants), built from the parsed query and `text/finance.py`; each highlight span gets `MatchKind.EXACT` or `MatchKind.NORMALIZED`. `docsearch search` prints one "Searching for" line; `--json` gains `explanation` and per-span `kind` (schema version bumped, schema test updated). Results and their order do not change.
+  - **Done when:** golden queries return the same files, pages and order as before; the explanation and kinds are equal between CLI JSON and the app view model (parity test); query text is still never logged.
+  - **Result:**
+
+- [ ] **M14-T08 · Search header: box, chips, options, strip, empty state**
+  - **Files:** `src/docsearch/gui/views/{search_page,filter_bar,advanced_panel,saved_searches_view}.py`, `src/docsearch/gui/viewmodels/{search_vm,saved_searches_vm,search_options}.py`, tests
+  - **Depends on:** M14-T04, M14-T07
+  - **Do:** search box with 🔍, keycap hint, ✕ clear; recent/saved dropdown (rename/delete kept); type chips with counts (All, PDF, Word, Excel, Scanned/OCR); a "Thêm tùy chọn ▾" chip that opens the existing Advanced panel folded; the "Searching for" strip from M14-T07; an empty state with recent searches and 3 example tips; Save search and Export to Excel in the results `⋯` menu. "Group by file" switch removed if the owner confirms the drop (D-103), otherwise moved into the options panel.
+  - **Done when:** every Advanced option still works and the CLI = app tests pass unchanged; chip counts equal the result counts per type.
+  - **Result:**
+
+- [ ] **M14-T09 · Folder pane and short folder labels**
+  - **Files:** `src/docsearch/gui/views/folder_pane.py`, `src/docsearch/gui/viewmodels/source_folders.py`, `src/docsearch/config/…` (optional display name per watched folder), `src/docsearch/services/…`, tests
+  - **Depends on:** M14-T08
+  - **Do:** a collapsible left pane listing the watched folders (and their subfolders on expand) with check boxes that set the existing folder filter; optional display names for watched folders (e.g. "Hợp đồng & Pháp lý"); result rows show the folder relative to its watched folder (`Hợp đồng\2024`), the full path in a tooltip. Collapsed by default under 1440 px; state and splitter widths remembered.
+  - **Done when:** checking folders gives the same results as the CLI `--folder` filter; relative labels are tested on nested and overlapping roots.
+  - **Result:**
+
+- [ ] **M14-T10 · Result cards with page chips**
+  - **Files:** `src/docsearch/gui/widgets/{grouped_delegate,result_delegate,row_paint}.py`, `src/docsearch/gui/viewmodels/grouped_rows.py`, tests
+  - **Depends on:** M14-T09
+  - **Do:** card rows: file-type icon, name, type badge (`PDF · OCR`, `Word`, `Excel`), folder label, "Tìm thấy 3 trang · 5 kết quả", page chips with match counts (`Trang 2 · 2 khớp`, the active one filled), snippet with both highlight colours; selected card gets the accent left bar. Clicking a chip jumps the preview to that page.
+  - **Done when:** page and match counts equal the service result; rows render without clipping at 100/125/150 % (screenshot review).
+  - **Result:**
+
+- [ ] **M14-T11 · Preview toolbar and two-colour highlights**
+  - **Files:** `src/docsearch/gui/widgets/preview.py`, `src/docsearch/gui/views/{preview_split,result_actions_view}.py`, `src/docsearch/gui/viewmodels/preview_vm.py`, tests
+  - **Depends on:** M14-T07, M14-T10
+  - **Do:** toolbar: file name · page, page navigation group, match navigation group, primary **Mở tại trang này (Enter)**, **Mở thư mục**, **Sao chép chữ**, `⋯` (copy path, print, make searchable copy). Highlights coloured by `MatchKind`; toasts for copy actions.
+  - **Done when:** every former row action is reachable (feature-map test); highlight colours match the span kinds from M14-T07 (test on a synthetic PDF and `.docx`).
+  - **Result:**
+
+- [ ] **M14-T12 · Keyboard loop and global shortcut**
+  - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/tray.py`, `src/docsearch/platform/hotkey.py`, settings, tests
+  - **Depends on:** M14-T11
+  - **Do:** `Ctrl+Alt+F` restores the window, focuses the box and selects the query; ↑/↓ move through results, Enter opens at page, Shift+Enter / F3 jump between matches, Esc clears the box (a second Esc hides the window to the tray); focus rings on every control. The shortcut can be changed in Cài đặt; a taken shortcut is reported once (D-056 behaviour kept).
+  - **Done when:** a test drives the whole loop with the keyboard only; changing the shortcut re-registers it without a restart.
+  - **Result:**
+
+- [ ] **M14-T13 · Invoices tab restyle**
+  - **Files:** the M13 Invoices view and its view model, tests
+  - **Depends on:** M14-T04
+  - **Do:** apply the shared widgets, chips and cards to the Invoices tab; no behaviour change.
+  - **Done when:** the M13 invoice parity tests pass unchanged; screenshot review.
+  - **Result:**
+
+- [ ] **M14-T14 · Overview: summary, folders and scanned PDFs**
+  - **Files:** `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/gui/viewmodels/overview_vm.py`, tests
+  - **Depends on:** M14-T06
+  - **Do:** a centred page (max 960 px): summary cards, **Thư mục theo dõi** (path or display name, file count, last checked; + Thêm thư mục, Quét lại, Mở, Xóa with confirmation, `⋯` → archives), **Đọc bản quét** progress (separate from text files, Pause/Resume), night summary. Donuts and bars removed if the owner confirms the drop (D-103).
+  - **Done when:** Overview numbers equal `docsearch status` (M8 test kept); folder actions call the same services as the CLI.
+  - **Result:**
+
+- [ ] **M14-T15 · Overview: needs attention, history and log**
+  - **Files:** `src/docsearch/gui/views/{overview_page,activity_page}.py`, `src/docsearch/gui/widgets/problem_list.py`, tests
+  - **Depends on:** M14-T14, M13-T24
+  - **Do:** **Cần xử lý** card (problems by reason in plain words, Retry / Retry all, Mở thư mục), **Lịch sử** card (the runs table), "Xem nhật ký" opening the M13 Log viewer; then remove the Activity tab.
+  - **Done when:** everything the Activity tab showed is reachable from Overview (feature-map test); problem counts equal `docsearch status`.
+  - **Result:**
+
+- [ ] **M14-T16 · Settings tab sections**
+  - **Files:** `src/docsearch/gui/views/settings.py` (split into section modules), `src/docsearch/gui/viewmodels/settings_vm.py`, tests
+  - **Depends on:** M14-T05, M14-T03, M14-T12
+  - **Do:** sections Chung, Thư mục và lịch quét, Bản quét, Ứng dụng AI được kết nối (M14-T17), Dành cho bộ phận IT (folded: CLI examples, log folder, Save logs for support, memory/CPU, Rebuild index, Delete index). Settings save as today; split the 400-line module while moving it (D-100).
+  - **Done when:** every current setting is present and saved as before (settings round-trip tests pass unchanged); no module over 300 lines.
+  - **Result:**
+
+- [ ] **M14-T17 · AI agents section and recent activity**
+  - **Files:** `src/docsearch/gui/views/{agents_page,agents_table}.py`, `src/docsearch/index/migrations/00NN_agent_activity.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/services/agent_access.py`, tests
+  - **Depends on:** M14-T16
+  - **Do:** shield banner (off: green "100 % ngoại tuyến"; on: amber "Chỉ các ứng dụng được duyệt…"), one card per agent app with status pill, the two permission switches (the second still shows the D-086 text warning), danger **Thu hồi quyền** with confirmation. New: the tool server records each call as time, client, tool name and allowed/blocked (never arguments, queries or text), newest 200 kept; shown as **Hoạt động gần đây**; `docsearch mcp clients --activity` prints the same.
+  - **Done when:** the M12 access, warning and canary leak tests pass unchanged; a test proves no query or text is stored in the activity table; CLI = app for the activity list.
+  - **Result:**
+
+- [ ] **M14-T18 · First-run wizard in three steps**
+  - **Files:** `src/docsearch/gui/views/wizard.py`, `src/docsearch/gui/viewmodels/wizard_vm.py`, tests
+  - **Depends on:** M14-T05
+  - **Do:** language cards (Tiếng Việt / English, both languages shown) → folders (Documents, Desktop check boxes, Choose another folder…) → finish opens Tìm kiếm with the "reading in the background" strip.
+  - **Done when:** the wizard saves the same settings as today; it can be finished with the keyboard only.
+  - **Result:**
+
+- [ ] **M14-T19 · Plain-language copy and feature-map test**
+  - **Files:** `src/docsearch/gui/i18n/{vi,en}.toml`, `tests/gui/test_feature_map.py`
+  - **Depends on:** M14-T08 … M14-T18
+  - **Do:** apply the copy table (plan §6) and remove technical words from user-facing text (index, daemon, OCR queue, MCP outside the IT section); a test opens every screen and finds each feature-map action by object name.
+  - **Done when:** no key is missing in either language; the feature-map test passes; Vietnamese texts listed for owner review.
+  - **Result:**
+
+- [ ] **M14-T20 · Screenshot review at three scalings and two themes**
+  - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests
+  - **Depends on:** M14-T19
+  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; review for clipping, overlap and contrast; fix rounds go back to the owning task.
+  - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
+  - **Result:**
+
+- [ ] **M14-T21 · Docs and README demo**
+  - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/readme-*`
+  - **Depends on:** M14-T20
+  - **Do:** update both user guides for the new tabs, footer, keyboard loop, theme and agents section; re-record the README demo and screenshots (`docsearch-gui-screenshot`).
+  - **Done when:** every tab is covered in both guides; README frames reviewed.
+  - **Result:**
+
+- [ ] **M14-T22 · Gate: office-first UI**
+  - **Files:** `reports/gates/M14.md`
+  - **Depends on:** M14-T21
+  - **Do:** verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
+  - **Done when:** the gate holds; `scripts/check.ps1` passes.
+  - **Result:**

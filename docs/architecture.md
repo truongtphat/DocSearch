@@ -175,6 +175,7 @@ Rules:
   - **Overview data**: `viewmodels/overview_vm.py` `overview_of(report)` is pure (no Qt, no I/O) and gives the same numbers as `docsearch status`. `OverviewViewModel` takes the shell's one-second status read (`ShellSource.state`); it adds no database reads of its own and only reacts while the Overview is visible.
   - **Charts and tiles**: `widgets/stat_tile.py`, `donut_chart.py` and `bar_chart.py` are painted with `QPainter` (no QtCharts, D-065); their colours and sizes come from `gui/theme/`.
   - **Theme (M8, D-065, D-068)**: `gui/theme/tokens.py` (frozen `Tokens`), `stylesheet.py` (Qt-free QSS), `apply_theme` in `theme/__init__.py` (Fusion style and a light palette built from the tokens). Results are grouped by file by default (D-066): the Search tab shows one expandable row per file (`widgets/grouped_delegate.py`, `viewmodels/grouped_rows.py`).
+  - **Planned in M14 (D-103):** light and dark token sets with a System / Light / Dark setting (Windows app mode read in `platform/app_mode.py`); Be Vietnam Pro and Inter bundled under `gui/resources/fonts/` with a Segoe UI fallback; `SearchService` returns a `SearchExplanation` and each highlight span a `MatchKind` (exact / normalized), so the CLI and the app explain a search the same way; a table of agent tool calls (time, client, tool, allowed/blocked; no arguments).
   - **Search options (M11, D-080, D-084)**: `viewmodels/search_options.py` is pure (no Qt, no catalog): `OptionsState` (match, mode, period, dates, types, folder, sort), the badge count, the "Filtered: …" parts and the controls not allowed now (`Disabled`, the rules of `search/query.py`). `SearchViewModel` holds one `OptionsState`; a quick period fills From/To from an injected `today`, and editing the dates clears it. Every search, recent and saved search and the Excel export carry `SearchOptions` (match, sort, period). The view-model protocols and request types live in `viewmodels/search_contract.py`. Browse (M11-T13): a blank query with a filter runs `SearchService.browse_hits`, which returns each file as a `SearchHit` on unit 1 with an empty snippet, so the flat list, preview and open need no new row kind; `viewmodels/search_loading.py` picks search, grouped search or browse on the worker thread.
   - **Daemon loop** (`services/daemon.py`, `IndexerDaemon`, no Qt): the loop runs pass 1 (`IndexingService.run`) then pass 2 (`OcrPass.run`), then sleeps `idle_seconds` (30 s) in 1-second slices. Before each step it writes `daemon_activity` (`scanning` / `reading` / `idle`). A pass that raises `DocSearchError` is logged by class name, stored in `daemon_error` (class name only; cleared at the start of each cycle) and skipped.
   - **Control keys** (`control` table, read and written through `index/control.py`): `daemon` = `run` (set by the app before it starts the process) | `stop` (requested by the app) | `stopped` (written by the daemon on exit). `daemon_heartbeat` = UTC ISO time, written every second by a heartbeat thread in the daemon (a separate connection), so a long pass does not look dead. `daemon_state()` returns `running` or `idle` while the heartbeat is at most 15 s old, `stopped` otherwise or when `daemon` = `stopped`; `stop` pending still reads as `running` until the loop exits.
@@ -238,7 +239,7 @@ Everything language-specific lives in a **language pack**; core code never hard-
 
 Adding a language later = one pack folder + its tessdata + tests + golden queries for that language; no change to services, index or search. Conflicting fold rules between enabled packs are rejected at startup with a clear error.
 
-## 9. AI providers and the privacy gateway (future – roadmap M16–M18, D-014)
+## 9. AI providers and the privacy gateway (future – roadmap M17–M19, D-014)
 
 Reserved design so earlier code does not block it:
 
@@ -257,14 +258,14 @@ Rules:
 - Cloud providers accept only a `RedactedPayload` type that can be created solely by the privacy gateway – raw text cannot be passed by mistake (enforced by types and a test).
 - Gateway fails closed; IT policy setting can disable cloud AI entirely; API keys live in Windows Credential Manager.
 
-## 10. Agent interfaces (M12 MCP tool server, D-086; finance agent roadmap M19, D-015)
+## 10. Agent interfaces (M12 MCP tool server, D-086; finance agent roadmap M20, D-015)
 
 ```
 docsearch.agent_tools/    interface layer: Tool protocol + registry, input schemas, result shaping
                           (relative folder, untrusted-content label, size caps); M12 tools:
                           search_documents, read_page, index_status – thin adapters over services/,
                           same results as CLI and GUI. Later milestones add theirs (get_invoices M13-T16,
-                          checks M15).
+                          checks M16).
 docsearch.mcp/            interface layer above agent_tools: MCP over stdio only (newline-delimited
                           JSON-RPC 2.0, stdlib, no listener). Two eras (D-088): 2026-07-28 (`_meta` on
                           every request, server/discover) and 2025-11-25 (initialize, ping). framing
@@ -277,12 +278,12 @@ services/agent_access.py  the access rules shared by CLI, GUI and server: MCP on
 services/agent_setup.py   the MCP launch command of the running program and the setup snippets
                           (Claude Desktop, Claude Code, generic), shared by `docsearch mcp config`
                           and the app's AI agents section (M12-T04/T05)
-docsearch.workflows/      (M19) workflow recipes (deterministic steps + AI steps via AiProvider), approvals
+docsearch.workflows/      (M20) workflow recipes (deterministic steps + AI steps via AiProvider), approvals
 ```
 
 Rules:
 - Agent tools are a third interface next to `cli` and `gui`: they call `services` only and add no business logic (parity tests against the CLI). Import-linter puts `agent_tools` between `cli | gui` and `services` and forbids it every infrastructure package (M12-T02).
-- Access is checked on every tool call (`AgentAccessService.access_for`): `none` when MCP is off, the warning version is outdated, or the client is pending or revoked; `details` (file details, no document text) by default; `text` (snippets, `read_page`) only when the user allowed it after a second warning. Until the privacy gateway exists (M18) there is no redaction; afterwards it becomes the default for `text` clients.
+- Access is checked on every tool call (`AgentAccessService.access_for`): `none` when MCP is off, the warning version is outdated, or the client is pending or revoked; `details` (file details, no document text) by default; `text` (snippets, `read_page`) only when the user allowed it after a second warning. Until the privacy gateway exists (M19) there is no redaction; afterwards it becomes the default for `text` clients.
 - Tools are read-only. Side effects (exports) become pending requests approved in the GUI.
 - Tool results carry document ids (the index file id), the file name, the number of its indexed folder and the folder below it (D-087) – never full paths; `read_page` reads through `services/page_text.py`; document text is wrapped and labelled as untrusted content.
 - The server is hand-written on the standard library (the official MCP SDK needs HTTP libraries) and stays inside `docsearch`, so the network-ban test covers it; it opens no socket. stdout carries protocol messages only; the audit line per call (client, tool, count, duration, text yes/no) goes to the log, never the query or document text.
