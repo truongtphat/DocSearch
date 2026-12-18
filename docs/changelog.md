@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T05 Top bar, four tabs and the Settings tab · v0.34.0
+- What: 48 px top bar (name, tabs Search · Invoices · Overview · Settings, Offline pill, live VI | EN toggle, `?`, agent badge); Settings is now a tab (rebuilt from the config on every show, Save / Revert); Ctrl+1…4 open the four tabs; Overview button and agent badge open the Settings tab. Activity tab stays until M14-T15. `settings.py` split into panel, sections, general, advanced, page; `SettingsDialog` kept as a thin wrapper.
+- Files: gui/views/{top_bar,main_window,settings,settings_panel,settings_page,settings_sections,settings_general,settings_advanced,window_tabs}.py, gui/widgets/lang_toggle.py, gui/app.py, i18n/{vi,en}.toml, tests.
+- Decisions: none. Locator-only test edits listed in the progress file; one assertion changed by plan (Overview no longer the first tab). F1 is not bound, so the `?` tooltip stays "User guide".
+
 ## 2026-12-18 · M14-T04 Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips · v0.33.0
 - What: reusable widgets that only set theme properties (no styles of their own): `ActionButton` (primary, secondary, ghost, danger) and `ConfirmButton` (two clicks, times out, Esc disarms), `FilterChip`/`ChipGroup` with counts, `PageChip`, `Keycap`, `StatusPill` (never under 24 px), a non-blocking bottom-right `Toast` (2.5 s, replaces instead of stacking), and `icon_buttons_without_tooltip` for the per-screen tooltip tests. Not wired into screens yet.
 - Files: `src/docsearch/gui/widgets/{buttons,chips,keycap,pill,polish,toast,tooltips}.py`, `tests/gui/test_widgets_*.py`, `tests/gui/conftest.py`.

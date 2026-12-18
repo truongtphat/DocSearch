@@ -91,12 +91,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** each widget is tested for its states (hover, focus, disabled, selected); the tooltip test passes on every screen.
   - **Result:** 2026-12-18 – ActionButton variants, ConfirmButton, FilterChip/ChipGroup, PageChip, Keycap, StatusPill, Toast and the icon-button tooltip checker, theme properties only, both themes, diacritic fit; autouse fixture drains the Qt pool (fixes a Qt abort in the GUI suite); check.ps1 OK. Per-screen tooltip tests come with each screen task
 
-- [ ] **M14-T05 · Top bar, four tabs and the Settings tab shell**
+- [x] **M14-T05 · Top bar, four tabs and the Settings tab shell**
   - **Files:** `src/docsearch/gui/views/{top_bar,shell_window,main_window}.py`, `src/docsearch/gui/views/settings.py` (becomes a page), `src/docsearch/gui/app.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
   - **Depends on:** M14-T04
   - **Do:** a 48 px top bar: logo, Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt, Offline pill, `VI | EN` segmented toggle (one language, switches live), `?` user guide, agent badge. The Settings dialog content becomes the Cài đặt tab (sections filled by M14-T16). The Activity tab is removed only once M14-T15 gives it a new home.
   - **Done when:** every tab opens from the bar and the keyboard (Ctrl+1…4); the language toggle changes every visible text; the old settings entry points (tray menu, agent badge) open the Cài đặt tab at the right section.
-  - **Result:**
+  - **Result:** 2026-12-18 – Top bar (48 px, Offline pill, live VI|EN toggle), four tabs with Ctrl+1…4, Settings as a tab (settings.py split; dialog kept as thin wrapper), old entry points open the tab; Activity stays until T15; Overview no longer first tab (plan order); F1 not bound; check.ps1 OK
 
 - [ ] **M14-T06 · Slim status footer on every tab**
   - **Files:** `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/shell_vm.py`, tests

@@ -16,14 +16,21 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QPushButton
 from pytestqt.qtbot import QtBot
 
+from docsearch.config.settings import Settings
 from docsearch.domain.enums import FailureReason, FileKind, FileState
 from docsearch.domain.status import OcrProgress, StatusReport
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
+from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
-from docsearch.gui.views.main_window import TAB_OVERVIEW, TAB_SEARCH, MainWindow
+from docsearch.gui.views.main_window import (
+    TAB_OVERVIEW,
+    TAB_SEARCH,
+    TAB_SETTINGS,
+    MainWindow,
+)
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.widgets.bar_chart import BarChart
 from docsearch.gui.widgets.donut_chart import DonutChart
@@ -36,6 +43,7 @@ from tests.gui.search_fakes import (
     english_catalog,
     sync_runner,
 )
+from tests.gui.test_settings_vm import FakeIndexer, FakeMaintenance, FakeSave, Log
 
 pytestmark = pytest.mark.gui
 
@@ -177,25 +185,49 @@ def test_hidden_page_does_not_follow_the_shell(qtbot: QtBot) -> None:
     assert _tiles(page)["Pages"].value() == 999
 
 
-def test_overview_is_the_first_tab_and_search_the_start_tab(qtbot: QtBot) -> None:
+def test_overview_follows_search_and_search_stays_the_start_tab(qtbot: QtBot) -> None:
+    # M14-T05: the top bar orders the tabs (search, invoices, overview, ...); Overview is no
+    # longer first, and the window still starts on Search.
     window = _window(qtbot, english_catalog(), FakeShell(_report()))
-    assert window.top_bar.tab_ids()[0] == TAB_OVERVIEW
+    assert window.top_bar.tab_ids() == (TAB_SEARCH, TAB_OVERVIEW)
     assert window.current_tab() == TAB_SEARCH
 
 
-def test_settings_button_of_the_overview_opens_the_settings_handler(qtbot: QtBot) -> None:
-    calls: list[None] = []
-    window = _window(qtbot, english_catalog(), FakeShell(StatusReport(indexed=False)))
-    window.set_settings_handler(lambda: calls.append(None))
+def test_settings_button_of_the_overview_opens_the_settings_tab(qtbot: QtBot) -> None:
+    # M14-T05 locator edit: set_settings_handler is gone; the button opens the Settings tab.
+    catalog = english_catalog()
+    window = _window(
+        qtbot,
+        catalog,
+        FakeShell(StatusReport(indexed=False)),
+        settings_factory=_settings_factory(catalog),
+    )
     window.show_tab(TAB_OVERVIEW)
     (button,) = [
         child for child in window.findChildren(QPushButton) if child.text() == "Open Settings"
     ]
     button.click()
-    assert calls == [None]
+    assert window.current_tab() == TAB_SETTINGS
 
 
-def _window(qtbot: QtBot, catalog: Catalog, shell: FakeShell) -> MainWindow:
+def _settings_factory(catalog: Catalog) -> Callable[[], SettingsViewModel]:
+    """A settings view model over fakes, built again on every call, as the app does."""
+    log = Log()
+    return lambda: SettingsViewModel(
+        base=Settings(),
+        save=FakeSave(log),
+        indexer=FakeIndexer(log),
+        maintenance=FakeMaintenance(log),
+        catalog=catalog,
+    )
+
+
+def _window(
+    qtbot: QtBot,
+    catalog: Catalog,
+    shell: FakeShell,
+    settings_factory: Callable[[], SettingsViewModel] | None = None,
+) -> MainWindow:
     """The main window with the Overview, over the fakes of the search tests."""
     search = SearchViewModel(
         service=FakeSearchService(),
@@ -208,7 +240,13 @@ def _window(qtbot: QtBot, catalog: Catalog, shell: FakeShell) -> MainWindow:
         launcher=_no_launch, state=lambda: DaemonState.STOPPED, stop=lambda: None
     )
     window_shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
-    window = MainWindow(search, window_shell, catalog, overview=OverviewViewModel(shell))
+    window = MainWindow(
+        search,
+        window_shell,
+        catalog,
+        overview=OverviewViewModel(shell),
+        settings_factory=settings_factory,
+    )
     qtbot.addWidget(window)
     return window
 

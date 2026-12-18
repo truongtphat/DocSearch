@@ -45,6 +45,9 @@ language = "Language"
 settings = "Settings"
 
 [topbar]
+offline = "Offline"
+offline_tip = "Works without internet – nothing leaves this PC"
+language_tip = "Language / Ngôn ngữ"
 help = "?"
 help_tip = "User guide"
 
@@ -52,6 +55,7 @@ help_tip = "User guide"
 title = "User guide"
 
 [tab]
+settings = "Settings"
 overview = "Overview"
 search = "Search"
 activity = "Activity"
@@ -366,6 +370,9 @@ start = "Start reading"
 save_failed = "The settings could not be saved. See the log."
 
 [settings]
+page_title = "Settings"
+save = "Save"
+revert = "Revert"
 group_folders = "Folders"
 group_ocr = "Scanned files"
 group_schedule = "Schedule"

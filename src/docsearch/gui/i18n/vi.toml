@@ -45,6 +45,9 @@ language = "Ngôn ngữ"
 settings = "Cài đặt"
 
 [topbar]
+offline = "Ngoại tuyến"
+offline_tip = "Hoạt động không cần internet – không có gì rời khỏi máy này"
+language_tip = "Language / Ngôn ngữ"
 help = "?"
 help_tip = "Hướng dẫn sử dụng"
 
@@ -52,6 +55,7 @@ help_tip = "Hướng dẫn sử dụng"
 title = "Hướng dẫn sử dụng"
 
 [tab]
+settings = "Cài đặt"
 overview = "Tổng quan"
 search = "Tìm kiếm"
 activity = "Hoạt động"
@@ -366,6 +370,9 @@ start = "Bắt đầu đọc"
 save_failed = "Không lưu được cài đặt. Xem nhật ký để biết thêm."
 
 [settings]
+page_title = "Cài đặt"
+save = "Lưu"
+revert = "Hoàn tác"
 group_folders = "Thư mục"
 group_ocr = "Tài liệu scan"
 group_schedule = "Lịch chạy"

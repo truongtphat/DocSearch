@@ -2,7 +2,8 @@
 
 ``main`` creates the ``QApplication`` (never at import time), builds the GUI container, shows the
 first-run wizard when it is needed (M5-T08), shows the main window (the search window since
-M5-T03) and starts the indexer process. The settings button opens the settings window (M5-T08).
+M5-T03) and starts the indexer process. The Settings tab of the window holds the settings
+(M14-T05); the AI agents badge opens it on the agents section.
 The tray icon, the Ctrl+Alt+F hotkey and close-to-tray are set up here (M5-T09). Quit keeps the
 indexer running; only "Quit and stop indexing" in the tray menu stops it.
 """
@@ -46,7 +47,6 @@ from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.log_bundle_dialog import LogBundleDialog
 from docsearch.gui.views.main_window import MainWindow
-from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.platform.app_mode import windows_app_mode
 from docsearch.platform.hotkey import default_registrar
@@ -88,15 +88,6 @@ def _run_first_run_wizard(settings: Settings, gui: GuiContainer) -> None:
     FirstRunWizard(vm, gui.catalog).exec()
 
 
-def _open_settings(window: MainWindow, gui: GuiContainer, start_tab: str | None = None) -> None:
-    """Show the settings window, built from the config file as it is now.
-
-    ``start_tab="agents"`` opens the AI agents tab (the top bar's badge does that, M12-T06).
-    """
-    vm = build_settings_view_model(gui)
-    SettingsDialog(vm, gui.catalog, window, agents=gui.agents, start_tab=start_tab).exec()
-
-
 def _open_archives(parent: QWidget, gui: GuiContainer) -> None:
     """Show the Extract archives dialog; it plans in the background (M9-T10)."""
     vm = build_archives_view_model(gui)
@@ -130,6 +121,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         invoices=gui.invoices,
         log=gui.log,
         on_save_logs=lambda: _open_log_bundle(window, gui),
+        settings_factory=lambda: build_settings_view_model(gui),
     )
     return window
 
@@ -228,8 +220,7 @@ def main() -> int:
         tray_vm.mark_problems_seen()
 
     window = _make_window(gui, on_problems_opened=_mark_problems_seen)
-    window.set_settings_handler(lambda: _open_settings(window, gui))
-    window.top_bar.badge_clicked.connect(lambda: _open_settings(window, gui, start_tab="agents"))
+    window.top_bar.badge_clicked.connect(lambda: window.open_settings("agents"))
     tray = DesktopTray(window, gui.shell, gui.catalog)
     tray_vm = build_tray_view_model(gui, tray)
     if tray.available:

@@ -1,8 +1,9 @@
 """Main window of the desktop app (M5-T03, shell since M8-T04).
 
-The window is a shell: the top bar (app name, tabs, settings, language) above a stacked set of
-pages. Search is the default page (:class:`SearchPage`); the Activity page is a tab; the Overview
-page is added first by ``add_page`` (M8-T06). The status bar at the bottom carries the background
+The window is a shell: the top bar (app name, the four named tabs, the language toggle) above a
+stacked set of pages. Search is the default page (:class:`SearchPage`); the Settings page is the
+Settings tab (M14-T05); the Activity page is a tab; the top bar orders the tabs by ``TAB_ORDER``
+(``window_tabs``). The status bar at the bottom carries the background
 line (``StatusBar``, M5-T07) and the file count. The menu bar and the toolbar are gone; what they
 offered is in the top bar and on the search page.
 
@@ -30,22 +31,36 @@ from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
+from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
+from docsearch.gui.views.settings_page import SettingsPage
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.views.top_bar import TopBar
+from docsearch.gui.views.window_tabs import (
+    TAB_ACTIVITY,
+    TAB_INVOICES,
+    TAB_OVERVIEW,
+    TAB_SEARCH,
+    TAB_SETTINGS,
+    install_tab_shortcuts,
+)
 from docsearch.gui.widgets.about_label import AboutLabel
 from docsearch.gui.widgets.status_bar import StatusBar
 
-# The tab ids of the top bar and the stack (M8-T04).
-TAB_OVERVIEW = "overview"
-TAB_SEARCH = "search"
-TAB_ACTIVITY = "activity"
-TAB_INVOICES = "invoices"
+# The tab ids are re-exported here (M8-T04, M14-T05); the screenshot tools import them from here.
+__all__ = [
+    "TAB_ACTIVITY",
+    "TAB_INVOICES",
+    "TAB_OVERVIEW",
+    "TAB_SEARCH",
+    "TAB_SETTINGS",
+    "MainWindow",
+]
 # File counts and the "index incomplete" banner are read this often, off the UI thread.
 SUMMARY_MS = 5000
 
@@ -76,6 +91,7 @@ class MainWindow(QMainWindow):
         invoices: InvoicesViewModel | None = None,
         log: LogViewModel | None = None,
         on_save_logs: Callable[[], None] | None = None,
+        settings_factory: Callable[[], SettingsViewModel] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -88,6 +104,7 @@ class MainWindow(QMainWindow):
         self._activity_page: ActivityPage | None = None
         self._invoices_page: InvoicesPage | None = None
         self._overview_page: OverviewPage | None = None
+        self._settings_page: SettingsPage | None = None
         self._pages: dict[str, QWidget] = {}
         self._current = TAB_SEARCH
         self._stack = QStackedWidget(self)
@@ -95,6 +112,7 @@ class MainWindow(QMainWindow):
         self.top_bar.tab_chosen.connect(self.show_tab)
         if on_help is not None:
             self.top_bar.help_clicked.connect(on_help)
+        self._shortcuts = install_tab_shortcuts(self, self.show_tab, lambda tab: tab in self._pages)
         self.search_page = SearchPage(
             search,
             catalog,
@@ -123,11 +141,14 @@ class MainWindow(QMainWindow):
                 overview,
                 catalog,
                 on_problems=self.open_activity,
-                on_settings=self._request_settings,
+                on_settings=self.open_settings,
                 on_extract_archives=self._show_archives_dialog,
                 parent=self,
             )
-            self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page, first=True)
+            self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page)
+        if settings_factory is not None:
+            self._settings_page = SettingsPage(settings_factory, catalog, self, agents=agents)
+            self.add_page(TAB_SETTINGS, "tab.settings", self._settings_page)
         self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
         if agents is not None:
             self._unsubscribers.append(agents.subscribe(self._redraw_badge))
@@ -205,13 +226,15 @@ class MainWindow(QMainWindow):
 
     _open_activity = open_activity
 
-    def set_settings_handler(self, handler: Callable[[], None]) -> None:
-        """What the settings button of the top bar does."""
-        self.top_bar.settings_clicked.connect(handler)
+    def open_settings(self, section: str | None = None) -> None:
+        """The Settings tab, showing ``section`` ("general", "advanced", "agents") when given.
 
-    def _request_settings(self) -> None:
-        """The Overview's Settings button: the same action as the top bar's button."""
-        self.top_bar.settings_clicked.emit()
+        Does nothing when the window was built without a settings factory.
+        """
+        if self._settings_page is None:
+            return
+        self._settings_page.show_section(section)
+        self.show_tab(TAB_SETTINGS)
 
     def _show_archives_dialog(self) -> None:
         """The Overview's Extract archives button: the window that owns the dialog opens it."""
@@ -260,6 +283,8 @@ class MainWindow(QMainWindow):
             self._overview_page.dispose()
         if self._invoices_page is not None:
             self._invoices_page.dispose()
+        if self._settings_page is not None:
+            self._settings_page.dispose()
         self.search_page.dispose()
         super().closeEvent(event)
 

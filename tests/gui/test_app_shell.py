@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
 )
 from pytestqt.qtbot import QtBot
 
+from docsearch.config.settings import Settings
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
@@ -27,9 +28,10 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
+from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.activity_page import ActivityPage
-from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_SEARCH, MainWindow
+from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_SEARCH, TAB_SETTINGS, MainWindow
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
 from tests.gui.search_fakes import (
@@ -41,6 +43,7 @@ from tests.gui.search_fakes import (
 from tests.gui.test_actions import FakeCopies, Rig
 from tests.gui.test_main_window_summary import FakeProblems, FakeRuns
 from tests.gui.test_saved_searches_vm import FakeSavedService
+from tests.gui.test_settings_vm import FakeIndexer, FakeMaintenance, FakeSave, Log
 
 pytestmark = pytest.mark.gui
 
@@ -57,6 +60,7 @@ def _window(
     catalog: Catalog | None = None,
     actions: ActionsViewModel | None = None,
     on_problems_opened: Callable[[], None] | None = None,
+    settings_factory: Callable[[], SettingsViewModel] | None = None,
 ) -> tuple[MainWindow, ShellViewModel]:
     text = english_catalog() if catalog is None else catalog
     saved_service = FakeSavedService()
@@ -87,10 +91,23 @@ def _window(
         activity=ActivityViewModel(status=FakeRuns(), runner=sync_runner),
         problems=ProblemsViewModel(service=FakeProblems(), runner=sync_runner),
         on_problems_opened=on_problems_opened,
+        settings_factory=settings_factory,
     )
     qtbot.addWidget(window)
     window.show()
     return window, shell
+
+
+def _settings_factory(catalog: Catalog) -> Callable[[], SettingsViewModel]:
+    """A settings view model over fakes, built again on every call, as the app does."""
+    log = Log()
+    return lambda: SettingsViewModel(
+        base=Settings(),
+        save=FakeSave(log),
+        indexer=FakeIndexer(log),
+        maintenance=FakeMaintenance(log),
+        catalog=catalog,
+    )
 
 
 @pytest.fixture
@@ -157,26 +174,23 @@ def test_the_status_bar_details_button_opens_the_activity_tab(qtbot: QtBot) -> N
 
 
 def test_the_settings_button_calls_the_handler(qtbot: QtBot) -> None:
+    # M14-T05 locator edit: the gear is gone; the open-settings entry is now the Settings tab.
     catalog = english_catalog()
-    window, _shell = _window(qtbot, catalog=catalog)
-    calls: list[int] = []
-    window.set_settings_handler(lambda: calls.append(1))
+    window, _shell = _window(qtbot, catalog=catalog, settings_factory=_settings_factory(catalog))
 
-    window.top_bar.settings_button.click()
+    window.open_settings()
 
-    assert calls == [1]
-    assert window.top_bar.settings_button.text() == catalog.t("menu.settings")
+    assert window.current_tab() == TAB_SETTINGS
+    assert window.top_bar.tab_button(TAB_SETTINGS).text() == catalog.t("tab.settings")
 
 
 def test_the_language_menu_switches_the_catalog_and_the_tab_texts(qtbot: QtBot) -> None:
+    # M14-T05 locator edit: the language menu is the VI | EN toggle of the top bar.
     catalog = english_catalog()
     window, _shell = _window(qtbot, catalog=catalog)
     assert window.top_bar.tab_button(TAB_ACTIVITY).text() == "Activity"
-    vietnamese = dict(catalog.available())["vi"]
 
-    for action in window.top_bar.language_button.menu().actions():
-        if action.text() == vietnamese:
-            action.trigger()
+    window.top_bar.language_toggle.button("vi").click()
 
     assert catalog.language == "vi"
     assert window.top_bar.tab_button(TAB_ACTIVITY).text() == catalog.t("tab.activity")

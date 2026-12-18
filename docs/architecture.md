@@ -73,7 +73,7 @@ src/docsearch/
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
                  shell_vm.py, overview_vm.py, search_vm.py, ...), views/ (Qt only: main_window.py = the shell,
-                 top_bar.py, overview_page.py, search_page.py, activity_page.py, settings.py, ...), widgets/ (cards,
+                 top_bar.py, overview_page.py, search_page.py, activity_page.py, settings.py (dialog) + settings_page/panel/sections/general/advanced.py (Settings tab), window_tabs.py, ...), widgets/ (cards,
                  stat tiles, painted charts, result list), theme/ (tokens + QSS, M8), i18n/ (vi, en),
                  icons.py + icon_files.py with resources/icons/*.png (app icon pictures, D-096)
   __main__.py    `python -m docsearch` = the CLI (the desktop app starts the indexer with it)

@@ -224,14 +224,16 @@ def test_delete_asks_first_and_stops_the_indexer_on_yes(
 
 
 def test_settings_button_calls_the_opener(qtbot: QtBot) -> None:
+    # M14-T05 locator edit: the gear button is gone; the Settings tab button reports the tab.
     catalog = english_catalog()
     top_bar = TopBar(catalog)
     qtbot.addWidget(top_bar)
-    opened: list[bool] = []
-    top_bar.settings_clicked.connect(lambda: opened.append(True))
-    top_bar.settings_button.click()
-    assert opened == [True]
-    assert top_bar.settings_button.text() == catalog.t("menu.settings")
+    top_bar.add_tab("settings", "tab.settings")
+    opened: list[str] = []
+    top_bar.tab_chosen.connect(opened.append)
+    top_bar.tab_button("settings").click()
+    assert opened == ["settings"]
+    assert top_bar.tab_button("settings").text() == catalog.t("tab.settings")
 
 
 def test_wizard_has_two_pages_and_a_start_button(qtbot: QtBot) -> None:
