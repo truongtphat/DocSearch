@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T01 Bundled fonts · v0.30.0
+- What: Be Vietnam Pro and Inter (static 400/500/600, OFL-1.1) ship in `gui/resources/fonts` with `SHA256SUMS` and licence texts; `load_fonts` registers them at app start and falls back to Segoe UI with one log line when a file is missing or broken. Not applied to the theme yet (M14-T02). Bundled by the build and listed in the third-party notices.
+- Files: `src/docsearch/gui/theme/fonts.py`, `src/docsearch/gui/resources/fonts/`, `src/docsearch/gui/app.py`, `build/build_config.py`, `build/docsearch.spec`, `scripts/gen_notices.py`, `THIRD_PARTY_NOTICES.md`, `licenses/OFL-*.txt`, `tests/gui/test_fonts.py`.
+- Measurements: check.ps1 OK; six font files, about 1.6 MB.
+- Decisions: D-103 (already recorded). `QFontDatabase()` is deprecated in PySide 6.12; kept for now.
+
 ## 2026-12-18 · M14-T23 Feature baseline before any change
 - What: 28 baseline tests, one per feature-map row, driven through today's view models and services; a locator map so later M14 tasks edit one file; compat tests that load an M13-format config and an M13-schema index (user_version 11); reference screenshots in both themes (git-ignored).
 - Files: tests/gui/test_feature_baseline*.py, tests/gui/baseline_locators.py, tests/gui/baseline_support.py, tests/compat/.
