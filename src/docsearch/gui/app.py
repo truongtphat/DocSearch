@@ -16,6 +16,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtCore import QThreadPool
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication, QWidget
 
 from docsearch.common.errors import ConfigError
@@ -33,7 +34,7 @@ from docsearch.gui.container import (
 )
 from docsearch.gui.help import UserGuide
 from docsearch.gui.icons import app_icon
-from docsearch.gui.theme import apply_theme
+from docsearch.gui.theme import apply_theme, load_fonts
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
@@ -139,6 +140,7 @@ def run_smoke(config_file: Path | None = None) -> int:
         sys.stderr.write(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
+    _load_app_fonts()
     apply_theme(app)
     app.setWindowIcon(app_icon())
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
@@ -150,6 +152,14 @@ def run_smoke(config_file: Path | None = None) -> int:
     window.close()
     app.processEvents()
     return EXIT_OK
+
+
+def _load_app_fonts() -> None:
+    """Register the bundled fonts once, before the theme (M14-T01). Never raises.
+
+    The theme still uses Segoe UI; M14-T02 switches it to the families returned by ``load_fonts``.
+    """
+    load_fonts(QFontDatabase())
 
 
 def _write_error(text: str) -> None:
@@ -181,6 +191,7 @@ def main() -> int:
         _write_error(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
+    _load_app_fonts()
     apply_theme(app)
     app.setWindowIcon(app_icon())
     indexer = build_indexer()

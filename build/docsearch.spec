@@ -116,6 +116,9 @@ def _datas() -> list[tuple[str, str]]:
         items.append((str(picture), cfg.GUIDE_IMAGE_TARGET))
     for picture in sorted((ROOT / cfg.ICON_SOURCE).glob("*.png")):
         items.append((str(picture), cfg.ICON_TARGET))
+    for font in sorted((ROOT / cfg.FONT_SOURCE).glob("*")):
+        if font.is_file():
+            items.append((str(font), cfg.FONT_TARGET))
     items.extend(_agent_datas())
     return items
 

@@ -112,6 +112,18 @@ SUMATRA = Component(
     "https://www.sumatrapdfreader.org",
     "GPL-3.0.txt",
 )
+# The UI and numbers fonts (M14-T01, D-103): static font files, not Python packages. Their full
+# texts are in licenses/ (copied by scripts/build.ps1 with the other licence texts).
+BE_VIETNAM_PRO = Component(
+    "Be Vietnam Pro",
+    None,
+    "OFL-1.1",
+    "https://github.com/bettergui/BeVietnamPro",
+    "OFL-BeVietnamPro.txt",
+)
+INTER = Component("Inter", None, "OFL-1.1", "https://github.com/rsms/inter", "OFL-Inter.txt")
+FONTS: tuple[Component, ...] = (BE_VIETNAM_PRO, INTER)
+FONT_VERSION = "static 400, 500, 600"
 
 
 def installed_version(dist: str) -> str:
@@ -174,6 +186,9 @@ def render_notices(
         "restriction (the RAR code may not be used to create RAR archives), is in",
         "`licenses/7-Zip-License.txt`; source code is available from its home page.",
         "",
+        "Be Vietnam Pro and Inter are used unchanged under the SIL Open Font License 1.1. Their",
+        "licence texts are in `licenses/OFL-BeVietnamPro.txt` and `licenses/OFL-Inter.txt`.",
+        "",
     ]
     return "\n".join(lines)
 
@@ -233,6 +248,11 @@ def _rows(
     return rows, missing
 
 
+def font_rows() -> list[tuple[Component, str]]:
+    """The rows of the bundled fonts; they have no installed version to read."""
+    return [(component, FONT_VERSION) for component in FONTS]
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Write THIRD_PARTY_NOTICES.md.")
     parser.add_argument("--out", type=Path, required=True, help="Markdown file to write")
@@ -252,6 +272,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if missing:
         sys.stderr.write(f"missing for the notices: {', '.join(missing)}\n")
         return EXIT_MISSING
+    rows.extend(font_rows())
     args.out.write_text(render_notices(rows, repo_url=args.repo_url), encoding="utf-8")
     if args.texts_out is not None:
         for component, _version in rows:

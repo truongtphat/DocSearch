@@ -88,3 +88,6 @@ ICON_FILE = "build/icon/DocSearch.ico"
 # The app icon pictures (D-096): gui/icons.py reads them at run time from resource_dir().
 ICON_SOURCE = "src/docsearch/gui/resources/icons"
 ICON_TARGET = f"{RESOURCE_PACKAGE}/gui/resources/icons"
+# The bundled fonts (M14-T01, D-103): gui/theme/fonts.py reads them from resource_dir().
+FONT_SOURCE = "src/docsearch/gui/resources/fonts"
+FONT_TARGET = f"{RESOURCE_PACKAGE}/gui/resources/fonts"

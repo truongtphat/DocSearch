@@ -11,16 +11,20 @@ from __future__ import annotations
 from PySide6.QtGui import QColor, QFont, QPalette
 from PySide6.QtWidgets import QApplication
 
+from docsearch.gui.theme.fonts import FONT_FILES, FontFamilies, load_fonts
 from docsearch.gui.theme.stylesheet import build_stylesheet
 from docsearch.gui.theme.tokens import TOKENS, Gradient, Tokens
 
 __all__ = [
+    "FONT_FILES",
     "TOKENS",
+    "FontFamilies",
     "Gradient",
     "Tokens",
     "apply_theme",
     "build_palette",
     "build_stylesheet",
+    "load_fonts",
     "qcolor",
     "rgba_color",
 ]

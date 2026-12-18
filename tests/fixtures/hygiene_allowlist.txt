@@ -16,3 +16,6 @@ office-binary:docs/img/gui/*.png
 # D-096: the owner's app and installer icon pictures (no document content)
 office-binary:src/docsearch/gui/resources/icons/*.png
 office-binary:build/assets/*.png
+
+# D-103: bundled fonts (Be Vietnam Pro, Inter; OFL-1.1)
+office-binary:src/docsearch/gui/resources/fonts/*.ttf

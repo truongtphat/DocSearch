@@ -63,12 +63,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
 
 ## Tasks
 
-- [ ] **M14-T01 · Bundled fonts**
+- [x] **M14-T01 · Bundled fonts**
   - **Files:** `src/docsearch/gui/resources/fonts/` (TTF files + `OFL.txt` + `SHA256SUMS`), `src/docsearch/gui/theme/fonts.py`, `build/docsearch.spec`, `THIRD_PARTY_NOTICES.md` (via `scripts/gen_notices.py`), `tests/gui/test_fonts.py`
   - **Depends on:** M13-T15, M14-T23
   - **Do:** add static Be Vietnam Pro (400/500/600) and Inter (400/500/600) from their official releases; `load_fonts(QFontDatabase) -> FontFamilies` registers them and reports which loaded; a missing or broken file falls back to Segoe UI with one log line (no crash). The bundle includes the fonts; the notices list OFL-1.1.
   - **Done when:** the fonts load in the app and the smoke run; the fallback is tested; the file hashes match `SHA256SUMS` (test); the frozen build contains them.
-  - **Result:**
+  - **Result:** 2026-12-18 – Be Vietnam Pro and Inter (400/500/600, OFL-1.1) bundled in gui/resources/fonts with SHA256SUMS; theme/fonts.py load_fonts registers them at start, Segoe UI fallback with one log line; build, notices and hygiene updated; 12 tests; check.ps1 OK
 
 - [ ] **M14-T02 · Light tokens and type scale**
   - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/gui/theme/stylesheet.py`, `tests/gui/test_theme.py`

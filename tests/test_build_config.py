@@ -24,6 +24,7 @@ NOTICES = REPO / "THIRD_PARTY_NOTICES.md"
 GEN_NOTICES = REPO / "scripts" / "gen_notices.py"
 GPL_TEXT = REPO / "licenses" / "GPL-3.0.txt"
 SRC = REPO / "src" / "docsearch"
+OFL_TEXTS = ("OFL-BeVietnamPro.txt", "OFL-Inter.txt")  # the fonts' licence texts (D-103)
 
 
 def _load(path: Path, name: str) -> ModuleType:
@@ -398,3 +399,43 @@ def test_gitignore_ignores_the_drawn_icon_folder() -> None:
     gitignore = (REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
 
     assert "build/icon/" in gitignore
+
+
+def test_build_config_bundles_the_fonts_and_their_ofl_texts(cfg: ModuleType) -> None:
+    source = REPO / cfg.FONT_SOURCE
+    spec_text = SPEC.read_text(encoding="utf-8")
+    fonts = (
+        "BeVietnamPro-Regular.ttf",
+        "BeVietnamPro-Medium.ttf",
+        "BeVietnamPro-SemiBold.ttf",
+        "Inter-Regular.ttf",
+        "Inter-Medium.ttf",
+        "Inter-SemiBold.ttf",
+    )
+
+    for name in (*fonts, *OFL_TEXTS):
+        assert (source / name).is_file(), name
+    assert cfg.FONT_TARGET == "docsearch/gui/resources/fonts"
+    assert "cfg.FONT_SOURCE" in spec_text
+    assert "cfg.FONT_TARGET" in spec_text
+
+
+def test_build_ships_the_ofl_texts_next_to_the_programs() -> None:
+    for name in OFL_TEXTS:
+        assert (REPO / "licenses" / name).is_file(), name
+
+
+def test_gen_notices_lists_both_fonts_under_ofl(notices: ModuleType) -> None:
+    text = notices.render_notices(notices.font_rows(), repo_url="")
+
+    assert "| Be Vietnam Pro | static 400, 500, 600 | OFL-1.1 |" in text
+    assert "| Inter | static 400, 500, 600 | OFL-1.1 |" in text
+    assert "licenses/OFL-BeVietnamPro.txt" in text
+    assert "licenses/OFL-Inter.txt" in text
+
+
+def test_committed_notices_list_both_fonts_under_ofl() -> None:
+    text = NOTICES.read_text(encoding="utf-8")
+
+    assert "| Be Vietnam Pro | static 400, 500, 600 | OFL-1.1 |" in text
+    assert "| Inter | static 400, 500, 600 | OFL-1.1 |" in text

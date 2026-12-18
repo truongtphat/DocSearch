@@ -420,6 +420,7 @@ APPROVED_ALLOWLIST = [
     ("office-binary", "docs/img/gui/*.png"),  # D-055: synthetic GUI screenshots
     ("office-binary", "src/docsearch/gui/resources/icons/*.png"),  # D-096: app icon pictures
     ("office-binary", "build/assets/*.png"),  # D-096: installer icon picture
+    ("office-binary", "src/docsearch/gui/resources/fonts/*.ttf"),  # D-103: bundled fonts, OFL-1.1
 ]
 
 
