@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T04 Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips · v0.33.0
+- What: reusable widgets that only set theme properties (no styles of their own): `ActionButton` (primary, secondary, ghost, danger) and `ConfirmButton` (two clicks, times out, Esc disarms), `FilterChip`/`ChipGroup` with counts, `PageChip`, `Keycap`, `StatusPill` (never under 24 px), a non-blocking bottom-right `Toast` (2.5 s, replaces instead of stacking), and `icon_buttons_without_tooltip` for the per-screen tooltip tests. Not wired into screens yet.
+- Files: `src/docsearch/gui/widgets/{buttons,chips,keycap,pill,polish,toast,tooltips}.py`, `tests/gui/test_widgets_*.py`, `tests/gui/conftest.py`.
+- Measurements: check.ps1 OK; the GUI suite crashed in about half of the runs with the new tests (Qt abort while a thread-pool job of an earlier test was still reading saved searches); an autouse fixture now drains the pool after every test, and three full runs were clean.
+- Decisions: none.
+
 ## 2026-12-18 · M14-T03 Dark theme and theme setting · v0.32.0
 - What: dark tokens (plan §2.2), setting `theme = system | light | dark` (default `system`, old configs load unchanged), `platform/app_mode.py` reads the Windows app mode, and a `ThemeController` restyles a running app (palette, font, stylesheet, custom-painted widgets) without a restart. `TOKENS` now always reads the active theme, so existing screens follow it. Colours that were cached at import (result rows, log severity, preview highlights) are read at paint time. Light `muted` darkened to `#5A6A80` so every text token meets 4.5:1 in both themes (disabled text is exempt). `config/loader.py` was split (`validation.py`, `render.py`) with no behaviour change. The screenshot skill's `--dark` run now shows the real dark theme.
 - Files: `src/docsearch/gui/theme/` (dark, controller, apply, tokens), `src/docsearch/platform/app_mode.py`, `src/docsearch/config/`, `src/docsearch/gui/widgets/` (row_paint, result_delegate, grouped_delegate, preview), `src/docsearch/gui/views/log_table.py`, `.claude/skills/docsearch-gui-screenshot/`.

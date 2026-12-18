@@ -7,6 +7,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QCoreApplication, QThreadPool
 
 from docsearch.common.paths import ENV_DATA_DIR
 
@@ -36,3 +37,16 @@ def isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv(ENV_DATA_DIR, str(data_dir))
     monkeypatch.delenv(ENV_CONFIG, raising=False)
     yield data_dir
+
+
+@pytest.fixture(autouse=True)
+def drained_thread_pool() -> Iterator[None]:
+    """Let the Qt thread pool finish before the next test (M14-T04).
+
+    A pool job started by one test (a view model reading its lists) could still be running
+    while pytest-qt processed events in a later test's teardown; Qt then aborted the process.
+    """
+    yield
+    QThreadPool.globalInstance().waitForDone(10_000)
+    if QCoreApplication.instance() is not None:
+        QCoreApplication.processEvents()

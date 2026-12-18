@@ -84,12 +84,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** both palettes pass the literal and diacritic tests; switching the theme in a running app restyles every open screen (test); text/background contrast is ≥ 4.5:1 for every text token (test).
   - **Result:** 2026-12-18 – Dark tokens, theme setting (system/light/dark), platform app_mode, ThemeController restyling a running app; TOKENS follows the active theme and paint-time colours replace import-time caches; both palettes meet 4.5:1; config loader split; screenshot skill --dark shows the dark theme; one fix round; check.ps1 OK
 
-- [ ] **M14-T04 · Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips**
+- [x] **M14-T04 · Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips**
   - **Files:** `src/docsearch/gui/widgets/{buttons,chips,keycap,pill,toast}.py`, tests
   - **Depends on:** M14-T02
   - **Do:** small reusable widgets for the variants in §4.1 (primary, secondary, ghost, danger with confirmation), filter chips with a count, page chips, keycaps, status pills, and a non-blocking toast (bottom right, 2.5 s). Every icon-only button needs a tooltip with its shortcut (a test walks all widgets).
   - **Done when:** each widget is tested for its states (hover, focus, disabled, selected); the tooltip test passes on every screen.
-  - **Result:**
+  - **Result:** 2026-12-18 – ActionButton variants, ConfirmButton, FilterChip/ChipGroup, PageChip, Keycap, StatusPill, Toast and the icon-button tooltip checker, theme properties only, both themes, diacritic fit; autouse fixture drains the Qt pool (fixes a Qt abort in the GUI suite); check.ps1 OK. Per-screen tooltip tests come with each screen task
 
 - [ ] **M14-T05 · Top bar, four tabs and the Settings tab shell**
   - **Files:** `src/docsearch/gui/views/{top_bar,shell_window,main_window}.py`, `src/docsearch/gui/views/settings.py` (becomes a page), `src/docsearch/gui/app.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
