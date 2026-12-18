@@ -4,11 +4,17 @@ spacing, type size, control height and font.
 Plain Python with no Qt import, so it can be read anywhere in ``gui`` and in tests. Colours are
 ``"#RRGGBB"`` strings. The light values follow ``docs/ui-ux-refactor-plan.md`` section 2.1, 3 and 4.
 The tray, tag, chart and highlight-rgba values are unchanged. Change the look by editing this file.
+
+M14-T03: ``LIGHT_TOKENS`` is the light set and ``dark.py`` holds the dark one. ``TOKENS`` is a proxy
+that always reads the active set, so the ~100 call sites that read ``TOKENS.x`` at paint or build
+time follow the theme without an edit. The active set is the one piece of process state in this
+package: the app shows one theme at a time, so one holder is enough (set by the theme controller).
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, cast
 
 
 @dataclass(frozen=True, slots=True)
@@ -30,7 +36,7 @@ class Tokens:
     border_strong: str = "#CBD5E1"
     text: str = "#0F172A"
     text_secondary: str = "#475569"
-    muted: str = "#64748B"
+    muted: str = "#5A6A80"
     disabled_text: str = "#94A3B8"
     primary: str = "#1A73E8"
     primary_hover: str = "#1557B0"
@@ -114,4 +120,41 @@ class Tokens:
     tile_number_size_pt: int = 22
 
 
-TOKENS = Tokens()
+LIGHT_TOKENS: Tokens = Tokens()
+
+
+class _ActiveHolder:
+    """The token set the app shows now; light until the theme controller changes it."""
+
+    __slots__ = ("current",)
+
+    def __init__(self) -> None:
+        self.current: Tokens = LIGHT_TOKENS
+
+
+_ACTIVE = _ActiveHolder()
+
+
+class _ActiveTokens:
+    """Reads and writes go to the active set; a write fails as it does on a frozen ``Tokens``."""
+
+    __slots__ = ()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(_ACTIVE.current, name)
+
+    def __setattr__(self, name: str, value: Any) -> None:
+        setattr(_ACTIVE.current, name, value)
+
+
+TOKENS: Tokens = cast(Tokens, _ActiveTokens())
+
+
+def set_active_tokens(tokens: Tokens) -> None:
+    """Make ``tokens`` the set that ``TOKENS`` reads from now on."""
+    _ACTIVE.current = tokens
+
+
+def active_tokens() -> Tokens:
+    """The token set currently shown (the value behind ``TOKENS``)."""
+    return _ACTIVE.current

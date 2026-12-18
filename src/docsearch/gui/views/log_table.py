@@ -26,12 +26,15 @@ from docsearch.gui.viewmodels.log_rows import LogRow
 
 HEADER_KEYS: Final = ("log.col_time", "log.col_program", "log.col_level", "log.col_message")
 MESSAGE_COLUMN: Final = 3
-SEVERITY_COLOURS: Final[dict[str, str]] = {"error": TOKENS.danger, "warning": TOKENS.warning}
 
 
 def _colour_of(row: LogRow) -> str | None:
     """The theme colour of a line, or None for an ordinary line."""
-    return SEVERITY_COLOURS.get(row.severity)
+    if row.severity == "error":
+        return TOKENS.danger
+    if row.severity == "warning":
+        return TOKENS.warning
+    return None
 
 
 class LogTableModel(QAbstractTableModel):

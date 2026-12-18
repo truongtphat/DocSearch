@@ -34,7 +34,13 @@ from docsearch.gui.container import (
 )
 from docsearch.gui.help import UserGuide
 from docsearch.gui.icons import app_icon
-from docsearch.gui.theme import FontFamilies, apply_theme, apply_theme_fonts, load_fonts
+from docsearch.gui.theme import (
+    FontFamilies,
+    ThemeController,
+    apply_theme,
+    apply_theme_fonts,
+    load_fonts,
+)
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
@@ -42,6 +48,7 @@ from docsearch.gui.views.log_bundle_dialog import LogBundleDialog
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.settings import SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
+from docsearch.platform.app_mode import windows_app_mode
 from docsearch.platform.hotkey import default_registrar
 from docsearch.services.diagnostics import log_start
 from docsearch.services.metrics import build_metrics_sampler
@@ -144,6 +151,7 @@ def run_smoke(config_file: Path | None = None) -> int:
     apply_theme(app)
     apply_theme_fonts(app, fonts)
     app.setWindowIcon(app_icon())
+    _start_theme(app, fonts, settings)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     window = _make_window(gui, on_problems_opened=_nothing)
     window.show()
@@ -153,6 +161,11 @@ def run_smoke(config_file: Path | None = None) -> int:
     window.close()
     app.processEvents()
     return EXIT_OK
+
+
+def _start_theme(app: QApplication, fonts: FontFamilies, settings: Settings) -> ThemeController:
+    """Apply the ``theme`` setting (M14-T03); the controller is a child of ``app``."""
+    return ThemeController(app, fonts, settings.theme, windows_app_mode)
 
 
 def _load_app_fonts() -> FontFamilies:
@@ -196,6 +209,7 @@ def main() -> int:
     apply_theme(app)
     apply_theme_fonts(app, fonts)
     app.setWindowIcon(app_icon())
+    _start_theme(app, fonts, settings)
     indexer = build_indexer()
     gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
     _run_first_run_wizard(settings, gui)

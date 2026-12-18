@@ -6,6 +6,7 @@ the row, so a row costs no font lookups beyond its own text.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import datetime
 from typing import NamedTuple
 
@@ -22,24 +23,48 @@ PADDING_Y = 6
 # Width of the arrow area at the right end of a file row (the arrow sits in its middle).
 ARROW_ZONE_PX = 28
 TAG_GAP = 8
-TEXT_COLOR = qcolor(TOKENS.text)
-FOLDER_COLOR = qcolor(TOKENS.muted)
-TAG_COLOR = qcolor(TOKENS.warning)
 BADGE_WIDTH = 36
 BADGE_HEIGHT = 20
 BADGE_RADIUS = 4
 BADGE_GAP = 12
-BADGE_INK = qcolor(TOKENS.primary_text)
-# Catalog key of the badge text and the token colour of its background, per file kind.
-_BADGES: dict[FileKind, tuple[str, str]] = {
-    FileKind.PDF: ("kind.badge_pdf", TOKENS.badge_pdf),
-    FileKind.DOCX: ("kind.badge_docx", TOKENS.badge_word),
-    FileKind.DOC: ("kind.badge_doc", TOKENS.badge_word),
-    FileKind.XLSX: ("kind.badge_xlsx", TOKENS.badge_excel),
-    FileKind.EINVOICE: ("kind.badge_einvoice", TOKENS.badge_other),
-    FileKind.OTHER_XML: ("kind.badge_other_xml", TOKENS.badge_other),
-    FileKind.UNKNOWN: ("kind.badge_unknown", TOKENS.badge_other),
+# Catalog key of the badge text and the token colour of its background, per file kind. The colours
+# are read through ``TOKENS`` at each call, so they follow the active theme.
+_BADGES: dict[FileKind, tuple[str, Callable[[], str]]] = {
+    FileKind.PDF: ("kind.badge_pdf", lambda: TOKENS.badge_pdf),
+    FileKind.DOCX: ("kind.badge_docx", lambda: TOKENS.badge_word),
+    FileKind.DOC: ("kind.badge_doc", lambda: TOKENS.badge_word),
+    FileKind.XLSX: ("kind.badge_xlsx", lambda: TOKENS.badge_excel),
+    FileKind.EINVOICE: ("kind.badge_einvoice", lambda: TOKENS.badge_other),
+    FileKind.OTHER_XML: ("kind.badge_other_xml", lambda: TOKENS.badge_other),
+    FileKind.UNKNOWN: ("kind.badge_unknown", lambda: TOKENS.badge_other),
 }
+
+
+def text_colour() -> QColor:
+    """The ink of body text, read from the active theme at each call."""
+    return qcolor(TOKENS.text)
+
+
+def folder_colour() -> QColor:
+    """The ink of folder and secondary text."""
+    return qcolor(TOKENS.muted)
+
+
+def tag_colour() -> QColor:
+    """The ink of a tag such as "Các mục" (warning token)."""
+    return qcolor(TOKENS.warning)
+
+
+def badge_ink() -> QColor:
+    """The ink of the text inside a file-type badge."""
+    return qcolor(TOKENS.primary_text)
+
+
+def __getattr__(name: str) -> QColor:
+    """``TAG_COLOR`` is kept for old imports: the current tag colour at each access."""
+    if name == "TAG_COLOR":
+        return tag_colour()
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 class TextStyle(NamedTuple):
@@ -65,8 +90,8 @@ class RowStyles(NamedTuple):
     @staticmethod
     def of(font: QFont) -> RowStyles:
         """The styles for a row drawn in ``font``."""
-        plain = TextStyle(font, TEXT_COLOR).with_bold(False)
-        return RowStyles(plain, plain.with_bold(True), TextStyle(font, FOLDER_COLOR))
+        plain = TextStyle(font, text_colour()).with_bold(False)
+        return RowStyles(plain, plain.with_bold(True), TextStyle(font, folder_colour()))
 
 
 def line_height(font: QFont) -> int:
@@ -126,7 +151,8 @@ def elide(font: QFont, text: str, width: int) -> str:
 
 def badge_for(kind: FileKind) -> tuple[str, str]:
     """The catalog key of the badge text and the token colour (``#RRGGBB``) for ``kind``."""
-    return _BADGES[kind]
+    key, colour = _BADGES[kind]
+    return key, colour()
 
 
 def draw_badge(
@@ -145,7 +171,7 @@ def draw_badge(
     painter.setBrush(qcolor(colour))
     painter.drawRoundedRect(box, BADGE_RADIUS, BADGE_RADIUS)
     painter.setFont(styles.bold.font)
-    painter.setPen(BADGE_INK)
+    painter.setPen(badge_ink())
     painter.drawText(box, Qt.AlignmentFlag.AlignCenter, catalog.t(key))
     return box.right() + BADGE_GAP
 

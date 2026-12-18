@@ -19,7 +19,6 @@ from docsearch.gui.widgets.result_list import ResultListModel, RowKind
 from docsearch.gui.widgets.row_paint import (
     PADDING_X,
     PADDING_Y,
-    TAG_COLOR,
     TAG_GAP,
     RowStyles,
     TextStyle,
@@ -31,14 +30,13 @@ from docsearch.gui.widgets.row_paint import (
     elide,
     modified_day,
     snippet_top,
+    tag_colour,
     unit_text,
 )
 
 ROW_HEIGHT = 72
 SUB_ROW_HEIGHT = 40
 SELECTION_BAR_PX = 3
-SELECTION_COLOR = qcolor(TOKENS.selection)
-BAR_COLOR = qcolor(TOKENS.primary)
 
 
 class HitDelegate(QStyledItemDelegate):
@@ -81,9 +79,10 @@ class HitDelegate(QStyledItemDelegate):
     ) -> None:
         rect = option.rect
         if bool(option.state & QStyle.StateFlag.State_Selected):
-            painter.fillRect(rect, SELECTION_COLOR)
+            painter.fillRect(rect, qcolor(TOKENS.selection))
             painter.fillRect(
-                QRect(rect.left(), rect.top(), SELECTION_BAR_PX, rect.height()), BAR_COLOR
+                QRect(rect.left(), rect.top(), SELECTION_BAR_PX, rect.height()),
+                qcolor(TOKENS.primary),
             )
         entry = self._model.entry_at(index.row())
         if entry is None or entry.hit is None:
@@ -149,7 +148,7 @@ class HitDelegate(QStyledItemDelegate):
         right = area.right()
         if tag:
             right = draw_text_left_of(
-                painter, TextStyle(bold.font, TAG_COLOR), right, area.top(), tag
+                painter, TextStyle(bold.font, tag_colour()), right, area.top(), tag
             )
             right -= TAG_GAP
         name = elide(bold.font, hit.file_path.name, right - area.left())

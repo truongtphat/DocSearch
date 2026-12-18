@@ -19,7 +19,6 @@ from docsearch.gui.widgets.row_paint import (
     ARROW_ZONE_PX,
     PADDING_X,
     PADDING_Y,
-    TAG_COLOR,
     TAG_GAP,
     RowStyles,
     TextStyle,
@@ -30,11 +29,11 @@ from docsearch.gui.widgets.row_paint import (
     elide,
     line_height,
     snippet_top,
+    tag_colour,
     unit_text,
 )
 
 ARROW_SIZE_PX = 8
-ARROW_COLOR = qcolor(TOKENS.muted)
 SUB_INDENT_PX = 28
 SUB_GAP_PX = 8
 
@@ -63,7 +62,7 @@ class GroupedRowPainter:
         if hit.needs_ocr:
             tag = self._catalog.t("bucket.ocr_pending")
             head_right = draw_text_left_of(
-                painter, TextStyle(styles.bold.font, TAG_COLOR), head_right, area.top(), tag
+                painter, TextStyle(styles.bold.font, tag_colour()), head_right, area.top(), tag
             )
             head_right -= TAG_GAP
         name = elide(styles.bold.font, hit.file_path.name, head_right - area.left())
@@ -105,7 +104,7 @@ class GroupedRowPainter:
             points = [(cx - half / 2, cy - half), (cx - half / 2, cy + half), (cx + half, cy)]
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(ARROW_COLOR)
+        painter.setBrush(qcolor(TOKENS.muted))
         painter.drawPolygon(QPolygonF([QPointF(x, y) for x, y in points]))
 
     def _draw_folder_units(

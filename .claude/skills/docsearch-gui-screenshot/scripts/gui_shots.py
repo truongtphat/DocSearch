@@ -11,10 +11,11 @@ app builds it. Every tab, the settings dialog, the first-run wizard and the prev
 of a Word result are grabbed to PNG files. The results are selected through the result list
 itself, so the preview loads the way it does for a user.
 Widgets are never shown on screen (``WA_DontShowOnScreen``) but use the Windows platform so
-that fonts render. ``--dark`` forces the Qt dark colour scheme (it stands in for Windows dark
-mode, D-068) and adds ``-dark`` to every file name. Exit codes: 0 all files written, 1 a grab was
-blank or the run failed, 2 bad arguments. Output lines are ``OK <file> <w>x<h>``, ``BLANK <file>``
-or a failure line; no document text or paths are printed.
+that fonts render. ``--dark`` sets the ``theme`` setting to ``dark`` (the app's dark tokens,
+M14-T03) and forces the Qt dark colour scheme for native parts; every file name gets ``-dark``.
+Exit codes: 0 all files written, 1 a grab was blank or the run failed, 2 bad arguments. Output
+lines are ``OK <file> <w>x<h>``, ``BLANK <file>`` or a failure line; no document text or paths are
+printed.
 """
 
 from __future__ import annotations
@@ -52,7 +53,7 @@ from docsearch.gui.container import (
     config_loader,
     config_saver,
 )
-from docsearch.gui.theme import apply_theme
+from docsearch.gui.theme import ThemeController, apply_theme
 from docsearch.gui.viewmodels.agents_vm import AgentWarning
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
@@ -75,6 +76,7 @@ from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
+from docsearch.platform.app_mode import windows_app_mode
 from docsearch.search.query import MatchType
 from docsearch.services.agent_access import AgentAccessService
 from docsearch.services.indexing import IndexingService, open_default_index
@@ -365,7 +367,8 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     _quiet_library_logs()
     docs = work / "docs"
     words = build_corpus(work, docs)
-    settings = Settings(roots=(docs,), ui_language=lang)
+    theme = "dark" if dark else "light"
+    settings = Settings(roots=(docs,), ui_language=lang, theme=theme)
     config_file = work / "config.toml"
     write_settings(settings, config_file)
     IndexingService(settings).run(RunKind.MANUAL)
@@ -375,6 +378,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     seed_agent_apps(config_file)
     app = _application(dark)
     apply_theme(app)
+    ThemeController(app, None, settings.theme, windows_app_mode)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     gui.catalog.set_language(lang)
     window = _make_window(gui, on_problems_opened=_nothing)

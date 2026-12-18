@@ -77,12 +77,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the literal-colour test still passes; a test checks every text-bearing control's minimum height against the font's ascent + descent for a stacked-diacritic sample (`Ệ ổ ữ ậ ặ`).
   - **Result:** 2026-12-18 – Light tokens (plan §2.1), type scale, spacing and radii; button, chip, page-chip, keycap, pill and focus rules; bundled fonts applied via apply_theme_fonts with Segoe UI fallback; stylesheet split; diacritic height test for 7 control kinds; check.ps1 OK
 
-- [ ] **M14-T03 · Dark theme and theme setting**
+- [x] **M14-T03 · Dark theme and theme setting**
   - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/platform/app_mode.py`, `src/docsearch/config/…` (setting `theme`), `src/docsearch/gui/app.py`, tests
   - **Depends on:** M14-T02
   - **Do:** dark tokens (§2.2); setting `theme = system | light | dark` (default `system`); `platform.app_mode` reads the Windows app mode; the palette and stylesheet are rebuilt when the setting changes, without a restart.
   - **Done when:** both palettes pass the literal and diacritic tests; switching the theme in a running app restyles every open screen (test); text/background contrast is ≥ 4.5:1 for every text token (test).
-  - **Result:**
+  - **Result:** 2026-12-18 – Dark tokens, theme setting (system/light/dark), platform app_mode, ThemeController restyling a running app; TOKENS follows the active theme and paint-time colours replace import-time caches; both palettes meet 4.5:1; config loader split; screenshot skill --dark shows the dark theme; one fix round; check.ps1 OK
 
 - [ ] **M14-T04 · Shared widgets: buttons, chips, keycaps, pills, toasts, tooltips**
   - **Files:** `src/docsearch/gui/widgets/{buttons,chips,keycap,pill,toast}.py`, tests

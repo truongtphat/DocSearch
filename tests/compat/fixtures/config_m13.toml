@@ -8,6 +8,7 @@ ocr_dpi = 300
 tessdata_model = "fast"
 languages = ["vi", "en"]
 ui_language = "en"
+theme = "system"
 notifications = true
 group_by_file = true
 advanced_open = false

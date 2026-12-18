@@ -73,6 +73,8 @@ class Settings:
     tessdata_model: str = "fast"  # "fast" | "best"
     languages: tuple[str, ...] = ("vi", "en")
     ui_language: str = "vi"
+    # Colour theme (M14-T03): "system" follows Windows app mode, or "light" / "dark".
+    theme: str = "system"
     notifications: bool = True  # desktop notifications; read by the notifier (M5-T09)
     # Show search results one row per file, expandable to its hits (M8-T12); the search tab
     # saves a change of its "Group by file" box here.

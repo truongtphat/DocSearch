@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T03 Dark theme and theme setting · v0.32.0
+- What: dark tokens (plan §2.2), setting `theme = system | light | dark` (default `system`, old configs load unchanged), `platform/app_mode.py` reads the Windows app mode, and a `ThemeController` restyles a running app (palette, font, stylesheet, custom-painted widgets) without a restart. `TOKENS` now always reads the active theme, so existing screens follow it. Colours that were cached at import (result rows, log severity, preview highlights) are read at paint time. Light `muted` darkened to `#5A6A80` so every text token meets 4.5:1 in both themes (disabled text is exempt). `config/loader.py` was split (`validation.py`, `render.py`) with no behaviour change. The screenshot skill's `--dark` run now shows the real dark theme.
+- Files: `src/docsearch/gui/theme/` (dark, controller, apply, tokens), `src/docsearch/platform/app_mode.py`, `src/docsearch/config/`, `src/docsearch/gui/widgets/` (row_paint, result_delegate, grouped_delegate, preview), `src/docsearch/gui/views/log_table.py`, `.claude/skills/docsearch-gui-screenshot/`.
+- Measurements: check.ps1 OK; one fix round. Tray icon colours stay cached (same in both themes). The Settings control for the theme comes with the Settings tab task.
+- Decisions: none new (D-103: D-068 now means "the chosen theme's palette").
+
 ## 2026-12-18 · M14-T02 Light tokens and type scale · v0.31.0
 - What: the M8 palette is replaced by the plan's light tokens (canvas, surfaces, borders, text, cobalt accent, highlight and status colours); type scale, 4 px spacing grid and radii are tokens; the stylesheet gains button variants (primary, secondary, ghost, danger), chips, page chips, keycaps, status pills and a 2 px focus ring. The app uses Be Vietnam Pro and Inter through `apply_theme_fonts` and falls back to Segoe UI. `stylesheet.py` was split (`stylesheet_controls.py`, `families.py`) with no behaviour change.
 - Files: `src/docsearch/gui/theme/` (tokens, stylesheet, stylesheet_controls, families, fonts, __init__), `src/docsearch/gui/app.py`, `tests/gui/test_theme_light.py`.

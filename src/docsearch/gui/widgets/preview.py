@@ -46,8 +46,16 @@ from docsearch.gui.theme import TOKENS, qcolor, rgba_color
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.services.preview import PagePreview
 
-HIGHLIGHT_RGBA = TOKENS.highlight_rgba
-CURRENT_RGBA = TOKENS.current_rgba
+
+def __getattr__(name: str) -> tuple[int, int, int, int]:
+    """``HIGHLIGHT_RGBA`` and ``CURRENT_RGBA`` for old imports: the active theme's value."""
+    if name == "HIGHLIGHT_RGBA":
+        return TOKENS.highlight_rgba
+    if name == "CURRENT_RGBA":
+        return TOKENS.current_rgba
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 ZOOM_STEP = 1.15
 PAGE_VIEW = 0
 TEXT_VIEW = 1
@@ -245,7 +253,7 @@ class PreviewWidget(QWidget):
     def _paint_highlights(self) -> None:
         current = self._vm.highlight_index
         for index, item in enumerate(self._rects):
-            rgba = CURRENT_RGBA if index == current else HIGHLIGHT_RGBA
+            rgba = TOKENS.current_rgba if index == current else TOKENS.highlight_rgba
             item.setBrush(_brush(rgba))
         if self._rects:
             self._page.ensureVisible(self._rects[min(current, len(self._rects) - 1)])
@@ -293,5 +301,5 @@ def _add_rect(
 
 def _highlight_format(current: bool) -> QTextCharFormat:
     fmt = QTextCharFormat()
-    fmt.setBackground(_brush(CURRENT_RGBA if current else HIGHLIGHT_RGBA))
+    fmt.setBackground(_brush(TOKENS.current_rgba if current else TOKENS.highlight_rgba))
     return fmt

@@ -39,7 +39,7 @@ LIGHT_COLOURS: dict[str, str] = {
     "border_strong": "#CBD5E1",
     "text": "#0F172A",
     "text_secondary": "#475569",
-    "muted": "#64748B",
+    "muted": "#5A6A80",
     "disabled_text": "#94A3B8",
     "primary": "#1A73E8",
     "primary_hover": "#1557B0",

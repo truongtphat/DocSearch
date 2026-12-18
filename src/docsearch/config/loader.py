@@ -6,24 +6,23 @@ then ``os.replace``). Unknown keys are logged by key name only, never by value.
 
 from __future__ import annotations
 
-import json
 import logging
 import tomllib
-from collections.abc import Iterable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeGuard
+from typing import Any
 
 from docsearch.common.errors import ConfigError
 from docsearch.common.paths import config_path
+from docsearch.config.render import render_settings
 from docsearch.config.settings import (
-    KNOWN_LANGUAGES,
     AgentSettings,
     ClassifySettings,
     ConfidenceSettings,
     Settings,
-    is_clock_time,
 )
+from docsearch.config.validation import is_int, is_number, validate_fields
 from docsearch.domain.enums import OcrMode
 
 _LOG = logging.getLogger("docsearch.config")
@@ -40,6 +39,7 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "tessdata_model",
         "languages",
         "ui_language",
+        "theme",
         "notifications",
         "group_by_file",
         "advanced_open",
@@ -63,12 +63,6 @@ _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_cover
 PREVIOUS_DEFAULT_GLOBS: tuple[str, ...] = ("*.pdf", "*.docx", "*.doc", "*.xlsx")
 _CONFIDENCE_KEYS: frozenset[str] = frozenset({"good_min", "fair_min"})
 _AGENTS_KEYS: frozenset[str] = frozenset({"enabled", "warning_version"})
-_TESSDATA_MODELS: frozenset[str] = frozenset({"fast", "best"})
-_UI_LANGUAGES: frozenset[str] = frozenset({"vi", "en"})
-_WORKERS_RANGE: tuple[int, int] = (1, 32)
-_DPI_RANGE: tuple[int, int] = (150, 600)
-_AUTO_PAUSE_CPU_RANGE: tuple[int, int] = (10, 100)
-_LOG_KEEP_DAYS: frozenset[int] = frozenset({30, 90, 120})
 
 
 def default_settings() -> Settings:
@@ -82,19 +76,19 @@ def load_settings(path: Path | None = None) -> Settings:
     if not target.is_file():
         return default_settings()
     settings = _parse(_read_table(target), target)
-    _validate(settings, target)
+    validate_fields(settings, target)
     return settings
 
 
 def validate_settings(settings: Settings) -> None:
     """Raise ``ConfigError`` (message starts with the dotted key name) for an invalid value."""
-    _validate(settings, None)
+    validate_fields(settings, None)
 
 
 def write_settings(settings: Settings, path: Path) -> None:
     """Validate and atomically write ``settings`` as UTF-8 TOML, creating parent folders."""
     validate_settings(settings)
-    text = _render(settings)
+    text = render_settings(settings)
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
     try:
@@ -119,14 +113,6 @@ def _read_table(path: Path) -> dict[str, Any]:
         raise ConfigError(f"invalid TOML: {exc}", path=path) from exc
 
 
-def _is_int(value: object) -> TypeGuard[int]:
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _is_number(value: object) -> bool:
-    return isinstance(value, int | float) and not isinstance(value, bool)
-
-
 @dataclass(frozen=True, slots=True)
 class _Table:
     """One TOML table with typed getters that name the key in every error."""
@@ -142,7 +128,7 @@ class _Table:
         if name not in self.raw:
             return default
         value = self.raw[name]
-        if not _is_int(value):
+        if not is_int(value):
             raise self.fail(name, "expected an integer")
         return value
 
@@ -150,7 +136,7 @@ class _Table:
         if name not in self.raw:
             return default
         value = self.raw[name]
-        if not _is_number(value):
+        if not is_number(value):
             raise self.fail(name, "expected a number")
         return float(value)
 
@@ -240,6 +226,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         tessdata_model=top.get_str("tessdata_model", defaults.tessdata_model),
         languages=top.get_strs("languages", defaults.languages),
         ui_language=top.get_str("ui_language", defaults.ui_language),
+        theme=top.get_str("theme", defaults.theme),
         notifications=top.get_bool("notifications", defaults.notifications),
         group_by_file=top.get_bool("group_by_file", defaults.group_by_file),
         advanced_open=top.get_bool("advanced_open", defaults.advanced_open),
@@ -270,137 +257,3 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
             warning_version=agents_table.get_int("warning_version", default_agents.warning_version),
         ),
     )
-
-
-# --- validation --------------------------------------------------------------------------
-
-
-def _fail(key: str, what: str, path: Path | None) -> ConfigError:
-    return ConfigError(f"{key}: {what}", path=path)
-
-
-def _check_int_range(key: str, value: object, bounds: tuple[int, int], path: Path | None) -> None:
-    low, high = bounds
-    if not _is_int(value):
-        raise _fail(key, f"must be an integer from {low} to {high}", path)
-    if not low <= value <= high:
-        raise _fail(key, f"must be an integer from {low} to {high}", path)
-
-
-def _check_choice(key: str, value: object, allowed: frozenset[str], path: Path | None) -> None:
-    if not isinstance(value, str) or value not in allowed:
-        choices = ", ".join(repr(item) for item in sorted(allowed))
-        raise _fail(key, f"must be one of {choices}", path)
-
-
-def _check_languages(languages: tuple[str, ...], path: Path | None) -> None:
-    if not languages:
-        raise _fail("languages", "must not be empty", path)
-    for code in languages:
-        if code not in KNOWN_LANGUAGES:
-            raise _fail("languages", f"unsupported language {code!r}", path)
-
-
-def _check_ocr_mode(value: str, path: Path | None) -> None:
-    try:
-        OcrMode(value)
-    except ValueError as exc:
-        choices = ", ".join(repr(mode.value) for mode in OcrMode)
-        raise _fail("ocr_mode", f"must be one of {choices}", path) from exc
-
-
-def _check_clock_time(key: str, value: object, path: Path | None) -> None:
-    if not isinstance(value, str) or not is_clock_time(value):
-        raise _fail(key, "must be a time written HH:MM, for example 02:00", path)
-
-
-def _validate(settings: Settings, path: Path | None) -> None:
-    _check_int_range("workers", settings.workers, _WORKERS_RANGE, path)
-    _check_int_range("ocr_dpi", settings.ocr_dpi, _DPI_RANGE, path)
-    _check_choice("tessdata_model", settings.tessdata_model, _TESSDATA_MODELS, path)
-    _check_languages(settings.languages, path)
-    _check_choice("ui_language", settings.ui_language, _UI_LANGUAGES, path)
-    _check_ocr_mode(settings.ocr_mode, path)
-    _check_clock_time("nightly_time", settings.nightly_time, path)
-    _check_int_range(
-        "auto_pause_cpu_percent", settings.auto_pause_cpu_percent, _AUTO_PAUSE_CPU_RANGE, path
-    )
-    if not _is_int(settings.log_keep_days) or settings.log_keep_days not in _LOG_KEEP_DAYS:
-        raise _fail("log_keep_days", "must be 30, 90 or 120", path)
-    classify = settings.classify
-    if not _is_int(classify.min_text_chars) or classify.min_text_chars < 1:
-        raise _fail("classify.min_text_chars", "must be an integer of at least 1", path)
-    coverage = classify.mixed_image_coverage
-    if not _is_number(coverage) or not 0 < coverage <= 1:
-        raise _fail("classify.mixed_image_coverage", "must be greater than 0 and at most 1", path)
-    _check_confidence(settings.confidence, path)
-    _check_agents(settings.agents, path)
-
-
-def _check_agents(agents: AgentSettings, path: Path | None) -> None:
-    if not _is_int(agents.warning_version) or agents.warning_version < 0:
-        raise _fail("agents.warning_version", "must be an integer of at least 0", path)
-
-
-def _check_confidence(confidence: ConfidenceSettings, path: Path | None) -> None:
-    """Thresholds on the 0-100 scale with ``0 <= fair_min < good_min <= 100``."""
-    for name, value in (("good_min", confidence.good_min), ("fair_min", confidence.fair_min)):
-        if not _is_number(value) or not 0 <= value <= 100:
-            raise _fail(f"confidence.{name}", "must be a number from 0 to 100", path)
-    if not confidence.fair_min < confidence.good_min:
-        raise _fail("confidence.good_min", "must be greater than confidence.fair_min", path)
-
-
-# --- writing -----------------------------------------------------------------------------
-
-
-def _quote(text: str) -> str:
-    """TOML basic string. JSON escapes are valid TOML; ``ensure_ascii`` must stay off."""
-    return json.dumps(text, ensure_ascii=False)
-
-
-def _str_array(items: Iterable[str]) -> str:
-    return "[" + ", ".join(_quote(item) for item in items) + "]"
-
-
-def _render(settings: Settings) -> str:
-    classify = settings.classify
-    lines = [
-        f"roots = {_str_array(root.as_posix() for root in settings.roots)}",
-        f"include_globs = {_str_array(settings.include_globs)}",
-        f"exclude_globs = {_str_array(settings.exclude_globs)}",
-        f"excluded_folders = {_str_array(settings.excluded_folders)}",
-        f"workers = {settings.workers}",
-        f"ocr_mode = {_quote(OcrMode(settings.ocr_mode).value)}",
-        f"ocr_dpi = {settings.ocr_dpi}",
-        f"tessdata_model = {_quote(settings.tessdata_model)}",
-        f"languages = {_str_array(settings.languages)}",
-        f"ui_language = {_quote(settings.ui_language)}",
-        f"notifications = {'true' if settings.notifications else 'false'}",
-        f"group_by_file = {'true' if settings.group_by_file else 'false'}",
-        f"advanced_open = {'true' if settings.advanced_open else 'false'}",
-        f"startup_check = {'true' if settings.startup_check else 'false'}",
-        f"watch_folders = {'true' if settings.watch_folders else 'false'}",
-        f"nightly_enabled = {'true' if settings.nightly_enabled else 'false'}",
-        f"nightly_time = {_quote(settings.nightly_time)}",
-        f"auto_pause = {'true' if settings.auto_pause else 'false'}",
-        f"auto_pause_cpu_percent = {settings.auto_pause_cpu_percent}",
-        f"log_keep_days = {settings.log_keep_days}",
-    ]
-    if settings.data_dir is not None:
-        lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")
-    lines += [
-        "",
-        "[classify]",
-        f"min_text_chars = {classify.min_text_chars}",
-        f"mixed_image_coverage = {float(classify.mixed_image_coverage)!r}",
-        "",
-        "[confidence]",
-        f"good_min = {float(settings.confidence.good_min)!r}",
-        f"fair_min = {float(settings.confidence.fair_min)!r}",
-        "",
-        "[agents]",
-        f"enabled = {'true' if settings.agents.enabled else 'false'}",
-        f"warning_version = {settings.agents.warning_version}",
-    ]
-    return "\n".join(lines) + "\n"
