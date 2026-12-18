@@ -17,7 +17,7 @@ from collections.abc import Callable
 
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QCloseEvent
-from PySide6.QtWidgets import QLabel, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
@@ -41,6 +41,7 @@ from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.settings_page import SettingsPage
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.views.top_bar import TopBar
+from docsearch.gui.views.window_footer import build_footer, overview_opener, redraw_hotkey
 from docsearch.gui.views.window_tabs import (
     TAB_ACTIVITY,
     TAB_INVOICES,
@@ -49,8 +50,6 @@ from docsearch.gui.views.window_tabs import (
     TAB_SETTINGS,
     install_tab_shortcuts,
 )
-from docsearch.gui.widgets.about_label import AboutLabel
-from docsearch.gui.widgets.status_bar import StatusBar
 
 # The tab ids are re-exported here (M8-T04, M14-T05); the screenshot tools import them from here.
 __all__ = [
@@ -92,6 +91,7 @@ class MainWindow(QMainWindow):
         log: LogViewModel | None = None,
         on_save_logs: Callable[[], None] | None = None,
         settings_factory: Callable[[], SettingsViewModel] | None = None,
+        hotkey_text: str = "",
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -99,6 +99,7 @@ class MainWindow(QMainWindow):
         self._shell = shell
         self._agents = agents
         self._catalog = catalog
+        self._hotkey_text = hotkey_text
         self._on_problems_opened = on_problems_opened
         self._open_archives = open_archives
         self._activity_page: ActivityPage | None = None
@@ -124,7 +125,7 @@ class MainWindow(QMainWindow):
             advanced_open=advanced_open,
             remember_advanced_open=remember_advanced_open,
         )
-        self._build_status_bar(shell, catalog, activity, problems)
+        self._build_status_bar(activity is not None and problems is not None)
         self._build_central()
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
         if activity is not None and problems is not None:
@@ -163,22 +164,20 @@ class MainWindow(QMainWindow):
             summary.load()
 
     # --- building --------------------------------------------------------------------------
-    def _build_status_bar(
-        self,
-        shell: ShellViewModel,
-        catalog: Catalog,
-        activity: ActivityViewModel | None,
-        problems: ProblemsViewModel | None,
-    ) -> None:
-        details = self.open_activity if activity is not None and problems is not None else None
-        self._activity_bar = StatusBar(shell, catalog, details, self)
-        # The background line; tests and the older code read it under this name.
-        self._status_label = self._activity_bar.label
-        self._searched_label = QLabel(self)
-        self.statusBar().addWidget(self._activity_bar, 1)
-        self.statusBar().addPermanentWidget(self._searched_label)
-        self._about_label = AboutLabel(catalog, self)
-        self.statusBar().addPermanentWidget(self._about_label)
+    def _build_status_bar(self, has_activity: bool) -> None:
+        details = self.open_activity if has_activity else None
+        footer = build_footer(
+            self,
+            self._shell,
+            self._catalog,
+            details=details,
+            on_overview=overview_opener(self.show_tab, self._pages),
+        )
+        self._activity_bar = footer.activity_bar
+        self._status_label = self._activity_bar.label  # tests and older code read it so
+        self._hotkey_label = footer.hotkey
+        self._searched_label = footer.searched
+        self._about_label = footer.about
 
     def _build_central(self) -> None:
         central = QWidget(self)
@@ -244,6 +243,7 @@ class MainWindow(QMainWindow):
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._catalog.t("app.title"))
+        redraw_hotkey(self._hotkey_label, self._catalog, self._hotkey_text)
         self._redraw_badge()
 
     def _on_shell_tick(self) -> None:

@@ -114,15 +114,22 @@ scanning = "Checking the folders for new and changed files..."
 reading = "Reading scanned documents: {done} of {total} pages, {eta} left"
 reading_no_eta = "Reading scanned documents: {done} of {total} pages"
 paused = "Paused: {done} of {total} pages read"
-indexer_stopped = "The indexer is stopped. Press Start to continue."
+indexer_stopped = "The indexer is stopped. Press Resume to continue."
+open_overview = "Open Overview"
 
 [status.daemon]
 idle = "idle"
 running = "running"
 stopped = "stopped"
 
+[footer]
+more = "More"
+more_mark = "⋯"
+hotkey = "Press {shortcut} to search from anywhere"
+
 [banner]
 still_reading = "Index incomplete: {count} files are not fully read yet, so some text may be missing from the results."
+dismiss = "Dismiss"
 
 [error]
 query = "The search text or a filter is not valid."

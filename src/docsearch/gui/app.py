@@ -42,7 +42,7 @@ from docsearch.gui.theme import (
     apply_theme_fonts,
     load_fonts,
 )
-from docsearch.gui.tray import DesktopTray
+from docsearch.gui.tray import HOTKEY_TEXT, DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.log_bundle_dialog import LogBundleDialog
@@ -122,6 +122,7 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         log=gui.log,
         on_save_logs=lambda: _open_log_bundle(window, gui),
         settings_factory=lambda: build_settings_view_model(gui),
+        hotkey_text=HOTKEY_TEXT,
     )
     return window
 

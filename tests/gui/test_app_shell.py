@@ -167,7 +167,10 @@ def test_the_status_bar_details_button_opens_the_activity_tab(qtbot: QtBot) -> N
     opened: list[int] = []
     window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1))
 
-    _button_with_text(window, english_catalog().t("control.details")).click()
+    # M14-T06 locator edit: Details left the footer row and is the entry of the ⋯ menu.
+    details = window._activity_bar.menu.details_action
+    assert details is not None
+    details.trigger()
 
     assert window.current_tab() == TAB_ACTIVITY
     assert opened == [1]

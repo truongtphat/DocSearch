@@ -98,12 +98,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every tab opens from the bar and the keyboard (Ctrl+1…4); the language toggle changes every visible text; the old settings entry points (tray menu, agent badge) open the Cài đặt tab at the right section.
   - **Result:** 2026-12-18 – Top bar (48 px, Offline pill, live VI|EN toggle), four tabs with Ctrl+1…4, Settings as a tab (settings.py split; dialog kept as thin wrapper), old entry points open the tab; Activity stays until T15; Overview no longer first tab (plan order); F1 not bound; check.ps1 OK
 
-- [ ] **M14-T06 · Slim status footer on every tab**
+- [x] **M14-T06 · Slim status footer on every tab**
   - **Files:** `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/shell_vm.py`, tests
   - **Depends on:** M14-T05
   - **Do:** status dot + plain text (ready / reading new files / reading scans x of y / paused / stopped), one Pause/Resume ghost button (Resume starts a stopped indexer), a "Nhấn Ctrl+Alt+F…" hint, the version/author link (D-092). The status text links to Tổng quan. The incomplete-index banner becomes a dismissible strip shown only during the first read.
   - **Done when:** every daemon state maps to one text and one button state (table test); Start/Details/Update now are no longer in the footer and their actions are reachable elsewhere (feature-map test, M14-T19).
-  - **Result:**
+  - **Result:** 2026-12-18 – Footer = dot + sentence (links to Overview) + one Pause/Resume/Start button + hotkey hint + version link; Start/Update now/Details kept in a ⋯ menu pending D-103 owner confirmation; banner dismissible; search_vm/search_page split under 300 lines; one fix round; check.ps1 OK
 
 - [ ] **M14-T07 · Search explanation and match kinds (services + CLI)**
   - **Files:** `src/docsearch/domain/search_explain.py`, `src/docsearch/search/query.py`, `src/docsearch/services/search.py`, `src/docsearch/services/preview_words.py`, `src/docsearch/cli/commands/search_cmd.py`, tests

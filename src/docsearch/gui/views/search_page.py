@@ -29,7 +29,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from docsearch.domain.search_spec import SortOrder
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
@@ -37,9 +36,11 @@ from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.filter_bar import FilterBar
+from docsearch.gui.views.incomplete_banner import IncompleteBanner
 from docsearch.gui.views.preview_split import split_cards
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
+from docsearch.gui.views.search_messages import message_text
 from docsearch.gui.views.summary_banner import SummaryBanner
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.preview import PreviewWidget
@@ -119,9 +120,7 @@ class SearchPage(QWidget):
         self._run_button = QPushButton(self)
         self._run_button.setProperty("primary", True)
         self._run_button.clicked.connect(lambda _checked=False: self._run_now())
-        self._banner = QLabel(self)
-        self._banner.setWordWrap(True)
-        self._banner.setProperty("role", "muted")
+        self._banner = IncompleteBanner(self._catalog, self._search.dismiss_banner, self)
         self._message = QLabel(self)
         self._message.setProperty("role", "muted")
         self._results_title = QLabel(self)
@@ -288,47 +287,8 @@ class SearchPage(QWidget):
 
     def _redraw_banner(self) -> None:
         text = self._search.incomplete_banner
-        self._banner.setText("" if text is None else text)
-        self._banner.setVisible(text is not None)
+        self._banner.set_text("" if text is None else text)
+        self._banner.setVisible(text is not None and not self._search.banner_dismissed)
 
     def _redraw_message(self) -> None:
-        self._message.setText(self._message_text())
-
-    def _browse_message(self) -> str:
-        """The count and the order of a browse, or that no file matches (M11-T13)."""
-        if self._search.total == 0:
-            return self._catalog.t("results.browse_none")
-        request = self._search.active_request
-        newest = request is None or request.options.sort is not SortOrder.OLDEST
-        order = self._catalog.t("results.order_newest" if newest else "results.order_oldest")
-        return self._catalog.t(
-            "results.browse_summary", total=f"{self._search.total:,}", order=order
-        )
-
-    def _message_text(self) -> str:
-        error = self._search.error
-        if error is not None:
-            return self._catalog.t(error)
-        if self._search.busy:
-            return self._catalog.t("results.busy")
-        if self._search.showing_browse:
-            return self._browse_message()
-        return self._results_message()
-
-    def _results_message(self) -> str:
-        """The count of a typed search, or nothing for a blank query."""
-        if not self._search.query.strip():
-            return ""
-        if self._search.total == 0:
-            return self._catalog.t("results.none")
-        if self._search.showing_groups:
-            return self._catalog.t(
-                "search.found_files",
-                files=f"{self._search.total:,}",
-                pages=f"{self._search.total_hits:,}",
-            )
-        return self._catalog.t(
-            "results.summary",
-            total=f"{self._search.total:,}",
-            seconds=f"{self._search.elapsed:.2f}",
-        )
+        self._message.setText(message_text(self._search, self._catalog))

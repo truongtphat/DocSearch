@@ -114,15 +114,22 @@ scanning = "Đang kiểm tra thư mục để tìm tệp mới và tệp đã đ
 reading = "Đang đọc tài liệu scan: {done} / {total} trang, còn {eta}"
 reading_no_eta = "Đang đọc tài liệu scan: {done} / {total} trang"
 paused = "Đã tạm dừng: đã đọc {done} / {total} trang"
-indexer_stopped = "Trình lập chỉ mục đã dừng. Nhấn Bắt đầu để tiếp tục."
+indexer_stopped = "Trình lập chỉ mục đã dừng. Nhấn Tiếp tục để chạy lại."
+open_overview = "Mở Tổng quan"
 
 [status.daemon]
 idle = "rảnh"
 running = "đang chạy"
 stopped = "đã dừng"
 
+[footer]
+more = "Thêm"
+more_mark = "⋯"
+hotkey = "Nhấn {shortcut} để tìm nhanh"
+
 [banner]
 still_reading = "Chỉ mục chưa đầy đủ: {count} tệp chưa đọc xong, nên kết quả có thể thiếu một phần chữ."
+dismiss = "Đóng"
 
 [error]
 query = "Nội dung tìm kiếm hoặc bộ lọc không hợp lệ."

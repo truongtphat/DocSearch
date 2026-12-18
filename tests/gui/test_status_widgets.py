@@ -202,10 +202,10 @@ def test_req_status_bar_says_when_the_indexer_is_stopped_and_offers_start(qtbot:
     bar, _shell, launches, _wakes = _bar(qtbot, status, daemon=DaemonState.STOPPED)
 
     assert bar.status_text().startswith("The indexer is stopped")
-    assert not bar._start.isHidden()
-    assert bar._start.isEnabled()
-    assert bar._start.property("primary") is True
-    bar._start.click()
+    assert not bar._pause.isHidden()  # M14-T06 locator edit: the one footer button is Resume
+    assert bar._pause.isEnabled()
+    assert bar._pause.property("primary") is True
+    bar._pause.click()
     assert launches == ["started"]
 
 
@@ -213,11 +213,11 @@ def test_controls_stay_in_place_and_grey_out_when_not_offered(qtbot: QtBot) -> N
     status = FakeStatus(_reading())
     bar, _shell, _launches, _wakes = _bar(qtbot, status, daemon=DaemonState.IDLE)
 
-    assert not bar._start.isHidden()
-    assert not bar._start.isEnabled()
-    assert bar._start.property("primary") is False
+    # M14-T06: Start and Update now left the footer row; they are in the ⋯ menu (locator and
+    # assertion edit: the footer has no Start button, so only the menu entry can be greyed out).
+    assert not bar.menu.start_action.isEnabled()
     assert bar._pause.isEnabled()
-    assert bar._update.isEnabled()
+    assert bar.menu.update_action.isEnabled()
 
 
 def test_resume_is_highlighted_while_ocr_is_paused(qtbot: QtBot) -> None:
@@ -250,7 +250,7 @@ def test_req_update_now_wakes_a_running_indexer(qtbot: QtBot) -> None:
     status = FakeStatus(_reading())
     bar, _shell, launches, wakes = _bar(qtbot, status, daemon=DaemonState.IDLE)
 
-    bar._update.click()
+    bar.menu.update_action.trigger()  # M14-T06 locator edit: Update now is in the ⋯ menu
 
     assert wakes == [True]
     assert launches == []
@@ -260,7 +260,7 @@ def test_req_update_now_starts_a_stopped_indexer(qtbot: QtBot) -> None:
     status = FakeStatus(_reading())
     bar, _shell, launches, wakes = _bar(qtbot, status, daemon=DaemonState.STOPPED)
 
-    bar._update.click()
+    bar.menu.update_action.trigger()  # M14-T06 locator edit: Update now is in the ⋯ menu
 
     assert launches == ["started"]
     assert wakes == []

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T06 Slim status footer · v0.35.0
+- What: footer is a status dot, one plain sentence (click opens Overview), one Pause/Resume/Start ghost button, a hotkey hint and the version link; Start, Update now and Details moved into a `⋯` menu (kept until the owner confirms the D-103 drops); the incomplete-index banner can be dismissed. Footer state is a pure table (`footer_state`). `search_vm.py` and `search_page.py` split under 300 lines (behaviour unchanged). Stopped-indexer sentence now says Resume.
+- Files: gui/widgets/{status_bar,footer_menu}.py, gui/viewmodels/{footer_state,search_read,search_run,search_summary,search_vm}.py, gui/views/{window_footer,incomplete_banner,search_messages,search_page,main_window}.py, i18n, tests.
+- Decisions: none. Hotkey hint shows the registered Ctrl+Alt+F (no setting exists). Five footer tests changed locators; two Start-button assertions dropped because the button left the footer.
+
 ## 2026-12-18 · M14-T05 Top bar, four tabs and the Settings tab · v0.34.0
 - What: 48 px top bar (name, tabs Search · Invoices · Overview · Settings, Offline pill, live VI | EN toggle, `?`, agent badge); Settings is now a tab (rebuilt from the config on every show, Save / Revert); Ctrl+1…4 open the four tabs; Overview button and agent badge open the Settings tab. Activity tab stays until M14-T15. `settings.py` split into panel, sections, general, advanced, page; `SettingsDialog` kept as a thin wrapper.
 - Files: gui/views/{top_bar,main_window,settings,settings_panel,settings_page,settings_sections,settings_general,settings_advanced,window_tabs}.py, gui/widgets/lang_toggle.py, gui/app.py, i18n/{vi,en}.toml, tests.

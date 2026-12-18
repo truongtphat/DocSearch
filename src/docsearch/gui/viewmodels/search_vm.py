@@ -11,7 +11,7 @@ The index is never created here: when no index file exists, nothing is searched.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -19,9 +19,9 @@ from typing import Any
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
-from docsearch.domain.enums import FileKind, FileState
+from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
-from docsearch.domain.search_spec import Period, SearchOptions, SortOrder
+from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.result_model import ResultModel
 from docsearch.gui.viewmodels.search_contract import PageOutcome as PageOutcome  # noqa: PLC0414 - re-export
@@ -33,23 +33,20 @@ from docsearch.gui.viewmodels.search_contract import StatusSource as StatusSourc
 from docsearch.gui.viewmodels.search_contract import Summary as Summary  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_loading import ERROR_QUERY as ERROR_QUERY  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_loading import ERROR_SEARCH as ERROR_SEARCH  # noqa: PLC0414 - re-export
-from docsearch.gui.viewmodels.search_loading import load_page
 from docsearch.gui.viewmodels.search_options import (
-    Disabled,
     OptionsState,
-    changed_count,
-    filtered_line,
     mode_for_match,
 )
-from docsearch.gui.viewmodels.search_options import disabled as disabled_controls
-from docsearch.search.query import FilterSpec, MatchType, SearchMode
-from docsearch.services.search import FILE_TYPES, FileSearchResult, build_filters, period_bounds
+from docsearch.gui.viewmodels.search_read import SearchReadMixin
+from docsearch.gui.viewmodels.search_run import SearchRunMixin
+from docsearch.gui.viewmodels.search_summary import SummaryMixin
+from docsearch.search.query import MatchType, SearchMode
+from docsearch.services.search import period_bounds
 
-BANNER_KEY = "banner.still_reading"
 _LOG = logging.getLogger(__name__)
 
 
-class SearchViewModel:
+class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
     """Query, mode, filters and the paged results, with the busy and error state."""
 
     def __init__(
@@ -92,108 +89,8 @@ class SearchViewModel:
         self._elapsed = 0.0
         self._corpus: CorpusCounts | None = None
         self._incomplete: int | None = None
+        self._banner_dismissed = False
         self._changed: Observable[None] = Observable()
-
-    # --- state -----------------------------------------------------------------------------
-    @property
-    def query(self) -> str:
-        """The search text, exactly as typed."""
-        return self._query
-
-    @property
-    def mode(self) -> SearchMode:
-        """How the query is matched."""
-        return self._options.mode
-
-    @property
-    def fuzzy(self) -> bool:
-        """True when small spelling differences are allowed (the fuzzy mode)."""
-        return self._options.mode is SearchMode.FUZZY
-
-    @property
-    def match(self) -> MatchType:
-        """How the words of the query combine."""
-        return self._options.match
-
-    @property
-    def sort(self) -> SortOrder:
-        """Order of the results (relevance, newest or oldest first)."""
-        return self._options.sort
-
-    @property
-    def period(self) -> Period | None:
-        """The quick period that set the dates, or ``None`` when they were set by hand."""
-        return self._options.period
-
-    @property
-    def options_state(self) -> OptionsState:
-        """The search options as one value (match, mode, dates, types, folder, sort)."""
-        return self._options
-
-    @property
-    def options_count(self) -> int:
-        """How many options differ from the defaults: the badge of the Advanced panel."""
-        return changed_count(self.options_state)
-
-    @property
-    def filtered_text(self) -> str | None:
-        """The "Filtered: ..." line, or ``None`` when every option is the default."""
-        return filtered_line(self.options_state, self._catalog.t)
-
-    @property
-    def disabled(self) -> Disabled:
-        """The controls that are not allowed now, with the tooltip key of each."""
-        return disabled_controls(self.options_state)
-
-    @property
-    def types(self) -> frozenset[FileKind]:
-        """File kinds to search; empty means every kind."""
-        return self._options.kinds
-
-    @property
-    def folder(self) -> Path | None:
-        """Folder to search in, including its subfolders; ``None`` means every folder."""
-        return self._options.folder
-
-    @property
-    def date_from(self) -> date | None:
-        """First modified day to include, or ``None``."""
-        return self._options.date_from
-
-    @property
-    def date_to(self) -> date | None:
-        """Last modified day to include, or ``None``."""
-        return self._options.date_to
-
-    @property
-    def grouped(self) -> bool:
-        """True when the next search groups the hits by file (the "Group by file" box)."""
-        return self._grouped
-
-    @property
-    def showing_groups(self) -> bool:
-        """True when the shown results are file groups (the last successful search grouped)."""
-        return self._shown_grouped
-
-    @property
-    def showing_browse(self) -> bool:
-        """True when the shown results came from a browse: files listed by their filters."""
-        return self._active is not None and self._active.browse
-
-    @property
-    def results(self) -> ResultModel[SearchHit]:
-        """The paged hits of the last successful ungrouped search."""
-        return self._results
-
-    @property
-    def files(self) -> ResultModel[FileGroup]:
-        """The paged file groups of the last successful grouped search."""
-        return self._files
-
-    @property
-    def active_request(self) -> SearchRequest | None:
-        """The search the shown results came from (text, mode, filters); ``None`` if none."""
-        return self._active
 
     @property
     def current_request(self) -> SearchRequest:
@@ -201,51 +98,9 @@ class SearchViewModel:
         return self._current_request()
 
     @property
-    def busy(self) -> bool:
-        """True while a search runs."""
-        return self._busy
-
-    @property
-    def pending(self) -> bool:
-        """True when the query or a filter changed and :meth:`run` has not run since."""
-        return self._pending
-
-    @property
-    def error(self) -> str | None:
-        """Catalog key of the last error (``error.query``, ``error.search``), or ``None``."""
-        return self._error
-
-    @property
     def total(self) -> int:
         """Rows of the last successful search: files when grouped, hits otherwise."""
         return self._shown_model().total
-
-    @property
-    def total_hits(self) -> int:
-        """Matching pages of the last successful search, grouped or not."""
-        return self._total_hits
-
-    @property
-    def elapsed(self) -> float:
-        """Seconds the last successful search took."""
-        return self._elapsed
-
-    @property
-    def corpus(self) -> CorpusCounts | None:
-        """Files and pages in the index; ``None`` when there is no index yet."""
-        return self._corpus
-
-    @property
-    def incomplete_count(self) -> int | None:
-        """Files still waiting for OCR when OCR is not finished; ``None`` when it is finished."""
-        return self._incomplete
-
-    @property
-    def incomplete_banner(self) -> str | None:
-        """The "index incomplete" text in the current language, or ``None`` when complete."""
-        if self._incomplete is None:
-            return None
-        return self._catalog.t(BANNER_KEY, count=self._incomplete)
 
     def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
         """Call ``callback`` after every change of state; returns an unsubscribe."""
@@ -324,191 +179,3 @@ class SearchViewModel:
         self._mark_pending()
 
     # --- searching -------------------------------------------------------------------------
-    def run(self) -> None:
-        """Start a search with the current query and filters. Superseded searches are dropped."""
-        self._generation += 1
-        self._pending = False
-        if not self._index_exists() or not (self._query.strip() or self._has_filter()):
-            self._clear()
-            return
-        generation = self._generation
-        request = self._request_to_run()
-        self._busy = True
-        self._error = None
-        self._changed.notify(None)
-        self._runner(
-            lambda: load_page(self._service, request, 1, self._page_size(request), first=True),
-            lambda outcome: self._first_page_done(generation, request, outcome),
-        )
-
-    def _request_to_run(self) -> SearchRequest:
-        """The search for :meth:`run`: a browse when the query is blank (M11-T13)."""
-        if self._query.strip():
-            return self._current_request()
-        return replace(self._current_request(), grouped=False, browse=True)
-
-    def _has_filter(self) -> bool:
-        """True when any option narrows the files: a type, a folder, dates or a period."""
-        options = self._options
-        return bool(
-            options.kinds
-            or options.folder is not None
-            or options.date_from is not None
-            or options.date_to is not None
-            or options.period is not None
-        )
-
-    def _page_size(self, request: SearchRequest) -> int:
-        return self._model_for(request.grouped).page_size
-
-    def refresh_summary(self) -> None:
-        """Read the file counts and the OCR state (off the UI thread); updates the banner."""
-        self._runner(self._read_summary, self._apply_summary)
-
-    def _current_request(self) -> SearchRequest:
-        return SearchRequest(
-            text=self._query,
-            mode=self._options.mode,
-            filters=self._filters(),
-            grouped=self._grouped,
-            options=SearchOptions(
-                match=self._options.match, sort=self._options.sort, period=self._options.period
-            ),
-        )
-
-    def _shown_model(self) -> ResultModel[Any]:
-        return self._files if self._shown_grouped else self._results
-
-    def _model_for(self, grouped: bool) -> ResultModel[Any]:
-        return self._files if grouped else self._results
-
-    def _filters(self) -> FilterSpec | None:
-        kinds = tuple(kind for kind in FILE_TYPES if FileKind(kind) in self._options.kinds)
-        folder = None if self._options.folder is None else str(self._options.folder)
-        return build_filters(
-            folder=folder,
-            kinds=kinds,
-            modified_from=self._options.date_from,
-            modified_to=self._options.date_to,
-        )
-
-    def _first_page_done(
-        self, generation: int, request: SearchRequest, outcome: PageOutcome
-    ) -> None:
-        if generation != self._generation:
-            return
-        self._busy = False
-        result = outcome.result
-        if result is None:
-            self._fail(outcome.error)
-            return
-        self._error = None
-        self._elapsed = result.elapsed
-        shown = replace(request, grouped=False, browse=True) if outcome.browse else request
-        self._active = shown
-        self._shown_grouped = shown.grouped
-        if isinstance(result, FileSearchResult):
-            self._total_hits = result.total_hits
-            self._show_first_page(self._files, result.total_files, result.groups)
-        else:
-            self._total_hits = result.total
-            self._show_first_page(self._results, result.total, result.hits)
-        self._remember(request)
-        self._changed.notify(None)
-
-    @staticmethod
-    def _show_first_page(model: ResultModel[Any], total: int, items: Sequence[Any]) -> None:
-        generation = model.reset(total)
-        model.supply(generation, 1, items)
-
-    def _remember(self, request: SearchRequest) -> None:
-        """Record a finished search as recent, off the UI thread (M5-T06)."""
-        if self._recent is None or not request.text.strip():
-            return
-        recorder = self._recent
-        self._runner(lambda: _record(recorder, request), self._recorded)
-
-    def _recorded(self, _result: None) -> None:
-        """The recent search is stored: observers (the saved-search panel) may read it now."""
-        self._changed.notify(None)
-
-    def _request_page(self, grouped: bool, generation: int, page: int) -> None:
-        """Called by a result list when a page is shown but not loaded."""
-        model = self._model_for(grouped)
-        request = self._active
-        if request is None or request.grouped != grouped or generation != model.generation:
-            model.release(generation, page)
-            return
-        self._runner(
-            lambda: load_page(self._service, request, page, model.page_size, first=False),
-            lambda outcome: self._page_done(model, generation, outcome),
-        )
-
-    def _page_done(self, model: ResultModel[Any], generation: int, outcome: PageOutcome) -> None:
-        if generation != model.generation:
-            return
-        result = outcome.result
-        if result is None:
-            model.release(generation, outcome.page)
-            self._error = outcome.error
-            self._changed.notify(None)
-            return
-        items = result.groups if isinstance(result, FileSearchResult) else result.hits
-        model.supply(generation, outcome.page, items)
-
-    def _clear(self) -> None:
-        self._busy = False
-        self._error = None
-        self._elapsed = 0.0
-        self._total_hits = 0
-        self._active = None
-        self._results.reset(0)
-        self._files.reset(0)
-        self._changed.notify(None)
-
-    def _fail(self, error: str | None) -> None:
-        self._error = error
-        self._elapsed = 0.0
-        self._total_hits = 0
-        self._active = None
-        self._results.reset(0)
-        self._files.reset(0)
-        self._changed.notify(None)
-
-    def _mark_pending(self) -> None:
-        self._pending = True
-        self._changed.notify(None)
-
-    def _read_summary(self) -> Summary:
-        """Index figures. Called on the worker thread."""
-        if not self._index_exists():
-            return Summary(corpus=None, incomplete=None)
-        report = self._status.snapshot()
-        incomplete = None
-        if report.ocr.remaining > 0:
-            incomplete = report.files_by_state.get(FileState.OCR_PENDING, 0)
-        try:
-            corpus = self._service.corpus_counts()
-        except DocSearchError:
-            return Summary(corpus=None, incomplete=incomplete, error=ERROR_SEARCH)
-        return Summary(corpus=corpus, incomplete=incomplete)
-
-    def _apply_summary(self, summary: Summary) -> None:
-        self._corpus = summary.corpus
-        self._incomplete = summary.incomplete
-        if summary.error is not None:
-            self._error = summary.error
-        self._changed.notify(None)
-
-
-def _record(recorder: RecentRecorder, request: SearchRequest) -> None:
-    """Store the search; a failure is logged by its class name only (never the query)."""
-    try:
-        recorder.record_recent(
-            request.text,
-            request.mode,
-            request.filters,
-            request.options,
-        )
-    except DocSearchError as exc:
-        _LOG.warning("recent search not saved: %s", type(exc).__name__)
