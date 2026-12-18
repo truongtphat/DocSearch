@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T23 Feature baseline before any change
+- What: 28 baseline tests, one per feature-map row, driven through today's view models and services; a locator map so later M14 tasks edit one file; compat tests that load an M13-format config and an M13-schema index (user_version 11); reference screenshots in both themes (git-ignored).
+- Files: tests/gui/test_feature_baseline*.py, tests/gui/baseline_locators.py, tests/gui/baseline_support.py, tests/compat/.
+- Measurements: 28 passed; check.ps1 OK (one flaky Qt abort in the GIF skill test on a first run, passed on rerun).
+- Decisions: none (the owner started M14 while the M13 real-data gate stays open).
+
 ## 2026-12-18 · M13-T24 Logs: CLI = app parity and docs · v0.29.0
 - What: parity suite (`docsearch logs --json` vs the Log tab view model: every level, `--contains`, `--lines`, older day, empty day); the Log tab, `docsearch-cli logs` options and Save for support described in both user guides, features and README; pictures `guide-log(-en).png`. The README demo does not show the Activity page, so it was not re-recorded.
 - Files: `tests/parity/test_logs_parity.py`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/guide-log*.png`.

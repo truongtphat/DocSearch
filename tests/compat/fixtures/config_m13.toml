@@ -1,0 +1,32 @@
+roots = ["D:/Synthetic/Contracts"]
+include_globs = ["*.pdf", "*.docx", "*.doc", "*.xlsx", "*.xml"]
+exclude_globs = []
+excluded_folders = ["$RECYCLE.BIN", "System Volume Information", "Archive"]
+workers = 2
+ocr_mode = "index-only"
+ocr_dpi = 300
+tessdata_model = "fast"
+languages = ["vi", "en"]
+ui_language = "en"
+notifications = true
+group_by_file = true
+advanced_open = false
+startup_check = true
+watch_folders = true
+nightly_enabled = true
+nightly_time = "02:30"
+auto_pause = true
+auto_pause_cpu_percent = 60
+log_keep_days = 90
+
+[classify]
+min_text_chars = 25
+mixed_image_coverage = 0.3
+
+[confidence]
+good_min = 85.0
+fair_min = 65.0
+
+[agents]
+enabled = false
+warning_version = 0

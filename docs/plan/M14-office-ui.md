@@ -217,9 +217,9 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the gate holds; `scripts/check.ps1` passes.
   - **Result:**
 
-- [ ] **M14-T23 · Feature baseline before any change** _(do first)_
+- [x] **M14-T23 · Feature baseline before any change** _(do first)_
   - **Files:** `tests/gui/test_feature_baseline.py`, `tests/compat/test_m13_data_loads.py`, `tests/compat/fixtures/` (synthetic config, index made by the M13 build), `reports/screens/m14-baseline/` (git-ignored reference screenshots)
   - **Depends on:** M13-T15
   - **Do:** one test per feature-map row, driven through today's view models and services on the synthetic corpus, asserting the outcome (results and counts, export file written, search saved and rerun, preview page and match position, row actions, Advanced options, history and problem counts, retry, settings saved, agent approve/text/revoke, archives plan, wizard settings, tray and hot key, invoices filters). The test finds features through a small locator map, so later tasks update only the map, never the assertions. A compatibility test loads a config and an index written by the M13 build. Take the reference screenshot set with `docsearch-gui-screenshot`.
   - **Done when:** the baseline passes on the current app, before any M14 change; every feature-map row has at least one assertion; the screenshot set is recorded for comparison at M14-T20.
-  - **Result:**
+  - **Result:** 2026-12-18 – feature baseline: 28 tests (one per feature-map row, driven through today's view models and services on the synthetic corpus) in tests/gui/test_feature_baseline*.py with a locator map (baseline_locators.py); M13 config and index compat tests (tests/compat); reference screenshots light + dark in reports/screens/m14-baseline (git-ignored). Gaps: footer version link and tray Pause text are view widgets, not driven. Owner lifted the M13-T15 dependency (real-data gate still open).
