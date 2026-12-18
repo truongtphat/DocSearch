@@ -34,7 +34,7 @@ from docsearch.gui.container import (
 )
 from docsearch.gui.help import UserGuide
 from docsearch.gui.icons import app_icon
-from docsearch.gui.theme import apply_theme, load_fonts
+from docsearch.gui.theme import FontFamilies, apply_theme, apply_theme_fonts, load_fonts
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
@@ -140,8 +140,9 @@ def run_smoke(config_file: Path | None = None) -> int:
         sys.stderr.write(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
-    _load_app_fonts()
+    fonts = _load_app_fonts()
     apply_theme(app)
+    apply_theme_fonts(app, fonts)
     app.setWindowIcon(app_icon())
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     window = _make_window(gui, on_problems_opened=_nothing)
@@ -154,12 +155,12 @@ def run_smoke(config_file: Path | None = None) -> int:
     return EXIT_OK
 
 
-def _load_app_fonts() -> None:
+def _load_app_fonts() -> FontFamilies:
     """Register the bundled fonts once, before the theme (M14-T01). Never raises.
 
-    The theme still uses Segoe UI; M14-T02 switches it to the families returned by ``load_fonts``.
+    The returned families are passed to :func:`apply_theme` (M14-T02).
     """
-    load_fonts(QFontDatabase())
+    return load_fonts(QFontDatabase())
 
 
 def _write_error(text: str) -> None:
@@ -191,8 +192,9 @@ def main() -> int:
         _write_error(f"{exc}\n")
         return EXIT_CONFIG
     app = _application()
-    _load_app_fonts()
+    fonts = _load_app_fonts()
     apply_theme(app)
+    apply_theme_fonts(app, fonts)
     app.setWindowIcon(app_icon())
     indexer = build_indexer()
     gui = build_gui_container(settings, config_file=config_file, indexer=indexer)

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-18 · M14-T02 Light tokens and type scale · v0.31.0
+- What: the M8 palette is replaced by the plan's light tokens (canvas, surfaces, borders, text, cobalt accent, highlight and status colours); type scale, 4 px spacing grid and radii are tokens; the stylesheet gains button variants (primary, secondary, ghost, danger), chips, page chips, keycaps, status pills and a 2 px focus ring. The app uses Be Vietnam Pro and Inter through `apply_theme_fonts` and falls back to Segoe UI. `stylesheet.py` was split (`stylesheet_controls.py`, `families.py`) with no behaviour change.
+- Files: `src/docsearch/gui/theme/` (tokens, stylesheet, stylesheet_controls, families, fonts, __init__), `src/docsearch/gui/app.py`, `tests/gui/test_theme_light.py`.
+- Measurements: check.ps1 OK; every control kind fits the stacked-diacritic sample `Ệ ổ ữ ậ ặ`. Buttons render about 38 px high (token 34); to be tuned when screens are restyled.
+- Decisions: none. The protected icon-order test pins the text `apply_theme(app)` in `app.py`, so the bundled fonts are applied by a second call, `apply_theme_fonts`.
+
 ## 2026-12-18 · M14-T01 Bundled fonts · v0.30.0
 - What: Be Vietnam Pro and Inter (static 400/500/600, OFL-1.1) ship in `gui/resources/fonts` with `SHA256SUMS` and licence texts; `load_fonts` registers them at app start and falls back to Segoe UI with one log line when a file is missing or broken. Not applied to the theme yet (M14-T02). Bundled by the build and listed in the third-party notices.
 - Files: `src/docsearch/gui/theme/fonts.py`, `src/docsearch/gui/resources/fonts/`, `src/docsearch/gui/app.py`, `build/build_config.py`, `build/docsearch.spec`, `scripts/gen_notices.py`, `THIRD_PARTY_NOTICES.md`, `licenses/OFL-*.txt`, `tests/gui/test_fonts.py`.

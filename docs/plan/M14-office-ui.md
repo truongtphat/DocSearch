@@ -70,12 +70,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the fonts load in the app and the smoke run; the fallback is tested; the file hashes match `SHA256SUMS` (test); the frozen build contains them.
   - **Result:** 2026-12-18 – Be Vietnam Pro and Inter (400/500/600, OFL-1.1) bundled in gui/resources/fonts with SHA256SUMS; theme/fonts.py load_fonts registers them at start, Segoe UI fallback with one log line; build, notices and hygiene updated; 12 tests; check.ps1 OK
 
-- [ ] **M14-T02 · Light tokens and type scale**
+- [x] **M14-T02 · Light tokens and type scale**
   - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/gui/theme/stylesheet.py`, `tests/gui/test_theme.py`
   - **Depends on:** M14-T01
   - **Do:** replace the M8 palette with the plan's light tokens (§2.1), the type scale (§3), the 4 px spacing grid and the radii; button, chip, page-chip, keycap, pill and focus-ring rules (§4); the Vietnamese diacritic rule (line height ≥ 1.4, no fixed height under 24 px for pills). Keep token names that other modules use, or re-export them.
   - **Done when:** the literal-colour test still passes; a test checks every text-bearing control's minimum height against the font's ascent + descent for a stacked-diacritic sample (`Ệ ổ ữ ậ ặ`).
-  - **Result:**
+  - **Result:** 2026-12-18 – Light tokens (plan §2.1), type scale, spacing and radii; button, chip, page-chip, keycap, pill and focus rules; bundled fonts applied via apply_theme_fonts with Segoe UI fallback; stylesheet split; diacritic height test for 7 control kinds; check.ps1 OK
 
 - [ ] **M14-T03 · Dark theme and theme setting**
   - **Files:** `src/docsearch/gui/theme/tokens.py`, `src/docsearch/platform/app_mode.py`, `src/docsearch/config/…` (setting `theme`), `src/docsearch/gui/app.py`, tests

@@ -1,8 +1,9 @@
-"""Design tokens of the desktop app (M8-T01, D-065): every colour, radius, spacing and font.
+"""Design tokens of the desktop app (M8-T01, D-065; light look M14-T02): every colour, radius,
+spacing, type size, control height and font.
 
 Plain Python with no Qt import, so it can be read anywhere in ``gui`` and in tests. Colours are
-``"#RRGGBB"`` strings; the tray, tag and highlight values are the ones the app used before the
-theme existed, so nothing changes visually there. Change the look by editing this file only.
+``"#RRGGBB"`` strings. The light values follow ``docs/ui-ux-refactor-plan.md`` section 2.1, 3 and 4.
+The tray, tag, chart and highlight-rgba values are unchanged. Change the look by editing this file.
 """
 
 from __future__ import annotations
@@ -22,18 +23,32 @@ class Gradient:
 class Tokens:
     """The look of the app: page, cards, text, accents, charts, tray icons, sizes and fonts."""
 
-    page: str = "#F4F6FA"
+    page: str = "#F4F7FA"
     card: str = "#FFFFFF"
-    border: str = "#E4E8F0"
-    text: str = "#1F2937"
-    muted: str = "#6B7280"
-    disabled_text: str = "#A3AAB6"
-    primary: str = "#1E88E5"
-    primary_hover: str = "#1976D2"
+    surface_hover: str = "#EEF2F6"
+    border: str = "#E2E8F0"
+    border_strong: str = "#CBD5E1"
+    text: str = "#0F172A"
+    text_secondary: str = "#475569"
+    muted: str = "#64748B"
+    disabled_text: str = "#94A3B8"
+    primary: str = "#1A73E8"
+    primary_hover: str = "#1557B0"
+    primary_pressed: str = "#174EA6"
     primary_text: str = "#FFFFFF"
-    selection: str = "#E3F0FD"
-    danger: str = "#D64545"
-    warning: str = "#B06000"
+    selection: str = "#E8F0FE"
+    highlight_exact: str = "#FFF3A1"
+    highlight_exact_border: str = "#EAB308"
+    highlight_normalized: str = "#BFDBFE"
+    highlight_normalized_border: str = "#1A73E8"
+    success: str = "#15803D"
+    success_bg: str = "#DCFCE7"
+    danger: str = "#B91C1C"
+    danger_bg: str = "#FEE2E2"
+    danger_border: str = "#FECACA"
+    warning: str = "#B45309"
+    warning_bg: str = "#FEF3C7"
+    warning_border: str = "#FDE68A"
     purple: Gradient = Gradient("#7B6CF6", "#A08CFF")
     blue: Gradient = Gradient("#1EA7F2", "#38C7F5")
     green: Gradient = Gradient("#22B573", "#5FD08F")
@@ -51,18 +66,52 @@ class Tokens:
     highlight_rgba: tuple[int, int, int, int] = (255, 220, 0, 110)
     current_rgba: tuple[int, int, int, int] = (255, 140, 0, 160)
     radius: int = 8
+    control_radius: int = 6
+    pill_radius: int = 999
+    chip_radius: int = 4
+    space: tuple[int, ...] = (4, 8, 12, 16, 20, 24)  # the 4 px spacing grid
     gap: int = 16
     padding: int = 12
-    font_family: str = "Segoe UI"
-    font_size_pt: int = 10
-    title_size_pt: int = 11
-    tile_number_size_pt: int = 22
+    # Type scale (M14-T02, plan section 3): size in px, weight, line-height factor.
+    type_title_px: int = 18
+    type_title_weight: int = 600
+    type_title_line: float = 1.3
+    type_search_px: int = 15
+    type_search_weight: int = 400
+    type_search_line: float = 1.4
+    type_result_px: int = 14
+    type_result_weight: int = 600
+    type_result_line: float = 1.4
+    type_body_px: int = 13
+    type_body_weight: int = 400
+    type_body_line: float = 1.45
+    type_meta_px: int = 12
+    type_meta_weight: int = 400
+    type_meta_line: float = 1.4
+    type_badge_px: int = 11
+    type_badge_weight: int = 500
+    type_badge_line: float = 1.35
+    # Control heights in px (never a pill below 24 px: the Vietnamese diacritic rule).
+    button_height: int = 34
+    button_small_height: int = 30
+    chip_height: int = 28
+    page_chip_height: int = 22
+    pill_min_height: int = 24
     dialog_min_width: int = 560
     dialog_min_height: int = 520
     help_width: int = 720
     help_height: int = 640
     wizard_min_width: int = 640
     wizard_min_height: int = 480
+    # Font families, most preferred first (plain tuples; see ``theme.family_stack``).
+    font_heading: tuple[str, ...] = ("Be Vietnam Pro", "Segoe UI Variable", "Segoe UI")
+    font_body: tuple[str, ...] = ("Inter", "Be Vietnam Pro", "Segoe UI")
+    font_mono: tuple[str, ...] = ("Cascadia Mono", "Consolas")
+    # Kept for the code that reads a single family and point size.
+    font_family: str = "Segoe UI"
+    font_size_pt: int = 10
+    title_size_pt: int = 11
+    tile_number_size_pt: int = 22
 
 
 TOKENS = Tokens()

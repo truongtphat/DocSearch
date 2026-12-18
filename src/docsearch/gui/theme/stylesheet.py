@@ -12,23 +12,42 @@ again after the widget is polished, so later tasks set the property before the w
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+from docsearch.gui.theme.families import Families, font_families
+from docsearch.gui.theme.stylesheet_controls import (
+    CONTROL_RADIUS_PX,
+    button_rules,
+    control_rules,
+    field_rules,
+)
 from docsearch.gui.theme.tokens import Tokens
 
-CONTROL_RADIUS_PX = 6
+if TYPE_CHECKING:
+    from docsearch.gui.theme.fonts import FontFamilies
+
+__all__ = ["CONTROL_RADIUS_PX", "build_stylesheet"]
+
 SCROLL_WIDTH_PX = 8
 CHECK_RADIUS_PX = 3
 RADIO_RADIUS_PX = 8
 CHECK_SIZE_PX = 16
 
 
-def build_stylesheet(tokens: Tokens) -> str:
-    """The application stylesheet for ``tokens``; every colour in it is a token value."""
+def build_stylesheet(tokens: Tokens, fonts: FontFamilies | None = None) -> str:
+    """The application stylesheet for ``tokens``; every colour in it is a token value.
+
+    ``fonts`` (the loaded bundled families) picks the heading and body families; without it the
+    single ``tokens.font_family`` is used, as before M14-T02.
+    """
+    families = font_families(tokens, fonts)
     rules = (
-        _base_rules(tokens),
+        _base_rules(tokens, families),
         _card_rules(tokens),
-        _label_rules(tokens),
-        _button_rules(tokens),
-        _field_rules(tokens),
+        _label_rules(tokens, families),
+        button_rules(tokens),
+        field_rules(tokens),
+        control_rules(tokens, families),
         _view_rules(tokens),
         _tab_and_status_rules(tokens),
         _top_bar_rules(tokens),
@@ -42,10 +61,10 @@ def build_stylesheet(tokens: Tokens) -> str:
     return "\n".join(rules)
 
 
-def _base_rules(t: Tokens) -> str:
+def _base_rules(t: Tokens, families: Families) -> str:
     return f"""
 QMainWindow, QDialog {{ background: {t.page}; }}
-QWidget {{ color: {t.text}; font-family: "{t.font_family}"; font-size: {t.font_size_pt}pt; }}
+QWidget {{ color: {t.text}; font-family: {families.body}; font-size: {t.type_body_px}px; }}
 """
 
 
@@ -59,46 +78,26 @@ QFrame[card="true"] {{
 """
 
 
-def _label_rules(t: Tokens) -> str:
+def _label_rules(t: Tokens, families: Families) -> str:
+    """Text roles of the type scale (plan section 3): screen title, result name, meta, badge."""
     return f"""
-QLabel[role="title"] {{ font-weight: 600; font-size: {t.title_size_pt}pt; }}
+QLabel[role="title"] {{
+    font-family: {families.heading};
+    font-weight: {t.type_title_weight};
+    font-size: {t.type_title_px}px;
+}}
+QLabel[role="result-title"] {{
+    font-family: {families.body};
+    font-weight: {t.type_result_weight};
+    font-size: {t.type_result_px}px;
+}}
+QLabel[role="meta"] {{ color: {t.text_secondary}; font-size: {t.type_meta_px}px; }}
+QLabel[role="badge"] {{
+    font-weight: {t.type_badge_weight};
+    font-size: {t.type_badge_px}px;
+}}
 QLabel[role="muted"] {{ color: {t.muted}; }}
 QLabel[role="error"] {{ color: {t.danger}; }}
-"""
-
-
-def _button_rules(t: Tokens) -> str:
-    return f"""
-QPushButton {{
-    background: {t.card};
-    border: 1px solid {t.border};
-    border-radius: {CONTROL_RADIUS_PX}px;
-    padding: 6px 12px;
-}}
-QPushButton:hover {{ border: 1px solid {t.primary}; }}
-QPushButton[primary="true"] {{
-    background: {t.primary};
-    color: {t.primary_text};
-    border: 1px solid {t.primary};
-}}
-QPushButton[primary="true"]:hover {{ background: {t.primary_hover}; }}
-QPushButton:disabled, QPushButton[primary="true"]:disabled {{
-    background: {t.page};
-    color: {t.disabled_text};
-    border: 1px solid {t.border};
-}}
-"""
-
-
-def _field_rules(t: Tokens) -> str:
-    return f"""
-QLineEdit, QComboBox, QDateEdit {{
-    background: {t.card};
-    border: 1px solid {t.border};
-    border-radius: {CONTROL_RADIUS_PX}px;
-    padding: 6px 8px;
-}}
-QLineEdit:focus, QComboBox:focus, QDateEdit:focus {{ border: 1px solid {t.primary}; }}
 """
 
 
