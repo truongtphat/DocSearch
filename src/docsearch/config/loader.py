@@ -54,6 +54,9 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "classify",
         "confidence",
         "agents",
+        "folder_names",
+        "folder_pane_open",
+        "cards_sizes",
     }
 )
 _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
@@ -164,6 +167,20 @@ class _Table:
             raise self.fail(name, "expected a list of strings")
         return tuple(value)
 
+    def get_optional_bool(self, name: str) -> bool | None:
+        """A true/false value, or ``None`` when the key is absent (the value is not decided)."""
+        if name not in self.raw:
+            return None
+        return self.get_bool(name, False)
+
+    def get_ints(self, name: str, default: tuple[int, ...]) -> tuple[int, ...]:
+        if name not in self.raw:
+            return default
+        value = self.raw[name]
+        if not isinstance(value, list) or not all(is_int(item) for item in value):
+            raise self.fail(name, "expected a list of whole numbers")
+        return tuple(value)
+
     def get_paths(self, name: str, default: tuple[Path, ...]) -> tuple[Path, ...]:
         if name not in self.raw:
             return default
@@ -203,6 +220,21 @@ def _include_globs(stored: tuple[str, ...]) -> tuple[str, ...]:
     if sorted(stored) == sorted(PREVIOUS_DEFAULT_GLOBS):
         return Settings().include_globs
     return stored
+
+
+def _folder_names(raw: Mapping[str, Any], path: Path) -> tuple[tuple[str, str], ...]:
+    """The ``[folder_names]`` table as (path text, name) pairs. An entry whose name is not text
+    is ignored and logged by its key only (M14-T09); a non-table section is an error."""
+    section = raw.get("folder_names", {})
+    if not isinstance(section, Mapping):
+        raise ConfigError("folder_names: expected a table", path=path)
+    pairs: list[tuple[str, str]] = []
+    for folder, name in section.items():
+        if isinstance(name, str):
+            pairs.append((folder, name))
+        else:
+            _LOG.warning("folder name ignored, not a string: folder_names.%s", folder)
+    return tuple(pairs)
 
 
 def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
@@ -256,4 +288,7 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
             enabled=agents_table.get_bool("enabled", default_agents.enabled),
             warning_version=agents_table.get_int("warning_version", default_agents.warning_version),
         ),
+        folder_names=_folder_names(raw, path),
+        folder_pane_open=top.get_optional_bool("folder_pane_open"),
+        cards_sizes=top.get_ints("cards_sizes", defaults.cards_sizes),
     )

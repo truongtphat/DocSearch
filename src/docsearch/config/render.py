@@ -21,6 +21,16 @@ def _str_array(items: Iterable[str]) -> str:
     return "[" + ", ".join(_quote(item) for item in items) + "]"
 
 
+def _int_array(items: Iterable[int]) -> str:
+    return "[" + ", ".join(str(item) for item in items) + "]"
+
+
+def _folder_name_lines(names: Iterable[tuple[str, str]]) -> list[str]:
+    """The ``[folder_names]`` table; a table with no entries is not written at all."""
+    rows = [f"{_quote(folder)} = {_quote(name)}" for folder, name in names]
+    return ["", "[folder_names]", *rows] if rows else []
+
+
 def render_settings(settings: Settings) -> str:
     classify = settings.classify
     lines = [
@@ -46,6 +56,10 @@ def render_settings(settings: Settings) -> str:
         f"auto_pause_cpu_percent = {settings.auto_pause_cpu_percent}",
         f"log_keep_days = {settings.log_keep_days}",
     ]
+    if settings.folder_pane_open is not None:
+        lines.append(f"folder_pane_open = {'true' if settings.folder_pane_open else 'false'}")
+    if settings.cards_sizes:
+        lines.append(f"cards_sizes = {_int_array(settings.cards_sizes)}")
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")
     lines += [
@@ -62,4 +76,5 @@ def render_settings(settings: Settings) -> str:
         f"enabled = {'true' if settings.agents.enabled else 'false'}",
         f"warning_version = {settings.agents.warning_version}",
     ]
+    lines += _folder_name_lines(settings.folder_names)
     return "\n".join(lines) + "\n"

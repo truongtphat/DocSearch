@@ -8,9 +8,13 @@ text comes from the catalog; the colours from the design tokens.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from pathlib import Path
+
 from PySide6.QtCore import QPointF, QRect, Qt
 from PySide6.QtGui import QFontMetrics, QPainter, QPolygonF
 
+from docsearch.domain.folder_label import FolderLabel, full_path_label
 from docsearch.domain.models import FileGroup, SearchHit
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS, qcolor
@@ -41,8 +45,12 @@ SUB_GAP_PX = 8
 class GroupedRowPainter:
     """Draws the file rows and the sub-rows of the grouped list."""
 
-    def __init__(self, catalog: Catalog) -> None:
+    def __init__(
+        self, catalog: Catalog, labeler: Callable[[Path], FolderLabel] | None = None
+    ) -> None:
         self._catalog = catalog
+        # The folder of a row is shown relative to its watched folder (M14-T09).
+        self._label: Callable[[Path], FolderLabel] = labeler or full_path_label
 
     def paint_file(
         self,
@@ -122,6 +130,7 @@ class GroupedRowPainter:
             "row.units_list", label=label, numbers=numbers
         )
         units_width = QFontMetrics(style.font).horizontalAdvance(units)
-        folder = elide(style.font, str(hit.file_path.parent), area.width() - units_width)
+        folder_text = self._label(hit.file_path.parent).text
+        folder = elide(style.font, folder_text, area.width() - units_width)
         x = draw_text_at(painter, style, area.left(), y, folder)
         draw_text_at(painter, style, x, y, units)

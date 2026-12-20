@@ -7,10 +7,20 @@ still loading is left blank. Every visible text comes from the catalog; colours 
 
 from __future__ import annotations
 
-from PySide6.QtCore import QModelIndex, QObject, QPersistentModelIndex, QRect, QSize
-from PySide6.QtGui import QPainter
-from PySide6.QtWidgets import QStyle, QStyledItemDelegate, QStyleOptionViewItem
+from collections.abc import Callable
+from pathlib import Path
 
+from PySide6.QtCore import QEvent, QModelIndex, QObject, QPersistentModelIndex, QRect, QSize
+from PySide6.QtGui import QHelpEvent, QPainter
+from PySide6.QtWidgets import (
+    QAbstractItemView,
+    QStyle,
+    QStyledItemDelegate,
+    QStyleOptionViewItem,
+    QToolTip,
+)
+
+from docsearch.domain.folder_label import FolderLabel, full_path_label
 from docsearch.domain.models import SearchHit
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS, qcolor
@@ -43,12 +53,32 @@ class HitDelegate(QStyledItemDelegate):
     """Paints one row of the result list. Sub-rows are shorter than the other rows."""
 
     def __init__(
-        self, model: ResultListModel, catalog: Catalog, parent: QObject | None = None
+        self,
+        model: ResultListModel,
+        catalog: Catalog,
+        parent: QObject | None = None,
+        *,
+        labeler: Callable[[Path], FolderLabel] | None = None,
     ) -> None:
         super().__init__(parent)
         self._model = model
         self._catalog = catalog
-        self._grouped = GroupedRowPainter(catalog)
+        self._label: Callable[[Path], FolderLabel] = labeler or full_path_label
+        self._grouped = GroupedRowPainter(catalog, self._label)
+
+    def helpEvent(  # noqa: N802 - Qt name
+        self,
+        event: QHelpEvent,
+        view: QAbstractItemView,
+        option: QStyleOptionViewItem,
+        index: QModelIndex | QPersistentModelIndex,
+    ) -> bool:
+        """The tooltip of a row is the full path of its folder (M14-T09)."""
+        entry = self._model.entry_at(index.row()) if index.isValid() else None
+        if event.type() != QEvent.Type.ToolTip or entry is None or entry.hit is None:
+            return super().helpEvent(event, view, option, index)
+        QToolTip.showText(event.globalPos(), self._label(entry.hit.file_path.parent).full, view)
+        return True
 
     def sizeHint(  # noqa: N802 - Qt name
         self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
@@ -128,7 +158,7 @@ class HitDelegate(QStyledItemDelegate):
         self, painter: QPainter, styles: RowStyles, area: QRect, hit: SearchHit
     ) -> None:
         """The folder, and the modified day when the file has one, of a browsed file."""
-        draw_line(painter, styles.muted, area, 1, str(hit.file_path.parent))
+        draw_line(painter, styles.muted, area, 1, self._label(hit.file_path.parent).text)
         modified = modified_day(hit)
         if modified is not None:
             draw_line(
@@ -137,7 +167,8 @@ class HitDelegate(QStyledItemDelegate):
 
     def _folder_and_unit(self, hit: SearchHit) -> str:
         unit = unit_text(self._catalog, hit)
-        return self._catalog.t("row.folder_unit", folder=str(hit.file_path.parent), unit=unit)
+        folder = self._label(hit.file_path.parent).text
+        return self._catalog.t("row.folder_unit", folder=folder, unit=unit)
 
     def _draw_title(
         self, painter: QPainter, styles: RowStyles, area: QRect, hit: SearchHit

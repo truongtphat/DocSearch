@@ -119,12 +119,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every Advanced option still works and the CLI = app tests pass unchanged; chip counts equal the result counts per type.
   - **Result:** 2026-12-21 – Search header built: box with clear and keycap, history menu, type chips with counts (All, PDF, Word, Excel), options chip, Searching-for strip, empty state, results menu; Excel type filter fixed; check.ps1 OK
 
-- [ ] **M14-T09 · Folder pane and short folder labels**
+- [x] **M14-T09 · Folder pane and short folder labels**
   - **Files:** `src/docsearch/gui/views/folder_pane.py`, `src/docsearch/gui/viewmodels/source_folders.py`, `src/docsearch/config/…` (optional display name per watched folder), `src/docsearch/services/…`, tests
   - **Depends on:** M14-T08
   - **Do:** a collapsible left pane listing the watched folders (and their subfolders on expand) with check boxes that set the existing folder filter; optional display names for watched folders (e.g. "Hợp đồng & Pháp lý"); result rows show the folder relative to its watched folder (`Hợp đồng\2024`), the full path in a tooltip. Collapsed by default under 1440 px; state and splitter widths remembered.
   - **Done when:** checking folders gives the same results as the CLI `--folder` filter; relative labels are tested on nested and overlapping roots.
-  - **Result:**
+  - **Result:** 2026-12-21 – 2026-12-21 – Folder pane (collapsible, lazy subfolders, one folder ticked at a time = CLI --folder), display names for watched folders, rows show the folder relative to its watched folder with the full path in a tooltip; state and widths remembered; check.ps1 OK
 
 - [ ] **M14-T10 · Result cards with page chips**
   - **Files:** `src/docsearch/gui/widgets/{grouped_delegate,result_delegate,row_paint}.py`, `src/docsearch/gui/viewmodels/grouped_rows.py`, tests

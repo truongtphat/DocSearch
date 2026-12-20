@@ -370,6 +370,15 @@ missing = "Thư mục này không tồn tại."
 duplicate = "Thư mục này đã có trong danh sách."
 nested = "Thư mục này nằm trong một thư mục đã có trong danh sách, hoặc chứa một thư mục như vậy."
 
+[folders]
+title = "Thư mục"
+all = "Tất cả thư mục"
+collapse = "Ẩn bảng thư mục"
+expand = "Hiện bảng thư mục"
+rename = "Đổi tên..."
+reset_name = "Dùng tên thư mục gốc"
+rename_prompt = "Tên hiển thị của thư mục này:"
+
 [wizard]
 title = "Thiết lập DocSearch"
 page_folders = "Các thư mục chứa tài liệu"

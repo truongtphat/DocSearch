@@ -23,17 +23,24 @@ def config_saver(config_file: Path | None) -> Callable[[Settings], None]:
     return save
 
 
+def _value_saver[T](
+    config_file: Path | None, update: Callable[[Settings, T], Settings]
+) -> Callable[[T], None]:
+    """Stores one setting, changed by ``update``; every other setting is kept."""
+    load = config_loader(config_file)
+    save = config_saver(config_file)
+
+    def remember(value: T) -> None:
+        save(update(load(), value))
+
+    return remember
+
+
 def _flag_saver(
     config_file: Path | None, update: Callable[[Settings, bool], Settings]
 ) -> Callable[[bool], None]:
     """Stores one boolean setting, changed by ``update``; every other setting is kept."""
-    load = config_loader(config_file)
-    save = config_saver(config_file)
-
-    def remember(value: bool) -> None:
-        save(update(load(), value))
-
-    return remember
+    return _value_saver(config_file, update)
 
 
 def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
@@ -44,6 +51,25 @@ def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
 def advanced_panel_saver(config_file: Path | None) -> Callable[[bool], None]:
     """Stores whether the search tab's Advanced panel is open (M11-T14); nothing else."""
     return _flag_saver(config_file, lambda settings, value: replace(settings, advanced_open=value))
+
+
+def folder_pane_saver(config_file: Path | None) -> Callable[[bool], None]:
+    """Stores whether the search tab's folder pane is open (M14-T09); nothing else."""
+    return _flag_saver(
+        config_file, lambda settings, value: replace(settings, folder_pane_open=value)
+    )
+
+
+def folder_names_saver(
+    config_file: Path | None,
+) -> Callable[[tuple[tuple[str, str], ...]], None]:
+    """Stores the display names of the watched folders (M14-T09); nothing else."""
+    return _value_saver(config_file, lambda settings, names: replace(settings, folder_names=names))
+
+
+def cards_sizes_saver(config_file: Path | None) -> Callable[[tuple[int, ...]], None]:
+    """Stores the widths of the search tab's cards (M14-T09); nothing else."""
+    return _value_saver(config_file, lambda settings, sizes: replace(settings, cards_sizes=sizes))
 
 
 def config_loader(config_file: Path | None) -> Callable[[], Settings]:

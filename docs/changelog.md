@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-21 · M14-T09 Folder pane and short folder labels · v0.38.0
+- What: collapsible left pane with the watched folders and lazily listed subfolders; ticking one sets the existing folder filter (one at a time, same results as CLI `--folder`); optional display names per watched folder (Rename / Reset in the pane); result rows show the folder relative to its watched folder, full path in the tooltip; pane state and widths remembered.
+- Files: `domain/folder_label.py`, `services/folder_tree.py`, `gui/viewmodels/folder_pane_vm.py`, `gui/views/{folder_pane,folder_pane_tree,search_page_layout}.py`, config (`folder_names`, `folder_pane_open`, `cards_sizes`), delegates, i18n; `search_page.py` and `container.py` split under 300 lines.
+- Measurements: check.ps1 OK (one earlier full run hit the known intermittent Qt abort); one compat test changed by locator only.
+- Decisions: D-103 (one folder at a time).
+
 ## 2026-12-21 · M14-T08 Search header: box, chips, options, strip, empty state · v0.37.0
 - What: search box with 🔍, ✕ clear and Enter keycap; recent/saved history menu (run, rename, delete); type chips All / PDF / Word / Excel with counts; "Thêm tùy chọn ▾" chip folding the Advanced panel; "Searching for" strip from the search explanation; empty state with recent searches and three tips; Save search and Export to Excel moved into a `⋯` menu in the results header. Excel files can now be filtered by type in the app (the type filter used to pass only pdf/docx/doc).
 - Files: `gui/views/{search_header,empty_state}.py`, `gui/viewmodels/{type_counts,search_strip}.py`, `gui/widgets/results_menu.py`, search page, filter bar, view models, i18n, `docs/user-guide.vi.md` (two labels).

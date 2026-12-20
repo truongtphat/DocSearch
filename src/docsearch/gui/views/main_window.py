@@ -3,12 +3,10 @@
 The window is a shell: the top bar (app name, the four named tabs, the language toggle) above a
 stacked set of pages. Search is the default page (:class:`SearchPage`); the Settings page is the
 Settings tab (M14-T05); the Activity page is a tab; the top bar orders the tabs by ``TAB_ORDER``
-(``window_tabs``). The status bar at the bottom carries the background
-line (``StatusBar``, M5-T07) and the file count. The menu bar and the toolbar are gone; what they
-offered is in the top bar and on the search page.
-
-The window only switches pages and draws its own status bar; the pages draw the view models'
-state and forward user actions.
+(``window_tabs``). The status bar at the bottom carries the background line (``StatusBar``,
+M5-T07) and the file count. The menu bar and the toolbar are gone; their items are in the top
+bar and on the search page. The window only switches pages and draws its own status bar; the
+pages draw the view models' state and forward user actions.
 """
 
 from __future__ import annotations
@@ -24,6 +22,7 @@ from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
@@ -86,6 +85,7 @@ class MainWindow(QMainWindow):
         open_archives: Callable[[QWidget], None] | None = None,
         advanced_open: bool = False,
         remember_advanced_open: Callable[[bool], None] | None = None,
+        folder_pane: FolderPaneWiring | None = None,
         agents: AgentsViewModel | None = None,
         invoices: InvoicesViewModel | None = None,
         log: LogViewModel | None = None,
@@ -124,6 +124,7 @@ class MainWindow(QMainWindow):
             summary=summary,
             advanced_open=advanced_open,
             remember_advanced_open=remember_advanced_open,
+            folder_pane=folder_pane,
         )
         self._build_status_bar(activity is not None and problems is not None)
         self._build_central()

@@ -102,3 +102,9 @@ class Settings:
     archives: ArchiveLimits = field(default_factory=ArchiveLimits)
     # AI agent access through MCP (M12-T01, D-086). Off until the warning is accepted.
     agents: AgentSettings = field(default_factory=AgentSettings)
+    # Display names of watched folders (M14-T09): (path text, name) pairs, set in the folder pane.
+    folder_names: tuple[tuple[str, str], ...] = ()
+    # The folder pane of the search tab was open (M14-T09); None = not decided yet (first start).
+    folder_pane_open: bool | None = None
+    # Widths of the search tab's cards, left to right, as the splitter had them (M14-T09).
+    cards_sizes: tuple[int, ...] = ()

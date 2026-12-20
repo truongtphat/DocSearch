@@ -28,8 +28,11 @@ from tests.gui.parity_support import World, index_set
 # The schema version of the M13 build: the last migration it shipped is 0011_invoices.sql.
 M13_SCHEMA_VERSION = 11
 # Settings fields that are not config-file keys: ``archives`` (not settable in the file yet,
-# M9-T06) and ``data_dir`` (written only when it is set).
-NOT_FILE_KEYS = frozenset({"archives", "data_dir"})
+# M9-T06) and ``data_dir`` (written only when it is set). The folder pane's settings (M14-T09)
+# are written only when set too: the names table, the pane state and the card widths.
+NOT_FILE_KEYS = frozenset(
+    {"archives", "data_dir", "folder_names", "folder_pane_open", "cards_sizes"}
+)
 
 
 @pytest.fixture(scope="module")

@@ -13,13 +13,14 @@ from pathlib import Path
 from docsearch.common.errors import ConfigError
 from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir
 from docsearch.config.settings import Settings
-from docsearch.gui.actions import ActionsViewModel, QtClipboard
+from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.config_io import (
     advanced_panel_saver,
     config_loader,
     config_saver,
     group_preference_saver,
 )
+from docsearch.gui.folder_pane_build import build_folder_pane
 from docsearch.gui.i18n import Catalog, load_catalog
 from docsearch.gui.index_access import (
     _clear_stop,
@@ -28,9 +29,17 @@ from docsearch.gui.index_access import (
     _request_wake,
 )
 from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
+from docsearch.gui.view_model_builders import (
+    build_actions_view_model,
+    build_agents_view_model,
+    build_invoices_view_model,
+    build_saved_searches_view_model,
+    build_search_view_model,
+)
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
+from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_bundle_vm import LogBundleViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
@@ -38,25 +47,19 @@ from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
-from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
+from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.viewmodels.tray_vm import TrayViewModel
 from docsearch.gui.workers import PoolRunner
 from docsearch.platform.notify import Notifier
-from docsearch.platform.opener import default_opener
 from docsearch.platform.scheduler import TaskScheduler
-from docsearch.services.agent_access import AgentAccessService
-from docsearch.services.agent_setup import running_launch_command
 from docsearch.services.alerts import AlertService
 from docsearch.services.container import Container, build_container
-from docsearch.services.export import ExportService
 from docsearch.services.maintenance import MaintenanceService
 from docsearch.services.metrics import build_resource_monitor
-from docsearch.services.saved_searches import SavedSearchBackend, SavedSearchService
-from docsearch.services.search import SearchService
-from docsearch.services.status import default_index_exists
+from docsearch.services.saved_searches import SavedSearchService
 from docsearch.services.summary import MorningSummaryService
 
 # The config savers and loaders are re-exported: the tests and the screenshot tools import them
@@ -96,6 +99,8 @@ class GuiContainer:
     # The search tab's Advanced panel: open at start, and the saver of a change (M11-T14).
     advanced_open: bool = False
     remember_advanced_open: Callable[[bool], None] | None = None
+    # The search tab's folder pane: its view model and the savers of its state (M14-T09).
+    folder_pane: FolderPaneWiring | None = None
 
 
 def build_indexer() -> IndexerProcess:
@@ -177,33 +182,7 @@ def build_gui_container(
         load=config_loader(config_file),
         advanced_open=settings.advanced_open,
         remember_advanced_open=advanced_panel_saver(config_file),
-    )
-
-
-def build_invoices_view_model(container: Container, catalog: Catalog) -> InvoicesViewModel:
-    """The Invoices tab's view model (M13-T11): the invoice service, and the opener of the files.
-
-    It reads the index only when the tab is first shown (the view calls ``refresh``).
-    """
-    return InvoicesViewModel(
-        source=container.invoices,
-        opener=container.opening,
-        catalog=catalog,
-        runner=PoolRunner(),
-    )
-
-
-def build_agents_view_model(config_file: Path | None) -> AgentsViewModel:
-    """The AI agents section (M12-T05): the agent access service on the config file given."""
-    return AgentsViewModel(
-        AgentAccessService(
-            load=config_loader(config_file),
-            save=config_saver(config_file),
-        ),
-        runner=PoolRunner(),
-        launch=lambda: running_launch_command(
-            config_file.absolute() if config_file is not None else None
-        ),
+        folder_pane=build_folder_pane(search, settings, config_file),
     )
 
 
@@ -256,56 +235,3 @@ def _notifications_wanted(load: Callable[[], Settings]) -> bool:
         return load().notifications
     except ConfigError:
         return False
-
-
-def build_saved_searches_view_model(
-    service: SavedSearchBackend, search: SearchViewModel
-) -> SavedSearchesViewModel:
-    """The saved and recent searches panel's view model (M5-T06); no index means empty lists."""
-    return SavedSearchesViewModel(
-        service=service,
-        search=search,
-        index_exists=default_index_exists,
-        runner=PoolRunner(),
-    )
-
-
-def build_actions_view_model(container: Container, search: SearchViewModel) -> ActionsViewModel:
-    """The result actions: opening, printing and copies through the platform and services."""
-    return ActionsViewModel(
-        opening=container.opening,
-        shell=default_opener(),
-        copies=container.copies,
-        export=ExportService(container.search),
-        clipboard=QtClipboard(),
-        runner=PoolRunner(),
-        search=search,
-    )
-
-
-def build_search_view_model(
-    service: SearchService,
-    status: StatusSource,
-    catalog: Catalog,
-    *,
-    recent: RecentRecorder | None = None,
-    grouped: bool = False,
-    remember_grouped: Callable[[bool], None] | None = None,
-) -> SearchViewModel:
-    """The search window's view model: searches run on the thread pool, never the UI thread.
-
-    ``recent`` stores each finished search as a recent one (M5-T06). ``grouped`` is the saved
-    "Group by file" choice; ``remember_grouped`` stores a change of it (M8-T12). The chips count
-    the files per type (M14-T08).
-    """
-    return SearchViewModel(
-        service=service,
-        status=status,
-        index_exists=default_index_exists,
-        catalog=catalog,
-        runner=PoolRunner(),
-        recent=recent,
-        grouped=grouped,
-        remember_grouped=remember_grouped,
-        counts_enabled=True,
-    )

@@ -370,6 +370,15 @@ missing = "This folder does not exist."
 duplicate = "This folder is already in the list."
 nested = "This folder is inside another folder in the list, or holds one."
 
+[folders]
+title = "Folders"
+all = "All folders"
+collapse = "Hide folders"
+expand = "Show folders"
+rename = "Rename..."
+reset_name = "Use the folder's own name"
+rename_prompt = "Name shown for this folder:"
+
 [wizard]
 title = "Set up DocSearch"
 page_folders = "Folders with your documents"

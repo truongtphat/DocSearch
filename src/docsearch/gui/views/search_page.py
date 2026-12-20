@@ -2,8 +2,9 @@
 
 Top to bottom: a search card (the header: the search box, the "Searching for" strip and the type
 chips with the Advanced toggle; then the Advanced panel), the summary banner and the index banner,
-then three cards side by side in a splitter: saved searches (collapsible), results (the count and
-the ⋯ menu with Save search and Export to Excel on the title's line) and preview.
+then the cards side by side in a splitter: the folder pane (M14-T09, when the app has one), saved
+searches (collapsible), results (the count and the ⋯ menu with Save search and Export to Excel on
+the title's line) and preview. The layout code is in :mod:`search_page_layout`.
 
 Typing never starts a search (a code or phrase is often typed in pieces); Enter and the Search
 button search, and Down moves into the result list (D-062). Every visible text comes from the
@@ -13,22 +14,16 @@ catalog. The page only draws the view models' state and forwards user actions.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from PySide6.QtCore import QEvent, QModelIndex, QObject, Qt
-from PySide6.QtGui import QAction, QKeyEvent
-from PySide6.QtWidgets import (
-    QFrame,
-    QHBoxLayout,
-    QLabel,
-    QListView,
-    QMainWindow,
-    QSplitter,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtGui import QKeyEvent, QShowEvent
+from PySide6.QtWidgets import QFrame, QLabel, QListView, QMainWindow
 
+from docsearch.domain.folder_label import FolderLabel
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
@@ -36,22 +31,20 @@ from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.empty_state import EmptyState
 from docsearch.gui.views.filter_bar import FilterBar
 from docsearch.gui.views.incomplete_banner import IncompleteBanner
-from docsearch.gui.views.preview_split import split_cards
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.search_header import SearchHeader
 from docsearch.gui.views.search_messages import message_text
+from docsearch.gui.views.search_page_layout import SearchPageLayout
 from docsearch.gui.views.summary_banner import SummaryBanner
-from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_delegate import HitDelegate
 from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
-from docsearch.gui.widgets.results_menu import ResultsMenuButton
 
 
-class SearchPage(QWidget):
-    """Search card, banner, then the saved searches, results and preview cards."""
+class SearchPage(SearchPageLayout):
+    """Search card, banner, then the folder, saved searches, results and preview cards."""
 
     def __init__(
         self,
@@ -65,17 +58,21 @@ class SearchPage(QWidget):
         summary: SummaryViewModel | None = None,
         advanced_open: bool = False,
         remember_advanced_open: Callable[[bool], None] | None = None,
+        folder_pane: FolderPaneWiring | None = None,
     ) -> None:
         super().__init__(host)
         # Keep strong references to the view models and the widgets this page holds.
         self._search = search
         self._catalog = catalog
+        self._host = host
         self._preview_vm = preview
+        self._folder_wiring = folder_pane
+        self._folder_view = None
         self._summary_banner: SummaryBanner | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
-        self._saved_card: Card | None = None
-        self._preview_card: Card | None = None
+        self._saved_card = None
+        self._preview_card = None
         if summary is not None:
             self._summary_banner = SummaryBanner(summary, catalog, self)
         self._build_widgets()
@@ -83,7 +80,9 @@ class SearchPage(QWidget):
             search.results, self, files=search.files, shows_groups=lambda: search.showing_groups
         )
         self._list.setModel(self._list_model)
-        self._list.setItemDelegate(HitDelegate(self._list_model, catalog, self))
+        self._list.setItemDelegate(
+            HitDelegate(self._list_model, catalog, self, labeler=self._labeler())
+        )
         self._list.selectionModel().currentChanged.connect(self._on_current_changed)
         self._list_model.modelReset.connect(self._sync_row_sizes)
         self._sync_row_sizes()
@@ -121,6 +120,10 @@ class SearchPage(QWidget):
         self._redraw()
 
     # --- building --------------------------------------------------------------------------
+    def _labeler(self) -> Callable[[Path], FolderLabel] | None:
+        """How result rows name their folder: relative to its watched folder (M14-T09)."""
+        return None if self._folder_wiring is None else self._folder_wiring.view_model.label
+
     def _connect_header(self) -> None:
         """The box and the Search button run or set the query; Down in the box goes to the list."""
         self._edit.textChanged.connect(self._on_text_changed)
@@ -144,6 +147,16 @@ class SearchPage(QWidget):
         if self._preview_vm is not None:
             self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
 
+    def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt name
+        """Read the watched folders again each time the tab is shown; on the first start, the
+        folder pane opens or folds by the window's width (M14-T09)."""
+        super().showEvent(event)
+        if self._folder_wiring is None:
+            return
+        self._folder_wiring.view_model.refresh()
+        if self._folder_view is not None:
+            self._folder_view.decide_on_show(self.window().width())
+
     def _sync_row_sizes(self) -> None:
         """Rows of one size give the fast layout; grouped rows differ in height (sub-rows)."""
         self._list.setUniformItemSizes(not self._list_model.grouped)
@@ -151,63 +164,6 @@ class SearchPage(QWidget):
     def _toggle_row(self, row: int, expanded: bool | None) -> bool:
         """Expand, collapse or toggle the file row ``row`` (arrow, Right, Left, Enter)."""
         return self._list_model.set_expanded(row, expanded)
-
-    def _more_actions(self) -> list[QAction]:
-        """Export and Save, when the app offers them: the results header's ⋯ menu (M14-T08)."""
-        actions: list[QAction] = []
-        if self._result_actions is not None:
-            actions.append(self._result_actions.export_action)
-        if self._saved_view is not None:
-            actions.append(self._saved_view.save_action)
-        return actions
-
-    def _build_layout(self) -> None:
-        """The search card (the header, then the Advanced panel), the banners, the three cards."""
-        card = Card("", self)
-        card.body().addWidget(self._header)
-        card.body().addWidget(self.filters)
-        column = QVBoxLayout(self)
-        column.addWidget(card)
-        if self._summary_banner is not None:
-            column.addWidget(self._summary_banner)
-        column.addWidget(self._banner)
-        column.addWidget(self._cards_row(), 1)
-
-    def _cards_row(self) -> QSplitter:
-        """Saved searches (if the app has them), results, and the preview (if it has one)."""
-        saved = self._saved_card_widget()
-        preview = self._preview_card_widget()
-        return split_cards(saved, self._results_card(), preview)
-
-    def _saved_card_widget(self) -> Card | None:
-        if self._saved_view is None:
-            return None
-        self._saved_card = Card("", self)
-        self._saved_card.body().addWidget(self._saved_view.panel, 1)
-        return self._saved_card
-
-    def _results_card(self) -> Card:
-        """The results title, the count and the ⋯ menu on its line, the empty state, the list."""
-        card = Card("", self)
-        card.body().addWidget(self._filtered)
-        head = QHBoxLayout()
-        head.addWidget(self._results_title)
-        head.addStretch(1)
-        head.addWidget(self._message)
-        more = self._more_actions()
-        if more:
-            head.addWidget(ResultsMenuButton(more, self._catalog, self))
-        card.body().addLayout(head)
-        card.body().addWidget(self._empty)
-        card.body().addWidget(self._list, 1)
-        return card
-
-    def _preview_card_widget(self) -> Card | None:
-        if self._preview is None:
-            return None
-        self._preview_card = Card("", self)
-        self._preview_card.body().addWidget(self._preview, 1)
-        return self._preview_card
 
     def dispose(self) -> None:
         """Stop listening to the view models and release the parts (the window is closing)."""
@@ -219,6 +175,8 @@ class SearchPage(QWidget):
             self._result_actions.dispose()
         if self._saved_view is not None:
             self._saved_view.dispose()
+        if self._folder_view is not None:
+            self._folder_view.dispose()
         if self._summary_banner is not None:
             self._summary_banner.dispose()
         self._empty.dispose()
