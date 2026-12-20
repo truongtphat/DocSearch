@@ -112,12 +112,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** golden queries return the same files, pages and order as before; the explanation and kinds are equal between CLI JSON and the app view model (parity test); query text is still never logged.
   - **Result:** 2026-12-20 – Explanation and exact/normalized match kinds in services, CLI JSON and MCP; one 'Searching for' line; results unchanged; check.ps1 OK, no old test edited
 
-- [ ] **M14-T08 · Search header: box, chips, options, strip, empty state**
+- [x] **M14-T08 · Search header: box, chips, options, strip, empty state**
   - **Files:** `src/docsearch/gui/views/{search_page,filter_bar,advanced_panel,saved_searches_view}.py`, `src/docsearch/gui/viewmodels/{search_vm,saved_searches_vm,search_options}.py`, tests
   - **Depends on:** M14-T04, M14-T07
-  - **Do:** search box with 🔍, keycap hint, ✕ clear; recent/saved dropdown (rename/delete kept); type chips with counts (All, PDF, Word, Excel, Scanned/OCR); a "Thêm tùy chọn ▾" chip that opens the existing Advanced panel folded; the "Searching for" strip from M14-T07; an empty state with recent searches and 3 example tips; Save search and Export to Excel in the results `⋯` menu. "Group by file" switch removed if the owner confirms the drop (D-103), otherwise moved into the options panel.
+  - **Do:** search box with 🔍, keycap hint, ✕ clear; recent/saved dropdown (rename/delete kept); type chips with counts (All, PDF, Word, Excel; the Scanned/OCR chip waits for an index filter, see D-103 note); a "Thêm tùy chọn ▾" chip that opens the existing Advanced panel folded; the "Searching for" strip from M14-T07; an empty state with recent searches and 3 example tips; Save search and Export to Excel in the results `⋯` menu. "Group by file" switch removed if the owner confirms the drop (D-103), otherwise moved into the options panel.
   - **Done when:** every Advanced option still works and the CLI = app tests pass unchanged; chip counts equal the result counts per type.
-  - **Result:**
+  - **Result:** 2026-12-21 – Search header built: box with clear and keycap, history menu, type chips with counts (All, PDF, Word, Excel), options chip, Searching-for strip, empty state, results menu; Excel type filter fixed; check.ps1 OK
 
 - [ ] **M14-T09 · Folder pane and short folder labels**
   - **Files:** `src/docsearch/gui/views/folder_pane.py`, `src/docsearch/gui/viewmodels/source_folders.py`, `src/docsearch/config/…` (optional display name per watched folder), `src/docsearch/services/…`, tests

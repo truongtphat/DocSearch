@@ -16,6 +16,7 @@ from pathlib import Path
 
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import FileGroup, SearchHit
+from docsearch.domain.search_explain import SearchExplanation
 from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.result_model import ResultModel
@@ -33,8 +34,10 @@ from docsearch.gui.viewmodels.search_options import (
     OptionsState,
     changed_count,
     filtered_line,
+    has_filter,
 )
 from docsearch.gui.viewmodels.search_options import disabled as disabled_controls
+from docsearch.gui.viewmodels.type_counts import TypeCounts
 from docsearch.search.query import MatchType, SearchMode
 
 BANNER_KEY = "banner.still_reading"
@@ -57,6 +60,8 @@ class SearchReadMixin:
     _results: ResultModel[SearchHit]
     _shown_grouped: bool
     _total_hits: int
+    _explanation: SearchExplanation | None
+    _type_counts: TypeCounts | None
 
     # --- state -----------------------------------------------------------------------------
     @property
@@ -183,3 +188,18 @@ class SearchReadMixin:
     def elapsed(self) -> float:
         """Seconds the last successful search took."""
         return self._elapsed
+
+    @property
+    def explanation(self) -> SearchExplanation | None:
+        """What the shown search looked for (M14-T07); ``None`` for a browse or no search."""
+        return self._explanation
+
+    @property
+    def type_counts(self) -> TypeCounts | None:
+        """Files with a match per type for the shown search; ``None`` until counted (or none)."""
+        return self._type_counts
+
+    @property
+    def filtered(self) -> bool:
+        """True when a type, folder, date or period narrows the files (a browse with no words)."""
+        return has_filter(self._options)

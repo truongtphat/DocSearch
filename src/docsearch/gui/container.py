@@ -295,7 +295,8 @@ def build_search_view_model(
     """The search window's view model: searches run on the thread pool, never the UI thread.
 
     ``recent`` stores each finished search as a recent one (M5-T06). ``grouped`` is the saved
-    "Group by file" choice; ``remember_grouped`` stores a change of it (M8-T12).
+    "Group by file" choice; ``remember_grouped`` stores a change of it (M8-T12). The chips count
+    the files per type (M14-T08).
     """
     return SearchViewModel(
         service=service,
@@ -306,4 +307,5 @@ def build_search_view_model(
         recent=recent,
         grouped=grouped,
         remember_grouped=remember_grouped,
+        counts_enabled=True,
     )

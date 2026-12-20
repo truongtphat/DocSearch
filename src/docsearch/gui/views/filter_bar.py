@@ -1,7 +1,8 @@
-"""The filter row of the search page (M5-T03; M11-T14): one line with the Advanced toggle and the
-trailing actions (Export, Save). The Advanced panel folds out below it when the toggle is checked.
-Whether it is open is remembered through ``remember_open`` when the user changes it. Every visible
-text comes from the catalog.
+"""The filter bar of the search page (M5-T03; M11-T14): the Advanced panel, folded out under the
+search header when its toggle is checked. The toggle is a chip that the header places at the end
+of its chip row (M14-T08); trailing actions, if any, get a line of their own. Whether the panel
+is open is remembered through ``remember_open`` when the user changes it. Every visible text comes
+from the catalog.
 """
 
 from __future__ import annotations
@@ -9,14 +10,21 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QHBoxLayout, QMainWindow, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QMainWindow,
+    QPushButton,
+    QToolButton,
+    QVBoxLayout,
+    QWidget,
+)
 
 from docsearch.common.errors import DocSearchError
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.views.advanced_panel import AdvancedPanel
+from docsearch.gui.widgets.polish import set_properties
 
 _LOG = logging.getLogger(__name__)
 
@@ -28,7 +36,7 @@ def _tool_button(parent: QWidget, action: QAction) -> QToolButton:
 
 
 class FilterBar(QWidget):
-    """The Advanced toggle and the trailing action buttons; the panel below the toggle row."""
+    """The Advanced panel, its toggle chip (placed by the header) and the optional trailing row."""
 
     def __init__(
         self,
@@ -47,9 +55,9 @@ class FilterBar(QWidget):
         self._catalog = catalog
         self._remember_open = remember_open
         self.panel = AdvancedPanel(search, catalog, host, self)
-        self._toggle = QToolButton(self)
+        self._toggle = QPushButton(self)
         self._toggle.setCheckable(True)
-        self._toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
+        set_properties(self._toggle, {"role": "chip"})
         self._toggle.setChecked(advanced_open)
         self.panel.setVisible(advanced_open)
         self._toggle.toggled.connect(self._on_toggled)
@@ -57,6 +65,11 @@ class FilterBar(QWidget):
         self._build_row(trailing)
         catalog.subscribe(self.apply_texts)
         self.apply_texts()
+
+    @property
+    def toggle_button(self) -> QPushButton:
+        """The Advanced toggle chip; the search header puts it at the end of its chip row."""
+        return self._toggle
 
     def _expose_panel_widgets(self) -> None:
         """The panel's controls under the names the filter row has always had (tests use them)."""
@@ -75,15 +88,15 @@ class FilterBar(QWidget):
 
     # --- building --------------------------------------------------------------------------
     def _build_row(self, trailing: Sequence[QAction]) -> None:
-        """One line: the toggle, then the trailing actions at the right end; the panel below."""
+        """The trailing actions at the right end of a line, if there are any; the panel below."""
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        row = QHBoxLayout()
-        row.addWidget(self._toggle)
-        row.addStretch(1)
-        for action in trailing:
-            row.addWidget(_tool_button(self, action))
-        column.addLayout(row)
+        if trailing:
+            row = QHBoxLayout()
+            row.addStretch(1)
+            for action in trailing:
+                row.addWidget(_tool_button(self, action))
+            column.addLayout(row)
         column.addWidget(self.panel)
 
     # --- texts -----------------------------------------------------------------------------

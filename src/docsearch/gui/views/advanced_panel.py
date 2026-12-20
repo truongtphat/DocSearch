@@ -27,6 +27,7 @@ from docsearch.domain.enums import FileKind
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.search_options import Disabled
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
+from docsearch.gui.viewmodels.type_counts import WORD_KINDS, panel_kinds
 from docsearch.gui.views.advanced_rows import (
     GROUP_GAP_PX,
     MATCH_CHARS,
@@ -50,7 +51,6 @@ from docsearch.search.query import SearchMode
 # Narrowest the folder label is kept; a longer path is clipped, not allowed to widen the window.
 FOLDER_LABEL_MIN_PX = 160
 PERIOD_ANY_INDEX = 0  # the first item of the period box: no quick period
-WORD_KINDS = frozenset({FileKind.DOCX, FileKind.DOC})
 
 
 class AdvancedPanel(QWidget):
@@ -213,11 +213,10 @@ class AdvancedPanel(QWidget):
         self._run_now()
 
     def _on_types_changed(self) -> None:
-        kinds: list[FileKind] = []
-        if self.pdf.isChecked():
-            kinds.append(FileKind.PDF)
-        if self.word.isChecked():
-            kinds.extend((FileKind.DOCX, FileKind.DOC))
+        """The PDF and Word boxes; a kind chosen by the header's chips (Excel) is kept."""
+        kinds = panel_kinds(
+            self._search.types, pdf=self.pdf.isChecked(), word=self.word.isChecked()
+        )
         self._search.set_types(kinds)
         self._run_now()
 

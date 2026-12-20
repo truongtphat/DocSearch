@@ -1,9 +1,9 @@
-"""The search page of the main window (M5-T03; cards since M8-T05).
+"""The search page of the main window (M5-T03; cards since M8-T05; header since M14-T08).
 
-Top to bottom: a search card (the search box, the Search button and the filter row), the summary
-banner and the index banner, then three cards side by side in a splitter: saved searches
-(collapsible), results (the count on the right of the title) and preview. Export and Save are
-tool buttons at the right end of the filter row.
+Top to bottom: a search card (the header: the search box, the "Searching for" strip and the type
+chips with the Advanced toggle; then the Advanced panel), the summary banner and the index banner,
+then three cards side by side in a splitter: saved searches (collapsible), results (the count and
+the ⋯ menu with Save search and Export to Excel on the title's line) and preview.
 
 Typing never starts a search (a code or phrase is often typed in pieces); Enter and the Search
 button search, and Down moves into the result list (D-062). Every visible text comes from the
@@ -20,10 +20,8 @@ from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListView,
     QMainWindow,
-    QPushButton,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -35,11 +33,13 @@ from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
+from docsearch.gui.views.empty_state import EmptyState
 from docsearch.gui.views.filter_bar import FilterBar
 from docsearch.gui.views.incomplete_banner import IncompleteBanner
 from docsearch.gui.views.preview_split import split_cards
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
+from docsearch.gui.views.search_header import SearchHeader
 from docsearch.gui.views.search_messages import message_text
 from docsearch.gui.views.summary_banner import SummaryBanner
 from docsearch.gui.widgets.card import Card
@@ -47,8 +47,7 @@ from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_delegate import HitDelegate
 from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
-
-SEARCH_BOX_MIN_HEIGHT_PX = 36
+from docsearch.gui.widgets.results_menu import ResultsMenuButton
 
 
 class SearchPage(QWidget):
@@ -99,10 +98,22 @@ class SearchPage(QWidget):
             catalog,
             host,
             self,
-            trailing=self._trailing_actions(),
+            trailing=(),
             advanced_open=advanced_open,
             remember_open=remember_advanced_open,
         )
+        self._header = SearchHeader(
+            search,
+            catalog,
+            self.filters.toggle_button,
+            saved=saved,
+            saved_view=self._saved_view,
+            parent=self,
+        )
+        self._edit = self._header.edit
+        self._run_button = self._header.run_button
+        self._connect_header()
+        self._empty = EmptyState(search, saved, catalog, self)
         self._build_layout()
         self._unsubscribers = [search.subscribe(self._redraw)]
         catalog.subscribe(self._apply_texts)
@@ -110,16 +121,14 @@ class SearchPage(QWidget):
         self._redraw()
 
     # --- building --------------------------------------------------------------------------
-    def _build_widgets(self) -> None:
-        self._edit = QLineEdit(self)
-        self._edit.setProperty("role", "search")
-        self._edit.setMinimumHeight(SEARCH_BOX_MIN_HEIGHT_PX)
+    def _connect_header(self) -> None:
+        """The box and the Search button run or set the query; Down in the box goes to the list."""
         self._edit.textChanged.connect(self._on_text_changed)
         self._edit.returnPressed.connect(self._run_now)
         self._edit.installEventFilter(self)
-        self._run_button = QPushButton(self)
-        self._run_button.setProperty("primary", True)
         self._run_button.clicked.connect(lambda _checked=False: self._run_now())
+
+    def _build_widgets(self) -> None:
         self._banner = IncompleteBanner(self._catalog, self._search.dismiss_banner, self)
         self._message = QLabel(self)
         self._message.setProperty("role", "muted")
@@ -143,8 +152,8 @@ class SearchPage(QWidget):
         """Expand, collapse or toggle the file row ``row`` (arrow, Right, Left, Enter)."""
         return self._list_model.set_expanded(row, expanded)
 
-    def _trailing_actions(self) -> list[QAction]:
-        """Export and Save, when the app offers them, for the right end of the filter row."""
+    def _more_actions(self) -> list[QAction]:
+        """Export and Save, when the app offers them: the results header's ⋯ menu (M14-T08)."""
         actions: list[QAction] = []
         if self._result_actions is not None:
             actions.append(self._result_actions.export_action)
@@ -153,22 +162,16 @@ class SearchPage(QWidget):
         return actions
 
     def _build_layout(self) -> None:
+        """The search card (the header, then the Advanced panel), the banners, the three cards."""
+        card = Card("", self)
+        card.body().addWidget(self._header)
+        card.body().addWidget(self.filters)
         column = QVBoxLayout(self)
-        column.addWidget(self._search_card())
+        column.addWidget(card)
         if self._summary_banner is not None:
             column.addWidget(self._summary_banner)
         column.addWidget(self._banner)
         column.addWidget(self._cards_row(), 1)
-
-    def _search_card(self) -> Card:
-        """Row 1: the search box and the primary button. Row 2: the filter row."""
-        card = Card("", self)
-        row = QHBoxLayout()
-        row.addWidget(self._edit, 1)
-        row.addWidget(self._run_button)
-        card.body().addLayout(row)
-        card.body().addWidget(self.filters)
-        return card
 
     def _cards_row(self) -> QSplitter:
         """Saved searches (if the app has them), results, and the preview (if it has one)."""
@@ -184,14 +187,18 @@ class SearchPage(QWidget):
         return self._saved_card
 
     def _results_card(self) -> Card:
-        """The results title, the count on its right, then the list (no frame of its own)."""
+        """The results title, the count and the ⋯ menu on its line, the empty state, the list."""
         card = Card("", self)
         card.body().addWidget(self._filtered)
         head = QHBoxLayout()
         head.addWidget(self._results_title)
         head.addStretch(1)
         head.addWidget(self._message)
+        more = self._more_actions()
+        if more:
+            head.addWidget(ResultsMenuButton(more, self._catalog, self))
         card.body().addLayout(head)
+        card.body().addWidget(self._empty)
         card.body().addWidget(self._list, 1)
         return card
 
@@ -214,6 +221,7 @@ class SearchPage(QWidget):
             self._saved_view.dispose()
         if self._summary_banner is not None:
             self._summary_banner.dispose()
+        self._empty.dispose()
         self._list_model.close()
 
     def focus_search(self) -> None:
@@ -223,8 +231,6 @@ class SearchPage(QWidget):
 
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
-        self._edit.setPlaceholderText(self._catalog.t("search.placeholder"))
-        self._run_button.setText(self._catalog.t("search.button"))
         self._results_title.setText(self._catalog.t("results.title"))
         if self._saved_card is not None:
             self._saved_card.set_title(self._catalog.t("saved.title"))
@@ -265,25 +271,23 @@ class SearchPage(QWidget):
     # --- drawing ---------------------------------------------------------------------------
     def _redraw(self) -> None:
         """Redraw everything that depends on the search view model."""
-        self._redraw_edit()
         self.filters.redraw()
+        self._header.redraw()
         self._redraw_banner()
         self._redraw_message()
         self._redraw_filtered()
+        self._redraw_empty()
+
+    def _redraw_empty(self) -> None:
+        """The empty state while the box and the filters are empty; the list otherwise."""
+        self._empty.redraw()
+        self._list.setVisible(not self._empty.is_empty_state())
 
     def _redraw_filtered(self) -> None:
         """The "Filtered: ..." line of the options in use; hidden when there are none."""
         text = self._search.filtered_text
         self._filtered.setText("" if text is None else text)
         self._filtered.setVisible(text is not None)
-
-    def _redraw_edit(self) -> None:
-        """Show the query; the text change it causes is not a new search (M5-T06)."""
-        if self._edit.text() == self._search.query:
-            return
-        was_blocked = self._edit.blockSignals(True)
-        self._edit.setText(self._search.query)
-        self._edit.blockSignals(was_blocked)
 
     def _redraw_banner(self) -> None:
         text = self._search.incomplete_banner

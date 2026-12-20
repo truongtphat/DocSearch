@@ -21,6 +21,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
+from docsearch.domain.search_explain import SearchExplanation
 from docsearch.domain.search_spec import Period, SortOrder
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.result_model import ResultModel
@@ -40,6 +41,7 @@ from docsearch.gui.viewmodels.search_options import (
 from docsearch.gui.viewmodels.search_read import SearchReadMixin
 from docsearch.gui.viewmodels.search_run import SearchRunMixin
 from docsearch.gui.viewmodels.search_summary import SummaryMixin
+from docsearch.gui.viewmodels.type_counts import TypeCounts
 from docsearch.search.query import MatchType, SearchMode
 from docsearch.services.search import period_bounds
 
@@ -61,6 +63,7 @@ class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
         grouped: bool = False,
         remember_grouped: Callable[[bool], None] | None = None,
         today: Callable[[], date] = date.today,
+        counts_enabled: bool = False,
     ) -> None:
         self._service = service
         self._status = status
@@ -71,6 +74,9 @@ class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
         self._remember_grouped = remember_grouped
         self._today = today
         self._grouped = grouped
+        self._counts_enabled = counts_enabled
+        self._explanation: SearchExplanation | None = None
+        self._type_counts: TypeCounts | None = None
         self._shown_grouped = False
         self._query = ""
         self._options = OptionsState()

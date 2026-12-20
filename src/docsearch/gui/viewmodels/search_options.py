@@ -146,3 +146,14 @@ def _date_parts(state: OptionsState) -> tuple[Part, ...]:
     if state.date_to is not None:
         return ((KEY_DATE_TO, {"end": state.date_to.isoformat()}),)
     return ()
+
+
+def has_filter(state: OptionsState) -> bool:
+    """True when any option narrows the files: a type, a folder, dates or a period (M11-T13)."""
+    return bool(
+        state.kinds
+        or state.folder is not None
+        or state.date_from is not None
+        or state.date_to is not None
+        or state.period is not None
+    )

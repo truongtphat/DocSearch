@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import date
 from typing import Any
 
@@ -20,6 +20,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import FileGroup, SearchHit
+from docsearch.domain.search_explain import SearchExplanation
 from docsearch.domain.search_spec import SearchOptions
 from docsearch.gui.viewmodels.result_model import ResultModel
 from docsearch.gui.viewmodels.search_contract import PageOutcome as PageOutcome  # noqa: PLC0414 - re-export
@@ -34,14 +35,13 @@ from docsearch.gui.viewmodels.search_loading import ERROR_SEARCH as ERROR_SEARCH
 from docsearch.gui.viewmodels.search_loading import load_page
 from docsearch.gui.viewmodels.search_options import (
     OptionsState,
+    has_filter,
 )
+from docsearch.gui.viewmodels.type_counts import TypeCounts, count_types
 from docsearch.search.query import FilterSpec
-from docsearch.services.search import FILE_TYPES, FileSearchResult, build_filters
+from docsearch.services.search import FileSearchResult, build_filters
 
 BANNER_KEY = "banner.still_reading"
-_LOG = logging.getLogger(__name__)
-
-
 _LOG = logging.getLogger(__name__)
 
 
@@ -56,8 +56,10 @@ class SearchRunMixin:
     _active: SearchRequest | None
     _busy: bool
     _changed: Observable[None]
+    _counts_enabled: bool
     _elapsed: float
     _error: str | None
+    _explanation: SearchExplanation | None
     _files: ResultModel[FileGroup]
     _generation: int
     _grouped: bool
@@ -69,6 +71,7 @@ class SearchRunMixin:
     _service: SearchBackend
     _shown_grouped: bool
     _total_hits: int
+    _type_counts: TypeCounts | None
 
     def run(self) -> None:
         """Start a search with the current query and filters. Superseded searches are dropped."""
@@ -79,13 +82,24 @@ class SearchRunMixin:
             return
         generation = self._generation
         request = self._request_to_run()
+        size = self._page_size(request)
         self._busy = True
         self._error = None
         self._changed.notify(None)
         self._runner(
-            lambda: load_page(self._service, request, 1, self._page_size(request), first=True),
-            lambda outcome: self._first_page_done(generation, request, outcome),
+            lambda: self._first_job(request, size),
+            lambda first: self._first_page_done(generation, request, first),
         )
+
+    def _first_job(self, request: SearchRequest, size: int) -> _FirstPage:
+        """Runs on the worker: the first page and, when wanted, its counts per type (M14-T08).
+
+        One job, so the counts are never a second hop after the page; a browse has no counts.
+        """
+        outcome = load_page(self._service, request, 1, size, first=True)
+        counted = self._counts_enabled and outcome.result is not None and not outcome.browse
+        counts = count_types(self._service, request) if counted and request.text.strip() else None
+        return _FirstPage(outcome, counts)
 
     def _request_to_run(self) -> SearchRequest:
         """The search for :meth:`run`: a browse when the query is blank (M11-T13)."""
@@ -96,13 +110,7 @@ class SearchRunMixin:
     def _has_filter(self) -> bool:
         """True when any option narrows the files: a type, a folder, dates or a period."""
         options = self._options
-        return bool(
-            options.kinds
-            or options.folder is not None
-            or options.date_from is not None
-            or options.date_to is not None
-            or options.period is not None
-        )
+        return has_filter(options)
 
     def _page_size(self, request: SearchRequest) -> int:
         return self._model_for(request.grouped).page_size
@@ -125,7 +133,7 @@ class SearchRunMixin:
         return self._files if grouped else self._results
 
     def _filters(self) -> FilterSpec | None:
-        kinds = tuple(kind for kind in FILE_TYPES if FileKind(kind) in self._options.kinds)
+        kinds = tuple(kind.value for kind in FileKind if kind in self._options.kinds)
         folder = None if self._options.folder is None else str(self._options.folder)
         return build_filters(
             folder=folder,
@@ -134,12 +142,11 @@ class SearchRunMixin:
             modified_to=self._options.date_to,
         )
 
-    def _first_page_done(
-        self, generation: int, request: SearchRequest, outcome: PageOutcome
-    ) -> None:
+    def _first_page_done(self, generation: int, request: SearchRequest, first: _FirstPage) -> None:
         if generation != self._generation:
             return
         self._busy = False
+        outcome = first.outcome
         result = outcome.result
         if result is None:
             self._fail(outcome.error)
@@ -149,6 +156,8 @@ class SearchRunMixin:
         shown = replace(request, grouped=False, browse=True) if outcome.browse else request
         self._active = shown
         self._shown_grouped = shown.grouped
+        self._explanation = result.explanation
+        self._type_counts = first.counts
         if isinstance(result, FileSearchResult):
             self._total_hits = result.total_hits
             self._show_first_page(self._files, result.total_files, result.groups)
@@ -204,6 +213,8 @@ class SearchRunMixin:
         self._elapsed = 0.0
         self._total_hits = 0
         self._active = None
+        self._explanation = None
+        self._type_counts = None
         self._results.reset(0)
         self._files.reset(0)
         self._changed.notify(None)
@@ -213,6 +224,8 @@ class SearchRunMixin:
         self._elapsed = 0.0
         self._total_hits = 0
         self._active = None
+        self._explanation = None
+        self._type_counts = None
         self._results.reset(0)
         self._files.reset(0)
         self._changed.notify(None)
@@ -220,6 +233,14 @@ class SearchRunMixin:
     def _mark_pending(self) -> None:
         self._pending = True
         self._changed.notify(None)
+
+
+@dataclass(frozen=True, slots=True)
+class _FirstPage:
+    """What the first-page job returns: the page outcome and the per-type counts (or None)."""
+
+    outcome: PageOutcome
+    counts: TypeCounts | None
 
 
 def _record(recorder: RecentRecorder, request: SearchRequest) -> None:

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-21 · M14-T08 Search header: box, chips, options, strip, empty state · v0.37.0
+- What: search box with 🔍, ✕ clear and Enter keycap; recent/saved history menu (run, rename, delete); type chips All / PDF / Word / Excel with counts; "Thêm tùy chọn ▾" chip folding the Advanced panel; "Searching for" strip from the search explanation; empty state with recent searches and three tips; Save search and Export to Excel moved into a `⋯` menu in the results header. Excel files can now be filtered by type in the app (the type filter used to pass only pdf/docx/doc).
+- Files: `gui/views/{search_header,empty_state}.py`, `gui/viewmodels/{type_counts,search_strip}.py`, `gui/widgets/results_menu.py`, search page, filter bar, view models, i18n, `docs/user-guide.vi.md` (two labels).
+- Measurements: check.ps1 OK (4986 + 1195 GUI tests); one old test changed by locator only.
+- Decisions: D-103 (Scanned/OCR chip deferred; Group by file kept).
+
 ## 2026-12-20 · M14-T07 Search explanation and match kinds · v0.36.0
 - What: `SearchExplanation` (words, accent-less forms, amounts, dates, codes, OCR-typo words) and `MatchKind` (exact / normalized) per highlight. `docsearch search` prints one "Searching for" line; `--json` gains `query.explanation` and `hits[].highlight_kinds`; MCP `search_documents` gains `explanation` (text access only) and snippet `kinds`. Results and order unchanged. Oversized modules split with re-exports.
 - Files: `domain/search_explain.py`, `search/explain.py`, `text/query_pieces.py`, `services/search*.py`, `services/preview*.py`, `cli/commands/search_{json,runs,print,flat,browse}.py`, `agent_tools/{search_tool,shaping}.py`, `docs/cli-json.md`.

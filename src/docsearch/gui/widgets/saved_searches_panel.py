@@ -136,21 +136,23 @@ class SavedSearchesPanel(QWidget):
         # exec returns None when the menu is dismissed; that matches neither action.
         chosen = menu.exec(widget.viewport().mapToGlobal(position))
         if rename is not None and chosen is rename:
-            self._ask_rename(item)
+            self.ask_rename(_item_id(item), item.text())
         elif chosen is delete:
-            self._ask_delete(item)
+            self.ask_delete(_item_id(item))
 
-    def _ask_rename(self, item: QListWidgetItem) -> None:
+    def ask_rename(self, search_id: int, current: str) -> None:
+        """Ask for a new name, then rename the search. Also used by the search header's menu."""
         name, ok = QInputDialog.getText(
             self,
             self._t("saved.rename_title"),
             self._t("saved.rename_label"),
-            text=item.text(),
+            text=current,
         )
         if ok:
-            self._vm.rename(_item_id(item), name)
+            self._vm.rename(search_id, name)
 
-    def _ask_delete(self, item: QListWidgetItem) -> None:
+    def ask_delete(self, search_id: int) -> None:
+        """Ask first, then delete the search. Also used by the search header's menu."""
         answer = QMessageBox.question(
             self,
             self._t("saved.delete_title"),
@@ -158,7 +160,7 @@ class SavedSearchesPanel(QWidget):
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
         )
         if answer == QMessageBox.StandardButton.Yes:
-            self._vm.delete(_item_id(item))
+            self._vm.delete(search_id)
 
 
 def _item_id(item: QListWidgetItem) -> int:

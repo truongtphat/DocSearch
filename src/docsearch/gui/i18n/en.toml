@@ -253,6 +253,8 @@ browse_summary = "{total} files, {order}"
 browse_none = "No files match these filters."
 order_newest = "newest first"
 order_oldest = "oldest first"
+more = "More actions"
+more_mark = "⋯"
 
 [preview]
 busy = "Loading the page..."
@@ -280,6 +282,11 @@ separator = " · "
 placeholder = "Type words to search"
 button = "Search"
 found_files = "{files} files, {pages} pages"
+history = "Recent and saved searches"
+history_mark = "▾"
+icon = "🔍"
+enter = "Enter"
+rerun = "Search again"
 
 [unit]
 page = "page"
@@ -645,3 +652,25 @@ save_button = "Save…"
 save_close = "Close"
 save_days_label = "Period"
 save_filter = "ZIP archive (*.zip)"
+
+[strip]
+searching_for = "Searching for: {parts}"
+joiner = " · "
+unaccented = "(also without accents: {words})"
+amounts = "amount {values}"
+dates = "date {values}"
+codes = "code {values}"
+ocr = "OCR look-alikes: {count}"
+
+[empty]
+title = "Start a search"
+recent = "Recent searches"
+tip1 = "Exact phrase in quotes: \"rental contract\""
+tip2 = "Filter by year: year:2024"
+tip3 = "An amount such as 1.500.000, or a date such as 15/03/2024"
+
+[chips]
+all = "All"
+pdf = "PDF"
+word = "Word"
+excel = "Excel"

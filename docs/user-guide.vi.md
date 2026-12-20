@@ -43,7 +43,7 @@ Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, 
 
 ### Bảng Nâng cao
 
-Các tùy chọn khác nằm trong bảng mở bằng nút **Nâng cao ▾** dưới ô tìm kiếm. Bấm **Nâng cao ▴** để đóng bảng. Số trong ngoặc, ví dụ (2), cho biết có bao nhiêu tùy chọn khác mặc định. DocSearch nhớ bảng có đang mở hay không, nhưng mỗi phiên làm việc mới luôn bắt đầu với các mặc định.
+Các tùy chọn khác nằm trong bảng mở bằng nút **Thêm tùy chọn ▾** dưới ô tìm kiếm. Bấm **Thêm tùy chọn ▴** để đóng bảng. Số trong ngoặc, ví dụ (2), cho biết có bao nhiêu tùy chọn khác mặc định. DocSearch nhớ bảng có đang mở hay không, nhưng mỗi phiên làm việc mới luôn bắt đầu với các mặc định.
 
 - Dòng **Lọc:** phía trên kết quả cho biết các tùy chọn đang dùng.
 - Bấm **Đặt lại tất cả** để trở về mặc định.
@@ -278,7 +278,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
 - *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Hoạt động**, mục **Sự cố**.
-- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Nâng cao ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
+- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Thêm tùy chọn ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Hoạt động**, mục **Sự cố**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.

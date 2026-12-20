@@ -49,6 +49,11 @@ class FilterChip(QPushButton):
         """The label without the count."""
         return self._label
 
+    def set_label(self, label: str) -> None:
+        """Another label, for a catalog language change (M14-T08); the count stays."""
+        self._label = label
+        self._refresh_text()
+
     def set_count(self, count: int | None) -> None:
         """Show ``count`` after the label; ``None`` hides it."""
         self._count = count
@@ -82,6 +87,13 @@ class ChipGroup(QWidget):
             self._chips[key] = chip
             layout.addWidget(chip)
         self._last = self.selected()
+
+    def set_labels(self, labels: Mapping[str, str]) -> None:
+        """Set the label of each chip named in ``labels`` (M14-T08); counts are kept."""
+        for key, label in labels.items():
+            chip = self._chips.get(key)
+            if chip is not None:
+                chip.set_label(label)
 
     def set_counts(self, counts: Mapping[str, int | None]) -> None:
         """Set the count of each chip named in ``counts``; other keys are left as they are."""

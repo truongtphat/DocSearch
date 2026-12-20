@@ -50,6 +50,14 @@ class SavedSearchesView(QObject):
         """The "Save search" action; the search page shows it as a button."""
         return self._save
 
+    def ask_rename(self, search_id: int, current: str) -> None:
+        """Rename dialog of a stored search (the panel's own; the header's menu uses it too)."""
+        self._panel.ask_rename(search_id, current)
+
+    def ask_delete(self, search_id: int) -> None:
+        """Delete dialog of a stored search (the panel's own; the header's menu uses it too)."""
+        self._panel.ask_delete(search_id)
+
     def dispose(self) -> None:
         """Stop listening to the panel's view model (the window is closing)."""
         self._panel.dispose()

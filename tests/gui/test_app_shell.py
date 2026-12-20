@@ -232,7 +232,12 @@ def test_export_and_save_are_buttons_on_the_search_page(qtbot: QtBot, tmp_path: 
     window, _shell = _window(qtbot, catalog=catalog, actions=rig.model)
 
     buttons = window.search_page.findChildren(QToolButton)
-    texts = {action.text() for button in buttons if (action := button.defaultAction()) is not None}
+    texts = {
+        action.text()
+        for button in buttons
+        if (menu := button.menu()) is not None
+        for action in menu.actions()
+    }
 
     assert EXPORT_TEXT in texts
     assert catalog.t("saved.save") in texts
