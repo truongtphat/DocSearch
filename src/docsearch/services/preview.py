@@ -27,11 +27,15 @@ from docsearch.ocr.base import OcrSettings, WordBoxEngine
 from docsearch.scanning.sniff import sniff
 from docsearch.services.indexing import open_default_index
 from docsearch.services.preview_boxes import PageBoxes
+from docsearch.services.preview_errors import PreviewError as PreviewError  # noqa: PLC0414 - re-export
+from docsearch.services.preview_errors import PreviewMissingError as PreviewMissingError  # noqa: PLC0414 - re-export
 from docsearch.services.preview_layout import WordLayout, locate_layout_page
 from docsearch.services.preview_result import PagePreview
 from docsearch.services.preview_words import (
     Wanted,
+    classify_word,
     highlight_for,
+    highlight_kinds,
     marked_boxes,
     wanted_from_query,
 )
@@ -49,14 +53,6 @@ __all__ = [
     "PreviewMissingError",
     "PreviewService",
 ]
-
-
-class PreviewError(DocSearchError):
-    """The unit cannot be previewed: damaged, unsupported, or no such unit."""
-
-
-class PreviewMissingError(PreviewError):
-    """The file is no longer at the path the index has for it."""
 
 
 def _sniffed_kind(path: Path) -> FileKind:
@@ -202,6 +198,7 @@ class PreviewService:
             highlights=highlights,
             match_count=len(highlights),
             unit_count=0,
+            highlight_kinds=highlight_kinds(boxes, marked, wanted, self._normalizer),
         )
 
     # --- Word files in their original layout (M8-T14) ----------------------------------------
@@ -285,6 +282,7 @@ class PreviewService:
             match_count=len(spans),
             unit_count=count,
             text_spans=tuple(spans),
+            span_kinds=tuple(classify_word(text[start:end], wanted.typed) for start, end in spans),
         )
 
 

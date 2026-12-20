@@ -12,12 +12,17 @@ from datetime import date
 
 from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.domain.models import FileGroup, PageMatch, SearchHit
+from docsearch.domain.search_explain import SearchExplanation
 from docsearch.domain.search_spec import BrowsedFile, FilterSpec, Period
+from docsearch.search.explain import explain_query, typo_words, word_pieces
 from docsearch.search.file_groups import FileMatches
 from docsearch.search.fuzzy import best_page_words
 from docsearch.search.periods import period_bounds
 from docsearch.search.query import MatchType, Query, SearchMode, normalize_folder
+from docsearch.services.preview_words import classify_word
+from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.normalize import Normalizer, to_nfc
+from docsearch.text.query_pieces import typed_words
 from docsearch.text.snippet import build_snippet, words_containing, words_with_prefix
 
 # Label shown for one unit of each file kind (extractors declare the same labels).
@@ -99,14 +104,31 @@ def search_form(match: PageMatch, query: Query, normalizer: Normalizer) -> str:
     return normalizer.normalize_for_search(to_nfc(match.text_original), keep_accents=True)
 
 
+def explanation_of(
+    text: str, query: Query, finance: FinanceTokenizer, normalizer: Normalizer
+) -> SearchExplanation:
+    """What ``text`` looked for, from its parsed ``query`` (M14-T07). Opens no index."""
+    return explain_query(query, word_pieces(text), finance, normalizer, typo_words)
+
+
+def typed_of(text: str) -> frozenset[str]:
+    """The words typed in ``text`` (filters left out), as ``classify_word`` compares them."""
+    return typed_words(piece.text for piece in word_pieces(text))
+
+
 def build_hit(
     match: PageMatch,
     query: Query,
     words: frozenset[str],
     sequences: frozenset[tuple[str, ...]],
     normalizer: Normalizer,
+    *,
+    typed: frozenset[str],
 ) -> SearchHit:
-    """One hit of a page: its snippet with the matched words highlighted (M2-T10)."""
+    """One hit of a page: its snippet with the matched words highlighted (M2-T10).
+
+    ``typed`` are the words the user typed (see :func:`typed_of`); each highlight gets its kind.
+    """
     hit_words = highlight_words(match, query, words)
     snippet = build_snippet(
         match.text_original,
@@ -128,6 +150,9 @@ def build_hit(
         needs_ocr=match.file_state is FileState.OCR_PENDING,
         file_mtime_ns=match.file_mtime_ns,
         file_id=match.file_id,
+        highlight_kinds=tuple(
+            classify_word(snippet.text[start:end], typed) for start, end in snippet.highlights
+        ),
     )
 
 
@@ -159,9 +184,14 @@ def build_file_group(
     words: frozenset[str],
     sequences: frozenset[tuple[str, ...]],
     normalizer: Normalizer,
+    *,
+    typed: frozenset[str],
 ) -> FileGroup:
     """Build the hits of a file. ``group.matches`` is best first; the hits are shown by unit."""
-    ranked = tuple(build_hit(match, query, words, sequences, normalizer) for match in group.matches)
+    ranked = tuple(
+        build_hit(match, query, words, sequences, normalizer, typed=typed)
+        for match in group.matches
+    )
     best = ranked[0]
     hits = tuple(sorted(ranked, key=lambda hit: hit.unit_number))
     return FileGroup(

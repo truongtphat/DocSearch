@@ -17,7 +17,6 @@ Never log the query text.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from datetime import date
@@ -32,6 +31,7 @@ from docsearch.search.errors import QueryError as QueryError  # noqa: PLC0414 - 
 from docsearch.search.periods import date_bounds, year_bounds
 from docsearch.text.finance import FinanceTokenizer
 from docsearch.text.normalize import Normalizer, to_nfc
+from docsearch.text.query_pieces import QueryPiece, query_pieces
 
 # SearchMode and FilterSpec live in ``domain`` (M5-T06) and are re-exported here under their names.
 FILTER_KEYS: tuple[str, ...] = ("folder", "type", "year", "date")
@@ -39,7 +39,6 @@ _KIND_WORDS: tuple[str, ...] = tuple(
     sorted(kind.value for kind in FileKind if kind is not FileKind.UNKNOWN)
 )
 
-_PIECE = re.compile(r'"([^"]*)"?|([^\s"]+)')
 # Shortest word a 'starts with' search accepts (letters or digits), and shortest text a
 # 'contains' search accepts (characters). Shorter ones match too much or nothing (D-080).
 PREFIX_MIN_CHARS = 2
@@ -74,23 +73,6 @@ class Query:
     def is_empty(self) -> bool:
         """True when there is no word or phrase left to search for."""
         return not self.terms
-
-
-@dataclass(frozen=True)
-class _Piece:
-    text: str
-    quoted: bool
-
-
-def _pieces(text: str) -> list[_Piece]:
-    """Split on whitespace; a double quote starts a phrase that runs to the next quote."""
-    pieces: list[_Piece] = []
-    for match in _PIECE.finditer(text):
-        if match.group(1) is not None:
-            pieces.append(_Piece(match.group(1), quoted=True))
-        else:
-            pieces.append(_Piece(match.group(2), quoted=False))
-    return pieces
 
 
 def _has_letter_or_digit(text: str) -> bool:
@@ -208,7 +190,7 @@ class QueryParser:
         _check_combination(mode, match)
         terms: list[Term] = []
         spec = filters if filters is not None else FilterSpec()
-        pieces = _pieces(to_nfc(text))
+        pieces = query_pieces(to_nfc(text))
         index = 0
         while index < len(pieces):
             piece = pieces[index]
@@ -247,7 +229,7 @@ class QueryParser:
         return Term(text=text, phrase=True)
 
 
-def _filter_value(value: str, pieces: Sequence[_Piece], index: int) -> tuple[str, int]:
+def _filter_value(value: str, pieces: Sequence[QueryPiece], index: int) -> tuple[str, int]:
     """A filter value, or the quoted piece after `folder:` (`folder:"D:\\Tai lieu"`)."""
     if value == "" and index < len(pieces) and pieces[index].quoted:
         return pieces[index].text, index + 1

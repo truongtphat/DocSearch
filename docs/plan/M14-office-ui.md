@@ -105,12 +105,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every daemon state maps to one text and one button state (table test); Start/Details/Update now are no longer in the footer and their actions are reachable elsewhere (feature-map test, M14-T19).
   - **Result:** 2026-12-18 – Footer = dot + sentence (links to Overview) + one Pause/Resume/Start button + hotkey hint + version link; Start/Update now/Details kept in a ⋯ menu pending D-103 owner confirmation; banner dismissible; search_vm/search_page split under 300 lines; one fix round; check.ps1 OK
 
-- [ ] **M14-T07 · Search explanation and match kinds (services + CLI)**
+- [x] **M14-T07 · Search explanation and match kinds (services + CLI)**
   - **Files:** `src/docsearch/domain/search_explain.py`, `src/docsearch/search/query.py`, `src/docsearch/services/search.py`, `src/docsearch/services/preview_words.py`, `src/docsearch/cli/commands/search_cmd.py`, tests
   - **Depends on:** M13-T15, M14-T23
   - **Do:** a frozen `SearchExplanation` (groups: words with and without accents, amounts, dates, codes, OCR-typo variants), built from the parsed query and `text/finance.py`; each highlight span gets `MatchKind.EXACT` or `MatchKind.NORMALIZED`. `docsearch search` prints one "Searching for" line; `--json` and the MCP `search_documents` result gain the optional fields `explanation` and per-span `kind` (additive: existing fields, exit codes and the agent command unchanged; new schema tests added, old ones untouched). Results and their order do not change.
   - **Done when:** golden queries return the same files, pages and order as before; the explanation and kinds are equal between CLI JSON and the app view model (parity test); query text is still never logged.
-  - **Result:**
+  - **Result:** 2026-12-20 – Explanation and exact/normalized match kinds in services, CLI JSON and MCP; one 'Searching for' line; results unchanged; check.ps1 OK, no old test edited
 
 - [ ] **M14-T08 · Search header: box, chips, options, strip, empty state**
   - **Files:** `src/docsearch/gui/views/{search_page,filter_bar,advanced_panel,saved_searches_view}.py`, `src/docsearch/gui/viewmodels/{search_vm,saved_searches_vm,search_options}.py`, tests

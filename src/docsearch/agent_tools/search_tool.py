@@ -23,6 +23,7 @@ from docsearch.agent_tools.base import (
 )
 from docsearch.agent_tools.shaping import browsed_details, hit_details, hit_with_text
 from docsearch.domain.agent import AgentAccess
+from docsearch.domain.search_explain import explanation_to_dict
 from docsearch.domain.search_spec import DEFAULT_MATCH, FilterSpec, MatchType, Period, SortOrder
 from docsearch.services.search import FILE_TYPES, SearchService, build_filters
 
@@ -192,6 +193,8 @@ class SearchDocumentsTool:
             "page_size": result.page_size,
             "hits": shaped,
         }
+        if with_text and result.explanation is not None:  # the query words: text clients only
+            data["explanation"] = explanation_to_dict(result.explanation)
         text_returned = with_text and any(hit.snippet for hit in result.hits)
         return ToolResult(data=data, count=len(shaped), text_returned=text_returned)
 

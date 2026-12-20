@@ -13,11 +13,11 @@ the files, and :meth:`SearchService.is_browse` tells the interfaces which one to
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
 from datetime import date
 
 from docsearch.config.settings import Settings
-from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
+from docsearch.domain.models import CorpusCounts
+from docsearch.domain.search_explain import SearchExplanation
 from docsearch.domain.search_spec import DEFAULT_MATCH, Period, SortOrder
 from docsearch.index.browse_queries import SqlBrowseStore
 from docsearch.index.db import IndexConnection
@@ -38,10 +38,14 @@ from docsearch.search.query import (
 )
 from docsearch.search.query import QueryError as QueryError  # noqa: PLC0414 - re-export
 from docsearch.services.indexing import open_default_index
+from docsearch.services.search_results import FileSearchResult as FileSearchResult  # noqa: PLC0414 - re-export
+from docsearch.services.search_results import SearchResult as SearchResult  # noqa: PLC0414 - re-export
 from docsearch.services.search_support import (
     browsed_hit,
     build_file_group,
     build_hit,
+    explanation_of,
+    typed_of,
     with_folder_normalized,
     with_period,
 )
@@ -58,50 +62,6 @@ from docsearch.text.snippet import split_terms
 FILE_TYPES: tuple[str, ...] = ("pdf", "docx", "doc")
 
 
-@dataclass(frozen=True, slots=True)
-class SearchResult:
-    """One page of hits for a search.
-
-    Attributes:
-        hits: Hits on the requested page, best first.
-        total: Number of matching pages over all pages.
-        page: 1-based page number.
-        page_size: Hits per page.
-        elapsed: Seconds the search took (database time).
-        filters: The filters used, dates after any period or inline ``date:`` (M11-T05).
-    """
-
-    hits: tuple[SearchHit, ...]
-    total: int
-    page: int
-    page_size: int
-    elapsed: float
-    filters: FilterSpec = field(default_factory=FilterSpec)
-
-
-@dataclass(frozen=True, slots=True)
-class FileSearchResult:
-    """One page of file groups for a search (M8-T11).
-
-    Attributes:
-        groups: Files on the requested page, in rank order.
-        total_files: Number of files with a match, over all pages.
-        total_hits: Number of matching pages over all pages (the total of ``SearchResult``).
-        page: 1-based page number.
-        page_size: Files per page.
-        elapsed: Seconds the search took (database time).
-        filters: The filters used, dates after any period or inline ``date:`` (M11-T05).
-    """
-
-    groups: tuple[FileGroup, ...]
-    total_files: int
-    total_hits: int
-    page: int
-    page_size: int
-    elapsed: float
-    filters: FilterSpec = field(default_factory=FilterSpec)
-
-
 class SearchService:
     """Search over the index. One instance serves many searches; each opens its own connection."""
 
@@ -116,7 +76,8 @@ class SearchService:
         enabled = languages.builtin_registry().enabled(settings.languages)
         chosen = enabled if packs is None else tuple(packs)
         self._normalizer = Normalizer(chosen)
-        self._parser = QueryParser(self._normalizer, FinanceTokenizer(chosen), today=today)
+        self._finance = FinanceTokenizer(chosen)
+        self._parser = QueryParser(self._normalizer, self._finance, today=today)
         self._connect = connect
         self._today = today
 
@@ -141,8 +102,10 @@ class SearchService:
             SqlMatchStore,
         )
         words, sequences = split_terms(term.text for term in query.terms)
+        typed = typed_of(text)
         hits = tuple(
-            build_hit(item, query, words, sequences, self._normalizer) for item in found.matches
+            build_hit(item, query, words, sequences, self._normalizer, typed=typed)
+            for item in found.matches
         )
         return SearchResult(
             hits=hits,
@@ -151,6 +114,7 @@ class SearchService:
             page_size=found.page_size,
             elapsed=found.elapsed,
             filters=query.filters,
+            explanation=explanation_of(text, query, self._finance, self._normalizer),
         )
 
     def search_files(
@@ -174,8 +138,9 @@ class SearchService:
             SqlMatchStore,
         )
         words, sequences = split_terms(term.text for term in query.terms)
+        typed = typed_of(text)
         groups = tuple(
-            build_file_group(group, query, words, sequences, self._normalizer)
+            build_file_group(group, query, words, sequences, self._normalizer, typed=typed)
             for group in found.groups
         )
         return FileSearchResult(
@@ -186,7 +151,24 @@ class SearchService:
             page_size=found.page_size,
             elapsed=found.elapsed,
             filters=query.filters,
+            explanation=explanation_of(text, query, self._finance, self._normalizer),
         )
+
+    def explain(
+        self,
+        text: str,
+        *,
+        mode: SearchMode = SearchMode.NORMAL,
+        filters: FilterSpec | None = None,
+        match: MatchType = DEFAULT_MATCH,
+    ) -> SearchExplanation:
+        """What ``text`` looks for, without running it: parse only, no index is opened (M14-T07).
+
+        The same as the ``explanation`` of :meth:`search` with the same arguments. Raises
+        :class:`QueryError` for a bad query, as :meth:`search` does.
+        """
+        query = self._parse(text, filters, None, match=match, mode=mode)
+        return explanation_of(text, query, self._finance, self._normalizer)
 
     def is_browse(
         self,

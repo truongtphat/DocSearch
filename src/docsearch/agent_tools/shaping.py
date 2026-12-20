@@ -26,6 +26,16 @@ _FIXED_KEYS: Final = frozenset(
         "page_size",
         "hits",
         "files",
+        # the search explanation (M14-T07): the user's own query words, no document text
+        "explanation",
+        "words",
+        "unaccented",
+        "amounts",
+        "dates",
+        "codes",
+        "ocr_variants",
+        # the kinds of a snippet's highlights (M14-T07)
+        "kinds",
         # one hit or one browsed file
         "document_id",
         "file_name",
@@ -137,7 +147,12 @@ def hit_details(hit: SearchHit, roots: Sequence[Path]) -> dict[str, object]:
 def hit_with_text(hit: SearchHit, roots: Sequence[Path]) -> dict[str, object]:
     """A hit with its snippet wrapped as document content (only for clients with text access)."""
     details = hit_details(hit, roots)
-    snippet = {**document_content(hit.snippet), "highlights": _highlight_pairs(hit)}
+    snippet: dict[str, object] = {
+        **document_content(hit.snippet),
+        "highlights": _highlight_pairs(hit),
+    }
+    if hit.highlight_kinds:  # only when computed, as the CLI does (M14-T07)
+        snippet["kinds"] = [str(kind) for kind in hit.highlight_kinds]
     details["snippet"] = snippet
     return details
 

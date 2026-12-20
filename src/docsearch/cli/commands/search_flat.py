@@ -12,12 +12,14 @@ from typing import Any
 from rich.console import Console
 from rich.markup import escape
 
+from docsearch.cli.commands.search_json import query_with_explanation
 from docsearch.cli.commands.search_print import (
     _snippet_markup,
     console,
     envelope,
     hit_fields,
     ocr_tag,
+    print_searching_for,
     summary_fields,
 )
 from docsearch.domain.models import CorpusCounts, SearchHit
@@ -43,6 +45,7 @@ def print_flat(
     )
     if options:
         out.print(options)
+    print_searching_for(out, result.explanation)
     if not result.hits:
         out.print("\nNo results on this page." if result.total else "\nNo matches.")
         return
@@ -79,7 +82,7 @@ def search_to_dict(
 ) -> dict[str, Any]:
     """The search result as JSON-ready data. Snippets carry the text; nothing else does."""
     return {
-        **envelope("pages", query),
+        **envelope("pages", query_with_explanation(query, result.explanation)),
         "total": result.total,
         **summary_fields(result.page, result.page_size, result.elapsed, counts),
         "hits": [

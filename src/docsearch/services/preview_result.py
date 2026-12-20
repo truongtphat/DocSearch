@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from docsearch.domain.preview import Highlight
+from docsearch.domain.search_explain import MatchKind
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,6 +26,8 @@ class PagePreview:
             that is shown (1-based). ``None`` otherwise.
         layout_page_count: Number of pages of that layout PDF, or ``None``.
         layout_note: True when a Word file could not be laid out and its text is shown instead.
+        highlight_kinds: How each highlight matched, parallel to ``highlights`` (M14-T07).
+        span_kinds: How each text span matched, parallel to ``text_spans`` (M14-T07).
     """
 
     image_png: bytes | None
@@ -36,3 +39,5 @@ class PagePreview:
     layout_page: int | None = None
     layout_page_count: int | None = None
     layout_note: bool = False
+    highlight_kinds: tuple[MatchKind, ...] = ()
+    span_kinds: tuple[MatchKind, ...] = ()

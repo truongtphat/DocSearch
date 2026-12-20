@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-20 · M14-T07 Search explanation and match kinds · v0.36.0
+- What: `SearchExplanation` (words, accent-less forms, amounts, dates, codes, OCR-typo words) and `MatchKind` (exact / normalized) per highlight. `docsearch search` prints one "Searching for" line; `--json` gains `query.explanation` and `hits[].highlight_kinds`; MCP `search_documents` gains `explanation` (text access only) and snippet `kinds`. Results and order unchanged. Oversized modules split with re-exports.
+- Files: `domain/search_explain.py`, `search/explain.py`, `text/query_pieces.py`, `services/search*.py`, `services/preview*.py`, `cli/commands/search_{json,runs,print,flat,browse}.py`, `agent_tools/{search_tool,shaping}.py`, `docs/cli-json.md`.
+- Measurements: check.ps1 OK (4964 + 1166 GUI tests); no old test edited.
+- Decisions: D-103 (explanation placed inside `query`, kinds always listed in JSON).
+
 ## 2026-12-18 · M14-T06 Slim status footer · v0.35.0
 - What: footer is a status dot, one plain sentence (click opens Overview), one Pause/Resume/Start ghost button, a hotkey hint and the version link; Start, Update now and Details moved into a `⋯` menu (kept until the owner confirms the D-103 drops); the incomplete-index banner can be dismissed. Footer state is a pure table (`footer_state`). `search_vm.py` and `search_page.py` split under 300 lines (behaviour unchanged). Stopped-indexer sentence now says Resume.
 - Files: gui/widgets/{status_bar,footer_menu}.py, gui/viewmodels/{footer_state,search_read,search_run,search_summary,search_vm}.py, gui/views/{window_footer,incomplete_banner,search_messages,search_page,main_window}.py, i18n, tests.

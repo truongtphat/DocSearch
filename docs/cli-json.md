@@ -90,7 +90,7 @@ Printed by `docsearch search --json` when there are no words but a filter (for e
 
 ### Query
 
-The `query` object of every search view. `text` is the query as typed; it is empty for a browse.
+The `query` object of every search view. `text` is the query as typed; it is empty for a browse. `explanation` is the same in every search view (see the table).
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -103,6 +103,7 @@ The `query` object of every search view. `text` is the query as typed; it is emp
 | `modified_from` | string or null | First modified day used (`YYYY-MM-DD`), or `null`. |
 | `modified_to` | string or null | Last modified day used (`YYYY-MM-DD`), or `null`. |
 | `snippets` | boolean | `false` when `--no-snippets` was given. |
+| `explanation` | object or null | What the search looked for, as typed: `words` (as typed, accents kept), `unaccented` (accent-less forms, only where they differ), `amounts`, `dates`, `codes` (each as typed), and `ocr_variants` (words also searched with OCR-typo tolerance, empty unless `--fuzzy`). Each is an array of strings, empty when unused. `null` for a browse. Filter words such as `type:pdf` are not in it. |
 
 ### Hit
 
@@ -120,6 +121,7 @@ keys inside each file's `hits` list.
 | `unit_number` | integer | Number of the matching page, section or sheet, starting at 1. |
 | `snippet` | string or null | Text around the match with accents; `null` with `--no-snippets`. |
 | `highlights` | array | Pairs `[start, end]` of the matched words inside `snippet`; empty with `--no-snippets`. |
+| `highlight_kinds` | array | One entry per item of `highlights`, in the same order: `exact` when the page word is the word typed (accents and case as typed, case ignored), `normalized` when it matched only after removing accents or through a finance token or OCR-typo variant. Empty when there are no highlights. |
 | `source` | string | `text` when the words came from the file itself, `ocr` when they came from OCR. |
 | `ocr_confidence` | number or null | Mean OCR confidence from 0 to 1; `null` for text taken from the file. |
 | `score` | number | Ranking score; higher is better. |

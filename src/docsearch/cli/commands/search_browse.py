@@ -12,6 +12,7 @@ from typing import Any
 from rich.console import Console
 from rich.markup import escape
 
+from docsearch.cli.commands.search_json import query_with_explanation
 from docsearch.cli.commands.search_print import (
     _plural,
     browse_options_line,
@@ -84,7 +85,7 @@ def browse_to_dict(
 ) -> dict[str, Any]:
     """The browse as JSON-ready data: file names and dates, no text fields."""
     return {
-        **envelope("browse", query),
+        **envelope("browse", query_with_explanation(query, None)),
         "browse": True,
         "total_files": result.total,
         **summary_fields(result.page, result.page_size, result.elapsed, counts),
