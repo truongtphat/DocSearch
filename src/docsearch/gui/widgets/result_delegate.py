@@ -10,8 +10,16 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from PySide6.QtCore import QEvent, QModelIndex, QObject, QPersistentModelIndex, QRect, QSize
-from PySide6.QtGui import QHelpEvent, QPainter
+from PySide6.QtCore import (
+    QEvent,
+    QModelIndex,
+    QObject,
+    QPersistentModelIndex,
+    QPoint,
+    QRect,
+    QSize,
+)
+from PySide6.QtGui import QFont, QHelpEvent, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QStyle,
@@ -24,6 +32,8 @@ from docsearch.domain.folder_label import FolderLabel, full_path_label
 from docsearch.domain.models import SearchHit
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS, qcolor
+from docsearch.gui.widgets.card_paint import CatalogChipMetrics, card_chips, card_row_height
+from docsearch.gui.widgets.chip_layout import ActiveUnit, chip_under
 from docsearch.gui.widgets.grouped_delegate import GroupedRowPainter
 from docsearch.gui.widgets.result_list import ResultListModel, RowKind
 from docsearch.gui.widgets.row_paint import (
@@ -65,6 +75,24 @@ class HitDelegate(QStyledItemDelegate):
         self._catalog = catalog
         self._label: Callable[[Path], FolderLabel] = labeler or full_path_label
         self._grouped = GroupedRowPainter(catalog, self._label)
+        # The page the preview shows; its chip is drawn filled (M14-T10).
+        self._active: ActiveUnit | None = None
+
+    def set_active(self, file_path: Path | None, unit: int | None) -> None:
+        """The page the preview shows: its chip is filled. ``None`` when no page is shown."""
+        self._active = None if file_path is None or unit is None else ActiveUnit(file_path, unit)
+
+    def chip_at(
+        self, index: QModelIndex | QPersistentModelIndex, rect: QRect, point: QPoint, font: QFont
+    ) -> int | None:
+        """The unit of the page chip under ``point`` in a file row drawn at ``rect``; else None.
+
+        ``rect`` and ``point`` are in the same (viewport) coordinates. Loads no page beyond the row.
+        """
+        entry = self._model.entry_at(index.row())
+        if entry is None or entry.kind is not RowKind.FILE or entry.group is None:
+            return None
+        return chip_under(card_chips(rect, font, entry.group, self._catalog, None), point)
 
     def helpEvent(  # noqa: N802 - Qt name
         self,
@@ -77,7 +105,12 @@ class HitDelegate(QStyledItemDelegate):
         entry = self._model.entry_at(index.row()) if index.isValid() else None
         if event.type() != QEvent.Type.ToolTip or entry is None or entry.hit is None:
             return super().helpEvent(event, view, option, index)
-        QToolTip.showText(event.globalPos(), self._label(entry.hit.file_path.parent).full, view)
+        text = self._label(entry.hit.file_path.parent).full
+        unit = self.chip_at(index, option.rect, event.pos(), option.font)
+        if unit is not None:
+            chip = CatalogChipMetrics(self._catalog, option.font, entry.hit.unit_label)
+            text = f"{chip.chip_text(unit)}\n{text}"
+        QToolTip.showText(event.globalPos(), text, view)
         return True
 
     def sizeHint(  # noqa: N802 - Qt name
@@ -85,6 +118,8 @@ class HitDelegate(QStyledItemDelegate):
     ) -> QSize:
         """Sub-rows are shorter than the other rows. Loads no page."""
         kind = self._model.kind_at(index.row())
+        if kind is RowKind.FILE:
+            return QSize(option.rect.width(), card_row_height(option.font))
         height = SUB_ROW_HEIGHT if kind is RowKind.SUB else ROW_HEIGHT
         return QSize(option.rect.width(), height)
 
@@ -123,7 +158,13 @@ class HitDelegate(QStyledItemDelegate):
             self._grouped.paint_sub(painter, styles, rect, entry.hit)
         elif entry.kind is RowKind.FILE and entry.group is not None:
             self._grouped.paint_file(
-                painter, styles, rect, entry.hit, entry.group, expanded=entry.expanded
+                painter,
+                styles,
+                rect,
+                entry.hit,
+                entry.group,
+                expanded=entry.expanded,
+                active=self._active,
             )
         else:
             self._paint_hit(painter, styles, rect, entry.hit)

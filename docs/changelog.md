@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-21 · M14-T10 Result cards with page chips · v0.39.0
+- What: a file row is now a card: badge, name, "Tìm thấy N trang", short folder label (`· OCR` for OCR text), a row of page chips (`Trang 2`, up to eight, then `+N`) and the best snippet. The chip of the page shown in the preview is filled; clicking a chip selects the file and jumps the preview to that page. The card height follows the font size.
+- Files: `gui/widgets/{chip_layout,card_paint}.py` (new), `grouped_delegate.py`, `result_delegate.py`, `result_list_view.py`, `gui/views/search_page.py`, `gui/viewmodels/preview_vm.py` (`unit`), i18n.
+- Measurements: check.ps1 OK; card tested at 100/125/150 % with no painting outside the row.
+- Decisions: D-103 (per-page match count deferred).
+
 ## 2026-12-21 · M14-T09 Folder pane and short folder labels · v0.38.0
 - What: collapsible left pane with the watched folders and lazily listed subfolders; ticking one sets the existing folder filter (one at a time, same results as CLI `--folder`); optional display names per watched folder (Rename / Reset in the pane); result rows show the folder relative to its watched folder, full path in the tooltip; pane state and widths remembered.
 - Files: `domain/folder_label.py`, `services/folder_tree.py`, `gui/viewmodels/folder_pane_vm.py`, `gui/views/{folder_pane,folder_pane_tree,search_page_layout}.py`, config (`folder_names`, `folder_pane_open`, `cards_sizes`), delegates, i18n; `search_page.py` and `container.py` split under 300 lines.

@@ -74,6 +74,7 @@ class PreviewViewModel:
         self._service = service
         self._runner = runner
         self._file: Path | None = None
+        self._unit: int | None = None
         self._query = ""
         self._units: tuple[int, ...] = ()
         self._unit_index = 0
@@ -90,6 +91,11 @@ class PreviewViewModel:
     def file(self) -> Path | None:
         """The file being previewed, or ``None`` before the first :meth:`show`."""
         return self._file
+
+    @property
+    def unit(self) -> int | None:
+        """The unit being shown or loaded, or ``None`` before the first :meth:`show` (M14-T10)."""
+        return self._unit
 
     @property
     def current(self) -> PagePreview | None:
@@ -190,6 +196,7 @@ class PreviewViewModel:
     def _request(self, path: Path, unit: int, plan: _Plan, *, with_matches: bool) -> None:
         self._generation += 1
         generation = self._generation
+        self._unit = unit
         words = _words(self._query)
         self._busy = True
         self._preparing = self._service.needs_layout(path)

@@ -126,12 +126,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** checking folders gives the same results as the CLI `--folder` filter; relative labels are tested on nested and overlapping roots.
   - **Result:** 2026-12-21 – 2026-12-21 – Folder pane (collapsible, lazy subfolders, one folder ticked at a time = CLI --folder), display names for watched folders, rows show the folder relative to its watched folder with the full path in a tooltip; state and widths remembered; check.ps1 OK
 
-- [ ] **M14-T10 · Result cards with page chips**
+- [x] **M14-T10 · Result cards with page chips**
   - **Files:** `src/docsearch/gui/widgets/{grouped_delegate,result_delegate,row_paint}.py`, `src/docsearch/gui/viewmodels/grouped_rows.py`, tests
   - **Depends on:** M14-T09
   - **Do:** card rows: file-type icon, name, type badge (`PDF · OCR`, `Word`, `Excel`), folder label, "Tìm thấy 3 trang · 5 kết quả", page chips with match counts (`Trang 2 · 2 khớp`, the active one filled), snippet with both highlight colours; selected card gets the accent left bar. Clicking a chip jumps the preview to that page.
   - **Done when:** page and match counts equal the service result; rows render without clipping at 100/125/150 % (screenshot review).
-  - **Result:**
+  - **Result:** 2026-12-21 – Result cards: badge, name, "Tìm thấy N trang", short folder label, page chips (max 8, then +N) with the shown page filled, click jumps the preview; per-page match count deferred (D-103); check.ps1 OK
 
 - [ ] **M14-T11 · Preview toolbar and two-colour highlights**
   - **Files:** `src/docsearch/gui/widgets/preview.py`, `src/docsearch/gui/views/{preview_split,result_actions_view}.py`, `src/docsearch/gui/viewmodels/preview_vm.py`, tests

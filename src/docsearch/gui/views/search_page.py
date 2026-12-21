@@ -37,6 +37,7 @@ from docsearch.gui.views.search_header import SearchHeader
 from docsearch.gui.views.search_messages import message_text
 from docsearch.gui.views.search_page_layout import SearchPageLayout
 from docsearch.gui.views.summary_banner import SummaryBanner
+from docsearch.gui.widgets.chip_layout import hit_for_unit
 from docsearch.gui.widgets.preview import PreviewWidget
 from docsearch.gui.widgets.result_delegate import HitDelegate
 from docsearch.gui.widgets.result_list import ResultListModel
@@ -80,9 +81,8 @@ class SearchPage(SearchPageLayout):
             search.results, self, files=search.files, shows_groups=lambda: search.showing_groups
         )
         self._list.setModel(self._list_model)
-        self._list.setItemDelegate(
-            HitDelegate(self._list_model, catalog, self, labeler=self._labeler())
-        )
+        self._delegate = HitDelegate(self._list_model, catalog, self, labeler=self._labeler())
+        self._list.setItemDelegate(self._delegate)
         self._list.selectionModel().currentChanged.connect(self._on_current_changed)
         self._list_model.modelReset.connect(self._sync_row_sizes)
         self._sync_row_sizes()
@@ -115,6 +115,8 @@ class SearchPage(SearchPageLayout):
         self._empty = EmptyState(search, saved, catalog, self)
         self._build_layout()
         self._unsubscribers = [search.subscribe(self._redraw)]
+        if preview is not None:
+            self._unsubscribers.append(preview.subscribe(self._on_preview_changed))
         catalog.subscribe(self._apply_texts)
         self._apply_texts()
         self._redraw()
@@ -140,7 +142,7 @@ class SearchPage(SearchPageLayout):
         # "Filtered: ..." names the options in use (M11-T14); hidden when every option is default.
         self._filtered = QLabel(self)
         self._filtered.setProperty("role", "muted")
-        self._list = ResultListView(self, self._toggle_row)
+        self._list = ResultListView(self, self._toggle_row, on_chip=self._on_chip)
         self._list.setFrameShape(QFrame.Shape.NoFrame)
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
         self._preview: PreviewWidget | None = None
@@ -216,6 +218,19 @@ class SearchPage(SearchPageLayout):
 
     def _run_now(self) -> None:
         self._search.run()
+
+    def _on_chip(self, row: int, unit: int) -> None:
+        """A page chip of the file on ``row`` was clicked: preview that page (M14-T10)."""
+        entry = self._list_model.entry_at(row)
+        if self._preview_vm is not None and entry is not None and entry.group is not None:
+            self._preview_vm.show(hit_for_unit(entry.group, unit), self._search.query)
+
+    def _on_preview_changed(self) -> None:
+        """The preview moved to another page: its chip is filled in the result cards."""
+        if self._preview_vm is None:
+            return
+        self._delegate.set_active(self._preview_vm.file, self._preview_vm.unit)
+        self._list.viewport().update()
 
     def _on_current_changed(self, current: QModelIndex, previous: QModelIndex) -> None:
         """A result got the focus or was clicked: preview its unit (M5-T04)."""

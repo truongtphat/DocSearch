@@ -272,11 +272,10 @@ prev = "Previous match"
 unit = "{label} {number}"
 folder_unit = "{folder} · {unit}"
 modified = "Modified {date}"
-match_one = "1 match"
-matches = "{count} matches"
-more_units = ", … (+{count})"
-units_list = "{label} {numbers}"
-separator = " · "
+found_units = "Found {count} {label}"
+chip = "{label} {number}"
+more_chips = "+{count}"
+ocr_source = " · OCR"
 
 [search]
 placeholder = "Type words to search"
@@ -297,6 +296,11 @@ sheet = "sheet"
 page = "pages"
 section = "sections"
 sheet = "sheets"
+
+[unit_chip]
+page = "Page"
+section = "Section"
+sheet = "Sheet"
 
 [saved]
 title = "Searches"
