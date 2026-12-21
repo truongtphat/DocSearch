@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-21 · M14-T11 Preview toolbar and two-colour highlights · v0.40.0
+- What: the preview has a toolbar: file name and page, page group (‹ Trang 2 / 24 › through the matching pages), match group (‹ khớp 1/5 ›), the primary **Mở tại trang này**, **Mở thư mục**, **Sao chép chữ** and a `⋯` menu (copy path, print, make a searchable copy); the actions work on the page shown. Highlights are amber for the text as typed and blue for matches found only after normalization, the current match with a thicker border. Copying shows a toast. The collapsed folder pane is now a slim strip.
+- Files: `gui/views/preview_toolbar.py`, `gui/widgets/{preview_marks,page_view,preview}.py`, `gui/viewmodels/preview_vm.py` (`hit`, `next_page`, `previous_page`), `gui/views/{folder_pane,search_page}.py`, i18n.
+- Measurements: check.ps1 OK; three fix rounds (window width, window height, clipped texts at 1366 px); one old test helper changed by locator only (`test_preview_widget.py`).
+- Decisions: D-103 (colours, toolbar rows, folder strip).
+
 ## 2026-12-21 · M14-T10 Result cards with page chips · v0.39.0
 - What: a file row is now a card: badge, name, "Tìm thấy N trang", short folder label (`· OCR` for OCR text), a row of page chips (`Trang 2`, up to eight, then `+N`) and the best snippet. The chip of the page shown in the preview is filled; clicking a chip selects the file and jumps the preview to that page. The card height follows the font size.
 - Files: `gui/widgets/{chip_layout,card_paint}.py` (new), `grouped_delegate.py`, `result_delegate.py`, `result_list_view.py`, `gui/views/search_page.py`, `gui/viewmodels/preview_vm.py` (`unit`), i18n.

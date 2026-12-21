@@ -19,6 +19,7 @@ from PySide6.QtWidgets import (
     QInputDialog,
     QLabel,
     QMenu,
+    QSplitter,
     QToolButton,
     QTreeWidget,
     QTreeWidgetItem,
@@ -28,6 +29,7 @@ from PySide6.QtWidgets import (
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.folder_label import same_folder
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneViewModel
 from docsearch.gui.views.folder_pane_tree import (
     all_item,
@@ -43,6 +45,11 @@ from docsearch.gui.widgets.card import Card
 _LOG = logging.getLogger(__name__)
 # A window narrower than this starts with the pane collapsed (first start only).
 PANE_MIN_WINDOW_PX = 1440
+# A collapsed pane is a slim strip: the toggle and a small margin on each side (M14-T11 fix 3).
+STRIP_MARGIN_PX = 4
+STRIP_WIDTH_PX = TOKENS.button_height + 2 * STRIP_MARGIN_PX
+GLYPH_OPEN = "\u2039"  # single left-pointing angle quotation mark: folds the pane
+GLYPH_CLOSED = "\u203a"  # single right-pointing angle quotation mark: opens the pane
 
 
 def default_open(window_width: int) -> bool:
@@ -75,6 +82,7 @@ class FolderPane(Card):
         self._title = QLabel(self)
         self._title.setProperty("role", "title")
         self._toggle = QToolButton(self)
+        self._toggle.setFixedWidth(TOKENS.button_height)
         self._toggle.clicked.connect(lambda _checked=False: self._flip())
         self._tree = QTreeWidget(self)
         self._tree.setHeaderHidden(True)
@@ -105,11 +113,16 @@ class FolderPane(Card):
         return self._is_open
 
     def set_open(self, is_open: bool) -> None:
-        """Show or fold the tree. The pane is narrow when folded, as wide as before when open."""
+        """Show or fold the tree. A folded pane is a slim strip with only the toggle."""
         self._is_open = is_open
         self._tree.setVisible(is_open)
-        self.setMaximumWidth(self._open_max_width if is_open else self.minimumSizeHint().width())
-        self._toggle.setText(self._catalog.t(_toggle_key(is_open)))
+        self._title.setVisible(is_open)
+        margin = TOKENS.padding if is_open else STRIP_MARGIN_PX
+        self.body().setContentsMargins(margin, margin, margin, margin)
+        self.setMaximumWidth(self._open_max_width if is_open else STRIP_WIDTH_PX)
+        self._fit_splitter()
+        self._toggle.setText(GLYPH_OPEN if is_open else GLYPH_CLOSED)
+        self._set_toggle_tip()
 
     def decide_on_show(self, window_width: int) -> None:
         """The first start only: open or fold the pane by the window's width, and remember it.
@@ -135,9 +148,27 @@ class FolderPane(Card):
     def apply_texts(self) -> None:
         """The title, the button and the "All folders" item in the catalog's language."""
         self._title.setText(self._catalog.t("folders.title"))
-        self._toggle.setText(self._catalog.t(_toggle_key(self._is_open)))
+        self._set_toggle_tip()
         self._built = None  # the "All folders" text is in the tree: rebuild it
         self.redraw()
+
+    def _fit_splitter(self) -> None:
+        """The splitter keeps the old width of a card that became narrow: give the room back."""
+        splitter = self.parentWidget()
+        if not isinstance(splitter, QSplitter):
+            return
+        index = splitter.indexOf(self)
+        if index < 0:
+            return
+        sizes = splitter.sizes()
+        sizes[index] = min(sizes[index], self.maximumWidth())
+        splitter.setSizes(sizes)
+
+    def _set_toggle_tip(self) -> None:
+        """The toggle is a glyph: its tooltip and accessible name carry the words."""
+        text = self._catalog.t(_toggle_key(self._is_open))
+        self._toggle.setToolTip(text)
+        self._toggle.setAccessibleName(text)
 
     # --- drawing -----------------------------------------------------------------------------
     def redraw(self) -> None:

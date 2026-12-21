@@ -133,12 +133,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** page and match counts equal the service result; rows render without clipping at 100/125/150 % (screenshot review).
   - **Result:** 2026-12-21 – Result cards: badge, name, "Tìm thấy N trang", short folder label, page chips (max 8, then +N) with the shown page filled, click jumps the preview; per-page match count deferred (D-103); check.ps1 OK
 
-- [ ] **M14-T11 · Preview toolbar and two-colour highlights**
+- [x] **M14-T11 · Preview toolbar and two-colour highlights**
   - **Files:** `src/docsearch/gui/widgets/preview.py`, `src/docsearch/gui/views/{preview_split,result_actions_view}.py`, `src/docsearch/gui/viewmodels/preview_vm.py`, tests
   - **Depends on:** M14-T07, M14-T10
   - **Do:** toolbar: file name · page, page navigation group, match navigation group, primary **Mở tại trang này (Enter)**, **Mở thư mục**, **Sao chép chữ**, `⋯` (copy path, print, make searchable copy). Highlights coloured by `MatchKind`; toasts for copy actions.
   - **Done when:** every former row action is reachable (feature-map test); highlight colours match the span kinds from M14-T07 (test on a synthetic PDF and `.docx`).
-  - **Result:**
+  - **Result:** 2026-12-21 – Preview toolbar (page group, match group, Mở tại trang này, Mở thư mục, Sao chép chữ, ⋯), highlights coloured by match kind, copy toasts, slim collapsed folder pane; every former row action reachable (test); check.ps1 OK
 
 - [ ] **M14-T12 · Keyboard loop and global shortcut**
   - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/tray.py`, `src/docsearch/platform/hotkey.py`, settings, tests

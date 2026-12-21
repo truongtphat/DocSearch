@@ -67,6 +67,7 @@ class SearchPage(SearchPageLayout):
         self._catalog = catalog
         self._host = host
         self._preview_vm = preview
+        self._actions_vm = actions
         self._folder_wiring = folder_pane
         self._folder_view = None
         self._summary_banner: SummaryBanner | None = None
@@ -147,7 +148,9 @@ class SearchPage(SearchPageLayout):
         self._list.setSelectionMode(QListView.SelectionMode.SingleSelection)
         self._preview: PreviewWidget | None = None
         if self._preview_vm is not None:
-            self._preview = PreviewWidget(self._preview_vm, self._catalog, self)
+            self._preview = PreviewWidget(
+                self._preview_vm, self._catalog, self, actions=self._actions_vm
+            )
 
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt name
         """Read the watched folders again each time the tab is shown; on the first start, the

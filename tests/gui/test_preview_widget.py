@@ -99,8 +99,9 @@ def _widget(
 
 
 def _button(widget: PreviewWidget, text: str) -> QPushButton:
+    # M14-T11 fix round 3: the match buttons are glyphs; their tooltip starts with the words.
     for button in widget.findChildren(QPushButton):
-        if button.text() == text:
+        if button.text() == text or button.toolTip().startswith(text):
             return button
     raise AssertionError(f"no button labelled {text!r}")
 

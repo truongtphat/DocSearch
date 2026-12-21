@@ -75,6 +75,7 @@ class PreviewViewModel:
         self._runner = runner
         self._file: Path | None = None
         self._unit: int | None = None
+        self._hit: SearchHit | None = None
         self._query = ""
         self._units: tuple[int, ...] = ()
         self._unit_index = 0
@@ -96,6 +97,11 @@ class PreviewViewModel:
     def unit(self) -> int | None:
         """The unit being shown or loaded, or ``None`` before the first :meth:`show` (M14-T10)."""
         return self._unit
+
+    @property
+    def hit(self) -> SearchHit | None:
+        """The hit last passed to :meth:`show`, or ``None`` before the first show (M14-T11)."""
+        return self._hit
 
     @property
     def current(self) -> PagePreview | None:
@@ -143,6 +149,7 @@ class PreviewViewModel:
     # --- user actions ----------------------------------------------------------------------
     def show(self, hit: SearchHit, query: str) -> None:
         """Preview the unit of ``hit``, with the matches of ``query`` in its file."""
+        self._hit = hit
         self._file = hit.file_path
         self._query = query
         self._units = ()
@@ -178,7 +185,20 @@ class PreviewViewModel:
             return
         self._step(-1, len(self._units) - 1)
 
+    def next_page(self) -> None:
+        """Move to the next matching unit of the file (wraps around); no-op with one unit."""
+        self._move_page(1)
+
+    def previous_page(self) -> None:
+        """Move to the previous matching unit of the file (wraps around); no-op with one unit."""
+        self._move_page(-1)
+
     # --- loading ---------------------------------------------------------------------------
+    def _move_page(self, direction: int) -> None:
+        if not self._can_move() or len(self._units) <= 1:
+            return
+        self._step(direction, 0)
+
     def _can_move(self) -> bool:
         return self._current is not None and not self._busy and self._file is not None
 
