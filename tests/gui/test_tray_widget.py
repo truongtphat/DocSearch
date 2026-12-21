@@ -97,8 +97,21 @@ def _window(qtbot: QtBot) -> _Host:
     return window
 
 
+_CREATED: list[DesktopTray] = []
+
+
+@pytest.fixture(autouse=True)
+def _remove_hotkey_filters() -> Iterator[None]:
+    """Qt keeps a raw pointer to an installed native filter: take it off before the tray goes."""
+    yield
+    while _CREATED:
+        _CREATED.pop().remove_hotkey()
+
+
 def _tray(window: _Host, catalog: Catalog | None = None) -> DesktopTray:
-    return DesktopTray(window, FakeShell(), catalog or english_catalog())
+    tray = DesktopTray(window, FakeShell(), catalog or english_catalog())
+    _CREATED.append(tray)
+    return tray
 
 
 def test_without_a_system_tray_nothing_is_built_and_notifications_are_dropped(

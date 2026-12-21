@@ -224,6 +224,7 @@ def test_tray_menu_hotkey_and_completion_notice(
     taken = FakeRegistrar(accept=False)
     assert tray.install_hotkey(taken, QApplication.instance()) is False
     assert window.statusBar().currentMessage() != ""
+    tray.remove_hotkey()
 
     run = RunSummary(
         kind=RunKind.NIGHTLY,

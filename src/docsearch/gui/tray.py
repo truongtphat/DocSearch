@@ -145,6 +145,7 @@ class DesktopTray(QObject):
         self._tray_vm: TrayViewModel | None = None
         self._timer: QTimer | None = None
         self._native_filter: NativeHotkeyFilter | None = None
+        self._filter_app: QApplication | None = None
         if QSystemTrayIcon.isSystemTrayAvailable():
             self._build_icon()
         catalog.subscribe(self._apply_texts)
@@ -173,9 +174,23 @@ class DesktopTray(QObject):
                 self._catalog.t("hotkey.taken", shortcut=HOTKEY_TEXT)
             )
             return False
+        self.remove_hotkey()
         self._native_filter = NativeHotkeyFilter(registrar)
+        self._filter_app = app
         app.installNativeEventFilter(self._native_filter)
         return True
+
+    def remove_hotkey(self) -> None:
+        """Take the native filter off the application.
+
+        Qt keeps only a raw pointer to an installed filter, so a filter whose Python object is
+        freed while still installed crashes the next ``processEvents`` (the intermittent abort of
+        the GUI suite).
+        """
+        if self._native_filter is not None and self._filter_app is not None:
+            self._filter_app.removeNativeEventFilter(self._native_filter)
+        self._native_filter = None
+        self._filter_app = None
 
     def notify(self, title: str, body: str) -> None:
         """The ``Notifier`` of the tray view model: a balloon from the icon, if there is one."""
@@ -197,6 +212,7 @@ class DesktopTray(QObject):
         if stop_indexer:
             self._shell.stop_indexer()
         self._quitting = True
+        self.remove_hotkey()
         self._window.close()
         QApplication.quit()
 
