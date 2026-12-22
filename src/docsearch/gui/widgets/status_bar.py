@@ -32,9 +32,8 @@ from docsearch.gui.viewmodels.footer_state import (
 from docsearch.gui.viewmodels.shell_vm import ShellState, ShellViewModel
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.footer_menu import FooterMenu
-from docsearch.gui.widgets.pill import StatusPill, Tone
+from docsearch.gui.widgets.pill import StatusDot, Tone
 
-DOT_WIDTH_PX: Final = 12
 _DOT_TONE: Final[dict[FooterDot, Tone]] = {
     FooterDot.READY: Tone.SUCCESS,
     FooterDot.BUSY: Tone.NEUTRAL,
@@ -81,8 +80,7 @@ class StatusBar(QWidget):
         self._on_overview = on_overview
         self._line: StatusLine | None = None
         self._button = PauseButton.NONE
-        self._dot = StatusPill(tone=Tone.NEUTRAL, parent=self)
-        self._dot.setFixedWidth(DOT_WIDTH_PX)
+        self._dot = StatusDot(Tone.NEUTRAL, self)
         self.label = _Sentence(self._open_overview, self)
         self.label.setObjectName(STATUS_SENTENCE)
         self.label.setProperty("role", "muted")
@@ -99,7 +97,7 @@ class StatusBar(QWidget):
         self.menu.setObjectName(FOOTER_MENU)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(self._dot)
+        layout.addWidget(self._dot, 0, Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(self.label, 1)
         layout.addWidget(self._progress)
         layout.addWidget(self._pause)

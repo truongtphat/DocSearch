@@ -853,3 +853,9 @@ Template:
 - **Rules:** only an explicit removal by the user does this. An offline folder, a folder left out of one command-line run, or a save that failed removes nothing. The original files are never touched. The second click still confirms, and its text says what happens.
 - **Why:** people expect a removed folder to disappear from search; results from a folder no longer listed are confusing.
 - **Cost:** adding the folder again reads it again, including scanned pages (text of files removed recently may be reused by content hash, as for deleted files).
+
+## D-105 · Round chips and pills use half their height; two look tests changed for it
+- **Date:** 2026-12-22 · **Status:** Accepted (orchestrator, M14-T20; an exception to the M14 rule that screen-test assertions do not change)
+- **Context:** chips and pills were meant to have round ends (`border-radius: 999px`), but Qt ignores a radius larger than half the height, so they were drawn square. `test_stylesheet_has_variant_rules` asserted the ignored value, and `test_the_content_inside_the_ring_does_not_move` compares a rectangle that contains the corners of a round chip, where the focus ring is drawn.
+- **Decision:** the radius is half the control's height. The first test asserts that value for the chip. The second leaves out only the four corner squares (side = the radius) of the chip; every other control and the rest of the chip are compared as before. A new test checks the drawn corners.
+- **Consequences:** `Tokens.pill_radius` is no longer read by the style sheet; it stays because a token test names it.

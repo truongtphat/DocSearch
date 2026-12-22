@@ -33,7 +33,7 @@ from docsearch.gui.widgets.row_paint import (
 )
 
 CARD_LINES = 4
-CHIP_EXTRA_HEIGHT = 4
+CHIP_BOTTOM_GAP_PX = 3  # clear space between the chips and the snippet line under them (M14-T20)
 CHIP_RADIUS = 4
 
 
@@ -50,9 +50,10 @@ def card_text_left(rect: QRect) -> int:
 
 
 def chip_band(rect: QRect, font: QFont) -> tuple[int, int]:
-    """The top and the height of the chips of a card: the third text line, a little taller."""
+    """The top and the height of the chips of a card: one text line, a little above the snippet."""
     line = line_height(font)
-    return rect.top() + PADDING_Y + 2 * line - CHIP_EXTRA_HEIGHT // 2, line + CHIP_EXTRA_HEIGHT
+    bottom = rect.top() + PADDING_Y + 3 * line - CHIP_BOTTOM_GAP_PX
+    return bottom - line, line
 
 
 class CatalogChipMetrics:

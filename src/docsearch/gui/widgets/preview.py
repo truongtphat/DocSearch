@@ -68,6 +68,12 @@ TEXT_VIEW = 1
 _ENTER_KEYS: frozenset[int] = frozenset({Qt.Key.Key_Return.value, Qt.Key.Key_Enter.value})
 
 
+def _set_line(label: QLabel, text: str) -> None:
+    """Set a message line; an empty line is hidden, so it takes no height (M14-T20)."""
+    label.setText(text)
+    label.setVisible(bool(text))
+
+
 class PreviewWidget(QWidget):
     """The toolbar, the message lines, and the page or text of the preview."""
 
@@ -160,8 +166,8 @@ class PreviewWidget(QWidget):
 
     def _redraw(self) -> None:
         current = self._vm.current
-        self._message.setText(self._message_text())
-        self._note.setText(self._note_text())
+        _set_line(self._message, self._message_text())
+        _set_line(self._note, self._note_text())
         if current is None:
             self._clear_page()
             return

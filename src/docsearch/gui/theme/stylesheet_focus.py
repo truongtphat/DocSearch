@@ -52,6 +52,7 @@ QPushButton[variant="danger"]:focus {{ {_ring(t, "0 11px")} }}
 def _field_focus(t: Tokens) -> str:
     return f"""
 QLineEdit:focus, QComboBox:focus, QDateEdit:focus {{ {_ring(t, "5px 7px")} }}
+QSpinBox:focus, QDoubleSpinBox:focus {{ {_ring(t, "4px 7px")} }}
 QLineEdit[role="search"]:focus {{ {_ring(t, "5px 11px")} }}
 """
 
@@ -92,8 +93,9 @@ QCheckBox::indicator:focus, QRadioButton::indicator:focus {{
 
 
 def _tool_focus(t: Tokens) -> str:
-    """Tool buttons keep a 1 px frame at rest (none when flat); a menu button leaves room on the
-    right for its arrow, so the arrow never covers the glyph. The ring takes 1 px of padding."""
+    """Tool buttons keep a 1 px frame at rest (none when flat). A menu button keeps Qt's arrow and
+    its room on the right. A button with the ``ownMark`` property draws its own glyph instead: no
+    Qt arrow, and equal room on both sides, so the glyph is centred (M14-T20)."""
     return f"""
 QToolButton {{
     background: {t.card};
@@ -105,7 +107,19 @@ QToolButton:hover {{ background: {t.surface_hover}; }}
 QToolButton[autoRaise="true"] {{ background: transparent; border: 1px solid transparent; }}
 QToolButton[popupMode="{INSTANT_POPUP}"] {{ padding-right: {MENU_ARROW_ROOM_PX}px; }}
 QToolButton::menu-indicator {{ subcontrol-position: right center; right: 2px; }}
+QToolButton[ownMark="true"]::menu-indicator, QPushButton[ownMark="true"]::menu-indicator {{
+    image: none;
+    width: 0px;
+}}
+QToolButton[ownMark="true"] {{
+    padding-left: {MENU_ARROW_ROOM_PX}px;
+    padding-right: {MENU_ARROW_ROOM_PX}px;
+}}
 QToolButton:focus, QToolButton[autoRaise="true"]:focus {{ {_ring(t, "2px")} }}
 QToolButton[popupMode="{INSTANT_POPUP}"]:focus {{ padding-right: {MENU_ARROW_ROOM_PX - 1}px; }}
+QToolButton[ownMark="true"]:focus {{
+    padding-left: {MENU_ARROW_ROOM_PX - 1}px;
+    padding-right: {MENU_ARROW_ROOM_PX - 1}px;
+}}
 QToolButton#AgentsBadge:focus {{ {_ring(t, "0 6px")} }}
 """

@@ -38,6 +38,7 @@ from docsearch.gui.viewmodels.type_counts import TypeBucket, buckets_of, kinds_o
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.widgets.chips import ChipGroup
 from docsearch.gui.widgets.keycap import Keycap
+from docsearch.gui.widgets.own_mark import mark_own_glyph
 
 SEARCH_BOX_MIN_HEIGHT_PX = 36
 HISTORY_RECENT_MAX = 8
@@ -122,6 +123,7 @@ class SearchHeader(QWidget):
         button.setObjectName(HISTORY_BUTTON)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setMenu(self._history_menu)
+        mark_own_glyph(button)
         return button
 
     def _build_layout(self, toggle: QWidget) -> None:

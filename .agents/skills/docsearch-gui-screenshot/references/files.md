@@ -1,0 +1,34 @@
+# Picture files of one run
+
+One run of `gui_shots.py` (`--lang vi|en`, optional `--dark`, `--scale 125|150`) writes these files
+into `--out`. The name is `<lang>-<screen><-dark><-scale>.png`: `-dark` and the scale come after the
+screen, the scale part is left out at 100 %. Example: `vi-search-preview-word-dark-150.png`.
+
+| Screen | Content |
+| --- | --- |
+| `overview` | The Overview tab (M14-T15 cards) |
+| `search` | The Search tab (type chips, options, result list, preview pane) |
+| `invoices` | The Invoices tab on the synthetic e-invoice set (M13-T11) |
+| `overview-lower` | The Overview scrolled to its last cards (M14-T15) |
+| `log-window` | The log window from the history card, synthetic log with a traceback (M13-T22) |
+| `invoices-detail` | The Invoices tab with its first flagged invoice selected |
+| `settings-general`, `-folders`, `-scans`, `-agents`, `-it` | One picture per Settings section (M14-T16); two fictional agent apps are seeded for `-agents` |
+| `wizard-language`, `-folders`, `-start` | First-run wizard, one per page (M14-T18) |
+| `archives` | Extract archives dialog on its READY page (nothing is extracted) |
+| `agent-warning`, `agent-text-warning` | AI agent warnings, tick box empty |
+| `agent-connect` | How to connect dialog (M12-T06) |
+| `search-preview-pdf`, `search-preview-word` | Search tab with the first PDF / Word result selected and its preview |
+| `search-advanced` | Search tab with the Advanced panel open and "Any word" set (M11-T14) |
+
+The `--dark` run writes the same names with `-dark`; `theme = "dark"` is written to its config and the
+app's `ThemeController` paints the window. The fonts are the bundled ones, loaded as the app loads them.
+
+Matrix (`shot_matrix.py --langs vi,en`): 12 runs (language x 100/125/150 % x light/dark), at most three
+processes at a time, all into one `--out`. Window sizes in logical pixels: 100 % 1366x768, 125 %
+1536x864, 150 % 1280x720. Pictures of a 125 or 150 % run are the same window at a larger physical size.
+
+Module map of the scripts folder: `gui_shots.py` (command line, `run_shots`, re-exports),
+`shot_base.py` (constants, names, data types), `shot_app.py` (Qt application, theme, quiet logs),
+`shot_corpus.py` (synthetic corpus, index queue, log and archive fixtures), `shot_capture.py` (grabs,
+settle, result and preview waits), `shot_dialogs.py` (Settings sections, wizard, dialogs),
+`shot_matrix.py` (the 12-run matrix). Each module is under 300 lines.

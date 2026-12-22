@@ -210,12 +210,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** no key is missing in either language; the feature-map test passes; Vietnamese texts listed for owner review.
   - **Result:** 2026-12-22 – plain words in both languages outside the IT texts (24 texts; AI warnings unchanged), checked by a test; every action has an object name and a feature-map test finds each one exactly once; ResultActions moved to gui/result_actions.py; Vietnamese texts listed for owner review in STATE. One fix round.
 
-- [ ] **M14-T20 · Screenshot review at three scalings and two themes**
+- [x] **M14-T20 · Screenshot review at three scalings and two themes**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests
   - **Depends on:** M14-T19
   - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task. `gui_shots.py` is 765 lines: split it first (D-100). Seen in T16, to fix here: grey corner on drop-down lists, number boxes without the shared style, square chip and status dot in the top bar and footer.
   - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
-  - **Result:**
+  - **Result:** 2026-12-22 – screenshot matrix (vi, en × 100/125/150 % × light/dark, 12 runs, 252 pictures) reviewed in two fix rounds; round chips and dot, drop-down lists, date and number boxes, ticks, menu marks, preview toolbar, log table and wizard line fixed (D-105); gui_shots.py split into modules; parallel_check.py added (7,017 tests, all steps OK). Left for T21: English singular counts. The slow scenario B of test_responsive.py is re-run plugged in at the gate (T22).
 
 - [ ] **M14-T21 · Docs and README demo**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/readme-*`

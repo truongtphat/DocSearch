@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QMenu, QToolButton, QWidget
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import RESULTS_MENU
+from docsearch.gui.widgets.own_mark import mark_own_glyph
 
 
 class ResultsMenuButton(QToolButton):
@@ -28,6 +29,7 @@ class ResultsMenuButton(QToolButton):
             self._menu.addAction(action)
         self.setMenu(self._menu)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        mark_own_glyph(self)
         catalog.subscribe(self._apply_texts)
         self._apply_texts()
 

@@ -81,6 +81,7 @@ def _palette_roles(tokens: Tokens) -> dict[QPalette.ColorRole, str]:
         role.ToolTipText: tokens.text,
         role.Link: tokens.primary,
         role.BrightText: tokens.danger,
+        role.Mid: tokens.border,  # the rule above the wizard buttons is painted in Mid (M14-T20)
     }
 
 

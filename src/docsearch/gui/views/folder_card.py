@@ -41,6 +41,7 @@ from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.widgets.buttons import ActionButton, ConfirmButton, Variant
 from docsearch.gui.widgets.card import Card, format_count
+from docsearch.gui.widgets.own_mark import mark_own_glyph
 
 MORE_TEXT = "\u22ef"  # the horizontal ellipsis: the card's menu button
 TIME_FORMAT = "%d/%m/%Y %H:%M"
@@ -100,6 +101,7 @@ class FolderCard(Card):
         self._archives.triggered.connect(lambda _checked=False: self._open_archives())
         self._more.setMenu(self._menu)
         self._more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        mark_own_glyph(self._more)
         self._rows = QWidget(self)
         self._rows_layout = QVBoxLayout(self._rows)
         self._rows_layout.setContentsMargins(0, 0, 0, 0)

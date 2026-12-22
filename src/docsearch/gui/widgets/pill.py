@@ -9,9 +9,12 @@ from __future__ import annotations
 from enum import StrEnum
 from typing import Final
 
-from PySide6.QtCore import QEvent
-from PySide6.QtWidgets import QLabel, QWidget
+from PySide6.QtCore import QEvent, QRectF, Qt
+from PySide6.QtGui import QPainter, QPaintEvent
+from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
+from docsearch.gui.theme.apply import qcolor
+from docsearch.gui.theme.tokens import Tokens, active_tokens
 from docsearch.gui.widgets.polish import set_properties
 
 MIN_PILL_HEIGHT_PX: Final = 24
@@ -37,6 +40,8 @@ class StatusPill(QLabel):
         set_properties(self, {"role": "pill"})
         self._tone = tone
         self.set_tone(tone)
+        # As tall as its text needs (its size hint), never stretched by the row it sits in.
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
         self._update_min_height()
 
     @property
@@ -61,3 +66,39 @@ class StatusPill(QLabel):
     def _update_min_height(self) -> None:
         height = self.fontMetrics().height() + VERTICAL_PADDING_PX
         self.setMinimumHeight(max(MIN_PILL_HEIGHT_PX, height))
+
+
+def _tone_colour(tokens: Tokens, tone: Tone) -> str:
+    """The colour of a tone's dot, from the active tokens; the neutral dot is the muted text."""
+    colours = {
+        Tone.SUCCESS: tokens.success,
+        Tone.WARNING: tokens.warning,
+        Tone.DANGER: tokens.danger,
+        Tone.NEUTRAL: tokens.muted,
+    }
+    return colours[tone]
+
+
+class StatusDot(StatusPill):
+    """A round status dot of the footer (M14-T20): a disc in the tone colour, centred vertically.
+
+    The widget keeps the pill's height, so the footer row keeps its size, but it draws only the
+    disc, ``dot_diameter_px`` wide and high. No stylesheet paints the widget itself.
+    """
+
+    def __init__(self, tone: Tone = Tone.NEUTRAL, parent: QWidget | None = None) -> None:
+        super().__init__("", tone, parent)
+        set_properties(self, {"role": "dot"})
+        self.setFixedWidth(active_tokens().dot_diameter_px)
+
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: N802 - Qt name
+        tokens = active_tokens()
+        diameter = float(tokens.dot_diameter_px)
+        left = (self.width() - diameter) / 2
+        top = (self.height() - diameter) / 2
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(qcolor(_tone_colour(tokens, self.tone)))
+        painter.drawEllipse(QRectF(left, top, diameter, diameter))
+        painter.end()

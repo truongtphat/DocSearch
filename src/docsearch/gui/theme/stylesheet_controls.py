@@ -96,7 +96,7 @@ def _chip_rules(t: Tokens) -> str:
 QPushButton[role="chip"] {{
     background: {t.card};
     border: 1px solid {t.border};
-    border-radius: {t.pill_radius}px;
+    border-radius: {t.chip_height // 2}px;
     color: {t.text_secondary};
     min-height: {t.chip_height}px;
     padding: 0 10px;
@@ -148,7 +148,7 @@ def _pill_rules(t: Tokens) -> str:
 QLabel[role="pill"] {{
     background: {t.surface_hover};
     border: 1px solid {t.border};
-    border-radius: {t.pill_radius}px;
+    border-radius: {t.pill_min_height // 2}px;
     color: {t.text_secondary};
     font-size: {t.type_badge_px}px;
     font-weight: {t.type_badge_weight};

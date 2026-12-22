@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T20 Screenshot review at three scalings and two themes · v0.50.1
+
+- Round chips, pills and status dot; drop-down lists, date boxes and number boxes in the app's own style; ticks in checked boxes; one arrow on menu buttons; the preview toolbar no longer cuts off its main button (D-105).
+- The setup window has a light line above its buttons instead of a black one. In a narrow preview, "Copy text" moves into the ⋯ menu.
+- The Cancel button of the AI warnings is translated.
+- Screenshots use the app's fonts and can be taken at 100, 125 and 150 % in both themes with one command (`shot_matrix.py`).
+- New `parallel_check.py`: every step of `check.ps1`, with the tests in parallel.
+
 ## 2026-12-22 · M14-T19 Plain words and a feature-map test · v0.50.0
 
 - The app no longer uses words such as index, indexer or MCP outside the texts for IT staff, in both languages: for example "No files read yet" and "Reading has stopped". The Settings section for AI agents is now called "Connected AI apps" in English too. The AI warnings are unchanged, word for word (D-086).

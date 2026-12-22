@@ -1,0 +1,95 @@
+"""The parallel form of scripts/check.ps1: same steps, no test lost, GUI kept apart."""
+
+from __future__ import annotations
+
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
+
+import parallel_check as pc  # noqa: E402 - the script lives in ../scripts, not in a package
+
+SCRIPT = """$steps = @(
+  @("lint", $py, @("-m","ruff","check")),
+  @("imports", $linter, @()),
+  @("tests", $py, @("-m","pytest","-q","-m","not gui"))
+)
+"""
+FILES = [("tests/gui/test_a.py", 10), ("tests/gui/test_b.py", 10), ("tests/unit/test_c.py", 5)]
+
+
+def test_steps_are_read_with_their_tool_and_arguments() -> None:
+    steps = pc.read_steps(SCRIPT, "PY", "LINT")
+
+    assert [(s.name, s.command, s.is_pytest) for s in steps] == [
+        ("lint", ("PY", "-m", "ruff", "check"), False),
+        ("imports", ("LINT",), False),
+        ("tests", ("PY", "-m", "pytest", "-q", "-m", "not gui"), True),
+    ]
+
+
+def test_a_step_that_is_not_understood_is_an_error() -> None:
+    broken = SCRIPT.replace("$linter, @()", "$other, @()")
+
+    with pytest.raises(ValueError, match="2 of 3"):
+        pc.read_steps(broken, "PY", "LINT")
+
+
+def test_the_real_script_has_two_pytest_steps() -> None:
+    text = (pc.REPO / "scripts" / "check.ps1").read_text(encoding="utf-8")
+
+    steps = pc.read_steps(text, "PY", "LINT")
+
+    assert [s.name for s in steps if s.is_pytest] == ["pytest", "pytest gui"]
+
+
+@pytest.mark.parametrize("parts", [1, 2, 3, 10])
+def test_cut_keeps_every_file_once_and_in_order(parts: int) -> None:
+    files = [(f"t{i}", i + 1) for i in range(7)]
+
+    chunks = pc.cut(files, parts)
+
+    assert [path for chunk in chunks for path in chunk] == [path for path, _size in files]
+    assert len(chunks) <= parts
+
+
+def test_a_split_step_keeps_its_marker_and_never_mixes_gui_with_other_files() -> None:
+    step = pc.Part("tests", ("PY", "-m", "pytest", "-m", "not gui"), is_pytest=True)
+
+    chunks = pc.split_step(step, FILES, 2)
+
+    named = [[arg for arg in c.command if arg.startswith("tests/")] for c in chunks]
+    assert sorted(path for chunk in named for path in chunk) == [path for path, _size in FILES]
+    assert all(len({path.startswith("tests/gui/") for path in chunk}) == 1 for chunk in named)
+    assert all(c.command[:5] == step.command for c in chunks)
+
+
+@pytest.mark.parametrize(
+    ("output", "count"), [("x\n12 passed, 3 deselected in 1s\n", 12), ("no tests ran", 0), ("", 0)]
+)
+def test_passed_count(output: str, count: int) -> None:
+    assert pc.passed_count(output) == count
+
+
+@pytest.mark.parametrize(
+    ("code", "is_pytest", "good"),
+    [(0, False, True), (1, True, False), (5, True, True), (5, False, False)],
+)
+def test_only_pytest_may_select_nothing(
+    monkeypatch: pytest.MonkeyPatch, code: int, is_pytest: bool, good: bool
+) -> None:
+    monkeypatch.setattr(subprocess, "call", lambda *_args, **_kwargs: code)
+
+    assert pc.run_part(pc.Part("p", ("x",), is_pytest)) == (good, 0)
+
+
+def test_dry_run_lists_every_step(capsys: pytest.CaptureFixture[str]) -> None:
+    assert pc.main(["--dry-run"]) == 0
+
+    names = capsys.readouterr().out.splitlines()
+    assert {"ruff lint", "mypy", "imports", "plan lint", "mypy skill scripts"} <= set(names)
+    assert any(name.startswith("pytest gui 1/") for name in names)

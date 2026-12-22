@@ -75,7 +75,10 @@ class Tokens:
     current_rgba: tuple[int, int, int, int] = (255, 140, 0, 160)
     radius: int = 8
     control_radius: int = 6
+    # Qt drops a border-radius above half the height, so the pills and chips use half their own
+    # height instead (stylesheet_controls); this value is no longer read by the stylesheet.
     pill_radius: int = 999
+    dot_diameter_px: int = 10  # the status dot of the footer: a disc, centred (M14-T20)
     chip_radius: int = 4
     space: tuple[int, ...] = (4, 8, 12, 16, 20, 24)  # the 4 px spacing grid
     gap: int = 16

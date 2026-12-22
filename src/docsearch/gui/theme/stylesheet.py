@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from docsearch.gui.theme.families import Families, font_families
+from docsearch.gui.theme.stylesheet_boxes import box_rules
 from docsearch.gui.theme.stylesheet_controls import (
     CONTROL_RADIUS_PX,
     button_rules,
@@ -23,6 +24,7 @@ from docsearch.gui.theme.stylesheet_controls import (
 )
 from docsearch.gui.theme.stylesheet_focus import focus_rules
 from docsearch.gui.theme.stylesheet_tables import plain_table_rules, slim_progress_rules
+from docsearch.gui.theme.stylesheet_ticks import tick_rules
 from docsearch.gui.theme.tokens import Tokens
 
 if TYPE_CHECKING:
@@ -61,6 +63,8 @@ def build_stylesheet(tokens: Tokens, fonts: FontFamilies | None = None) -> str:
         _page_rules(tokens),
         _check_rules(tokens),
         _agents_rules(tokens),
+        box_rules(tokens),
+        tick_rules(tokens),
         focus_rules(tokens),  # last: the rings win over the rules above (M14-T12)
     )
     return "\n".join(rules)

@@ -78,6 +78,9 @@ class AgentWarningDialog(QDialog):
         self.setWindowTitle(self._catalog.t(WARNING_TITLE_KEYS[self._warning]))
         self._text.setText(self._catalog.t(WARNING_TEXT_KEYS[self._warning]))
         self.understand_box.setText(self._catalog.t("agents.understand"))
+        cancel = self._buttons.button(QDialogButtonBox.StandardButton.Cancel)
+        if cancel is not None:
+            cancel.setText(self._catalog.t("agents.cancel"))
 
 
 def ask_agent_warning(parent: QWidget | None, catalog: Catalog, warning: AgentWarning) -> bool:

@@ -280,7 +280,9 @@ def test_stylesheet_has_variant_rules() -> None:
         block = _rule_block(sheet, selector)
         used = set(HEX.findall(block))
         assert used <= allowed, f"{selector} uses {sorted(used - allowed)}"
-    assert "border-radius: 999px" in _rule_block(sheet, 'QPushButton[role="chip"]')
+    assert f"border-radius: {TOKENS.chip_height // 2}px" in _rule_block(
+        sheet, 'QPushButton[role="chip"]'
+    )
     assert "border-radius: 4px" in _rule_block(sheet, 'QPushButton[role="page-chip"]')
     assert "min-height: 24px" in _rule_block(sheet, 'QLabel[role="pill"]')
     assert "min-height: 34px" in _rule_block(sheet, "QPushButton")

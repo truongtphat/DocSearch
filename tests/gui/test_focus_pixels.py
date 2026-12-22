@@ -134,13 +134,24 @@ def _ring_pixels(image: QImage, colour: str) -> int:
     )
 
 
-def _inside_ring(image: QImage) -> list[int]:
+def _inside_ring(image: QImage, corner_px: int = 0) -> list[int]:
+    """The pixels inside the ring; the four corner squares of side ``corner_px`` are left out.
+
+    A round chip (M14-T20) has its corners outside its rounded ends, so the ring there is not
+    compared; every other pixel is.
+    """
     inset = INSET_PX
     return [
         image.pixel(x, y)
         for y in range(inset, image.height() - inset)
         for x in range(inset, image.width() - inset)
+        if not _in_corner(x, y, image.width(), image.height(), corner_px)
     ]
+
+
+def _in_corner(x: int, y: int, width: int, height: int, side: int) -> bool:
+    """True for a pixel in one of the four corner squares of side ``side`` (none when 0)."""
+    return side > 0 and (x < side or x >= width - side) and (y < side or y >= height - side)
 
 
 def _show_and_focus(qtbot: QtBot, host: QWidget, control: QWidget) -> None:
@@ -188,10 +199,11 @@ def test_the_content_inside_the_ring_does_not_move(
     control, host = _control(kind)
     host.show()
     qtbot.waitExposed(host)
-    at_rest = _inside_ring(_grab(host, control))
+    corner = tokens.chip_height // 2 if kind == "chip" else 0  # the round chip's corners
+    at_rest = _inside_ring(_grab(host, control), corner)
 
     _show_and_focus(qtbot, host, control)
-    focused = _inside_ring(_grab(host, control))
+    focused = _inside_ring(_grab(host, control), corner)
 
     assert focused == at_rest, kind
 

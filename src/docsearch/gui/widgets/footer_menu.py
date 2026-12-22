@@ -13,6 +13,7 @@ from PySide6.QtWidgets import QMenu, QToolButton, QWidget
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import FOOTER_UPDATE_NOW
+from docsearch.gui.widgets.own_mark import mark_own_glyph
 
 
 class FooterMenu(QToolButton):
@@ -32,6 +33,7 @@ class FooterMenu(QToolButton):
         self.update_action.setObjectName(FOOTER_UPDATE_NOW)
         self.setMenu(self._menu)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
+        mark_own_glyph(self)
         self.setAutoRaise(True)
         self.retranslate()
 

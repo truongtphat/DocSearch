@@ -34,6 +34,8 @@ licence as `licenses\7-Zip-License.txt`. Tests marked `sevenzip` use the same pr
 
 `check.ps1` stops at the first failing step and prints `CHECK FAILED at: <step>`.
 
+Faster, same steps: `.venv\Scripts\python .claude/skills/docsearch-phase/scripts/parallel_check.py` reads the steps from `check.ps1` and runs the tests in parallel chunks (`--workers`, default 5; `--dry-run` lists them). GUI and other tests never share a process.
+
 ## Build inputs and CI (M10)
 
 Every input of the installer build is listed in `build/build-inputs.json` (D-075) with its official URL, version and SHA-256: SumatraPDF, 7-Zip, Tesseract, Inno Setup and the `eng`, `vie` and `osd` language data from the `tessdata_fast` repository of `tesseract-ocr`. Only official sources are allowed.

@@ -14,8 +14,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import Final
 
-from PySide6.QtCore import QSize, Qt
-from PySide6.QtGui import QResizeEvent
+from PySide6.QtGui import QAction, QResizeEvent
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -38,6 +37,8 @@ from docsearch.gui.object_names import PREVIEW_BUTTON_NAMES
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.elided_label import ElidedLabel, font_min_height, make_shrinkable
+from docsearch.gui.widgets.own_mark import mark_own_glyph
 from docsearch.gui.widgets.toast import Toast
 from docsearch.gui.widgets.tooltips import tooltip_text
 from docsearch.services.preview import PagePreview
@@ -47,39 +48,7 @@ PREV_GLYPH: Final = "\u2039"  # single left-pointing angle quotation mark
 NEXT_GLYPH: Final = "\u203a"  # single right-pointing angle quotation mark
 PREV_MATCH_KEYS: Final = "Shift+F3"
 NEXT_MATCH_KEYS: Final = "F3"
-HEIGHT_PADDING_PX: Final = 8
-
-
-class _ElidedLabel(QLabel):
-    """A label that shows its text elided to its width; :attr:`full_text` is the whole text."""
-
-    def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
-        self._full = ""
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-
-    @property
-    def full_text(self) -> str:
-        """The text as it was set, before any eliding."""
-        return self._full
-
-    def set_full_text(self, text: str) -> None:
-        """Set the text; it is elided to the width of the label."""
-        self._full = text
-        self._apply()
-
-    def minimumSizeHint(self) -> QSize:  # noqa: N802 - Qt name
-        """No minimum width: the text is elided to whatever width the toolbar gets."""
-        return QSize(0, super().minimumSizeHint().height())
-
-    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt name
-        """Elide again to the new width."""
-        super().resizeEvent(event)
-        self._apply()
-
-    def _apply(self) -> None:
-        width = max(0, self.width())
-        self.setText(self.fontMetrics().elidedText(self._full, Qt.TextElideMode.ElideMiddle, width))
+ARROW_WIDTH_PX: Final = 22  # the arrows hug their glyph (M14-T20)
 
 
 class PreviewToolbar(QFrame):
@@ -118,7 +87,7 @@ class PreviewToolbar(QFrame):
 
     # --- building --------------------------------------------------------------------------
     def _build(self) -> None:
-        self._title = _ElidedLabel(self)
+        self._title = ElidedLabel(self)
         self._prev_page = ActionButton(PREV_GLYPH, Variant.GHOST, parent=self)
         self._next_page = ActionButton(NEXT_GLYPH, Variant.GHOST, parent=self)
         self._page_label = QLabel(self)
@@ -145,9 +114,9 @@ class PreviewToolbar(QFrame):
         )
         for button, name in zip(self._buttons, PREVIEW_BUTTON_NAMES, strict=True):
             button.setObjectName(name)
-            button.setMinimumHeight(_min_height(button))
+            button.setMinimumHeight(font_min_height(button))
         for arrow in (self._prev_page, self._next_page, self._prev_match, self._next_match):
-            arrow.setFixedWidth(TOKENS.button_height)
+            arrow.setFixedWidth(ARROW_WIDTH_PX)
         if self._actions is not None:
             self._wire_actions(self._actions)
         else:
@@ -162,24 +131,38 @@ class PreviewToolbar(QFrame):
         self._open_folder.clicked.connect(lambda _checked=False: self._run(actions.show_in_folder))
         self._copy_text.clicked.connect(lambda _checked=False: self._run(actions.copy_text))
         menu = QMenu(self._more)
+        # When the row is too narrow for "Copy text", the same action is first in the ⋯ menu.
+        self._menu = menu
+        self._copy_in_menu = QAction(menu)
+        self._copy_in_menu.triggered.connect(lambda _checked=False: self._run(actions.copy_text))
         for entry in (self._ui.copy_path, self._ui.print_file, self._ui.searchable_copy):
             menu.addAction(entry)
         menu.aboutToShow.connect(lambda: self._ui.choose(self._page_hit()))
         self._more.setMenu(menu)
+        mark_own_glyph(self._more)
 
     def _action_buttons(self) -> tuple[ActionButton, ...]:
         return (self._open_page, self._open_folder, self._copy_text, self._more)
 
     def _build_layout(self) -> None:
-        """Three rows: title, page and match groups, actions (narrow: M14-T11 fix rounds 2-3)."""
-        _shrinkable(self._open_page)
+        """Three rows: title, page and match groups, actions (narrow: M14-T11 fix rounds 2-3).
+
+        Each group is compact and the spare width goes to the right (M14-T20); the buttons keep
+        at least their size hint, so a label is never cut.
+        """
+        for label in (self._page_label, self._match_label):
+            label.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Preferred)
         groups = QHBoxLayout()
         groups.setSpacing(TOKENS.padding // 2)
         for widget in (self._prev_page, self._page_label, self._next_page):
             groups.addWidget(widget)
+        groups.addSpacing(TOKENS.padding)
         for widget in (self._prev_match, self._match_label, self._next_match):
             groups.addWidget(widget)
+        groups.addStretch(1)
         actions = QHBoxLayout()
+        actions.setSpacing(TOKENS.padding // 2)
+        make_shrinkable(self._copy_text)  # the row may drop it; the ⋯ menu then has the action
         for widget in self._action_buttons():
             actions.addWidget(widget)
         layout = QVBoxLayout(self)
@@ -192,7 +175,27 @@ class PreviewToolbar(QFrame):
     def _t(self, key: str, **params: object) -> str:
         return self._catalog.t(key, **params)
 
+    def resizeEvent(self, event: QResizeEvent) -> None:  # noqa: N802 - Qt name
+        """Move "Copy text" into the ⋯ menu while the action row is too narrow for it (M14-T20)."""
+        super().resizeEvent(event)
+        self._fit_actions()
+
+    def _fit_actions(self) -> None:
+        if self._actions is None:
+            return
+        spacing = TOKENS.padding // 2
+        needed = sum(button.sizeHint().width() for button in self._action_buttons())
+        needed += spacing * (len(self._action_buttons()) - 1)
+        fits = needed <= self.width()
+        self._copy_text.setVisible(fits)
+        if fits:
+            self._menu.removeAction(self._copy_in_menu)
+        elif self._copy_in_menu not in self._menu.actions():
+            self._menu.insertAction(self._menu.actions()[0], self._copy_in_menu)
+
     def _apply_texts(self) -> None:
+        if self._actions is not None:
+            self._copy_in_menu.setText(self._t("preview.copy_text"))
         self._prev_page.setToolTip(self._t("preview.prev_page"))
         self._next_page.setToolTip(self._t("preview.next_page"))
         self._prev_match.setToolTip(tooltip_text(self._t("preview.prev"), PREV_MATCH_KEYS))
@@ -210,6 +213,7 @@ class PreviewToolbar(QFrame):
         self._copy_text.setText(self._t("preview.copy_text"))
         self._more.setText(self._t("preview.more_mark"))
         self._more.setToolTip(self._t("preview.more"))
+        self._fit_actions()  # the labels have another length in the other language
         self._redraw()
 
     # --- drawing ---------------------------------------------------------------------------
@@ -218,6 +222,8 @@ class PreviewToolbar(QFrame):
         ready = shown and not self._vm.busy
         for button in self._buttons:
             button.setEnabled(ready)
+        if self._actions is not None:
+            self._copy_in_menu.setEnabled(ready)
         self._title.set_full_text(self._title_text())
         self._title.setToolTip(self._full_path())
         self._page_label.setText(self._page_text())
@@ -285,15 +291,3 @@ class PreviewToolbar(QFrame):
         notice = self._actions.notice
         if notice is not None and notice.key in COPY_NOTICES:
             self._toast.show_message(self._t(notice.key))
-
-
-def _min_height(widget: QWidget) -> int:
-    """A control is never shorter than the font needs (the diacritic rule, M14-T02)."""
-    return max(TOKENS.button_small_height, widget.fontMetrics().height() + HEIGHT_PADDING_PX)
-
-
-def _shrinkable(widget: QWidget) -> None:
-    """Let ``widget`` shrink below its text width (its horizontal size policy is Ignored)."""
-    policy = widget.sizePolicy()
-    policy.setHorizontalPolicy(QSizePolicy.Policy.Ignored)
-    widget.setSizePolicy(policy)

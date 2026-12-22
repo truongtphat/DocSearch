@@ -29,7 +29,7 @@ Compare with STATE:
 If STATE and git disagree, trust git, then rewrite STATE to match.
 
 ## 3. Health check
-Run `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` (skip if it does not exist yet). Record the result in STATE.
+Run `.venv\Scripts\python .claude/skills/docsearch-phase/scripts/parallel_check.py` (all steps of `scripts/check.ps1`, in parallel). Record the result in STATE.
 - Committed code fails with a clean tree → regression: add a fix item for the current/last task before new work.
 
 ## 4. Continue by stage

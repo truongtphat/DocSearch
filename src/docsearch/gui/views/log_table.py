@@ -23,6 +23,7 @@ from PySide6.QtWidgets import QAbstractItemView, QFrame, QHeaderView, QTableView
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.log_rows import LogRow
+from docsearch.gui.widgets.plain_table import apply_plain_table
 
 HEADER_KEYS: Final = ("log.col_time", "log.col_program", "log.col_level", "log.col_message")
 MESSAGE_COLUMN: Final = 3
@@ -117,6 +118,7 @@ class LogTableView(QTableView):
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.setWordWrap(False)
+        apply_plain_table(self)  # the plain look: horizontal lines in the border colour (M14-T20)
         self.verticalHeader().setVisible(False)
         header = self.horizontalHeader()
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)

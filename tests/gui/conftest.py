@@ -14,7 +14,8 @@ from PySide6.QtWidgets import QApplication, QWidget, QWizard
 from pytestqt.qtbot import QtBot
 
 from docsearch.common.paths import ENV_DATA_DIR
-from docsearch.gui.theme.tokens import active_tokens, set_active_tokens
+from docsearch.gui.theme import DARK_TOKENS, LIGHT_TOKENS, ThemeController
+from docsearch.gui.theme.tokens import Tokens, active_tokens, set_active_tokens
 
 # Must be set before the first QApplication is created (pytest-qt creates it lazily).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -131,3 +132,21 @@ def theme_restored() -> Iterator[None]:
     tokens = active_tokens()
     yield
     set_active_tokens(tokens)
+
+
+THEME_TOKENS_BY_NAME = {"light": LIGHT_TOKENS, "dark": DARK_TOKENS}
+
+
+@pytest.fixture(name="theme_tokens", params=["light", "dark"])
+def theme_tokens(request: pytest.FixtureRequest) -> Iterator[Tokens]:
+    """The app styled in one theme (the controller applies the stylesheet and the tokens)."""
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)
+    sheet = app.styleSheet()
+    controller = ThemeController(app, None, request.param, lambda: "light")
+    try:
+        yield THEME_TOKENS_BY_NAME[request.param]
+    finally:
+        controller.deleteLater()
+        set_active_tokens(LIGHT_TOKENS)
+        app.setStyleSheet(sheet)
