@@ -203,7 +203,7 @@ def test_req_status_bar_says_when_the_indexer_is_stopped_and_offers_start(qtbot:
     status = FakeStatus(_reading())
     bar, _shell, launches, _wakes = _bar(qtbot, status, daemon=DaemonState.STOPPED)
 
-    assert bar.status_text().startswith("The indexer is stopped")
+    assert bar.status_text().startswith("Reading has stopped")
     assert not bar._pause.isHidden()  # M14-T06 locator edit: the one footer button is Resume
     assert bar._pause.isEnabled()
     assert bar._pause.property("primary") is True
@@ -362,8 +362,7 @@ def test_req_banner_follows_the_shell_status(qtbot: QtBot) -> None:
     search.refresh_summary()
 
     assert search.incomplete_banner == (
-        "Index incomplete: 3 files are not fully read yet, so some text may be missing "
-        "from the results."
+        "3 files are not fully read yet, so some text may be missing from the results."
     )
     assert status.snapshot_calls == reads_before  # the banner did not read the index again
 

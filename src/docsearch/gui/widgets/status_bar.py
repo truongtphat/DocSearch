@@ -16,6 +16,7 @@ from PySide6.QtGui import QMouseEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QProgressBar, QPushButton, QSizePolicy, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import FOOTER_MENU, FOOTER_PAUSE, STATUS_SENTENCE
 from docsearch.gui.viewmodels.activity_vm import (
     PROGRESS_SCALE,
     StatusLine,
@@ -83,6 +84,7 @@ class StatusBar(QWidget):
         self._dot = StatusPill(tone=Tone.NEUTRAL, parent=self)
         self._dot.setFixedWidth(DOT_WIDTH_PX)
         self.label = _Sentence(self._open_overview, self)
+        self.label.setObjectName(STATUS_SENTENCE)
         self.label.setProperty("role", "muted")
         # Let the sentence give way when the window is narrow, so the footer is never cut off.
         self.label.setMinimumWidth(0)
@@ -91,8 +93,10 @@ class StatusBar(QWidget):
         self._progress.setRange(0, PROGRESS_SCALE)
         self._progress.setTextVisible(False)
         self._pause = ActionButton(variant=Variant.GHOST, parent=self)
+        self._pause.setObjectName(FOOTER_PAUSE)
         self._pause.clicked.connect(self._on_button)
         self.menu = FooterMenu(catalog, update=shell.update_now, parent=self)
+        self.menu.setObjectName(FOOTER_MENU)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._dot)

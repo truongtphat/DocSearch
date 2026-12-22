@@ -13,6 +13,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+from docsearch.gui.object_names import AGENT_BANNER, AGENT_BANNER_TOGGLE, named
 from docsearch.gui.theme import TOKENS
 
 SHIELD_PX: Final = 36
@@ -25,6 +26,7 @@ class AgentBanner(QFrame):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName(AGENT_BANNER)
         self._on = False
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.title = QLabel(self)
@@ -32,7 +34,7 @@ class AgentBanner(QFrame):
         self.line = QLabel(self)
         self.line.setProperty("role", "muted")
         self.line.setWordWrap(True)
-        self.toggle = QPushButton(self)
+        self.toggle = named(QPushButton(self), AGENT_BANNER_TOGGLE)
         self.toggle.setProperty("primary", True)
         text = QVBoxLayout()
         text.addWidget(self.title)

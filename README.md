@@ -71,7 +71,7 @@ DocSearch includes a **Model Context Protocol (MCP) tool server**, so an AI agen
 **You stay in control:**
 
 - **Off by default.** You turn it on only after reading a plain warning: an agent that uses a cloud AI model sends what it receives to its AI provider.
-- **Every app needs your approval.** You approve each one in **Settings → AI agents** or with `mcp approve`, and you can revoke it at any time.
+- **Every app needs your approval.** You approve each one in **Settings → Connected AI apps** or with `mcp approve`, and you can revoke it at any time.
 - **No document text unless you allow it.** By default an agent sees only file names, folders, pages and dates. Snippets and whole pages need a second warning, given per app.
 - **Read-only and audited.** Agents cannot change the index, your settings or your files. Each call is logged with the app, the tool and the outcome, but never the query or document text. You can see the recent calls in Settings.
 

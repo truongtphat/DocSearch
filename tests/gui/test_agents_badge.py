@@ -66,7 +66,7 @@ def test_badge_shows_the_pending_count_with_its_tip(qtbot: QtBot) -> None:
     badge = window.top_bar.agents_badge
     assert badge.isHidden() is False
     assert badge.text() == "2"
-    assert badge.toolTip() == "2 agent app(s) waiting for approval"
+    assert badge.toolTip() == "2 AI app(s) waiting for approval"
 
 
 def test_badge_hides_again_when_the_pending_apps_are_approved(qtbot: QtBot) -> None:
@@ -82,7 +82,7 @@ def test_badge_tip_follows_the_language(qtbot: QtBot) -> None:
     agents, _fake = _agents(list(TWO_PENDING))
     window = _window(qtbot, catalog, agents)
     catalog.set_language("vi")
-    assert window.top_bar.agents_badge.toolTip() == "2 ứng dụng tác nhân đang chờ duyệt"
+    assert window.top_bar.agents_badge.toolTip() == "2 ứng dụng AI đang chờ duyệt"
 
 
 def test_badge_click_emits_the_signal(qtbot: QtBot) -> None:

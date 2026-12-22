@@ -19,6 +19,7 @@ from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 from docsearch.config.settings import DEFAULT_HOTKEY
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.icons import state_icons
+from docsearch.gui.object_names import TRAY_ACTION_NAMES
 from docsearch.gui.tray_hotkey import (
     NativeHotkeyFilter,  # noqa: F401 - re-exported (M14-T12)
     TrayHotkey,
@@ -182,6 +183,8 @@ class DesktopTray(QObject):
         self._actions["update"].triggered.connect(self._shell.update_now)
         self._actions["quit"].triggered.connect(lambda: self.quit_app(stop_indexer=False))
         self._actions["quit_stop"].triggered.connect(lambda: self.quit_app(stop_indexer=True))
+        for name, action in self._actions.items():
+            action.setObjectName(TRAY_ACTION_NAMES[name])
         menu.aboutToShow.connect(self._refresh_menu)
         icon = QSystemTrayIcon(self)
         icon.setContextMenu(menu)

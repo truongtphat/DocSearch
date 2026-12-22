@@ -22,6 +22,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.common.errors import DocSearchError
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import OPTIONS_CHIP, named
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.views.advanced_panel import AdvancedPanel
 from docsearch.gui.widgets.polish import set_properties
@@ -55,7 +56,7 @@ class FilterBar(QWidget):
         self._catalog = catalog
         self._remember_open = remember_open
         self.panel = AdvancedPanel(search, catalog, host, self)
-        self._toggle = QPushButton(self)
+        self._toggle = named(QPushButton(self), OPTIONS_CHIP)
         self._toggle.setCheckable(True)
         set_properties(self._toggle, {"role": "chip"})
         self._toggle.setChecked(advanced_open)

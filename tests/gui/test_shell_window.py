@@ -61,7 +61,7 @@ def test_window_has_title_and_shows_the_no_index_line(qtbot: QtBot) -> None:
 
     assert window.windowTitle() == "DocSearch"
     assert window.isVisible()
-    assert window.status_text().startswith("No index yet")
+    assert window.status_text().startswith("No files read yet")
 
 
 def test_timer_tick_refreshes_the_status_label(qtbot: QtBot) -> None:

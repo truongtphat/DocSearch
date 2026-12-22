@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QLabel, QSizePolicy, QWidget
 
 from docsearch.common.about import AUTHOR, REPO_URL, app_version
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import ABOUT_LINK
 from docsearch.gui.theme.tokens import TOKENS
 
 _INTERACTION: Final = (
@@ -28,6 +29,7 @@ class AboutLabel(QLabel):
 
     def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
         super().__init__(parent)
+        self.setObjectName(ABOUT_LINK)
         self._catalog = catalog
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setOpenExternalLinks(True)

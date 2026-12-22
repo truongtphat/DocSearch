@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T19 Plain words and a feature-map test · v0.50.0
+
+- The app no longer uses words such as index, indexer or MCP outside the texts for IT staff, in both languages: for example "No files read yet" and "Reading has stopped". The Settings section for AI agents is now called "Connected AI apps" in English too. The AI warnings are unchanged, word for word (D-086).
+- The messages an AI app gets when it has no access name the section by its new name.
+- A test finds every action of the feature map in the window by its object name; another keeps technical words out of the texts.
+
 ## 2026-12-22 · M14-T25 Fewer controls: Group by file, Start and Details · v0.49.0
 
 - The app always groups results by file; the switch in the Advanced panel is gone. The command line keeps `--no-group`, and old config files still load.

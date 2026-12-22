@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QComboBox, QLabel, QSpinBox, QWidget
 
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import SETTINGS_OCR_MODE, SETTINGS_QUALITY, SETTINGS_WORKERS, named
 from docsearch.gui.viewmodels.settings_vm import (
     WORKERS_MAX,
     WORKERS_MIN,
@@ -45,16 +46,16 @@ class ScansSection(SettingsSection):
         self._warning = QLabel(self)
         self._warning.setWordWrap(True)
         self._ocr_title = QLabel(self)
-        self._ocr_mode = QComboBox(self)
+        self._ocr_mode = named(QComboBox(self), SETTINGS_OCR_MODE)
         for mode in OcrMode:
             self._ocr_mode.addItem("", mode)
         self._ocr_mode.currentIndexChanged.connect(self._on_ocr_changed)
         self._dpi_title = QLabel(self)
-        self._dpi = QSpinBox(self)
+        self._dpi = named(QSpinBox(self), SETTINGS_QUALITY)
         self._dpi.setRange(DPI_MIN, DPI_MAX)
         self._dpi.valueChanged.connect(self._vm.set_dpi)
         self._workers_title = QLabel(self)
-        self._workers = QSpinBox(self)
+        self._workers = named(QSpinBox(self), SETTINGS_WORKERS)
         self._workers.setRange(WORKERS_MIN, WORKERS_MAX)
         self._workers.valueChanged.connect(self._vm.set_workers)
         self.add_group(

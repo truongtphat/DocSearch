@@ -43,20 +43,20 @@ _LOG = logging.getLogger("docsearch.agents")
 
 _REFUSAL_TEXTS: Final[dict[AgentRefusal, str]] = {
     AgentRefusal.AGENTS_OFF: (
-        "DocSearch access for AI agents is off. Turn it on in DocSearch → Settings → AI agents, "
-        "or run: {program} mcp enable"
+        "DocSearch access for AI agents is off. Turn it on in DocSearch → Settings → "
+        "Connected AI apps, or run: {program} mcp enable"
     ),
     AgentRefusal.WARNING_OUTDATED: (
         "The DocSearch warning about AI agents has changed. Read and accept it again in "
-        "DocSearch → Settings → AI agents, or run: {program} mcp enable"
+        "DocSearch → Settings → Connected AI apps, or run: {program} mcp enable"
     ),
     AgentRefusal.AGENT_PENDING: (
-        "This agent app is waiting for approval. Open DocSearch → Settings → AI agents, "
+        "This agent app is waiting for approval. Open DocSearch → Settings → Connected AI apps, "
         'or run: {program} mcp approve "{name}"'
     ),
     AgentRefusal.AGENT_REVOKED: (
         "Access for this agent app was revoked. Approve it again in DocSearch → Settings → "
-        'AI agents, or run: {program} mcp approve "{name}"'
+        'Connected AI apps, or run: {program} mcp approve "{name}"'
     ),
 }
 

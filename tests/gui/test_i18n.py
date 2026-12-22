@@ -148,16 +148,16 @@ def test_language_switch_changes_the_window_texts(qtbot: QtBot) -> None:
     shell.refresh()
 
     assert window.windowTitle() == "DocSearch"
-    assert window.status_text().startswith("Chưa có chỉ mục")
+    assert window.status_text().startswith("Chưa đọc tệp nào")
 
     catalog.set_language("en")
 
-    assert window.status_text().startswith("No index yet")
+    assert window.status_text().startswith("No files read yet")
     assert window.windowTitle() == "DocSearch"
     assert dict(catalog.available())["en"] == "English"
 
     catalog.set_language("vi")
-    assert window.status_text().startswith("Chưa có chỉ mục")
+    assert window.status_text().startswith("Chưa đọc tệp nào")
 
 
 def test_status_line_formats_counts_in_both_languages() -> None:
@@ -169,9 +169,9 @@ def test_status_line_formats_counts_in_both_languages() -> None:
     )
     state = ShellState(status=report, daemon=DaemonState.RUNNING)
     assert format_status_line(state, catalog) == (
-        "Tệp đã xong: 1 trên 3 | Trang còn chờ đọc: 3 | Trình lập chỉ mục: đang chạy"
+        "Tệp đã xong: 1 trên 3 | Trang còn chờ đọc: 3 | Trình đọc tệp: đang chạy"
     )
     catalog.set_language("en")
     assert format_status_line(state, catalog) == (
-        "Files complete: 1 of 3 | Pages left to read: 3 | Indexer: running"
+        "Files complete: 1 of 3 | Pages left to read: 3 | File reader: running"
     )

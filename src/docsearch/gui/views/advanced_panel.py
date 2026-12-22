@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.domain.enums import FileKind
+from docsearch.gui import object_names as names
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.search_options import Disabled
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
@@ -64,6 +65,7 @@ class AdvancedPanel(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
+        self.setObjectName(names.ADVANCED_PANEL)
         # Keep a strong reference to the view model; the folder dialog belongs to the host.
         self._search = search
         self._catalog = catalog
@@ -77,37 +79,43 @@ class AdvancedPanel(QWidget):
     # --- building --------------------------------------------------------------------------
     def _build_widgets(self) -> None:
         self.match_label = muted_label(self)
-        self.match_box = combo_box(self, len(MATCH_ORDER), MATCH_CHARS, self._match_model)
+        self.match_box = names.named(
+            combo_box(self, len(MATCH_ORDER), MATCH_CHARS, self._match_model), names.ADVANCED_MATCH
+        )
         self.match_box.currentIndexChanged.connect(self._on_match_changed)
-        self.accents = QCheckBox(self)
+        self.accents = names.named(QCheckBox(self), names.ADVANCED_ACCENTS)
         self.accents.toggled.connect(self._on_accents_toggled)
-        self.fuzzy = QCheckBox(self)
+        self.fuzzy = names.named(QCheckBox(self), names.ADVANCED_TYPOS)
         self.fuzzy.toggled.connect(self._on_fuzzy_toggled)
         self.sort_label = muted_label(self)
-        self.sort_box = combo_box(self, len(SORT_ORDER), SORT_CHARS)
+        self.sort_box = names.named(
+            combo_box(self, len(SORT_ORDER), SORT_CHARS), names.ADVANCED_SORT
+        )
         self.sort_box.currentIndexChanged.connect(self._on_sort_changed)
         self.date_label = muted_label(self)
-        self.period_box = combo_box(self, len(PERIOD_ORDER) + 1, PERIOD_CHARS)
+        self.period_box = names.named(
+            combo_box(self, len(PERIOD_ORDER) + 1, PERIOD_CHARS), names.ADVANCED_PERIOD
+        )
         self.period_box.currentIndexChanged.connect(self._on_period_changed)
         self.from_label = muted_label(self)
-        self.from_box = date_box(self)
+        self.from_box = names.named(date_box(self), names.ADVANCED_FROM)
         self.from_box.dateChanged.connect(self._on_dates_changed)
         self.to_label = muted_label(self)
-        self.to_box = date_box(self)
+        self.to_box = names.named(date_box(self), names.ADVANCED_TO)
         self.to_box.dateChanged.connect(self._on_dates_changed)
-        self.pdf = QCheckBox(self)
+        self.pdf = names.named(QCheckBox(self), names.ADVANCED_PDF)
         self.pdf.toggled.connect(self._on_types_changed)
-        self.word = QCheckBox(self)
+        self.word = names.named(QCheckBox(self), names.ADVANCED_WORD)
         self.word.toggled.connect(self._on_types_changed)
         self.folder_label = muted_label(self)
         # A long folder path must not widen the window: the label keeps this much width and
         # clips the rest (the full text is in its tooltip).
         self.folder_label.setMinimumWidth(FOLDER_LABEL_MIN_PX)
-        self.folder_button = QPushButton(self)
+        self.folder_button = names.named(QPushButton(self), names.ADVANCED_FOLDER)
         self.folder_button.clicked.connect(self._choose_folder)
         self.folder_clear = QPushButton(self)
         self.folder_clear.clicked.connect(self._clear_folder)
-        self.reset = QPushButton(self)
+        self.reset = names.named(QPushButton(self), names.ADVANCED_RESET)
         self.reset.clicked.connect(self._reset_all)
 
     def _build_rows(self) -> None:

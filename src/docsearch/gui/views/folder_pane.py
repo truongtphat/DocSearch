@@ -29,6 +29,7 @@ from PySide6.QtWidgets import (
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.folder_label import same_folder
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import FOLDER_PANE, FOLDER_PANE_TOGGLE, named
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneViewModel
 from docsearch.gui.views.folder_pane_tree import (
@@ -71,6 +72,7 @@ class FolderPane(Card):
         remember_open: Callable[[bool], None] | None = None,
     ) -> None:
         super().__init__("", parent)
+        self.setObjectName(FOLDER_PANE)
         # Keep strong references: the view model and the window that owns the rename dialog.
         self._vm = view_model
         self._catalog = catalog
@@ -81,7 +83,7 @@ class FolderPane(Card):
         self._open_max_width = self.maximumWidth()
         self._title = QLabel(self)
         self._title.setProperty("role", "title")
-        self._toggle = QToolButton(self)
+        self._toggle = named(QToolButton(self), FOLDER_PANE_TOGGLE)
         self._toggle.setFixedWidth(TOKENS.button_height)
         self._toggle.clicked.connect(lambda _checked=False: self._flip())
         self._tree = QTreeWidget(self)

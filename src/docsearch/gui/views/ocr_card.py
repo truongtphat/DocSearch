@@ -17,6 +17,7 @@ from PySide6.QtWidgets import QLabel, QProgressBar, QWidget
 
 from docsearch.domain.status import OcrProgress
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import OCR_CARD, OCR_PAUSE, named
 from docsearch.gui.viewmodels.activity_vm import format_eta
 from docsearch.gui.viewmodels.shell_vm import ShellState
 from docsearch.gui.widgets.buttons import ActionButton, Variant
@@ -86,13 +87,14 @@ class OcrCard(Card):
         super().__init__(parent=parent)
         self._shell = shell
         self._catalog = catalog
+        self.setObjectName(OCR_CARD)
         self._bar = QProgressBar(self)
         self._bar.setTextVisible(False)
         self._bar.setProperty("slim", True)
         self._lines = QLabel(self)
         self._lines.setWordWrap(True)
         self._lines.setProperty("role", "muted")
-        self._toggle = ActionButton("", Variant.SECONDARY, parent=self)
+        self._toggle = named(ActionButton("", Variant.SECONDARY, parent=self), OCR_PAUSE)
         self._toggle.clicked.connect(self._on_toggle)
         self.body().addWidget(self._bar)
         self.body().addWidget(self._lines)

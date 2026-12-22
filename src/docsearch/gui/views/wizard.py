@@ -12,6 +12,12 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QDialog, QWidget, QWizard
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    FIRST_RUN_WIZARD,
+    WIZARD_STEP_FOLDERS,
+    WIZARD_STEP_LANGUAGE,
+    WIZARD_STEP_START,
+)
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
 from docsearch.gui.views.wizard_folders_page import NO_FOLDERS_KEY, FoldersPage
@@ -43,6 +49,10 @@ class FirstRunWizard(QWizard):
         self._language_page = LanguagePage(vm, catalog, self)
         self._folders_page = FoldersPage(vm, catalog, self)
         self._start_page = StartPage(vm, catalog, self)
+        self.setObjectName(FIRST_RUN_WIZARD)
+        self._language_page.setObjectName(WIZARD_STEP_LANGUAGE)
+        self._folders_page.setObjectName(WIZARD_STEP_FOLDERS)
+        self._start_page.setObjectName(WIZARD_STEP_START)
         for page in (self._language_page, self._folders_page, self._start_page):
             self.addPage(page)
         for which in _PRIMARY_BUTTONS:

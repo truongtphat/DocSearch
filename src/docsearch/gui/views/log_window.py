@@ -14,6 +14,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import LOG_WINDOW
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.views.log_view import LogView
 
@@ -31,6 +32,7 @@ class LogWindow(QWidget):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent, Qt.WindowType.Window)
+        self.setObjectName(LOG_WINDOW)
         self._catalog = catalog
         self._view = LogView(vm, catalog, on_save_logs, self)
         layout = QVBoxLayout(self)

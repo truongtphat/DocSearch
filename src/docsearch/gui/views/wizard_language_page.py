@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import WIZARD_LANGUAGE_CARD_NAMES
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
 from docsearch.gui.widgets.card import Card
 
@@ -99,6 +100,7 @@ class LanguagePage(QWizardPage):
 
     def _add_card(self, code: str, name: str) -> None:
         card = LanguageCard(code, name, self)
+        card.setObjectName(WIZARD_LANGUAGE_CARD_NAMES.get(code, ""))
         self._group.addButton(card)
         card.clicked.connect(lambda _checked=False, code=code: self._vm.set_language(code))
         index = len(self._cards)

@@ -12,6 +12,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QToolButton, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import FOOTER_UPDATE_NOW
 
 
 class FooterMenu(QToolButton):
@@ -28,6 +29,7 @@ class FooterMenu(QToolButton):
         self._catalog = catalog
         self._menu = QMenu(self)
         self.update_action = _action(self._menu, update)
+        self.update_action.setObjectName(FOOTER_UPDATE_NOW)
         self.setMenu(self._menu)
         self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.setAutoRaise(True)

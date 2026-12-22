@@ -109,7 +109,7 @@ def test_tiles_show_the_view_model_numbers(qtbot: QtBot) -> None:
     tiles = _tiles(page)
     assert tiles["Files"].value() == 9
     assert tiles["Pages"].value() == 321
-    assert tiles["Pages waiting for OCR"].value() == 5
+    assert tiles["Scanned pages waiting"].value() == 5
     assert tiles["Problems to check"].value() == 3
 
 

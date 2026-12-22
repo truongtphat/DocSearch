@@ -33,8 +33,8 @@ pytestmark = pytest.mark.gui
 OTHER = "Other Agent"
 OLD = "Old Agent"
 FAILED_TEXT = "DocSearch could not save the change. See the log."
-NOT_FOUND_TEXT = "This agent app is no longer in the list."
-NONE_YET = "No agent app has connected yet."
+NOT_FOUND_TEXT = "This AI app is no longer in the list."
+NONE_YET = "No AI app has connected yet."
 WARNING_CHANGED = "The warning changed. Turn access on again to accept it."
 
 
@@ -323,7 +323,7 @@ def test_settings_opens_on_the_agents_tab(qtbot: QtBot) -> None:
     qtbot.addWidget(dialog)
     tabs = dialog.findChild(QTabWidget)
     assert tabs is not None
-    assert tabs.tabText(tabs.currentIndex()) == "AI agents"
+    assert tabs.tabText(tabs.currentIndex()) == "Connected AI apps"
     assert dialog.findChild(AgentsPage) is not None
 
 

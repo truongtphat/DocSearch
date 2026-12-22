@@ -13,6 +13,7 @@ from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import SETTINGS_REVERT, SETTINGS_SAVE, named
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.views.settings_it import ItSources
@@ -43,8 +44,8 @@ class SettingsPage(QWidget):
         self._fresh = False
         self._title = QLabel(self)
         self._title.setProperty("role", "title")
-        self._save = ActionButton("", Variant.PRIMARY, parent=self)
-        self._revert = ActionButton("", Variant.SECONDARY, parent=self)
+        self._save = named(ActionButton("", Variant.PRIMARY, parent=self), SETTINGS_SAVE)
+        self._revert = named(ActionButton("", Variant.SECONDARY, parent=self), SETTINGS_REVERT)
         self._save.clicked.connect(self._on_save)
         self._revert.clicked.connect(self._on_revert)
         self._column = QVBoxLayout(self)

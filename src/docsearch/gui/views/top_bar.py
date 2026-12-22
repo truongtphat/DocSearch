@@ -15,12 +15,33 @@ from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QToolButton, QWidget
 
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.views.window_tabs import tab_rank
+from docsearch.gui.object_names import (
+    HELP_BUTTON,
+    LANGUAGE_TOGGLE,
+    TAB_INVOICES_BUTTON,
+    TAB_OVERVIEW_BUTTON,
+    TAB_SEARCH_BUTTON,
+    TAB_SETTINGS_BUTTON,
+)
+from docsearch.gui.views.window_tabs import (
+    TAB_INVOICES,
+    TAB_OVERVIEW,
+    TAB_SEARCH,
+    TAB_SETTINGS,
+    tab_rank,
+)
 from docsearch.gui.widgets.lang_toggle import LanguageToggle
 from docsearch.gui.widgets.pill import StatusPill, Tone
 
 TOP_BAR_HEIGHT_PX: Final = 48
 HELP_KEY = "topbar.help"
+# The object name of each tab button (the feature-map test finds them by name).
+TAB_BUTTON_NAMES: Final[dict[str, str]] = {
+    TAB_SEARCH: TAB_SEARCH_BUTTON,
+    TAB_INVOICES: TAB_INVOICES_BUTTON,
+    TAB_OVERVIEW: TAB_OVERVIEW_BUTTON,
+    TAB_SETTINGS: TAB_SETTINGS_BUTTON,
+}
 HELP_TIP_KEY = "topbar.help_tip"
 OFFLINE_KEY = "topbar.offline"
 OFFLINE_TIP_KEY = "topbar.offline_tip"
@@ -53,7 +74,9 @@ class TopBar(QFrame):
         self._badge_count = 0
         self.agents_badge.clicked.connect(lambda _checked=False: self.badge_clicked.emit())
         self.language_toggle = LanguageToggle(catalog, self)
+        self.language_toggle.setObjectName(LANGUAGE_TOGGLE)
         self.help_button = QToolButton(self)
+        self.help_button.setObjectName(HELP_BUTTON)
         self.help_button.clicked.connect(lambda _checked=False: self.help_clicked.emit())
         layout = QHBoxLayout(self)
         layout.setContentsMargins(16, 0, 16, 0)
@@ -72,6 +95,7 @@ class TopBar(QFrame):
         if tab_id in self._tab_buttons:
             raise ValueError(f"the tab {tab_id!r} is already in the top bar")
         button = QPushButton(self)
+        button.setObjectName(TAB_BUTTON_NAMES.get(tab_id, ""))
         button.setProperty("tab", True)
         button.setProperty("current", False)
         button.clicked.connect(lambda _checked=False, tab=tab_id: self.tab_chosen.emit(tab))

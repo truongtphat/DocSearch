@@ -29,6 +29,12 @@ from PySide6.QtWidgets import (
 from docsearch.domain.invoice import InvoiceSort
 from docsearch.domain.search_spec import Period
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    INVOICE_MORE_FILTERS,
+    INVOICE_PROBLEMS_ONLY,
+    INVOICE_RESET,
+    named,
+)
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.advanced_rows import (
     PERIOD_CHARS,
@@ -130,9 +136,9 @@ class InvoiceFilterPanel(QWidget):
         self._row: list[QWidget] = []
         for name, key in ROW_FIELDS:
             self._row.extend(self._field(name, key))
-        self._flagged = QCheckBox(self)
+        self._flagged = named(QCheckBox(self), INVOICE_PROBLEMS_ONLY)
         self._flagged.toggled.connect(lambda checked: self._changed(flagged_only=checked))
-        self._more = QPushButton(self)
+        self._more = named(QPushButton(self), INVOICE_MORE_FILTERS)
         set_properties(self._more, {"role": "chip"})
         self._more.setCheckable(True)
         self._more.toggled.connect(self._on_more_toggled)
@@ -154,7 +160,7 @@ class InvoiceFilterPanel(QWidget):
         self._sort_label = self._label("invoices.label_sort")
         self._sort = combo_box(self._panel, len(SORT_ORDER), SORT_CHARS)
         self._sort.currentIndexChanged.connect(lambda index: self._changed(sort=SORT_ORDER[index]))
-        self._reset = ActionButton(variant=Variant.GHOST, parent=self._panel)
+        self._reset = named(ActionButton(variant=Variant.GHOST, parent=self._panel), INVOICE_RESET)
         self._reset.clicked.connect(self._on_reset)
         self._focus.extend((self._sort, self._reset))
         self._error = QLabel(self)

@@ -29,12 +29,18 @@ from docsearch.domain.archives import (
     megabytes,
 )
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    ARCHIVES_DIALOG,
+    ARCHIVES_EXTRACT,
+    ARCHIVES_STOP,
+    DONE_LINES_NAME,
+    named,
+)
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.archives_vm import ArchivesStage, ArchivesViewModel
 from docsearch.gui.widgets.card import Card, format_count
 
 PROGRESS_MS = 200  # how often the extraction page reads the latest progress report
-DONE_LINES_NAME = "archives-done"
 _ACTION_KEYS: dict[PlanAction, str] = {
     PlanAction.EXTRACT: "archives.to_extract",
     PlanAction.SKIP_DONE: "archives.already_done",
@@ -50,6 +56,7 @@ class ArchivesDialog(QDialog):
         self, vm: ArchivesViewModel, catalog: Catalog, parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
+        self.setObjectName(ARCHIVES_DIALOG)
         self._vm = vm
         self._catalog = catalog
         self.setMinimumSize(TOKENS.dialog_min_width, TOKENS.dialog_min_height)
@@ -80,7 +87,7 @@ class ArchivesDialog(QDialog):
         self._ready_size = QLabel(self)
         self._ready_explain = QLabel(self)
         self._ready_explain.setWordWrap(True)
-        self._extract = self._button(self._vm.extract, primary=True)
+        self._extract = named(self._button(self._vm.extract, primary=True), ARCHIVES_EXTRACT)
         self._ready_cancel = self._button(self.reject)
         self._add_page(
             ArchivesStage.READY,
@@ -92,7 +99,7 @@ class ArchivesDialog(QDialog):
         self._add_page(ArchivesStage.NOTHING, (self._nothing_text,), (self._nothing_close,))
         self._extracting_text = QLabel(self)
         self._bar = QProgressBar(self)
-        self._stop = self._button(self._vm.cancel)
+        self._stop = named(self._button(self._vm.cancel), ARCHIVES_STOP)
         self._add_page(
             ArchivesStage.EXTRACTING,
             (self._extracting_text, self._bar),

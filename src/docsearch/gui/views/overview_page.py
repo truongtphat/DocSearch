@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import NIGHT_SUMMARY, OVERVIEW_OPEN_SETTINGS, named
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
@@ -72,7 +73,9 @@ class OverviewPage(QWidget):
         self._folders = folders
         self._ocr: OcrCard | None = None
         self._folder_card: FolderCard | None = None
-        self._banner = None if summary is None else SummaryBanner(summary, catalog, self)
+        self._banner = (
+            None if summary is None else named(SummaryBanner(summary, catalog, self), NIGHT_SUMMARY)
+        )
         self._files_tile = StatTile(TOKENS.purple, self)
         self._pages_tile = StatTile(TOKENS.blue, self)
         self._ocr_tile = StatTile(TOKENS.green, self)
@@ -89,7 +92,7 @@ class OverviewPage(QWidget):
         self._empty = Card(parent=self)
         self._empty_body = QLabel(self)
         self._empty_body.setWordWrap(True)
-        self._open_settings = QPushButton(self)
+        self._open_settings = named(QPushButton(self), OVERVIEW_OPEN_SETTINGS)
         self._open_settings.setProperty("primary", True)
         self._open_settings.clicked.connect(lambda _checked=False: on_settings())
         self._rows = QWidget(self)

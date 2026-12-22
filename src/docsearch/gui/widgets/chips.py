@@ -88,6 +88,13 @@ class ChipGroup(QWidget):
             layout.addWidget(chip)
         self._last = self.selected()
 
+    def set_object_names(self, names: Mapping[str, str]) -> None:
+        """Set the object name of each chip whose key is in ``names`` (feature-map tests)."""
+        for key, name in names.items():
+            chip = self._chips.get(key)
+            if chip is not None:
+                chip.setObjectName(name)
+
     def set_labels(self, labels: Mapping[str, str]) -> None:
         """Set the label of each chip named in ``labels`` (M14-T08); counts are kept."""
         for key, label in labels.items():

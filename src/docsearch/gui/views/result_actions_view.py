@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.gui.actions import ActionsViewModel, ResultActions
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import ACTION_EXPORT_EXCEL
 from docsearch.gui.widgets.result_list import ResultListModel
 
 EXPORT_FILE_NAME = "docsearch-results.xlsx"
@@ -48,9 +49,10 @@ class ResultActionsView(QObject):
         self._model = model
         self._actions = actions
         self._catalog = catalog
-        self._ui = ResultActions(actions, catalog, self)
+        self._ui = ResultActions(actions, catalog, self, named=True)
         self._menu = self._build_menu(view)
         self._export = QAction(self._catalog.t("action.export"), self)
+        self._export.setObjectName(ACTION_EXPORT_EXCEL)
         self._export.triggered.connect(lambda _checked=False: self._export_results())
         view.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         view.customContextMenuRequested.connect(self._show_menu)

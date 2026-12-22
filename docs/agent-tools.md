@@ -207,10 +207,10 @@ Query errors from the search rules (M11) are shown with their own plain text.
 
 | Reason (audit code) | Text |
 | --- | --- |
-| `agents_off` | DocSearch access for AI agents is off. Turn it on in DocSearch → Settings → AI agents, or run: docsearch-cli mcp enable |
-| `warning_outdated` | The DocSearch warning about AI agents has changed. Read and accept it again in DocSearch → Settings → AI agents, or run: docsearch-cli mcp enable |
-| `agent_pending` | This agent app is waiting for approval. Open DocSearch → Settings → AI agents, or run: docsearch-cli mcp approve "<name>" |
-| `agent_revoked` | Access for this agent app was revoked. Approve it again in DocSearch → Settings → AI agents, or run: docsearch-cli mcp approve "<name>" |
+| `agents_off` | DocSearch access for AI agents is off. Turn it on in DocSearch → Settings → Connected AI apps, or run: docsearch-cli mcp enable |
+| `warning_outdated` | The DocSearch warning about AI agents has changed. Read and accept it again in DocSearch → Settings → Connected AI apps, or run: docsearch-cli mcp enable |
+| `agent_pending` | This agent app is waiting for approval. Open DocSearch → Settings → Connected AI apps, or run: docsearch-cli mcp approve "<name>" |
+| `agent_revoked` | Access for this agent app was revoked. Approve it again in DocSearch → Settings → Connected AI apps, or run: docsearch-cli mcp approve "<name>" |
 | `no_name` | This agent app did not send its name, so DocSearch cannot ask you to approve it. Use an agent app that sends its name (MCP clientInfo). |
 
 Other tool errors: `Too many calls. Wait a few seconds and try again.` (rate limit) and `DocSearch could not run this tool. See the DocSearch log.` (a failure; only the exception's class name is logged).

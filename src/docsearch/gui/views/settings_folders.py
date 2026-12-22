@@ -23,6 +23,18 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    SETTINGS_AUTO_PAUSE,
+    SETTINGS_FOLDER_ADD,
+    SETTINGS_FOLDER_REMOVE,
+    SETTINGS_NIGHTLY,
+    SETTINGS_NIGHTLY_TIME,
+    SETTINGS_SKIP_ADD,
+    SETTINGS_SKIP_REMOVE,
+    SETTINGS_STARTUP_CHECK,
+    SETTINGS_WATCH,
+    named,
+)
 from docsearch.gui.viewmodels.settings_vm import (
     AUTO_PAUSE_CPU_MAX,
     AUTO_PAUSE_CPU_MIN,
@@ -62,14 +74,14 @@ class FoldersSection(SettingsSection):
     def _build_folders_card(self) -> None:
         self._folders_title = QLabel(self)
         self._folders = QListWidget(self)
-        self._folder_add = QPushButton(self)
-        self._folder_remove = QPushButton(self)
+        self._folder_add = named(QPushButton(self), SETTINGS_FOLDER_ADD)
+        self._folder_remove = named(QPushButton(self), SETTINGS_FOLDER_REMOVE)
         self._folder_add.clicked.connect(self._on_add_folder)
         self._folder_remove.clicked.connect(self._on_remove_folder)
         self._excluded_title = QLabel(self)
         self._excluded = QListWidget(self)
-        self._excluded_add = QPushButton(self)
-        self._excluded_remove = QPushButton(self)
+        self._excluded_add = named(QPushButton(self), SETTINGS_SKIP_ADD)
+        self._excluded_remove = named(QPushButton(self), SETTINGS_SKIP_REMOVE)
         self._excluded_add.clicked.connect(self._on_add_excluded)
         self._excluded_remove.clicked.connect(self._on_remove_excluded)
         self.add_group(
@@ -85,17 +97,17 @@ class FoldersSection(SettingsSection):
         )
 
     def _build_schedule_card(self) -> None:
-        self._startup_check = QCheckBox(self)
+        self._startup_check = named(QCheckBox(self), SETTINGS_STARTUP_CHECK)
         self._startup_check.toggled.connect(self._vm.set_startup_check)
-        self._watch_folders = QCheckBox(self)
+        self._watch_folders = named(QCheckBox(self), SETTINGS_WATCH)
         self._watch_folders.toggled.connect(self._vm.set_watch_folders)
-        self._nightly = QCheckBox(self)
+        self._nightly = named(QCheckBox(self), SETTINGS_NIGHTLY)
         self._nightly.toggled.connect(self._vm.set_nightly_enabled)
         self._nightly_time_title = QLabel(self)
-        self._nightly_time = QLineEdit(self)
+        self._nightly_time = named(QLineEdit(self), SETTINGS_NIGHTLY_TIME)
         self._nightly_time.setMaxLength(NIGHTLY_TIME_LENGTH)
         self._nightly_time.textChanged.connect(self._vm.set_nightly_time)
-        self._auto_pause = QCheckBox(self)
+        self._auto_pause = named(QCheckBox(self), SETTINGS_AUTO_PAUSE)
         self._auto_pause.toggled.connect(self._vm.set_auto_pause)
         self._auto_pause_cpu_title = QLabel(self)
         self._auto_pause_cpu = QSpinBox(self)

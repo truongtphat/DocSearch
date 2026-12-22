@@ -11,6 +11,14 @@ from PySide6.QtWidgets import QCheckBox, QComboBox, QKeySequenceEdit, QLabel, QP
 
 from docsearch.common.hotkey_text import WIN_TEXT
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    SETTINGS_HOTKEY,
+    SETTINGS_HOTKEY_CLEAR,
+    SETTINGS_LANGUAGE,
+    SETTINGS_NOTIFICATIONS,
+    SETTINGS_THEME,
+    named,
+)
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.views.settings_folders import NIGHTLY_TIME_LENGTH
 from docsearch.gui.views.settings_sections import (
@@ -72,22 +80,22 @@ class GeneralSection(SettingsSection):
     # --- building -----------------------------------------------------------------------
     def _build_card(self) -> None:
         self._language_title = QLabel(self)
-        self._language = QComboBox(self)
+        self._language = named(QComboBox(self), SETTINGS_LANGUAGE)
         for code, name in self._catalog.available():
             self._language.addItem(name, code)
         self._language.currentIndexChanged.connect(self._on_language_changed)
         self._theme_title = QLabel(self)
-        self._theme = QComboBox(self)
+        self._theme = named(QComboBox(self), SETTINGS_THEME)
         for value, _key in THEME_CHOICES:
             self._theme.addItem("", value)
         self._theme.currentIndexChanged.connect(self._on_theme_changed)
-        self._notifications = QCheckBox(self)
+        self._notifications = named(QCheckBox(self), SETTINGS_NOTIFICATIONS)
         self._notifications.toggled.connect(self._vm.set_notifications)
         self._hotkey_title = QLabel(self)
-        self._hotkey = QKeySequenceEdit(self)
+        self._hotkey = named(QKeySequenceEdit(self), SETTINGS_HOTKEY)
         self._hotkey.setMaximumSequenceLength(1)
         self._hotkey.keySequenceChanged.connect(self._on_hotkey_changed)
-        self._hotkey_clear = QPushButton(self)
+        self._hotkey_clear = named(QPushButton(self), SETTINGS_HOTKEY_CLEAR)
         self._hotkey_clear.clicked.connect(self._on_hotkey_clear)
         self._hotkey_hint = QLabel(self)
         self.add_group(

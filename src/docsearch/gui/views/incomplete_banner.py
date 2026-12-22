@@ -11,6 +11,7 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import BANNER_DISMISS, INCOMPLETE_BANNER, named
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 
 
@@ -21,11 +22,14 @@ class IncompleteBanner(QWidget):
         self, catalog: Catalog, on_dismiss: Callable[[], None], parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
+        self.setObjectName(INCOMPLETE_BANNER)
         self._catalog = catalog
         self._label = QLabel(self)
         self._label.setWordWrap(True)
         self._label.setProperty("role", "muted")
-        self._dismiss = ActionButton(catalog.t("banner.dismiss"), Variant.GHOST, parent=self)
+        self._dismiss = named(
+            ActionButton(catalog.t("banner.dismiss"), Variant.GHOST, parent=self), BANNER_DISMISS
+        )
         self._dismiss.clicked.connect(lambda _checked=False: on_dismiss())
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)

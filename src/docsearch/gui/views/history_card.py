@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import HISTORY_CARD, OVERVIEW_VIEW_LOG, named
 from docsearch.gui.viewmodels.activity_vm import (
     ActivityViewModel,
     activity_now,
@@ -82,6 +83,7 @@ class HistoryCard(Card):
         self._catalog = catalog
         self._log = log
         self._on_save_logs = on_save_logs
+        self.setObjectName(HISTORY_CARD)
         self._log_window: LogWindow | None = None
         self._now = QLabel(self)
         self._now.setWordWrap(True)
@@ -94,7 +96,7 @@ class HistoryCard(Card):
         self._runs.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         apply_plain_table(self._runs)
         self._runs.verticalHeader().setVisible(False)
-        self._log_button = QPushButton(self)
+        self._log_button = named(QPushButton(self), OVERVIEW_VIEW_LOG)
         self._log_button.clicked.connect(lambda _checked=False: self.open_log())
         self._log_button.setVisible(log is not None)
         self._timer = QTimer(self)

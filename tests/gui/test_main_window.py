@@ -133,7 +133,7 @@ def test_status_bar_shows_the_file_count_and_the_indexer_line(qtbot: QtBot) -> N
     window, _service, _search = _window(qtbot)
 
     assert window._searched_label.text() == "5 files searched, 50 pages"
-    assert window._status_label.text().startswith("No index yet")
+    assert window._status_label.text().startswith("No files read yet")
 
 
 def test_result_summary_message_and_no_message_for_an_empty_query(qtbot: QtBot) -> None:
@@ -170,7 +170,7 @@ def test_changing_the_language_retranslates_the_window(qtbot: QtBot) -> None:
 
     catalog.set_language("vi")
 
-    assert window.search_page._edit.placeholderText() == "Nhập từ cần tìm"
+    assert window.search_page._edit.placeholderText() == "Tìm hóa đơn, hợp đồng, mã số thuế..."
     assert window.windowTitle() == "DocSearch"
 
 

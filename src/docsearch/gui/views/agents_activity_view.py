@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.agent import AgentCall
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import AGENTS_ACTIVITY
 from docsearch.gui.viewmodels.agents_activity import ACTIVITY_PAGE_SIZE, ActivityPage
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.plain_table import apply_plain_table, fit_height
@@ -48,6 +49,7 @@ class AgentsActivityView(Card):
 
     def __init__(self, catalog: Catalog, turn: Callable[[int], None], parent: QWidget) -> None:
         super().__init__("", parent)
+        self.setObjectName(AGENTS_ACTIVITY)
         self._catalog = catalog
         self._turn = turn
         self._shown: tuple[AgentCall, ...] | None = None

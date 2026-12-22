@@ -5,8 +5,8 @@ take a while (making a searchable copy, the export) goes through the injected ``
 search does. Failures never reach the view as exceptions: they set ``error`` to a catalog key,
 and successes set ``notice``. Both are observable.
 
-``ResultActions`` is the thin Qt part: one ``QAction`` per result action, labelled from the
-catalog. It remembers the hit chosen by the context menu and calls the view model with it.
+``ResultActions`` and ``QtClipboard`` (the Qt side) live in ``result_actions`` and are re-exported
+here.
 """
 
 from __future__ import annotations
@@ -16,13 +16,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from PySide6.QtCore import QObject
-from PySide6.QtGui import QAction, QGuiApplication
-
 from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.models import SearchHit
-from docsearch.gui.i18n import Catalog
+from docsearch.gui.result_actions import QtClipboard as QtClipboard  # noqa: PLC0414 - re-export (mypy)
+from docsearch.gui.result_actions import ResultActions as ResultActions  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_vm import Runner, SearchRequest
 from docsearch.ocr.searchable_copy import CopyError
 from docsearch.platform.opener import FileShell, PrintUnavailableError
@@ -286,60 +284,3 @@ class ActionsViewModel:
         self._notice = None
         self._error = key
         self._changed.notify(None)
-
-
-class QtClipboard:
-    """The system clipboard, through ``QGuiApplication``."""
-
-    def set_text(self, text: str) -> None:
-        """Replace the clipboard text with ``text``."""
-        QGuiApplication.clipboard().setText(text)
-
-
-class ResultActions(QObject):
-    """The result actions as ``QAction`` objects, labelled from the catalog (M5-T05).
-
-    The context menu calls :meth:`choose` with the hit under the mouse before it shows the
-    actions; each action then runs on that hit.
-    """
-
-    def __init__(
-        self, actions: ActionsViewModel, catalog: Catalog, parent: QObject | None = None
-    ) -> None:
-        super().__init__(parent)
-        self._actions = actions
-        self._catalog = catalog
-        self._hit: SearchHit | None = None
-        self._entries: list[tuple[QAction, str]] = []
-        self.open_page = self._entry("action.open_page", actions.open_at_page)
-        self.show_folder = self._entry("action.show_folder", actions.show_in_folder)
-        self.copy_path = self._entry("action.copy_path", actions.copy_path)
-        self.copy_text = self._entry("action.copy_text", actions.copy_text)
-        self.print_file = self._entry("action.print", actions.print_file)
-        self.searchable_copy = self._entry("action.searchable_copy", actions.make_searchable_copy)
-        catalog.subscribe(self.retext)
-        self.retext()
-
-    def choose(self, hit: SearchHit | None) -> None:
-        """The hit the next action runs on; ``None`` makes the actions do nothing."""
-        self._hit = hit
-
-    def entries(self) -> tuple[QAction, ...]:
-        """Every action, in menu order."""
-        return tuple(action for action, _key in self._entries)
-
-    def retext(self) -> None:
-        """Set every label again (after a language change)."""
-        for action, key in self._entries:
-            action.setText(self._catalog.t(key))
-
-    def _entry(self, key: str, handler: Callable[[SearchHit], None]) -> QAction:
-        action = QAction(self._catalog.t(key), self)
-        action.triggered.connect(lambda _checked=False: self._run(handler))
-        self._entries.append((action, key))
-        return action
-
-    def _run(self, handler: Callable[[SearchHit], None]) -> None:
-        hit = self._hit
-        if hit is not None:
-            handler(hit)

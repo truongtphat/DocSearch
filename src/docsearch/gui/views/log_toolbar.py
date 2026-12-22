@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import LOG_COPY, LOG_OPEN_FOLDER, LOG_SAVE, named
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 
 CONTAINS_DEBOUNCE_MS: Final = 300
@@ -74,9 +75,9 @@ class LogToolbar(QWidget):
         self._debounce.setSingleShot(True)
         self._debounce.setInterval(CONTAINS_DEBOUNCE_MS)
         self._follow = QCheckBox(self)
-        self._copy = QPushButton(self)
-        self._open_folder = QPushButton(self)
-        self._save = QPushButton(self)
+        self._copy = named(QPushButton(self), LOG_COPY)
+        self._open_folder = named(QPushButton(self), LOG_OPEN_FOLDER)
+        self._save = named(QPushButton(self), LOG_SAVE)
         self._build()
         self._save.setVisible(on_save_logs is not None)
         if on_save_logs is not None:

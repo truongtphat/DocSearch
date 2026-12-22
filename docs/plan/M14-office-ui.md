@@ -201,14 +201,14 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Depends on:** M14-T16
   - **Do:** (owner confirmed 2026-12-22, D-103) the app always groups results by file; the CLI keeps its flag and an old config file with `group_by_file` still loads. The footer keeps one Pause / Resume button (Resume starts a stopped indexer) and the status text opens the Overview; Update now stays reachable.
   - **Done when:** the switch and the two entries are gone; every action they gave is still reachable (test); results are unchanged for grouped search.
-  - **Result:** 2026-12-22 – 2026-12-22 – the app always groups results by file (old config files still load, the CLI keeps --no-group); the footer menu holds only Update now, Resume starts a stopped indexer and the status text opens the Overview; the narrow-footer test no longer depends on whether the bundled fonts were loaded before it
+  - **Result:** 2026-12-22 – the app always groups results by file (old config files still load, the CLI keeps --no-group); the footer menu holds only Update now, Resume starts a stopped indexer and the status text opens the Overview; the narrow-footer test no longer depends on whether the bundled fonts were loaded before it
 
-- [ ] **M14-T19 · Plain-language copy and feature-map test**
+- [x] **M14-T19 · Plain-language copy and feature-map test**
   - **Files:** `src/docsearch/gui/i18n/{vi,en}.toml`, `tests/gui/test_feature_map.py`
   - **Depends on:** M14-T08 … M14-T18, M14-T24, M14-T25
   - **Do:** apply the copy table (plan §6) and remove technical words from user-facing text (index, daemon, OCR queue, MCP outside the IT section); a test opens every screen and finds each feature-map action by object name, using the M14-T23 locator map; the feature-baseline test passes with only that map updated.
   - **Done when:** no key is missing in either language; the feature-map test passes; Vietnamese texts listed for owner review.
-  - **Result:**
+  - **Result:** 2026-12-22 – plain words in both languages outside the IT texts (24 texts; AI warnings unchanged), checked by a test; every action has an object name and a feature-map test finds each one exactly once; ResultActions moved to gui/result_actions.py; Vietnamese texts listed for owner review in STATE. One fix round.
 
 - [ ] **M14-T20 · Screenshot review at three scalings and two themes**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests

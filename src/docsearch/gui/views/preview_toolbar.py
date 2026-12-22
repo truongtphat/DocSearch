@@ -34,6 +34,7 @@ from docsearch.gui.actions import (
     ResultActions,
 )
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import PREVIEW_BUTTON_NAMES
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.widgets.buttons import ActionButton, Variant
@@ -142,7 +143,8 @@ class PreviewToolbar(QFrame):
             self._copy_text,
             self._more,
         )
-        for button in self._buttons:
+        for button, name in zip(self._buttons, PREVIEW_BUTTON_NAMES, strict=True):
+            button.setObjectName(name)
             button.setMinimumHeight(_min_height(button))
         for arrow in (self._prev_page, self._next_page, self._prev_match, self._next_match):
             arrow.setFixedWidth(TOKENS.button_height)

@@ -14,6 +14,7 @@ from collections.abc import Callable
 from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import SETTINGS_SECTION_NAMES
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
@@ -101,6 +102,7 @@ class SettingsPanel(QWidget):
         self._add_tab(name, scrolled(section, self))
 
     def _add_tab(self, name: str, page: QWidget) -> None:
+        page.setObjectName(SETTINGS_SECTION_NAMES.get(name, ""))
         self._tabs.addTab(page, "")
         self._tab_index[name] = self._tabs.count() - 1
 

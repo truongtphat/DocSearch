@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import WIZARD_FOLDER_ADD, named
 from docsearch.gui.viewmodels.wizard_vm import SuggestedFolder, WizardViewModel
 from docsearch.gui.views.settings_sections import button_row
 from docsearch.gui.widgets.card import Card
@@ -57,7 +58,7 @@ class FoldersPage(QWizardPage):
         self._other_title = QLabel(self)
         self._other_title.setWordWrap(True)
         self._other_rows = QVBoxLayout()
-        self._add = QPushButton(self)
+        self._add = named(QPushButton(self), WIZARD_FOLDER_ADD)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
         self._add.clicked.connect(self._on_add)

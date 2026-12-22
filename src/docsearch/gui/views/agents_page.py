@@ -18,6 +18,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QPushButton, QVB
 
 from docsearch.domain.agent import AgentClientState
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import AGENTS_CONNECT, named
 from docsearch.gui.viewmodels.agents_cards import AppCard, cards_for
 from docsearch.gui.viewmodels.agents_types import AgentsError, AgentWarning
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
@@ -93,7 +94,7 @@ class AgentsPage(QWidget):
         self._activity = AgentsActivityView(self._catalog, self._vm.turn_activity_page, self)
         self._error = QLabel(self)
         self._error.setWordWrap(True)
-        self._connect = QPushButton(self)
+        self._connect = named(QPushButton(self), AGENTS_CONNECT)
         self._connect.clicked.connect(self._on_connect)
         bottom = QHBoxLayout()
         bottom.addStretch(1)

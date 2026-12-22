@@ -37,7 +37,7 @@ Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, 
 ![Ô tìm kiếm và bảng Nâng cao đang mở](img/gui/guide-search.png)
 
 1. Chọn tab **Tìm kiếm** ở thanh trên cùng.
-2. Gõ từ cần tìm vào ô có chữ gợi ý **Nhập từ cần tìm**.
+2. Gõ từ cần tìm vào ô có chữ gợi ý **Tìm hóa đơn, hợp đồng, mã số thuế...**.
 3. Nhấn Enter hoặc bấm **Tìm**.
 
 Ô tìm kiếm tìm các tệp có đủ mọi từ bạn gõ, theo thứ tự bất kỳ. Dấu được bỏ qua, như trước đây: gõ "cong" vẫn tìm thấy "Công". Khi bạn đổi một tùy chọn, DocSearch tìm lại ngay với các từ đang có trong ô.
@@ -118,18 +118,18 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 
 ## 7. Tổng quan
 
-**Tổng quan** cho biết tình hình chỉ mục và DocSearch đang làm gì:
+**Tổng quan** cho biết tình hình đọc tệp và DocSearch đang làm gì:
 
 ![Trang Tổng quan](img/gui/guide-overview.png)
 
-- Bốn thẻ số ở đầu trang: **Tài liệu**, **Trang**, **Trang chờ đọc ảnh** và **Lỗi cần xem**.
+- Bốn thẻ số ở đầu trang: **Tài liệu**, **Trang**, **Trang quét đang chờ đọc** và **Lỗi cần xem**.
 - Một dòng cho biết số tài liệu theo từng trạng thái.
 - **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) ngừng theo dõi thư mục, và tài liệu của thư mục đó không còn trong kết quả tìm kiếm. Tệp trên ổ đĩa không bị động đến. Nếu thêm lại thư mục, DocSearch sẽ đọc lại. Ổ đĩa chỉ bị ngắt kết nối thì tài liệu vẫn còn trong tìm kiếm.
 - **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
 - **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do, còn bảng bên dưới hiện từng tệp; di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Bấm thẻ **Lỗi cần xem** cũng đưa bạn đến đây. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Lượng bộ nhớ và bộ xử lý mà DocSearch dùng nằm trong **Cài đặt**, phần **Dành cho bộ phận IT**. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
-- Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt** và phần **Lịch sử**.
-- Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi trình lập chỉ mục đã dừng. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay. Bấm vào dòng trạng thái để mở tab **Tổng quan** với danh sách lỗi.
+- Nếu chưa đọc tệp nào, trang này hiện nút **Mở Cài đặt** và phần **Lịch sử**.
+- Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi việc đọc tệp đã dừng hẳn. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay. Bấm vào dòng trạng thái để mở tab **Tổng quan** với danh sách lỗi.
 
 <!-- owner review: logs -->
 Bấm **Xem nhật ký** trong phần **Lịch sử** để mở cửa sổ **Nhật ký**. Cửa sổ này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:
@@ -252,9 +252,9 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 
 - Tệp đang được đọc sẽ có trạng thái **Chưa đọc xong toàn bộ**. Kết quả có thể thiếu chữ ở các trang chưa đọc.
 - Dòng chữ **Đang đọc tài liệu scan** ở thanh dưới cho biết số trang đã đọc và thời gian còn lại.
-- Khi còn tệp chưa đọc xong, cửa sổ hiện dòng **Chỉ mục chưa đầy đủ**.
+- Khi còn tệp chưa đọc xong, cửa sổ hiện dòng báo còn **tệp chưa đọc xong**.
 - Việc đọc tạm dừng khi bạn bấm **Tạm dừng**. Nó cũng có thể tự tạm dừng khi máy dùng pin hoặc đang bận, nếu bạn bật tùy chọn đó trong **Cài đặt**, phần **Thư mục và lịch quét**.
-- Trong **Cài đặt**, phần **Bản quét** có ba lựa chọn: chỉ lập chỉ mục (nhanh nhất), lập chỉ mục và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
+- Trong **Cài đặt**, phần **Bản quét** có ba lựa chọn: chỉ đọc chữ (nhanh nhất), đọc chữ và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
 
 ## 11. Khay hệ thống và Ctrl+Alt+F
 
@@ -262,11 +262,11 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Bấm biểu tượng DocSearch ở khay để mở menu:
   - **Mở DocSearch**: hiện lại cửa sổ.
   - **Thoát**: đóng cửa sổ, việc đọc tài liệu vẫn tiếp tục.
-  - **Thoát và dừng lập chỉ mục**: thoát và dừng việc đọc tài liệu.
+  - **Thoát và dừng đọc tệp**: thoát và dừng việc đọc tài liệu.
 - Nhấn **Ctrl+Alt+F** để mở cửa sổ và đưa con trỏ vào ô tìm kiếm. Nếu tổ hợp phím này đang được chương trình khác dùng, DocSearch báo một lần rồi vẫn chạy bình thường.
 - Muốn dùng tổ hợp phím khác, mở **Cài đặt**, bấm vào ô **Phím tắt mở nhanh**, nhấn tổ hợp phím mới (Ctrl, Alt hoặc phím Windows cùng một chữ, một số hoặc F1–F12) rồi bấm **Lưu**. Phím tắt mới có hiệu lực ngay. Bấm **Bỏ phím tắt** để tắt.
 - Bạn có thể tìm kiếm mà không cần chuột: Enter để tìm và chuyển đến kết quả đầu tiên, ↑ và ↓ để di chuyển giữa các kết quả, Enter để mở tệp tại trang đó, F3 và Shift+F3 để đến chỗ khớp tiếp theo và trước đó, Esc để quay lại ô tìm kiếm rồi xóa chữ trong ô. Nhấn Esc khi ô trống để ẩn cửa sổ.
-- Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng lập chỉ mục** ở khay.
+- Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng đọc tệp** ở khay.
 - DocSearch có thể hiện thông báo khi cập nhật xong hoặc khi có tệp không đọc được. Bạn tắt thông báo trong **Cài đặt**.
 - Muốn dùng màu tối, mở **Cài đặt**, chọn **Tối** trong danh sách **Giao diện màu** rồi bấm **Lưu**. Màu đổi ngay. **Theo Windows** dùng màu sáng hoặc tối theo Windows.
 
@@ -274,7 +274,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
 - *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Tổng quan**, mục **Cần xử lý**.
-- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Thêm tùy chọn ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
+- *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Thêm tùy chọn ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng báo còn **tệp chưa đọc xong**, một số tệp scan có thể chưa đọc xong.
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Tổng quan**, mục **Cần xử lý**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.

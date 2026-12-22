@@ -182,8 +182,7 @@ def test_banner_appears_while_ocr_has_pages_left() -> None:
 
     assert vm.incomplete_count == 2
     assert vm.incomplete_banner == (
-        "Index incomplete: 2 files are not fully read yet, so some text may be missing "
-        "from the results."
+        "2 files are not fully read yet, so some text may be missing from the results."
     )
 
 
@@ -210,7 +209,7 @@ def test_banner_follows_the_language() -> None:
     catalog.set_language("vi")
 
     assert vm.incomplete_banner is not None
-    assert vm.incomplete_banner.startswith("Chỉ mục chưa đầy đủ")
+    assert vm.incomplete_banner.startswith("Còn 1 tệp chưa đọc xong")
 
 
 def test_nothing_is_searched_or_created_when_there_is_no_index() -> None:

@@ -34,6 +34,7 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.status import Problem
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import PROBLEM_OPEN_FOLDER, PROBLEM_RETRY, PROBLEM_RETRY_ALL, named
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.plain_table import apply_plain_table, fit_height
@@ -145,7 +146,7 @@ class ProblemListWidget(QWidget):
         self._previous.clicked.connect(problems.previous_page)
         self._next = QPushButton(self)
         self._next.clicked.connect(problems.next_page)
-        self._retry_all = QPushButton(self)
+        self._retry_all = named(QPushButton(self), PROBLEM_RETRY_ALL)
         self._retry_all.setProperty("primary", True)
         self._retry_all.clicked.connect(problems.retry_all)
         self._unsubscribe = problems.subscribe(self._redraw)
@@ -253,11 +254,16 @@ class ProblemListWidget(QWidget):
 
     def _add_row_buttons(self, row: int, problem: Problem) -> None:
         if problem.retryable and problem.file_id is not None:
-            button = QPushButton(self._catalog.t("problems.retry"), self._table)
+            button = named(
+                QPushButton(self._catalog.t("problems.retry"), self._table), PROBLEM_RETRY
+            )
             button.clicked.connect(partial(self._problems.retry, problem.file_id))
             self._table.setIndexWidget(self._model.index(row, ACTION_COLUMN), button)
         if self._problems.can_open_folder:
-            opener = QPushButton(self._catalog.t("problems.open_folder"), self._table)
+            opener = named(
+                QPushButton(self._catalog.t("problems.open_folder"), self._table),
+                PROBLEM_OPEN_FOLDER,
+            )
             opener.clicked.connect(partial(self._open, problem.path))
             self._table.setIndexWidget(self._model.index(row, OPEN_COLUMN), opener)
 

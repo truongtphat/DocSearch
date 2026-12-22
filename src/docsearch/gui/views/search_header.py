@@ -22,6 +22,15 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.saved_search import SavedSearch
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    HISTORY_BUTTON,
+    SEARCH_BOX,
+    SEARCH_BUTTON,
+    TYPE_CHIP_ALL,
+    TYPE_CHIP_EXCEL,
+    TYPE_CHIP_PDF,
+    TYPE_CHIP_WORD,
+)
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel, recent_label
 from docsearch.gui.viewmodels.search_strip import strip_text
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
@@ -32,6 +41,13 @@ from docsearch.gui.widgets.keycap import Keycap
 
 SEARCH_BOX_MIN_HEIGHT_PX = 36
 HISTORY_RECENT_MAX = 8
+# The object name of each type chip, by its key (the feature-map test finds them by name).
+TYPE_CHIP_NAMES: dict[str, str] = {
+    TypeBucket.ALL.value: TYPE_CHIP_ALL,
+    TypeBucket.PDF.value: TYPE_CHIP_PDF,
+    TypeBucket.WORD.value: TYPE_CHIP_WORD,
+    TypeBucket.EXCEL.value: TYPE_CHIP_EXCEL,
+}
 CHIP_LABEL_KEYS: dict[TypeBucket, str] = {
     TypeBucket.ALL: "chips.all",
     TypeBucket.PDF: "chips.pdf",
@@ -75,11 +91,13 @@ class SearchHeader(QWidget):
         self._saved_view = saved_view
         self._shown: frozenset[TypeBucket] = frozenset({TypeBucket.ALL})
         self.edit = QLineEdit(self)
+        self.edit.setObjectName(SEARCH_BOX)
         self.edit.setProperty("role", "search")
         self.edit.setMinimumHeight(SEARCH_BOX_MIN_HEIGHT_PX)
         self.edit.setClearButtonEnabled(True)
         self.edit.textChanged.connect(self._on_text_changed)
         self.run_button = QPushButton(self)
+        self.run_button.setObjectName(SEARCH_BUTTON)
         self.run_button.setProperty("primary", True)
         self._icon = QLabel(self)
         self._enter = Keycap(catalog.t("search.enter"), self)
@@ -91,6 +109,7 @@ class SearchHeader(QWidget):
         self._chips = ChipGroup(
             [(bucket.value, "") for bucket in TypeBucket], exclusive=False, parent=self
         )
+        self._chips.set_object_names(TYPE_CHIP_NAMES)
         self._chips.selection_changed.connect(self._on_chip_clicked)
         self._build_layout(toggle)
         catalog.subscribe(self._apply_texts)
@@ -100,6 +119,7 @@ class SearchHeader(QWidget):
     # --- building --------------------------------------------------------------------------
     def _history_button(self) -> QToolButton:
         button = QToolButton(self)
+        button.setObjectName(HISTORY_BUTTON)
         button.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         button.setMenu(self._history_menu)
         return button

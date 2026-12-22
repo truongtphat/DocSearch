@@ -11,6 +11,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QMenu, QToolButton, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import RESULTS_MENU
 
 
 class ResultsMenuButton(QToolButton):
@@ -20,6 +21,7 @@ class ResultsMenuButton(QToolButton):
         self, actions: Sequence[QAction], catalog: Catalog, parent: QWidget | None = None
     ) -> None:
         super().__init__(parent)
+        self.setObjectName(RESULTS_MENU)
         self._catalog = catalog
         self._menu = QMenu(self)
         for action in actions:

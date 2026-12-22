@@ -13,6 +13,7 @@ from PySide6.QtGui import QAction
 from PySide6.QtWidgets import QInputDialog, QMainWindow
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import ACTION_SAVE_SEARCH
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.widgets.saved_searches_panel import SavedSearchesPanel
@@ -35,6 +36,7 @@ class SavedSearchesView(QObject):
         self._catalog = catalog
         self._panel = SavedSearchesPanel(saved, catalog)
         self._save = QAction(self._catalog.t("saved.save"), self)
+        self._save.setObjectName(ACTION_SAVE_SEARCH)
         self._save.triggered.connect(lambda _checked=False: self._save_current())
         catalog.subscribe(self._apply_texts)
         self._apply_texts()

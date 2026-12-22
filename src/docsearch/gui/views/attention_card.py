@@ -12,6 +12,7 @@ from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import QLabel, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import ATTENTION_CARD
 from docsearch.gui.viewmodels.overview_vm import Overview
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.widgets.card import Card, format_count
@@ -28,6 +29,7 @@ class AttentionCard(Card):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent=parent)
+        self.setObjectName(ATTENTION_CARD)
         self._catalog = catalog
         self._caption = QLabel(self)
         self._caption.setProperty("role", "muted")

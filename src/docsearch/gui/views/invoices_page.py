@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import INVOICE_EXPORT, INVOICE_NEXT, INVOICE_PREV, named
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.invoice_detail import InvoiceDetailPane
 from docsearch.gui.views.invoice_filter_panel import InvoiceFilterPanel
@@ -80,7 +81,9 @@ class InvoicesPage(QWidget):
     def _build_widgets(self) -> None:
         self._model = InvoiceListModel(self._catalog, self)
         self.table = InvoiceTableView(self._model, self)
-        self.export_button = ActionButton(variant=Variant.SECONDARY, parent=self)
+        self.export_button = named(
+            ActionButton(variant=Variant.SECONDARY, parent=self), INVOICE_EXPORT
+        )
         self.message_label = QLabel(self)
         self.message_label.setWordWrap(True)
         self.message_label.setVisible(False)
@@ -95,8 +98,8 @@ class InvoicesPage(QWidget):
         self.status_label.setProperty("role", "muted")
         self.totals_label = QLabel(self)
         self.totals_label.setWordWrap(True)
-        self.prev_button = ActionButton(variant=Variant.GHOST, parent=self)
-        self.next_button = ActionButton(variant=Variant.GHOST, parent=self)
+        self.prev_button = named(ActionButton(variant=Variant.GHOST, parent=self), INVOICE_PREV)
+        self.next_button = named(ActionButton(variant=Variant.GHOST, parent=self), INVOICE_NEXT)
         self.page_label = QLabel(self)
         self.count_label = QLabel(self)
         self.detail = InvoiceDetailPane(self._vm, self._catalog, self)

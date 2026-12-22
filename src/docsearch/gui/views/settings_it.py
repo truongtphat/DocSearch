@@ -16,6 +16,14 @@ from PySide6.QtGui import QGuiApplication, QHideEvent, QShowEvent
 from PySide6.QtWidgets import QLabel, QMessageBox, QPushButton, QWidget
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    IT_COPY_EXAMPLES,
+    IT_DELETE_INDEX,
+    IT_OPEN_LOGS,
+    IT_REBUILD_INDEX,
+    IT_SAVE_LOGS,
+    named,
+)
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel, resource_lines
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.settings_maintenance import describe_estimate
@@ -84,7 +92,7 @@ class ITSection(SettingsSection):
     def _build_commands_card(self) -> None:
         self._commands = QLabel("\n".join(COMMAND_EXAMPLES), self)
         self._commands.setTextInteractionFlags(SELECTABLE)
-        self._copy = QPushButton(self)
+        self._copy = named(QPushButton(self), IT_COPY_EXAMPLES)
         self._copy.clicked.connect(self._on_copy)
         self.add_group(
             "settings.group_it_commands",
@@ -96,9 +104,9 @@ class ITSection(SettingsSection):
         self._folder = QLabel(self)
         self._folder.setWordWrap(True)
         self._folder.setTextInteractionFlags(SELECTABLE)
-        self._open_folder = QPushButton(self)
+        self._open_folder = named(QPushButton(self), IT_OPEN_LOGS)
         self._open_folder.clicked.connect(self._on_open_folder)
-        self._save_logs = QPushButton(self)
+        self._save_logs = named(QPushButton(self), IT_SAVE_LOGS)
         self._save_logs.clicked.connect(self._on_save_logs_clicked)
         self._save_logs.setVisible(self._on_save_logs is not None)
         self.add_group(
@@ -122,8 +130,8 @@ class ITSection(SettingsSection):
         self.add_group("settings.group_it_resources", (self._app_use, self._machine_use))
 
     def _build_index_card(self) -> None:
-        self._rebuild = QPushButton(self)
-        self._delete = QPushButton(self)
+        self._rebuild = named(QPushButton(self), IT_REBUILD_INDEX)
+        self._delete = named(QPushButton(self), IT_DELETE_INDEX)
         self._rebuild.clicked.connect(self._on_rebuild)
         self._delete.clicked.connect(self._on_delete)
         self.add_group("settings.group_it_index", (button_row(self._rebuild, self._delete),))

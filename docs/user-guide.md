@@ -37,7 +37,7 @@ To change the folders later, click **Settings** in the top bar, open **Folders a
 ![The search box and the Advanced panel open](img/gui/guide-search-en.png)
 
 1. Select the **Search** tab in the top bar.
-2. Type the words to find in the box that shows the hint **Type words to search**.
+2. Type the words to find in the box that shows the hint **Search invoices, contracts, tax codes...**.
 3. Press Enter or click **Search**.
 
 The search box finds the files that contain all the words you type, in any order. Accents are ignored, as before: typing "cong" also finds "Công". When you change an option, DocSearch searches again at once with the words in the box.
@@ -118,18 +118,18 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 ## 7. Overview
 
-**Overview** shows the state of the index and what DocSearch is doing:
+**Overview** shows how much has been read and what DocSearch is doing:
 
 ![Overview tab](img/gui/guide-overview-en.png)
 
-- Four number cards at the top: **Files**, **Pages**, **Pages waiting for OCR** and **Problems to check**.
+- Four number cards at the top: **Files**, **Pages**, **Scanned pages waiting** and **Problems to check**.
 - One line with the number of files in each state.
 - **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) stops watching the folder, and its documents no longer appear in search. The files on your disk are not touched. If you add the folder again, DocSearch reads it again. A drive that is only disconnected keeps its documents in search.
 - **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
 - **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table shows each file; point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. Clicking the **Problems to check** card brings you here. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - **History** says which file DocSearch is reading and how many pages are still waiting. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.
-- If nothing has been indexed yet, this page shows the **Open Settings** button and **History**.
-- At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when the indexer is stopped. The `⋯` menu has **Update now**, which checks for new files at once. Click the status text to open the **Overview** tab with the list of problems.
+- If no files have been read yet, this page shows the **Open Settings** button and **History**.
+- At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when reading has stopped completely. The `⋯` menu has **Update now**, which checks for new files at once. Click the status text to open the **Overview** tab with the list of problems.
 
 <!-- owner review: logs -->
 Click **View log** in **History** to open the **Log** window. It shows the entries of one day's log file, the oldest first and the newest at the bottom:
@@ -252,9 +252,9 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 
 - A file that is still being read has the state **Not fully read yet**. Results can miss text on the pages that are not read yet.
 - The line **Reading scanned documents** at the bottom shows how many pages are read and the time left.
-- While some files are not fully read, the window shows the note **Index incomplete**.
+- While some files are not fully read, the window shows a note that some **files are not fully read yet**.
 - Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**, under **Folders and schedule**.
-- In **Settings**, the **Scans** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
+- In **Settings**, the **Scans** section has three choices: read the text only (the fastest), read the text and keep a searchable copy, or read a scanned page only when you open it.
 
 ## 11. Tray and Ctrl+Alt+F
 
@@ -262,19 +262,19 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - Click the DocSearch icon in the tray to open its menu:
   - **Open DocSearch**: shows the window again.
   - **Quit**: closes the window; reading continues.
-  - **Quit and stop indexing**: quits and stops reading the documents.
+  - **Quit and stop reading files**: quits and stops reading the documents.
 - Press **Ctrl+Alt+F** to show the window with the cursor in the search box. If another program already uses this shortcut, DocSearch reports it once and keeps working.
 - To use another shortcut, open **Settings**, click the **Quick search shortcut** box, press the new keys (Ctrl, Alt or Windows with a letter, a digit or F1–F12) and click **Save**. It works at once. **Clear shortcut** turns it off.
 - You can search without the mouse: Enter runs the search and moves to the first result, ↑ and ↓ move through the results, Enter opens the file at that page, F3 and Shift+F3 go to the next and previous match, and Esc goes back to the search box, then clears it. Esc in an empty box hides the window.
-- To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
+- To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop reading files** from the tray menu.
 - DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
 - To use dark colours, open **Settings**, choose **Dark** in the **Colour theme** list and click **Save**. The colours change at once. **Follow Windows** uses the light or dark choice of Windows.
 
 ## 12. Common problems
 
-- *The file was moved or deleted.* This message appears when a file is no longer where the index says it is. Click **Update now** so DocSearch updates the index.
+- *The file was moved or deleted.* This message appears when a file is no longer where DocSearch last found it. Click **Update now** so DocSearch refreshes its list.
 - *Password protected file.* DocSearch cannot read this file. Open it in the program it came from and enter the password there. It stays under **Needs attention** on the **Overview** tab.
-- *No results.* Check the spelling and the accents. Open **Advanced ▾**, try **Any word** in the **Match** list, tick **Allow small spelling differences** if it is allowed, and check the file type, folder and date filters. If you see **Index incomplete**, some scanned files may not be read yet.
+- *No results.* Check the spelling and the accents. Open **Advanced ▾**, try **Any word** in the **Match** list, tick **Allow small spelling differences** if it is allowed, and check the file type, folder and date filters. If you see the note that some **files are not fully read yet**, some scanned files may not be read yet.
 - *Word does not open the file for the preview.* Microsoft Word must be installed on the computer. Close any dialogs open in Word and try again. If it still fails, the pane shows only the text of the file.
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed under **Needs attention** on the **Overview** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
@@ -321,11 +321,11 @@ Read this warning before you turn it on. It is shown in the app too:
 
 > Allow document text? This agent app will receive the text of your documents: search snippets and whole pages. If it uses a cloud AI model, that text is sent over the internet to the AI provider. DocSearch cannot hide sensitive parts, see or delete what the provider receives. Allow this only for an agent that runs a local model or that your company has approved for these documents.
 
-*Turn it on.* In DocSearch, open Settings → **AI agents**, click **Turn on…**, read the warning and tick **I understand**. In a terminal, run `docsearch-cli mcp enable` and type `yes`. The installed program is `docsearch-cli`; a developer setup names it `docsearch`.
+*Turn it on.* In DocSearch, open Settings → **Connected AI apps**, click **Turn on…**, read the warning and tick **I understand**. In a terminal, run `docsearch-cli mcp enable` and type `yes`. The installed program is `docsearch-cli`; a developer setup names it `docsearch`.
 
-*Add DocSearch to your agent app.* Click **How to connect…** in the AI agents settings, or run `docsearch-cli mcp config`. It shows the setup for Claude Desktop, Claude Code and other MCP clients, with the full path of the program on your PC. Full steps, with the snippets, are in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md).
+*Add DocSearch to your agent app.* Click **How to connect…** in the **Connected AI apps** settings, or run `docsearch-cli mcp config`. It shows the setup for Claude Desktop, Claude Code and other MCP clients, with the full path of the program on your PC. Full steps, with the snippets, are in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md).
 
-*Approve the app.* Start the agent app once. It then appears in Settings → **AI agents** as *Waiting for approval*, and it cannot search until you approve it. A badge in the top bar shows how many apps are waiting. On the app's card, tick **Find and view file details** to approve it. Tick **Read document content** too only if it may read document text; the second warning comes first. **Decline** refuses the app. In a terminal: `docsearch-cli mcp approve "app name"`, or add `--allow-text`.
+*Approve the app.* Start the agent app once. It then appears in Settings → **Connected AI apps** as *Waiting for approval*, and it cannot search until you approve it. A badge in the top bar shows how many apps are waiting. On the app's card, tick **Find and view file details** to approve it. Tick **Read document content** too only if it may read document text; the second warning comes first. **Decline** refuses the app. In a terminal: `docsearch-cli mcp approve "app name"`, or add `--allow-text`.
 
 *The app name is self-declared.* An agent app gives its own name to DocSearch. Approving an app means you agree that it may use DocSearch. It does not prove who made the app. Any program that runs as your Windows user can already read the index, so approval is a consent step, not a security boundary.
 

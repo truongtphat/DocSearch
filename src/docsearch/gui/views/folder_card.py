@@ -27,6 +27,16 @@ from PySide6.QtWidgets import (
 
 from docsearch.domain.status import FolderStatus
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    FOLDER_ADD,
+    FOLDER_CARD,
+    FOLDER_EXTRACT_ARCHIVES,
+    FOLDER_MORE,
+    FOLDER_OPEN,
+    FOLDER_REMOVE,
+    FOLDER_RESCAN,
+    named,
+)
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.widgets.buttons import ActionButton, ConfirmButton, Variant
@@ -74,17 +84,19 @@ class FolderCard(Card):
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent=parent)
+        self.setObjectName(FOLDER_CARD)
         self._vm = vm
         self._closed = False
         self._catalog = catalog
         self._on_archives = on_archives
         self._choose = choose
-        self._rescan = ActionButton("", Variant.SECONDARY, parent=self)
+        self._rescan = named(ActionButton("", Variant.SECONDARY, parent=self), FOLDER_RESCAN)
         self._rescan.clicked.connect(lambda _checked=False: self._vm.rescan())
-        self._more = QToolButton(self)
+        self._more = named(QToolButton(self), FOLDER_MORE)
         self._more.setText(MORE_TEXT)
         self._menu = QMenu(self._more)
         self._archives = self._menu.addAction("")
+        self._archives.setObjectName(FOLDER_EXTRACT_ARCHIVES)
         self._archives.triggered.connect(lambda _checked=False: self._open_archives())
         self._more.setMenu(self._menu)
         self._more.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
@@ -94,7 +106,7 @@ class FolderCard(Card):
         self._message = QLabel(self)
         self._message.setWordWrap(True)
         self._message.setProperty("role", "muted")
-        self._add = ActionButton("", Variant.PRIMARY, parent=self)
+        self._add = named(ActionButton("", Variant.PRIMARY, parent=self), FOLDER_ADD)
         self._add.clicked.connect(lambda _checked=False: self._add_folder())
         self._build_body()
         self._unsubscribers = [vm.subscribe(self._render), catalog.subscribe(self._apply_texts)]
@@ -149,7 +161,9 @@ class FolderCard(Card):
             grid.addWidget(title, 0, 0)
             grid.addWidget(ElidedLabel(full, row), 1, 0)
         grid.addWidget(_muted(self._details(status), row), 2, 0)
-        open_button = ActionButton(t("folders.open"), Variant.SECONDARY, parent=row)
+        open_button = named(
+            ActionButton(t("folders.open"), Variant.SECONDARY, parent=row), FOLDER_OPEN
+        )
         open_button.clicked.connect(
             lambda _checked=False, p=status.path: self._vm.open(p, self._show)
         )
@@ -159,6 +173,7 @@ class FolderCard(Card):
             tooltip=t("folders.remove_tip"),
             parent=row,
         )
+        remove.setObjectName(FOLDER_REMOVE)
         remove.confirmed.connect(lambda p=status.path: self._remove(p))
         grid.addWidget(open_button, 0, 1, 3, 1)
         grid.addWidget(remove, 0, 2, 3, 1)

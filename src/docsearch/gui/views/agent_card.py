@@ -20,6 +20,13 @@ from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QPushButton, QWidg
 
 from docsearch.domain.agent import AgentClientState
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import (
+    AGENT_CARD,
+    AGENT_REVOKE,
+    AGENT_SWITCH_DETAILS,
+    AGENT_SWITCH_TEXT,
+    named,
+)
 from docsearch.gui.viewmodels.agents_cards import AppCard
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.card import Card
@@ -70,6 +77,7 @@ class AgentCardWidget(Card):
         self, card: AppCard, catalog: Catalog, handlers: CardHandlers, parent: QWidget
     ) -> None:
         super().__init__("", parent)
+        self.setObjectName(AGENT_CARD)
         self._catalog = catalog
         self._handlers = handlers
         self._card: AppCard | None = None
@@ -81,9 +89,9 @@ class AgentCardWidget(Card):
         self._meta = QLabel(self)
         self._meta.setProperty("role", "muted")
         self._meta.setTextFormat(Qt.TextFormat.PlainText)
-        self._details = QCheckBox(self)
-        self._text = QCheckBox(self)
-        self._revoke = ActionButton("", Variant.DANGER, parent=self)
+        self._details = named(QCheckBox(self), AGENT_SWITCH_DETAILS)
+        self._text = named(QCheckBox(self), AGENT_SWITCH_TEXT)
+        self._revoke = named(ActionButton("", Variant.DANGER, parent=self), AGENT_REVOKE)
         self._details.clicked.connect(
             lambda checked: self._handlers.details(self._full_name, checked)
         )
