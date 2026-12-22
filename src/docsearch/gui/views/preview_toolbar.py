@@ -203,6 +203,7 @@ class PreviewToolbar(QFrame):
         ):
             arrow.setAccessibleName(name)
         self._open_page.setText(self._t("preview.open_page"))
+        self._open_page.setToolTip(self._t("preview.open_page_tip"))
         self._open_folder.setText(self._t("preview.open_folder"))
         self._copy_text.setText(self._t("preview.copy_text"))
         self._more.setText(self._t("preview.more_mark"))

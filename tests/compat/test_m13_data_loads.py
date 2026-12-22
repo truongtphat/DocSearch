@@ -29,9 +29,10 @@ from tests.gui.parity_support import World, index_set
 M13_SCHEMA_VERSION = 11
 # Settings fields that are not config-file keys: ``archives`` (not settable in the file yet,
 # M9-T06) and ``data_dir`` (written only when it is set). The folder pane's settings (M14-T09)
-# are written only when set too: the names table, the pane state and the card widths.
+# are written only when set too: the names table, the pane state and the card widths. The
+# shortcut (M14-T12) is a key the M13 build did not write, so the M13 file has none.
 NOT_FILE_KEYS = frozenset(
-    {"archives", "data_dir", "folder_names", "folder_pane_open", "cards_sizes"}
+    {"archives", "data_dir", "folder_names", "folder_pane_open", "cards_sizes", "hotkey"}
 )
 
 

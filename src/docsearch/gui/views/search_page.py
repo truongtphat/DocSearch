@@ -21,6 +21,7 @@ from PySide6.QtGui import QKeyEvent, QShowEvent
 from PySide6.QtWidgets import QFrame, QLabel, QListView, QMainWindow
 
 from docsearch.domain.folder_label import FolderLabel
+from docsearch.domain.models import SearchHit
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
@@ -34,6 +35,7 @@ from docsearch.gui.views.incomplete_banner import IncompleteBanner
 from docsearch.gui.views.result_actions_view import ResultActionsView
 from docsearch.gui.views.saved_searches_view import SavedSearchesView
 from docsearch.gui.views.search_header import SearchHeader
+from docsearch.gui.views.search_keys import SearchKeys
 from docsearch.gui.views.search_messages import message_text
 from docsearch.gui.views.search_page_layout import SearchPageLayout
 from docsearch.gui.views.summary_banner import SummaryBanner
@@ -60,6 +62,7 @@ class SearchPage(SearchPageLayout):
         advanced_open: bool = False,
         remember_advanced_open: Callable[[bool], None] | None = None,
         folder_pane: FolderPaneWiring | None = None,
+        hide_window: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(host)
         # Keep strong references to the view models and the widgets this page holds.
@@ -69,6 +72,7 @@ class SearchPage(SearchPageLayout):
         self._preview_vm = preview
         self._actions_vm = actions
         self._folder_wiring = folder_pane
+        self._hide_window = hide_window
         self._folder_view = None
         self._summary_banner: SummaryBanner | None = None
         self._result_actions: ResultActionsView | None = None
@@ -128,11 +132,23 @@ class SearchPage(SearchPageLayout):
         return None if self._folder_wiring is None else self._folder_wiring.view_model.label
 
     def _connect_header(self) -> None:
-        """The box and the Search button run or set the query; Down in the box goes to the list."""
+        """The box and the Search button run or set the query.
+
+        The keys belong to the keyboard loop (:class:`SearchKeys`, M14-T12).
+        """
         self._edit.textChanged.connect(self._on_text_changed)
-        self._edit.returnPressed.connect(self._run_now)
         self._edit.installEventFilter(self)
         self._run_button.clicked.connect(lambda _checked=False: self._run_now())
+        self._keys = SearchKeys(
+            self,
+            edit=self._edit,
+            view=self._list,
+            model=self._list_model,
+            search=self._search,
+            run=self._run_now,
+            open_hit=self._open_hit,
+            hide_window=self._hide_window or self._host.showMinimized,
+        )
 
     def _build_widgets(self) -> None:
         self._banner = IncompleteBanner(self._catalog, self._search.dismiss_banner, self)
@@ -185,7 +201,13 @@ class SearchPage(SearchPageLayout):
         if self._summary_banner is not None:
             self._summary_banner.dispose()
         self._empty.dispose()
+        self._keys.dispose()
         self._list_model.close()
+
+    def _open_hit(self, hit: SearchHit) -> None:
+        """Enter on a result: open the file at the hit's page (the preview's primary button)."""
+        if self._actions_vm is not None:
+            self._actions_vm.open_at_page(hit)
 
     def focus_search(self) -> None:
         """Put the cursor in the search box, with its text selected."""

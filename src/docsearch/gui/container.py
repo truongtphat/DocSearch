@@ -186,8 +186,13 @@ def build_gui_container(
     )
 
 
-def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
-    """The settings window's view model, from the config file as it is now (M5-T08)."""
+def build_settings_view_model(
+    gui: GuiContainer, on_hotkey_changed: Callable[[str], None] | None = None
+) -> SettingsViewModel:
+    """The settings window's view model, from the config file as it is now (M5-T08).
+
+    ``on_hotkey_changed`` receives the new shortcut text after a save that changed it (M14-T12).
+    """
     return SettingsViewModel(
         base=gui.load(),
         save=gui.save,
@@ -196,6 +201,7 @@ def build_settings_view_model(gui: GuiContainer) -> SettingsViewModel:
         catalog=gui.catalog,
         runner=PoolRunner(),
         schedule=TaskScheduler(),
+        on_hotkey_changed=on_hotkey_changed,
     )
 
 

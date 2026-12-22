@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T12 Keyboard loop and global shortcut · v0.41.0
+- What: search works without the mouse: the global shortcut shows the window with the query selected, Enter searches and moves to the first result when the results arrive, ↑/↓ walk the list, Enter opens at the page, F3 / Shift+F3 (Enter / Shift+Enter in the preview) move between matches, Esc goes back, clears, then hides the window to the tray. The shortcut can be changed or cleared in Settings and applies at once; a taken one is reported once and the previous one restored. Every control shows a focus ring in light and dark; Tab follows box, filters, results, preview. Fixed: a crash in Qt when the theme is applied while the first-run wizard object is still alive (the intermittent abort of the GUI suite).
+- Files: `common/hotkey_text.py`, `config/hotkey_setting.py`, `gui/{tray_hotkey,tray_protocols}.py`, `gui/views/search_keys.py`, `gui/theme/stylesheet_focus.py` (new); `platform/hotkey.py`, `gui/{tray,app}.py`, `gui/views/{search_page,search_page_layout,settings_general}.py`, `gui/widgets/preview.py`, config, i18n, user guides.
+- Measurements: all steps of check.ps1 passed, run as parallel shards; two fix rounds plus a tool-button frame fix found in the screenshots; one compat test lists the new key (`test_m13_data_loads.py`). Known flaky test, not from this task: `test_worker_crash_log.py` stops waiting too early when the worker dies between its poll and its alive check (seen once in four full runs, reproduced by delaying `progress()`).
+- Decisions: D-103 (M14-T12 scope).
+
 ## 2026-12-21 · M14-T11 Preview toolbar and two-colour highlights · v0.40.0
 - What: the preview has a toolbar: file name and page, page group (‹ Trang 2 / 24 › through the matching pages), match group (‹ khớp 1/5 ›), the primary **Mở tại trang này**, **Mở thư mục**, **Sao chép chữ** and a `⋯` menu (copy path, print, make a searchable copy); the actions work on the page shown. Highlights are amber for the text as typed and blue for matches found only after normalization, the current match with a thicker border. Copying shows a toast. The collapsed folder pane is now a slim strip.
 - Files: `gui/views/preview_toolbar.py`, `gui/widgets/{preview_marks,page_view,preview}.py`, `gui/viewmodels/preview_vm.py` (`hit`, `next_page`, `previous_page`), `gui/views/{folder_pane,search_page}.py`, i18n.

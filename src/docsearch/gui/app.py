@@ -21,6 +21,7 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtWidgets import QApplication, QWidget
 
 from docsearch.common.errors import ConfigError
+from docsearch.common.hotkey_text import normalised_hotkey
 from docsearch.common.logging import log_uncaught_errors, setup_logging
 from docsearch.common.paths import logs_dir
 from docsearch.config.loader import load_settings
@@ -42,14 +43,14 @@ from docsearch.gui.theme import (
     apply_theme_fonts,
     load_fonts,
 )
-from docsearch.gui.tray import HOTKEY_TEXT, DesktopTray
+from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel, needs_wizard
 from docsearch.gui.views.archives_dialog import ArchivesDialog
 from docsearch.gui.views.log_bundle_dialog import LogBundleDialog
 from docsearch.gui.views.main_window import MainWindow
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.platform.app_mode import windows_app_mode
-from docsearch.platform.hotkey import default_registrar
+from docsearch.platform.hotkey import HotkeyRegistrar, default_registrar
 from docsearch.services.diagnostics import log_start
 from docsearch.services.metrics import build_metrics_sampler
 from docsearch.services.status import default_index_exists
@@ -81,11 +82,17 @@ def _application() -> QApplication:
 
 
 def _run_first_run_wizard(settings: Settings, gui: GuiContainer) -> None:
-    """Show the wizard when no folder or no index exists; it saves and starts the indexer."""
+    """Show the wizard when no folder or no index exists; it saves and starts the indexer.
+
+    The wizard is deleted once it has closed: a QWizard still alive when the theme changes is an
+    access violation in Qt (M14-T12).
+    """
     if not needs_wizard(settings, default_index_exists()):
         return
     vm = WizardViewModel(base=settings, save=gui.save, indexer=gui.indexer)
-    FirstRunWizard(vm, gui.catalog).exec()
+    wizard = FirstRunWizard(vm, gui.catalog)
+    wizard.exec()
+    wizard.deleteLater()
 
 
 def _open_archives(parent: QWidget, gui: GuiContainer) -> None:
@@ -99,8 +106,13 @@ def _open_log_bundle(parent: QWidget, gui: GuiContainer) -> None:
     LogBundleDialog(gui.log_bundle, gui.catalog, parent).exec()
 
 
-def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> MainWindow:
-    """The main window wired to the GUI container."""
+def _make_window(
+    gui: GuiContainer,
+    on_problems_opened: Callable[[], None],
+    on_hotkey_changed: Callable[[str], None] | None = None,
+    hide_window: Callable[[], None] | None = None,
+) -> MainWindow:
+    """The main window wired to the GUI container (M14-T12: the shortcut and Esc hooks)."""
     window = MainWindow(
         gui.search,
         gui.shell,
@@ -122,9 +134,11 @@ def _make_window(gui: GuiContainer, on_problems_opened: Callable[[], None]) -> M
         invoices=gui.invoices,
         log=gui.log,
         on_save_logs=lambda: _open_log_bundle(window, gui),
-        settings_factory=lambda: build_settings_view_model(gui),
-        hotkey_text=HOTKEY_TEXT,
+        settings_factory=lambda: build_settings_view_model(gui, on_hotkey_changed),
+        hotkey_text=normalised_hotkey(gui.container.settings.hotkey),
+        hide_window=hide_window,
     )
+    window.top_bar.badge_clicked.connect(lambda: window.open_settings("agents"))
     return window
 
 
@@ -180,6 +194,15 @@ def _nothing() -> None:
     """The problems hook of the smoke window: there is no tray."""
 
 
+def _start_hotkey(tray: DesktopTray, window: MainWindow, app: QApplication) -> HotkeyRegistrar:
+    """Register the saved shortcut, show it in the footer and unregister it on quit (M14-T12)."""
+    registrar = default_registrar()
+    tray.install_hotkey(registrar, app)
+    window.set_hotkey_text(tray.active_hotkey())
+    app.aboutToQuit.connect(registrar.unregister)
+    return registrar
+
+
 def start_hidden(argv: list[str], tray_available: bool) -> bool:
     """True when the window stays hidden at start: ``--tray`` was given and a tray icon exists."""
     return TRAY_FLAG in argv and tray_available
@@ -221,15 +244,21 @@ def main() -> int:
         # tray_vm is bound below; the call happens only once the window is in use.
         tray_vm.mark_problems_seen()
 
-    window = _make_window(gui, on_problems_opened=_mark_problems_seen)
-    window.top_bar.badge_clicked.connect(lambda: window.open_settings("agents"))
-    tray = DesktopTray(window, gui.shell, gui.catalog)
+    def _hotkey_changed(text: str) -> None:
+        # tray and window are bound below; the Settings window calls this only once they exist.
+        tray.set_hotkey(text)
+        window.set_hotkey_text(tray.active_hotkey())
+
+    def _hide_window() -> None:
+        # Esc in an empty search box: the tray is bound below, before any key can reach it.
+        tray.hide_window()
+
+    window = _make_window(gui, _mark_problems_seen, _hotkey_changed, _hide_window)
+    tray = DesktopTray(window, gui.shell, gui.catalog, hotkey_text=lambda: settings.hotkey)
     tray_vm = build_tray_view_model(gui, tray)
     if tray.available:
         tray.follow(tray_vm)
-    registrar = default_registrar()
-    tray.install_hotkey(registrar, app)
-    app.aboutToQuit.connect(registrar.unregister)
+    registrar = _start_hotkey(tray, window, app)
     if not start_hidden(sys.argv[1:], tray.available):
         window.show()
     gui.shell.start_indexer()

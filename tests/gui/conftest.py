@@ -7,9 +7,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QThreadPool
+from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
+from PySide6.QtWidgets import QApplication, QWizard
 
 from docsearch.common.paths import ENV_DATA_DIR
+from docsearch.gui.theme.tokens import active_tokens, set_active_tokens
 
 # Must be set before the first QApplication is created (pytest-qt creates it lazily).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -50,3 +52,32 @@ def drained_thread_pool() -> Iterator[None]:
     QThreadPool.globalInstance().waitForDone(10_000)
     if QCoreApplication.instance() is not None:
         QCoreApplication.processEvents()
+
+
+@pytest.fixture(autouse=True)
+def no_wizard_left() -> Iterator[None]:
+    """Delete every QWizard a test left behind, before the next test (M14-T12).
+
+    A live QWizard when the theme is applied again is an access violation in Qt, so the wizard
+    tests of one file crashed the run of the next. Deleting now, and delivering the deletion at
+    once, keeps the wizards of one test out of the next.
+    """
+    yield
+    if QApplication.instance() is None:
+        return
+    for widget in QApplication.allWidgets():
+        if isinstance(widget, QWizard):
+            widget.deleteLater()
+            QCoreApplication.sendPostedEvents(widget, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def theme_restored() -> Iterator[None]:
+    """Put the active theme back after each test (M14-T12).
+
+    A test that starts the real theme (the smoke test does) follows Windows dark mode, and the
+    tokens it leaves behind would change the colours of the tests that run after it.
+    """
+    tokens = active_tokens()
+    yield
+    set_active_tokens(tokens)

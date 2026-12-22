@@ -13,9 +13,10 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QEvent, QObject, QRectF, Qt
 from PySide6.QtGui import (
     QImage,
+    QKeyEvent,
     QKeySequence,
     QPixmap,
     QShortcut,
@@ -38,6 +39,7 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.views.preview_toolbar import PreviewToolbar
+from docsearch.gui.widgets.buttons import ActionButton
 from docsearch.gui.widgets.page_view import ZOOM_STEP, PageView
 from docsearch.gui.widgets.preview_marks import (
     add_rect,
@@ -63,6 +65,7 @@ __all__ = ["PAGE_VIEW", "TEXT_VIEW", "ZOOM_STEP", "PageView", "PreviewWidget"]
 
 PAGE_VIEW = 0
 TEXT_VIEW = 1
+_ENTER_KEYS: frozenset[int] = frozenset({Qt.Key.Key_Return.value, Qt.Key.Key_Enter.value})
 
 
 class PreviewWidget(QWidget):
@@ -121,6 +124,28 @@ class PreviewWidget(QWidget):
                 QKeySequence(Qt.Modifier.SHIFT | Qt.Key.Key_F3), self, self._vm.previous_match
             ),
         ]
+        self._page.installEventFilter(self)
+        self._text.installEventFilter(self)
+
+    def focus_chain(self) -> tuple[QWidget, ...]:
+        """The preview's Tab stops: the toolbar buttons, then the page and text views."""
+        return (*self._toolbar.findChildren(ActionButton), self._page, self._text)
+
+    def eventFilter(  # noqa: N802 - Qt name
+        self, watched: QObject, event: QEvent
+    ) -> bool:
+        """Enter in the page or the text is the next match, Shift+Enter the previous one."""
+        if (
+            event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+            and event.key() in _ENTER_KEYS
+        ):
+            if event.modifiers() & Qt.KeyboardModifier.ShiftModifier:
+                self._vm.previous_match()
+            else:
+                self._vm.next_match()
+            return True
+        return super().eventFilter(watched, event)
 
     def _t(self, key: str, **params: object) -> str:
         return self._catalog.t(key, **params)

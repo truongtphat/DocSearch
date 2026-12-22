@@ -8,8 +8,10 @@ set by the page's constructor before :meth:`_build_layout` runs.
 
 from __future__ import annotations
 
+import itertools
+
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSplitter, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QSplitter, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
@@ -43,6 +45,7 @@ class SearchPageLayout(QWidget):
     _saved_card: Card | None
     _preview: PreviewWidget | None
     _preview_card: Card | None
+    _edit: QLineEdit
     _filtered: QLabel
     _results_title: QLabel
     _message: QLabel
@@ -62,6 +65,15 @@ class SearchPageLayout(QWidget):
             column.addWidget(self._summary_banner)
         column.addWidget(self._banner)
         column.addWidget(self._cards_row(), 1)
+        self._set_tab_order()
+
+    def _set_tab_order(self) -> None:
+        """Tab goes: the box, the filters, the result list, the preview toolbar, the preview."""
+        stops: list[QWidget] = [self._edit, self.filters.toggle_button, self._list]
+        if self._preview is not None:
+            stops.extend(self._preview.focus_chain())
+        for before, after in itertools.pairwise(stops):
+            QWidget.setTabOrder(before, after)
 
     def _more_actions(self) -> list[QAction]:
         """Export and Save, when the app offers them: the results header's ⋯ menu (M14-T08)."""

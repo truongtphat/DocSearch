@@ -28,6 +28,7 @@ DARK_TOKENS: Tokens = replace(
     primary_pressed="#2563EB",
     primary_text="#0B1220",
     selection="#1E293B",
+    focus_ring="#60A5FA",
     # Opaque equivalents of the plan's translucent highlights, readable on the dark card.
     highlight_exact="#5B5316",
     highlight_exact_border="#EAB308",

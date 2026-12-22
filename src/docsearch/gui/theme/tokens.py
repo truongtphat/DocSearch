@@ -43,6 +43,8 @@ class Tokens:
     primary_pressed: str = "#174EA6"
     primary_text: str = "#FFFFFF"
     selection: str = "#E8F0FE"
+    # The keyboard focus ring of every control (M14-T12); the same blue as primary in light mode.
+    focus_ring: str = "#1A73E8"
     highlight_exact: str = "#FFF3A1"
     highlight_exact_border: str = "#EAB308"
     highlight_normalized: str = "#BFDBFE"

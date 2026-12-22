@@ -257,6 +257,7 @@ more = "Thêm thao tác"
 more_mark = "⋯"
 
 [preview]
+open_page_tip = "Enter"
 busy = "Đang tải trang..."
 preparing_layout = "Đang chuẩn bị bản xem đúng định dạng…"
 layout_page = "Trang {page}/{pages}"
@@ -410,6 +411,10 @@ save_failed = "Không lưu được cài đặt. Xem nhật ký để biết th�
 
 [settings]
 page_title = "Cài đặt"
+hotkey = "Phím tắt mở nhanh"
+hotkey_clear = "Bỏ phím tắt"
+hotkey_invalid = "Phím tắt này không dùng được. Dùng Ctrl, Alt hoặc Win cùng một chữ, số hoặc F1–F12."
+hotkey_none = "Chưa đặt phím tắt"
 save = "Lưu"
 revert = "Hoàn tác"
 group_folders = "Thư mục"

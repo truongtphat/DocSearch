@@ -10,116 +10,33 @@ Pause, Resume and Update now go through the shell view model. Quit keeps the ind
 
 from __future__ import annotations
 
-from typing import Any, Protocol
+from collections.abc import Callable
 
-from PySide6.QtCore import QAbstractNativeEventFilter, QEvent, QObject, QTimer
+from PySide6.QtCore import QEvent, QObject, QTimer
 from PySide6.QtGui import QAction, QIcon
-from PySide6.QtWidgets import QApplication, QMenu, QStatusBar, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from docsearch.config.settings import DEFAULT_HOTKEY
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.icons import state_icons
+from docsearch.gui.tray_hotkey import (
+    NativeHotkeyFilter,  # noqa: F401 - re-exported (M14-T12)
+    TrayHotkey,
+)
+from docsearch.gui.tray_protocols import TrayShell, TrayWindow
 from docsearch.gui.viewmodels.activity_vm import status_line
-from docsearch.gui.viewmodels.shell_vm import ShellState
 from docsearch.gui.viewmodels.tray_vm import TrayState, TrayViewModel
 from docsearch.gui.views.shell_window import REFRESH_MS
-from docsearch.platform.hotkey import SEARCH_KEY, SEARCH_MODIFIERS, HotkeyRegistrar
+from docsearch.platform.hotkey import HotkeyRegistrar
 
 NOTICE_MS = 5000
-HOTKEY_TEXT = "Ctrl+Alt+F"
-WINDOWS_MESSAGE_TYPES = (b"windows_generic_MSG", b"windows_dispatcher_MSG")
+HOTKEY_TEXT = DEFAULT_HOTKEY  # the default shortcut; the saved setting replaces it (M14-T12)
 MENU_TEXT_KEYS: dict[str, str] = {
     "open": "tray.open",
     "update": "control.update_now",
     "quit": "tray.quit",
     "quit_stop": "tray.quit_stop",
 }
-
-
-class NativeHotkeyFilter(QAbstractNativeEventFilter):
-    """Passes every Windows message to the registrar; the hotkey's own message runs its callback."""
-
-    def __init__(self, registrar: HotkeyRegistrar) -> None:
-        super().__init__()
-        self._registrar = registrar
-
-    def nativeEventFilter(  # noqa: N802 - Qt name
-        self,
-        eventType: Any,  # noqa: N803 - Qt parameter name
-        message: Any,
-    ) -> tuple[bool, int]:
-        """Let the registrar decide whether ``message`` is the hotkey; never swallow others."""
-        if bytes(eventType) not in WINDOWS_MESSAGE_TYPES:
-            return False, 0
-        return self._registrar.handle(int(message)), 0
-
-
-class TrayWindow(Protocol):
-    """What the tray does to the main window; ``MainWindow`` in the app, a host in the tests."""
-
-    def show_search(self) -> None:
-        """Show the Search tab with the cursor in the search box."""
-        ...
-
-    def isMinimized(self) -> bool:  # noqa: N802 - Qt name
-        """True when the window is minimised."""
-        ...
-
-    def showNormal(self) -> None:  # noqa: N802 - Qt name
-        """Restore a minimised window."""
-        ...
-
-    def show(self) -> None:
-        """Show the window."""
-        ...
-
-    def raise_(self) -> None:
-        """Bring the window to the front."""
-        ...
-
-    def activateWindow(self) -> None:  # noqa: N802 - Qt name
-        """Give the window the focus."""
-        ...
-
-    def statusBar(self) -> QStatusBar:  # noqa: N802 - Qt name
-        """The status bar, where the hotkey message is shown."""
-        ...
-
-    def hide(self) -> None:
-        """Hide the window (close to tray)."""
-        ...
-
-    def close(self) -> bool:
-        """Close the window."""
-        ...
-
-    def installEventFilter(self, arg: QObject, /) -> None:  # noqa: N802 - Qt name
-        """Watch the window's events (close to tray)."""
-        ...
-
-
-class TrayShell(Protocol):
-    """What the tray does to the indexer; ``ShellViewModel`` in the app."""
-
-    @property
-    def state(self) -> ShellState:
-        """The status and daemon state, for the Pause or Resume label."""
-        ...
-
-    def pause_ocr(self) -> None:
-        """Pause OCR."""
-        ...
-
-    def resume_ocr(self) -> None:
-        """Resume OCR."""
-        ...
-
-    def update_now(self) -> None:
-        """Start a pass now."""
-        ...
-
-    def stop_indexer(self) -> None:
-        """Stop the indexer process."""
-        ...
 
 
 class DesktopTray(QObject):
@@ -131,11 +48,14 @@ class DesktopTray(QObject):
         shell: TrayShell,
         catalog: Catalog,
         parent: QObject | None = None,
+        hotkey_text: Callable[[], str] = lambda: HOTKEY_TEXT,
     ) -> None:
         super().__init__(parent)
         self._window: TrayWindow = window
         self._shell = shell
         self._catalog = catalog
+        self._hotkey_text = hotkey_text
+        self._hotkey: TrayHotkey | None = None
         self._quitting = False
         self._icon: QSystemTrayIcon | None = None
         self._menu: QMenu | None = None
@@ -144,8 +64,6 @@ class DesktopTray(QObject):
         self._shown: TrayState | None = None
         self._tray_vm: TrayViewModel | None = None
         self._timer: QTimer | None = None
-        self._native_filter: NativeHotkeyFilter | None = None
-        self._filter_app: QApplication | None = None
         if QSystemTrayIcon.isSystemTrayAvailable():
             self._build_icon()
         catalog.subscribe(self._apply_texts)
@@ -168,29 +86,45 @@ class DesktopTray(QObject):
         self._redraw()
 
     def install_hotkey(self, registrar: HotkeyRegistrar, app: QApplication) -> bool:
-        """Register Ctrl+Alt+F for showing the window. A taken key is reported in the status bar."""
-        if not registrar.register(SEARCH_MODIFIERS, SEARCH_KEY, self.show_window):
-            self._window.statusBar().showMessage(
-                self._catalog.t("hotkey.taken", shortcut=HOTKEY_TEXT)
-            )
-            return False
+        """Register the saved shortcut for showing the window. A taken one is reported once."""
         self.remove_hotkey()
-        self._native_filter = NativeHotkeyFilter(registrar)
-        self._filter_app = app
-        app.installNativeEventFilter(self._native_filter)
-        return True
+        self._hotkey = TrayHotkey(registrar, app, self.show_window, self._report_taken)
+        return self._hotkey.set(self._hotkey_text())
+
+    def active_hotkey(self) -> str:
+        """The text of the shortcut registered now; empty when none is."""
+        spec = self._hotkey.spec if self._hotkey is not None else None
+        return spec.text if spec is not None else ""
+
+    def hide_window(self) -> None:
+        """Esc with the search box empty (M14-T12): hide to the tray, or minimise without one."""
+        if self.available:
+            self._window.hide()
+        else:
+            self._window.showMinimized()
+
+    def set_hotkey(self, text: str) -> bool:
+        """Change the shortcut at once: unregister the old, register the new, or restore the old.
+
+        False when the new text is invalid or taken, or when no shortcut was installed yet.
+        """
+        if self._hotkey is None:
+            return False
+        return self._hotkey.set(text)
 
     def remove_hotkey(self) -> None:
-        """Take the native filter off the application.
+        """Unregister the shortcut and take the native filter off the application.
 
         Qt keeps only a raw pointer to an installed filter, so a filter whose Python object is
         freed while still installed crashes the next ``processEvents`` (the intermittent abort of
         the GUI suite).
         """
-        if self._native_filter is not None and self._filter_app is not None:
-            self._filter_app.removeNativeEventFilter(self._native_filter)
-        self._native_filter = None
-        self._filter_app = None
+        if self._hotkey is not None:
+            self._hotkey.remove()
+        self._hotkey = None
+
+    def _report_taken(self, text: str) -> None:
+        self._window.statusBar().showMessage(self._catalog.t("hotkey.taken", shortcut=text))
 
     def notify(self, title: str, body: str) -> None:
         """The ``Notifier`` of the tray view model: a balloon from the icon, if there is one."""

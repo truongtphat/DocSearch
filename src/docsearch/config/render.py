@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable
 
-from docsearch.config.settings import Settings
+from docsearch.config.settings import DEFAULT_HOTKEY, Settings
 from docsearch.domain.enums import OcrMode
 
 
@@ -60,6 +60,8 @@ def render_settings(settings: Settings) -> str:
         lines.append(f"folder_pane_open = {'true' if settings.folder_pane_open else 'false'}")
     if settings.cards_sizes:
         lines.append(f"cards_sizes = {_int_array(settings.cards_sizes)}")
+    if settings.hotkey != DEFAULT_HOTKEY:
+        lines.append(f"hotkey = {_quote(settings.hotkey)}")
     if settings.data_dir is not None:
         lines.append(f"data_dir = {_quote(settings.data_dir.as_posix())}")
     lines += [

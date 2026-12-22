@@ -6,7 +6,9 @@ the language changes.
 
 from __future__ import annotations
 
-from PySide6.QtCore import QTimer
+from collections.abc import Callable
+
+from PySide6.QtCore import QObject, QTimer
 from PySide6.QtWidgets import QLabel, QMainWindow, QWidget
 
 from docsearch.domain.enums import FileState
@@ -83,3 +85,11 @@ class ShellWindow(QMainWindow):
     def status_text(self) -> str:
         """The text currently shown in the status line."""
         return self._label.text()
+
+
+def start_timer(parent: QObject, interval: int, action: Callable[[], object]) -> QTimer:
+    timer = QTimer(parent)
+    timer.setInterval(interval)
+    timer.timeout.connect(action)
+    timer.start()
+    return timer

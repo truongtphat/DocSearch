@@ -140,12 +140,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every former row action is reachable (feature-map test); highlight colours match the span kinds from M14-T07 (test on a synthetic PDF and `.docx`).
   - **Result:** 2026-12-21 – Preview toolbar (page group, match group, Mở tại trang này, Mở thư mục, Sao chép chữ, ⋯), highlights coloured by match kind, copy toasts, slim collapsed folder pane; every former row action reachable (test); check.ps1 OK
 
-- [ ] **M14-T12 · Keyboard loop and global shortcut**
+- [x] **M14-T12 · Keyboard loop and global shortcut**
   - **Files:** `src/docsearch/gui/views/search_page.py`, `src/docsearch/gui/tray.py`, `src/docsearch/platform/hotkey.py`, settings, tests
   - **Depends on:** M14-T11
   - **Do:** `Ctrl+Alt+F` restores the window, focuses the box and selects the query; ↑/↓ move through results, Enter opens at page, Shift+Enter / F3 jump between matches, Esc clears the box (a second Esc hides the window to the tray); focus rings on every control. The shortcut can be changed in Cài đặt; a taken shortcut is reported once (D-056 behaviour kept).
   - **Done when:** a test drives the whole loop with the keyboard only; changing the shortcut re-registers it without a restart.
-  - **Result:**
+  - **Result:** 2026-12-22 – Keyboard-only search loop (Enter, arrows, F3, Esc), global shortcut changeable in Settings and re-registered at once, focus rings on every control in light and dark, Tab order; Qt crash with a live first-run wizard fixed; whole loop driven by a keyboard test; all check.ps1 steps OK (D-103)
 
 - [ ] **M14-T13 · Invoices tab restyle**
   - **Files:** the M13 Invoices view and its view model, tests

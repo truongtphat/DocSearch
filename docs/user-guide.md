@@ -271,6 +271,8 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
   - **Quit**: closes the window; reading continues.
   - **Quit and stop indexing**: quits and stops reading the documents.
 - Press **Ctrl+Alt+F** to show the window with the cursor in the search box. If another program already uses this shortcut, DocSearch reports it once and keeps working.
+- To use another shortcut, open **Settings**, click the **Quick search shortcut** box, press the new keys (Ctrl, Alt or Windows with a letter, a digit or F1–F12) and click **Save**. It works at once. **Clear shortcut** turns it off.
+- You can search without the mouse: Enter runs the search and moves to the first result, ↑ and ↓ move through the results, Enter opens the file at that page, F3 and Shift+F3 go to the next and previous match, and Esc goes back to the search box, then clears it. Esc in an empty box hides the window.
 - To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
 - DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
 

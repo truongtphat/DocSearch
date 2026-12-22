@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Protocol
 
 from docsearch.common.errors import ConfigError
+from docsearch.common.hotkey_text import parse_hotkey
 from docsearch.config.settings import Settings, is_clock_time
 from docsearch.domain.enums import OcrMode
 from docsearch.gui.i18n import Catalog
@@ -42,6 +43,7 @@ ERROR_AUTO_PAUSE_CPU = "settings.error.auto_pause_cpu"
 AUTO_PAUSE_CPU_MIN = 10
 AUTO_PAUSE_CPU_MAX = 100
 ERROR_SCHEDULE = "settings.error.schedule"
+ERROR_HOTKEY = "settings.hotkey_invalid"
 # Settings that decide whether and when the nightly task runs (M6-T03).
 NIGHTLY_FIELDS: frozenset[str] = frozenset({"nightly_enabled", "nightly_time"})
 ESTIMATE_UNKNOWN_KEY = "rebuild.unknown"
@@ -109,6 +111,7 @@ class SettingsViewModel:
         catalog: Catalog,
         runner: Runner = run_now,
         schedule: NightlySchedule | None = None,
+        on_hotkey_changed: Callable[[str], None] | None = None,
     ) -> None:
         self._base = base
         self._save = save
@@ -117,6 +120,8 @@ class SettingsViewModel:
         self._catalog = catalog
         self._runner = runner
         self._schedule = schedule
+        self._on_hotkey_changed = on_hotkey_changed
+        self._hotkey = base.hotkey
         self._folders = SourceFolders(base.roots)
         self._excluded: list[str] = list(base.excluded_folders)
         self._ocr_mode = OcrMode(base.ocr_mode)
@@ -166,6 +171,15 @@ class SettingsViewModel:
     def notifications(self) -> bool:
         """Whether desktop notifications are wanted."""
         return self._notifications
+
+    @property
+    def hotkey(self) -> str:
+        """The global shortcut as typed or chosen; empty means none (M14-T12)."""
+        return self._hotkey
+
+    def set_hotkey(self, text: str) -> None:
+        """Set the shortcut text; ``validate`` reports text that is not a usable shortcut."""
+        self._hotkey = text.strip()
 
     @property
     def startup_check(self) -> bool:
@@ -276,6 +290,8 @@ class SettingsViewModel:
             problems.append(ERROR_NIGHTLY_TIME)
         if not AUTO_PAUSE_CPU_MIN <= self._auto_pause_cpu <= AUTO_PAUSE_CPU_MAX:
             problems.append(ERROR_AUTO_PAUSE_CPU)
+        if self._hotkey and parse_hotkey(self._hotkey) is None:
+            problems.append(ERROR_HOTKEY)
         return tuple(problems)
 
     def apply(self) -> ApplyOutcome:
@@ -302,6 +318,8 @@ class SettingsViewModel:
         self._base = new
         if new.ui_language != self._catalog.language:
             self._catalog.set_language(new.ui_language)
+        if self._on_hotkey_changed is not None and "hotkey" in changed:
+            self._on_hotkey_changed(new.hotkey)
         restart = bool(RESTART_FIELDS.intersection(changed))
         if restart:
             self._runner(self._restart_indexer, _ignore)
@@ -323,6 +341,7 @@ class SettingsViewModel:
             nightly_time=self._nightly_time,
             auto_pause=self._auto_pause,
             auto_pause_cpu_percent=self._auto_pause_cpu,
+            hotkey=self._hotkey,
         )
 
     def _sync_schedule(self, new: Settings, changed: tuple[str, ...]) -> None:

@@ -59,6 +59,9 @@ def is_clock_time(text: str) -> bool:
     return int(hours) <= 23 and int(minutes) <= 59
 
 
+DEFAULT_HOTKEY = "Ctrl+Alt+F"  # the shortcut that shows the search window (M14-T12)
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """Every user-configurable value."""
@@ -108,3 +111,6 @@ class Settings:
     folder_pane_open: bool | None = None
     # Widths of the search tab's cards, left to right, as the splitter had them (M14-T09).
     cards_sizes: tuple[int, ...] = ()
+    # The global shortcut that shows the search window (M14-T12): "Ctrl+Alt+F" style text, or
+    # "" for none. Changed in Settings (General) and applied at once.
+    hotkey: str = DEFAULT_HOTKEY

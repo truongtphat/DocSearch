@@ -13,11 +13,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
-from docsearch.domain.models import CorpusCounts
 from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
@@ -38,9 +36,14 @@ from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.settings_page import SettingsPage
-from docsearch.gui.views.shell_window import REFRESH_MS
+from docsearch.gui.views.shell_window import REFRESH_MS, start_timer
 from docsearch.gui.views.top_bar import TopBar
-from docsearch.gui.views.window_footer import build_footer, overview_opener, redraw_hotkey
+from docsearch.gui.views.window_footer import (
+    build_footer,
+    overview_opener,
+    redraw_hotkey,
+    redraw_searched,
+)
 from docsearch.gui.views.window_tabs import (
     TAB_ACTIVITY,
     TAB_INVOICES,
@@ -92,6 +95,7 @@ class MainWindow(QMainWindow):
         on_save_logs: Callable[[], None] | None = None,
         settings_factory: Callable[[], SettingsViewModel] | None = None,
         hotkey_text: str = "",
+        hide_window: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         # Keep strong references to the view models and timers held by this window.
@@ -125,6 +129,7 @@ class MainWindow(QMainWindow):
             advanced_open=advanced_open,
             remember_advanced_open=remember_advanced_open,
             folder_pane=folder_pane,
+            hide_window=hide_window,
         )
         self._build_status_bar(activity is not None and problems is not None)
         self._build_central()
@@ -155,8 +160,8 @@ class MainWindow(QMainWindow):
         if agents is not None:
             self._unsubscribers.append(agents.subscribe(self._redraw_badge))
         catalog.subscribe(self._apply_texts)
-        self._shell_timer = _start_timer(self, REFRESH_MS, self._on_shell_tick)
-        self._summary_timer = _start_timer(self, SUMMARY_MS, self._search.refresh_summary)
+        self._shell_timer = start_timer(self, REFRESH_MS, self._on_shell_tick)
+        self._summary_timer = start_timer(self, SUMMARY_MS, self._search.refresh_summary)
         self._apply_texts()
         self.show_tab(TAB_SEARCH)
         self._redraw()
@@ -241,6 +246,11 @@ class MainWindow(QMainWindow):
         if self._open_archives is not None:
             self._open_archives(self)
 
+    def set_hotkey_text(self, text: str) -> None:
+        """Show the shortcut in use in the footer; "" hides the hint (M14-T12)."""
+        self._hotkey_text = text
+        redraw_hotkey(self._hotkey_label, self._catalog, text)
+
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self.setWindowTitle(self._catalog.t("app.title"))
@@ -263,15 +273,7 @@ class MainWindow(QMainWindow):
     # --- drawing ---------------------------------------------------------------------------
     def _redraw(self) -> None:
         """The file count of the status bar follows the search view model."""
-        self._redraw_searched(self._search.corpus)
-
-    def _redraw_searched(self, counts: CorpusCounts | None) -> None:
-        if counts is None:
-            self._searched_label.setText("")
-            return
-        self._searched_label.setText(
-            self._catalog.t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
-        )
+        redraw_searched(self._searched_label, self._catalog, self._search.corpus)
 
     # --- teardown --------------------------------------------------------------------------
     def closeEvent(self, event: QCloseEvent) -> None:  # noqa: N802 - Qt name
@@ -288,11 +290,3 @@ class MainWindow(QMainWindow):
             self._settings_page.dispose()
         self.search_page.dispose()
         super().closeEvent(event)
-
-
-def _start_timer(parent: QObject, interval: int, action: Callable[[], object]) -> QTimer:
-    timer = QTimer(parent)
-    timer.setInterval(interval)
-    timer.timeout.connect(action)
-    timer.start()
-    return timer

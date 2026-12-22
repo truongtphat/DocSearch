@@ -14,13 +14,33 @@ from collections.abc import Callable
 from ctypes import wintypes
 from typing import Protocol
 
-MOD_ALT = 0x0001
-MOD_CONTROL = 0x0002
-MOD_NOREPEAT = 0x4000
+from docsearch.common.hotkey_text import (
+    MOD_ALT,
+    MOD_CONTROL,
+    MOD_NOREPEAT,
+    HotkeySpec,
+    format_hotkey,
+    parse_hotkey,
+)
+
+__all__ = [
+    "HOTKEY_ID",
+    "MOD_ALT",
+    "MOD_CONTROL",
+    "MOD_NOREPEAT",
+    "SEARCH_KEY",
+    "SEARCH_MODIFIERS",
+    "VK_F",
+    "WM_HOTKEY",
+    "HotkeySpec",
+    "format_hotkey",
+    "parse_hotkey",
+]
+
 VK_F = ord("F")
 WM_HOTKEY = 0x0312
 HOTKEY_ID = 0x0001
-# Ctrl+Alt+F: the shortcut that brings the search window forward.
+# Ctrl+Alt+F: the default shortcut that brings the search window forward.
 SEARCH_MODIFIERS = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT
 SEARCH_KEY = VK_F
 

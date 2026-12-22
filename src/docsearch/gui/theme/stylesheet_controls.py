@@ -11,7 +11,6 @@ from docsearch.gui.theme.families import Families
 from docsearch.gui.theme.tokens import TOKENS, Tokens
 
 CONTROL_RADIUS_PX = TOKENS.control_radius
-FOCUS_BORDER_PX = 2
 
 
 def button_rules(t: Tokens) -> str:
@@ -58,11 +57,6 @@ QPushButton[variant="danger"]:hover {{
     color: {t.primary_text};
     border: 1px solid {t.danger};
 }}
-QPushButton:focus, QPushButton[primary="true"]:focus {{
-    border: {FOCUS_BORDER_PX}px solid {t.primary};
-    padding: 0 11px;
-}}
-QPushButton[variant="ghost"]:focus {{ padding: 0 7px; }}
 QPushButton:disabled, QPushButton[primary="true"]:disabled {{
     background: {t.page};
     color: {t.disabled_text};
@@ -72,17 +66,13 @@ QPushButton:disabled, QPushButton[primary="true"]:disabled {{
 
 
 def field_rules(t: Tokens) -> str:
-    """Text fields and combo boxes; the focus ring is 2 px, so the padding gives up 1 px."""
+    """Text fields and combo boxes (their focus ring is in stylesheet_focus)."""
     return f"""
 QLineEdit, QComboBox, QDateEdit {{
     background: {t.card};
     border: 1px solid {t.border};
     border-radius: {t.control_radius}px;
     padding: 6px 8px;
-}}
-QLineEdit:focus, QComboBox:focus, QDateEdit:focus {{
-    border: {FOCUS_BORDER_PX}px solid {t.primary};
-    padding: 5px 7px;
 }}
 """
 

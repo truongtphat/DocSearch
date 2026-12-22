@@ -21,6 +21,7 @@ from docsearch.gui.theme.stylesheet_controls import (
     control_rules,
     field_rules,
 )
+from docsearch.gui.theme.stylesheet_focus import focus_rules
 from docsearch.gui.theme.tokens import Tokens
 
 if TYPE_CHECKING:
@@ -57,6 +58,7 @@ def build_stylesheet(tokens: Tokens, fonts: FontFamilies | None = None) -> str:
         _page_rules(tokens),
         _check_rules(tokens),
         _agents_rules(tokens),
+        focus_rules(tokens),  # last: the rings win over the rules above (M14-T12)
     )
     return "\n".join(rules)
 
@@ -101,11 +103,14 @@ QLabel[role="error"] {{ color: {t.danger}; }}
 """
 
 
+# At rest a list has a 1 px frame and 1 px padding; focused it has the 2 px ring and no padding
+# (stylesheet_focus), so the content stays put. The card list reserves a transparent 2 px border.
 def _view_rules(t: Tokens) -> str:
     return f"""
 QListView, QTableWidget, QPlainTextEdit {{
     background: {t.card};
     border: 1px solid {t.border};
+    padding: 1px;
     border-radius: {t.radius}px;
     selection-background-color: {t.selection};
     selection-color: {t.text};
@@ -148,6 +153,7 @@ QPushButton[tab="true"][current="true"] {{
 """
 
 
+# The card list keeps a transparent 2 px border at rest, so its focus ring moves nothing (M14-T12).
 def _search_rules(t: Tokens) -> str:
     """The search page (M8-T05): a large search box, thin splitter handles, bare lists in cards."""
     return f"""
@@ -159,7 +165,8 @@ QLineEdit[role="search"] {{
 QSplitter::handle {{ background: transparent; width: 8px; height: 8px; }}
 QFrame[card="true"] QAbstractItemView {{
     background: {t.card};
-    border: none;
+    border: 2px solid transparent;
+    padding: 0px;
     border-radius: 0px;
 }}
 """

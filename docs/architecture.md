@@ -26,7 +26,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
 
 ```
 src/docsearch/
-  common/        errors.py, logging.py, paths.py (app data dirs), fs.py (long paths, safe read-only open,
+  common/        errors.py, hotkey_text.py (shortcut text, M14-T12), logging.py, paths.py (app data dirs), fs.py (long paths, safe read-only open,
                  temp-file rules), hashing.py (streaming BLAKE2b), timing.py, retry.py,
                  observable.py (observer list for view models; generic, used by every view model)
   domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),

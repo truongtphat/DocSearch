@@ -271,6 +271,8 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
   - **Thoát**: đóng cửa sổ, việc đọc tài liệu vẫn tiếp tục.
   - **Thoát và dừng lập chỉ mục**: thoát và dừng việc đọc tài liệu.
 - Nhấn **Ctrl+Alt+F** để mở cửa sổ và đưa con trỏ vào ô tìm kiếm. Nếu tổ hợp phím này đang được chương trình khác dùng, DocSearch báo một lần rồi vẫn chạy bình thường.
+- Muốn dùng tổ hợp phím khác, mở **Cài đặt**, bấm vào ô **Phím tắt mở nhanh**, nhấn tổ hợp phím mới (Ctrl, Alt hoặc phím Windows cùng một chữ, một số hoặc F1–F12) rồi bấm **Lưu**. Phím tắt mới có hiệu lực ngay. Bấm **Bỏ phím tắt** để tắt.
+- Bạn có thể tìm kiếm mà không cần chuột: Enter để tìm và chuyển đến kết quả đầu tiên, ↑ và ↓ để di chuyển giữa các kết quả, Enter để mở tệp tại trang đó, F3 và Shift+F3 để đến chỗ khớp tiếp theo và trước đó, Esc để quay lại ô tìm kiếm rồi xóa chữ trong ô. Nhấn Esc khi ô trống để ẩn cửa sổ.
 - Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng lập chỉ mục** ở khay.
 - DocSearch có thể hiện thông báo khi cập nhật xong hoặc khi có tệp không đọc được. Bạn tắt thông báo trong **Cài đặt**.
 

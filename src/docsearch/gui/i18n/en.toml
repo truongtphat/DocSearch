@@ -257,6 +257,7 @@ more = "More actions"
 more_mark = "⋯"
 
 [preview]
+open_page_tip = "Enter"
 busy = "Loading the page..."
 preparing_layout = "Preparing original layout…"
 layout_page = "Page {page} of {pages}"
@@ -410,6 +411,10 @@ save_failed = "The settings could not be saved. See the log."
 
 [settings]
 page_title = "Settings"
+hotkey = "Quick search shortcut"
+hotkey_clear = "Clear shortcut"
+hotkey_invalid = "This shortcut cannot be used. Use Ctrl, Alt or Win with one letter, digit or F1–F12."
+hotkey_none = "No shortcut set"
 save = "Save"
 revert = "Revert"
 group_folders = "Folders"

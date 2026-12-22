@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from PySide6.QtWidgets import QLabel, QMainWindow
 
+from docsearch.domain.models import CorpusCounts
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.window_tabs import TAB_OVERVIEW
@@ -52,6 +53,16 @@ def redraw_hotkey(label: QLabel, catalog: Catalog, shortcut: str) -> None:
     """Show the hotkey hint with the shortcut in use; hidden when there is no shortcut."""
     label.setText(catalog.t("footer.hotkey", shortcut=shortcut) if shortcut else "")
     label.setVisible(bool(shortcut))
+
+
+def redraw_searched(label: QLabel, catalog: Catalog, counts: CorpusCounts | None) -> None:
+    """The file and page count of the index in the footer; empty while it is not known."""
+    if counts is None:
+        label.setText("")
+        return
+    label.setText(
+        catalog.t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
+    )
 
 
 def overview_opener(

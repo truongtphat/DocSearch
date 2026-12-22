@@ -15,6 +15,7 @@ from typing import Any
 
 from docsearch.common.errors import ConfigError
 from docsearch.common.paths import config_path
+from docsearch.config.hotkey_setting import read_hotkey
 from docsearch.config.render import render_settings
 from docsearch.config.settings import (
     AgentSettings,
@@ -57,6 +58,7 @@ _TOP_KEYS: frozenset[str] = frozenset(
         "folder_names",
         "folder_pane_open",
         "cards_sizes",
+        "hotkey",
     }
 )
 _CLASSIFY_KEYS: frozenset[str] = frozenset({"min_text_chars", "mixed_image_coverage"})
@@ -291,4 +293,5 @@ def _parse(raw: Mapping[str, Any], path: Path) -> Settings:
         folder_names=_folder_names(raw, path),
         folder_pane_open=top.get_optional_bool("folder_pane_open"),
         cards_sizes=top.get_ints("cards_sizes", defaults.cards_sizes),
+        hotkey=read_hotkey(raw, defaults.hotkey),
     )
