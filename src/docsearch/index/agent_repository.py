@@ -1,6 +1,7 @@
-"""SQL for the ``agent_clients`` table (migration 0010, M12-T01).
+"""SQL for the ``agent_clients`` table (migration 0010, M12-T01) and ``agent_activity``
+(migration 0012, M14-T17).
 
-Every statement that touches ``agent_clients`` lives here. Methods take and return domain
+Every statement that touches these tables lives here. Methods take and return domain
 values. Writes run on the open transaction of their connection (:class:`UnitOfWork` opens it).
 Names are matched case-insensitively through the column collation. Nothing here logs.
 """
@@ -11,7 +12,7 @@ import sqlite3
 from collections.abc import Sequence
 from datetime import datetime
 
-from docsearch.domain.agent import AgentClient, AgentClientState
+from docsearch.domain.agent import ACTIVITY_LIMIT, AgentCall, AgentClient, AgentClientState
 from docsearch.index.codec import from_db_time, to_db_time
 from docsearch.index.db import IndexDatabaseError
 
@@ -86,6 +87,14 @@ class AgentClientRepository:
         )
         return cursor.rowcount == 1
 
+    def remove_text(self, name: str) -> bool:
+        """Clear the text access of an approved client; False when ``name`` is not approved."""
+        cursor = self._conn.execute(
+            "UPDATE agent_clients SET text_allowed = 0 WHERE name = ? AND state = ?",
+            (name, str(AgentClientState.APPROVED)),
+        )
+        return cursor.rowcount == 1
+
     def touch(self, name: str, now: datetime) -> bool:
         """Set ``last_used`` to ``now``; False when no row has ``name``."""
         cursor = self._conn.execute(
@@ -97,3 +106,38 @@ class AgentClientRepository:
         """All clients: pending first, then approved, then revoked; each group by name."""
         rows = self._conn.execute(f"SELECT {_COLUMNS} FROM agent_clients {_ORDER}").fetchall()
         return tuple(_client_from_row(tuple(row)) for row in rows)
+
+
+class AgentActivityRepository:
+    """Rows of ``agent_activity``. ``add`` keeps only the newest ``ACTIVITY_LIMIT`` rows."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+
+    def add(self, call: AgentCall) -> None:
+        """Record one call and drop the rows older than the newest ``ACTIVITY_LIMIT``."""
+        self._conn.execute(
+            "INSERT INTO agent_activity (at, client, tool, allowed) VALUES (?, ?, ?, ?)",
+            (to_db_time(call.at), call.client, call.tool, int(call.allowed)),
+        )
+        self._conn.execute(
+            "DELETE FROM agent_activity WHERE id NOT IN "
+            "(SELECT id FROM agent_activity ORDER BY id DESC LIMIT ?)",
+            (ACTIVITY_LIMIT,),
+        )
+
+    def newest(self, limit: int) -> tuple[AgentCall, ...]:
+        """The newest ``limit`` calls, newest first."""
+        rows = self._conn.execute(
+            "SELECT at, client, tool, allowed FROM agent_activity ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+        return tuple(
+            AgentCall(
+                at=from_db_time(str(row[0])),
+                client=str(row[1]),
+                tool=str(row[2]),
+                allowed=int(str(row[3])) == 1,
+            )
+            for row in rows
+        )

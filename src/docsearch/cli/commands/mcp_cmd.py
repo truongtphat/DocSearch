@@ -14,8 +14,10 @@ import typer
 
 from docsearch.cli.commands.mcp_output import (
     ClientsView,
+    activity_dict,
     ask_yes,
     client_dict,
+    print_activity_text,
     print_clients_text,
     show_warning,
 )
@@ -127,10 +129,26 @@ def disable(ctx: typer.Context) -> None:
 
 
 @mcp_app.command("clients")
-def clients(ctx: typer.Context) -> None:
+def clients(
+    ctx: typer.Context,
+    activity: Annotated[
+        bool,
+        typer.Option(
+            "--activity",
+            help="Show the recent tool calls, newest first, instead of the apps.",
+        ),
+    ] = False,
+) -> None:
     """List the agent apps that connected, with their approval state."""
     cli = get_context(ctx)
     service = access_service(cli)
+    if activity:
+        calls = call_or_exit(service.recent_calls)
+        if cli.as_json:
+            print_json({"activity": [activity_dict(call) for call in calls]})
+        else:
+            print_activity_text(calls)
+        return
     view = call_or_exit(lambda: _snapshot(service, cli))
     if cli.as_json:
         print_json(

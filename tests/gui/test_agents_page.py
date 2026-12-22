@@ -1,14 +1,15 @@
-"""The AI agents tab of Settings and its page (M12-T06), offscreen, on a fake service.
+"""The AI agents tab of Settings and its page (M12-T06, M14-T17), offscreen, on a fake service.
 
 The view model is real (``AgentsViewModel`` with a synchronous runner) over ``FakeAgents``; the
-warning answers come from ``FakeAsk``, so no dialog is ever run. Agent app names are synthetic.
+warning answers come from ``FakeAsk`` and the revoke answers from ``FakeConfirm``, so no dialog is
+ever run. Agent app names are synthetic.
 """
 
 from __future__ import annotations
 
 import pytest
 from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import QLabel, QPushButton, QTableWidget, QTabWidget, QWidget
+from PySide6.QtWidgets import QLabel, QPushButton, QTabWidget, QWidget
 from pytestqt.qtbot import QtBot
 
 from docsearch.common.errors import DocSearchError
@@ -17,12 +18,14 @@ from docsearch.domain.agent import WARNING_VERSION, AgentClientState
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel, AgentWarning, ConnectSnippets
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
+from docsearch.gui.views.agent_card import AgentCardWidget
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agents_page import AgentsPage
 from docsearch.gui.views.settings import SettingsDialog
+from docsearch.gui.widgets.agent_banner import AgentBanner
 from docsearch.services.agent_access import AgentClientNotFoundError
 from tests.gui.search_fakes import english_catalog, sync_runner
-from tests.gui.test_agents_vm import APP, HELPER, NOW, FakeAgents, _apps, _client
+from tests.gui.test_agents_vm import APP, HELPER, FakeAgents, _apps, _client
 from tests.gui.test_settings_vm import FakeIndexer, FakeMaintenance, FakeSave, Log
 
 pytestmark = pytest.mark.gui
@@ -31,6 +34,8 @@ OTHER = "Other Agent"
 OLD = "Old Agent"
 FAILED_TEXT = "DocSearch could not save the change. See the log."
 NOT_FOUND_TEXT = "This agent app is no longer in the list."
+NONE_YET = "No agent app has connected yet."
+WARNING_CHANGED = "The warning changed. Turn access on again to accept it."
 
 
 class FakeAsk:
@@ -45,15 +50,33 @@ class FakeAsk:
         return self.answers.pop(0) if self.answers else True
 
 
+class FakeConfirm:
+    """Records the apps a revoke was asked for and gives one answer for all of them."""
+
+    def __init__(self, answer: bool = True) -> None:
+        self.answer = answer
+        self.asked: list[str] = []
+
+    def __call__(self, name: str) -> bool:
+        self.asked.append(name)
+        return self.answer
+
+
 def _page(
     qtbot: QtBot,
     fake: FakeAgents,
     ask: FakeAsk | None = None,
     catalog: Catalog | None = None,
+    confirm: FakeConfirm | None = None,
 ) -> tuple[AgentsPage, AgentsViewModel]:
     vm = AgentsViewModel(fake, runner=sync_runner)
     vm.refresh()
-    page = AgentsPage(vm, english_catalog() if catalog is None else catalog, ask=ask)
+    page = AgentsPage(
+        vm,
+        english_catalog() if catalog is None else catalog,
+        ask=ask,
+        confirm=confirm,
+    )
     qtbot.addWidget(page)
     return page, vm
 
@@ -72,14 +95,10 @@ def _label(page: QWidget, text: str) -> QLabel:
     raise AssertionError(f"no label with the text {text!r}")
 
 
-def _enabled(page: QWidget, texts: tuple[str, str, str]) -> tuple[bool, bool, bool]:
-    first, second, third = (_button(page, text).isEnabled() for text in texts)
-    return first, second, third
-
-
-APPROVE, ALLOW, REVOKE = "Approve", "Allow text…", "Revoke"
-NONE_YET = "No agent app has connected yet."
-WARNING_CHANGED = "The warning changed. Turn access on again to accept it."
+def _card(page: AgentsPage, name: str) -> AgentCardWidget:
+    matches = [card for card in page.card_widgets() if card.name == name]
+    assert len(matches) == 1, name
+    return matches[0]
 
 
 def test_turn_on_asks_once_and_enables_once(qtbot: QtBot) -> None:
@@ -103,64 +122,100 @@ def test_declined_turn_on_calls_nothing_and_leaves_no_consent(qtbot: QtBot) -> N
     assert vm.state.enabled is False
 
 
-def test_approve_shows_one_warning(qtbot: QtBot) -> None:
+def test_details_switch_on_shows_one_warning(qtbot: QtBot) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     ask = FakeAsk()
     page, _vm = _page(qtbot, fake, ask)
-    page.select_agent(APP)
-    _button(page, APPROVE).click()
+    _card(page, APP).details_switch.click()
     assert ask.asked == [AgentWarning.CLOUD]
     assert fake.calls == [("approve", APP, False, WARNING_VERSION)]
 
 
-def test_allow_text_shows_two_warnings(qtbot: QtBot) -> None:
+def test_text_switch_on_shows_two_warnings(qtbot: QtBot) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     ask = FakeAsk()
     page, _vm = _page(qtbot, fake, ask)
-    page.select_agent(APP)
-    _button(page, ALLOW).click()
+    _card(page, OTHER).text_switch.click()
     assert ask.asked == [AgentWarning.CLOUD, AgentWarning.TEXT]
-    assert fake.calls == [("approve", APP, True, WARNING_VERSION)]
+    assert fake.calls == [("approve", OTHER, True, WARNING_VERSION)]
 
 
-def test_declining_the_text_warning_changes_nothing(qtbot: QtBot) -> None:
+def test_declining_the_text_warning_changes_nothing_and_puts_the_switch_back(
+    qtbot: QtBot,
+) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     ask = FakeAsk(True, False)
     page, vm = _page(qtbot, fake, ask)
-    page.select_agent(APP)
-    _button(page, ALLOW).click()
+    _card(page, OTHER).text_switch.click()
     assert ask.asked == [AgentWarning.CLOUD, AgentWarning.TEXT]
     assert fake.calls == []
     assert vm.consent is None
+    assert _card(page, OTHER).text_switch.isChecked() is False
 
 
-def test_revoke_and_turn_off_ask_nothing(qtbot: QtBot) -> None:
+def test_text_switch_off_keeps_the_file_details_without_a_warning(qtbot: QtBot) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     ask = FakeAsk()
     page, _vm = _page(qtbot, fake, ask)
-    page.select_agent(HELPER)
-    _button(page, REVOKE).click()
+    _card(page, HELPER).text_switch.click()
+    assert ask.asked == []
+    assert fake.calls == [("remove_text", HELPER)]
+
+
+def test_details_switch_off_revokes_after_confirmation_and_turn_off_asks_nothing(
+    qtbot: QtBot,
+) -> None:
+    fake = FakeAgents(_apps(), enabled=True)
+    ask = FakeAsk()
+    confirm = FakeConfirm(True)
+    page, _vm = _page(qtbot, fake, ask, confirm=confirm)
+    _card(page, HELPER).details_switch.click()
     _button(page, "Turn off").click()
     assert ask.asked == []
+    assert confirm.asked == [HELPER]
     assert fake.calls == [("revoke", HELPER), ("disable",)]
 
 
+def test_cancelled_revoke_changes_nothing_and_puts_the_switch_back(qtbot: QtBot) -> None:
+    fake = FakeAgents(_apps(), enabled=True)
+    confirm = FakeConfirm(False)
+    page, _vm = _page(qtbot, fake, confirm=confirm)
+    _card(page, HELPER).details_switch.click()
+    _card(page, HELPER).revoke_button.click()
+    assert confirm.asked == [HELPER, HELPER]
+    assert fake.calls == []
+    assert _card(page, HELPER).details_switch.isChecked() is True
+
+
+def test_revoke_button_asks_then_revokes_only_for_approved_apps(qtbot: QtBot) -> None:
+    fake = FakeAgents(_apps(), enabled=True)
+    confirm = FakeConfirm(True)
+    page, _vm = _page(qtbot, fake, confirm=confirm)
+    assert _card(page, OLD).revoke_button.isHidden() is True
+    _card(page, HELPER).revoke_button.click()
+    assert confirm.asked == [HELPER]
+    assert fake.calls == [("revoke", HELPER)]
+
+
 @pytest.mark.parametrize(
-    ("selected", "expected"),
+    ("name", "expected"),
     [
-        (APP, (True, True, True)),  # pending: approve, allow text, revoke
-        (HELPER, (False, False, True)),  # approved with text: only revoke
-        (OTHER, (False, True, True)),  # approved with details: allow text, revoke
-        (OLD, (True, True, False)),  # revoked: approve, allow text
-        ("", (False, False, False)),  # no selection: all disabled
+        (HELPER, (True, True, True, True)),  # approved with text
+        (OTHER, (True, False, True, True)),  # approved with file details only
+        (APP, (False, False, False, True)),  # pending: no switch on, can be declined
+        (OLD, (False, False, False, False)),  # revoked: switches off, text disabled
     ],
 )
-def test_buttons_follow_the_selected_row(
-    qtbot: QtBot, selected: str, expected: tuple[bool, bool, bool]
+def test_switches_follow_the_app_state(
+    qtbot: QtBot, name: str, expected: tuple[bool, bool, bool, bool]
 ) -> None:
     page, _vm = _page(qtbot, FakeAgents(_apps(), enabled=True))
-    page.select_agent(selected)
-    assert _enabled(page, (APPROVE, ALLOW, REVOKE)) == expected
+    card = _card(page, name)
+    details, text, text_enabled, revoke_offered = expected
+    assert card.details_switch.isChecked() is details
+    assert card.text_switch.isChecked() is text
+    assert card.text_switch.isEnabled() is text_enabled
+    assert card.revoke_button.isHidden() is (not revoke_offered)
 
 
 @pytest.mark.parametrize(
@@ -173,9 +228,8 @@ def test_buttons_follow_the_selected_row(
 def test_error_label_shows_the_failure(qtbot: QtBot, failure: DocSearchError, message: str) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     fake.fail_with = failure
-    page, _vm = _page(qtbot, fake)
-    page.select_agent(HELPER)
-    _button(page, REVOKE).click()
+    page, _vm = _page(qtbot, fake, confirm=FakeConfirm(True))
+    _card(page, HELPER).revoke_button.click()
     assert _label(page, message).isHidden() is False
 
 
@@ -186,37 +240,31 @@ def test_empty_list_shows_the_none_yet_label(qtbot: QtBot) -> None:
     assert _label(full_page, NONE_YET).isHidden() is True
 
 
-def test_table_shows_the_five_columns(qtbot: QtBot) -> None:
+def test_each_card_shows_its_name_and_status(qtbot: QtBot) -> None:
     page, _vm = _page(qtbot, FakeAgents(_apps(), enabled=True))
-    table = page.findChild(QTableWidget)
-    assert table is not None
-    assert table.columnCount() == 5
-    assert [table.item(0, c).text() for c in range(5)] == [
-        APP,
-        "0.1",
-        "Waiting for approval",
-        "None",
-        english_catalog().t("agents.never"),
-    ]
-    helper_row = [table.item(r, 0).text() for r in range(table.rowCount())].index(HELPER)
-    last_used = NOW.astimezone().strftime("%Y-%m-%d %H:%M")
-    assert [table.item(helper_row, c).text() for c in (2, 3, 4)] == [
-        "Approved",
-        "File details and text",
-        last_used,
-    ]
+    page.resize(720, 600)
+    page.show()
+    pill = _card(page, APP).status_pill
+    assert pill.text() == "Waiting for approval"
+    assert _card(page, HELPER).status_pill.text() == "Approved"
+    assert _card(page, OLD).status_pill.text() == "Revoked"
+    assert _card(page, APP).name_label.text() == APP
 
 
-def test_selection_is_kept_across_redraws(qtbot: QtBot) -> None:
+def test_cards_are_kept_when_the_data_is_unchanged(qtbot: QtBot) -> None:
     fake = FakeAgents(_apps(), enabled=True)
     page, vm = _page(qtbot, fake)
-    page.select_agent(APP)
+    before = {card.name: card for card in page.card_widgets()}
     fake.clients_list.insert(0, _client("New Agent", AgentClientState.PENDING))
     vm.refresh()
-    table = page.findChild(QTableWidget)
-    assert table is not None
-    assert table.item(table.currentRow(), 0).text() == APP
-    assert _button(page, APPROVE).isEnabled() is True
+    after = {card.name: card for card in page.card_widgets()}
+    assert "New Agent" in after
+    assert after[APP] is before[APP]
+    assert after[HELPER] is before[HELPER]
+    assert page.card_widgets()[0].name == "New Agent"
+    vm.refresh()
+    again = {card.name: card for card in page.card_widgets()}
+    assert all(again[name] is after[name] for name in after)
 
 
 def test_warning_changed_label_shows_only_when_on_with_an_old_warning(qtbot: QtBot) -> None:
@@ -246,9 +294,8 @@ def test_language_switch_re_texts_the_page(qtbot: QtBot) -> None:
     page, _vm = _page(qtbot, FakeAgents(_apps(), enabled=True), catalog=catalog)
     catalog.set_language("vi")
     assert _button(page, "Tắt").isEnabled() is True
-    table = page.findChild(QTableWidget)
-    assert table is not None
-    assert table.horizontalHeaderItem(0).text() == "Tên"
+    assert _card(page, HELPER).details_switch.text() == "Tìm và xem thông tin tệp"
+    assert page.activity_view().header_text(0) == "Thời gian"
 
 
 def test_connect_dialog_shows_three_snippets_and_copies_one(qtbot: QtBot) -> None:
@@ -293,3 +340,30 @@ def test_settings_without_agents_has_no_agents_tab(qtbot: QtBot) -> None:
     dialog = SettingsDialog(vm, catalog)
     qtbot.addWidget(dialog)
     assert dialog.findChild(AgentsPage) is None
+
+
+def test_banner_says_offline_when_off_and_amber_when_on(qtbot: QtBot) -> None:
+    off_page, _vm = _page(qtbot, FakeAgents([], enabled=False))
+    off_banner = off_page.findChild(AgentBanner)
+    assert off_banner is not None
+    assert off_banner.title.text() == "100 % offline"
+    assert off_banner.on is False
+    assert _button(off_page, "Turn on…").isEnabled() is True
+    on_page, _vm2 = _page(qtbot, FakeAgents(_apps(), enabled=True))
+    on_banner = on_page.findChild(AgentBanner)
+    assert on_banner is not None
+    assert on_banner.on is True
+    assert on_banner.title.text() == "Only approved AI apps can search your documents."
+    assert _button(on_page, "Turn off").isEnabled() is True
+
+
+def test_a_pending_app_can_be_declined_without_a_question(qtbot: QtBot) -> None:
+    fake = FakeAgents(_apps(), enabled=True)
+    confirm = FakeConfirm(False)
+    page, _vm = _page(qtbot, fake, confirm=confirm)
+    button = _card(page, APP).revoke_button
+
+    assert button.text() == "Decline"
+    button.click()
+
+    assert fake.calls == [("revoke", APP)]

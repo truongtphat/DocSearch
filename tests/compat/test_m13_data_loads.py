@@ -25,8 +25,9 @@ from docsearch_testkit.golden_gen import build_golden
 from tests.compat.make_fixtures import CONFIG_FIXTURE, FICTIONAL_ROOT
 from tests.gui.parity_support import World, index_set
 
-# The schema version of the M13 build: the last migration it shipped is 0011_invoices.sql.
-M13_SCHEMA_VERSION = 11
+# The schema version after this build opened the index: M13 shipped 0011_invoices.sql, M14 added
+# 0012_agent_activity.sql.
+CURRENT_SCHEMA_VERSION = 12
 # Settings fields that are not config-file keys: ``archives`` (not settable in the file yet,
 # M9-T06) and ``data_dir`` (written only when it is set). The folder pane's settings (M14-T09)
 # are written only when set too: the names table, the pane state and the card widths. The
@@ -88,7 +89,7 @@ def test_m13_index_opens_with_its_migrations_and_no_reindex(m13_index: World) ->
         finally:
             raw.close()
 
-    assert version == M13_SCHEMA_VERSION
+    assert version == CURRENT_SCHEMA_VERSION
 
 
 def test_one_search_runs_on_the_m13_config_and_index(

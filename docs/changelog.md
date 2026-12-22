@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T17 AI apps: status banner, one card per app, recent activity · v0.46.0
+
+- The AI agents section shows a banner (green "100 % offline" when access is off, amber when on) and one card per app with two switches: file details, and document text. The warnings before giving access are unchanged. A waiting app can be declined; revoking asks first.
+- **Recent activity** lists the last 200 tool calls: time, app, tool, allowed or blocked. Queries, arguments, results and document text are never stored. `docsearch mcp clients --activity` prints the same list (also with `--json`).
+- Taking text access away can no longer give access back to an app that was revoked in the meantime.
+- The index gets schema version 12 (`agent_activity`); existing indexes are updated when opened, without reading files again.
+
 ## 2026-12-22 · M14-T16 Settings in five sections, theme choice in the app · v0.45.0
 
 - The Settings tab has five sections: General, Folders and schedule, Scans, AI agents, For IT staff. Every setting is kept and saved as before; the Advanced section is gone.

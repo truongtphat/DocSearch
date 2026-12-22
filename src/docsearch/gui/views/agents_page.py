@@ -1,9 +1,10 @@
-"""The AI agents tab of the Settings window (M12-T06, D-086, D-094).
+"""The AI agents tab of the Settings window (M12-T06, D-086, D-094, M14-T17).
 
-The page draws ``AgentsViewModel`` and forwards clicks. The only logic here is the consent loop:
-each warning the view model asks for is shown in turn, and a declined warning cancels the flow.
-The page reads the switch and the app list on its own one-second timer while it is shown; a
-hidden page does not read (the main window's tick covers the badge).
+The page draws ``AgentsViewModel``: a banner with the switch, one card per agent app with its two
+switches, the recent calls and "How to connect". The only logic here is the consent loop and the
+mapping of a switch click to an action. A click that does not change the model (a declined
+warning, a cancelled confirmation) puts the switch back. The page reads on its own one-second
+timer while it is shown; a hidden page does not read (the main window's tick covers the badge).
 """
 
 from __future__ import annotations
@@ -11,37 +12,21 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Final
 
-from PySide6.QtCore import QTimer
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QHideEvent, QShowEvent
-from PySide6.QtWidgets import (
-    QAbstractItemView,
-    QFrame,
-    QHBoxLayout,
-    QHeaderView,
-    QLabel,
-    QPushButton,
-    QTableWidget,
-    QTableWidgetItem,
-    QVBoxLayout,
-    QWidget,
-)
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QPushButton, QVBoxLayout, QWidget
 
+from docsearch.domain.agent import AgentClientState
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.viewmodels.agents_vm import (
-    AgentRow,
-    AgentsError,
-    AgentsViewModel,
-    AgentWarning,
-)
+from docsearch.gui.viewmodels.agents_cards import AppCard, cards_for
+from docsearch.gui.viewmodels.agents_types import AgentsError, AgentWarning
+from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.views.agent_card import AgentCardWidget, CardHandlers
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agent_warning_dialog import ask_agent_warning
-from docsearch.gui.views.agents_table import (
-    TABLE_HEADER_KEYS,
-    RowActions,
-    actions_for,
-    row_cells,
-)
-from docsearch.gui.widgets.card import Card
+from docsearch.gui.views.agents_activity_view import AgentsActivityView
+from docsearch.gui.views.settings_sections import CONTENT_MAX_WIDTH_PX, scrolled
+from docsearch.gui.widgets.agent_banner import AgentBanner
 
 AGENTS_REFRESH_MS: Final = 1000
 ERROR_KEYS: Final[dict[AgentsError, str]] = {
@@ -50,8 +35,21 @@ ERROR_KEYS: Final[dict[AgentsError, str]] = {
 }
 
 
+def ask_revoke(parent: QWidget, catalog: Catalog, name: str) -> bool:
+    """Ask before revoking ``name``; the name is plain text. True only for the revoke button."""
+    box = QMessageBox(parent)
+    box.setTextFormat(Qt.TextFormat.PlainText)
+    box.setWindowTitle(catalog.t("agents.revoke_title"))
+    box.setText(catalog.t("agents.revoke_question", name=name))
+    box.setInformativeText(catalog.t("agents.revoke_detail"))
+    revoke = box.addButton(catalog.t("agents.revoke"), QMessageBox.ButtonRole.DestructiveRole)
+    box.addButton(catalog.t("agents.keep"), QMessageBox.ButtonRole.RejectRole)
+    box.exec()
+    return box.clickedButton() is revoke
+
+
 class AgentsPage(QWidget):
-    """The switch, the app list with its three actions, and "How to connect"."""
+    """The banner, one card per agent app, the recent calls and "How to connect"."""
 
     def __init__(
         self,
@@ -59,51 +57,40 @@ class AgentsPage(QWidget):
         catalog: Catalog,
         *,
         ask: Callable[[AgentWarning], bool] | None = None,
+        confirm: Callable[[str], bool] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self._vm = vm
         self._catalog = catalog
         self._ask: Callable[[AgentWarning], bool] = ask or self._ask_dialog
-        self._selected: str | None = None
-        self._shown: tuple[str, ...] = ()
-        self._filling = False
+        self._confirm: Callable[[str], bool] = confirm or self._confirm_dialog
+        self._cards: list[AgentCardWidget] = []
+        self._handlers = CardHandlers(
+            details=self._on_details, text=self._on_text, revoke=self._on_revoke
+        )
         self._build()
         self._timer = QTimer(self)
         self._timer.setInterval(AGENTS_REFRESH_MS)
         self._timer.timeout.connect(self._read_now)
         self._unsubscribers = [vm.subscribe(self._redraw), catalog.subscribe(self._apply_texts)]
         self._apply_texts()
-        self._redraw()
 
     # --- building -------------------------------------------------------------------------
     def _build(self) -> None:
+        self._banner = AgentBanner(self)
+        self._banner.toggle.clicked.connect(self._on_toggle)
         self._intro = QLabel(self)
         self._intro.setProperty("role", "muted")
         self._intro.setWordWrap(True)
-        self._status = QLabel(self)
-        self._status.setProperty("role", "title")
-        self._toggle = QPushButton(self)
-        self._toggle.setProperty("primary", True)
-        self._toggle.clicked.connect(self._on_toggle)
         self._warning_changed = QLabel(self)
         self._warning_changed.setWordWrap(True)
-        top = QHBoxLayout()
-        top.addWidget(self._status, 1)
-        top.addWidget(self._toggle)
-        self._table = self._build_table()
+        self._cards_host = QWidget(self)
+        self._cards_box = QVBoxLayout(self._cards_host)
+        self._cards_box.setContentsMargins(0, 0, 0, 0)
         self._none_yet = QLabel(self)
         self._none_yet.setProperty("role", "muted")
-        self._approve = QPushButton(self)
-        self._allow_text = QPushButton(self)
-        self._revoke = QPushButton(self)
-        self._approve.clicked.connect(self._on_approve)
-        self._allow_text.clicked.connect(self._on_allow_text)
-        self._revoke.clicked.connect(self._on_revoke)
-        actions = QHBoxLayout()
-        for button in (self._approve, self._allow_text, self._revoke):
-            actions.addWidget(button)
-        actions.addStretch(1)
+        self._activity = AgentsActivityView(self._catalog, self._vm.turn_activity_page, self)
         self._error = QLabel(self)
         self._error.setWordWrap(True)
         self._connect = QPushButton(self)
@@ -111,31 +98,21 @@ class AgentsPage(QWidget):
         bottom = QHBoxLayout()
         bottom.addStretch(1)
         bottom.addWidget(self._connect)
-        card = Card("", self)
-        card.body().addWidget(self._table)
-        card.body().addWidget(self._none_yet)
-        card.body().addLayout(actions)
-        card.body().addWidget(self._error)
-        layout = QVBoxLayout(self)
+        content = QWidget(self)
+        content.setMaximumWidth(CONTENT_MAX_WIDTH_PX)
+        layout = QVBoxLayout(content)
         layout.addWidget(self._intro)
-        layout.addLayout(top)
+        layout.addWidget(self._banner)
         layout.addWidget(self._warning_changed)
-        layout.addWidget(card, 1)
+        layout.addWidget(self._cards_host)
+        layout.addWidget(self._none_yet)
+        layout.addWidget(self._activity)
+        layout.addWidget(self._error)
         layout.addLayout(bottom)
-
-    def _build_table(self) -> QTableWidget:
-        table = QTableWidget(0, len(TABLE_HEADER_KEYS), self)
-        table.setFrameShape(QFrame.Shape.NoFrame)
-        table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
-        table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
-        table.verticalHeader().setVisible(False)
-        # Every column fits its (translated) header and text; the last one takes the spare width.
-        header = table.horizontalHeader()
-        header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
-        header.setStretchLastSection(True)
-        table.itemSelectionChanged.connect(self._on_selection)
-        return table
+        layout.addStretch(1)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.addWidget(scrolled(content, self))
 
     # --- timer and teardown -----------------------------------------------------------------
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt name
@@ -149,16 +126,17 @@ class AgentsPage(QWidget):
         self._timer.stop()
         super().hideEvent(event)
 
-    def select_agent(self, name: str) -> None:
-        """Select the row of the agent app ``name``; an unknown name clears the selection."""
-        if name in self._shown:
-            self._table.selectRow(self._shown.index(name))
-        else:
-            self._table.clearSelection()
-
     def timer_running(self) -> bool:
         """Whether the page reads on its own timer right now."""
         return self._timer.isActive()
+
+    def card_widgets(self) -> tuple[AgentCardWidget, ...]:
+        """The cards shown now, in service order."""
+        return tuple(self._cards)
+
+    def activity_view(self) -> AgentsActivityView:
+        """The recent calls table of the page."""
+        return self._activity
 
     def dispose(self) -> None:
         """Stop reading and listening; the Settings window is closing."""
@@ -168,75 +146,63 @@ class AgentsPage(QWidget):
 
     def _read_now(self) -> None:
         self._vm.tick(visible=True)
+        self._vm.refresh_activity()
 
     # --- texts and drawing ------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self._intro.setText(self._catalog.t("agents.intro"))
         self._connect.setText(self._catalog.t("agents.connect"))
-        self._approve.setText(self._catalog.t("agents.approve"))
-        self._allow_text.setText(self._catalog.t("agents.allow_text"))
-        self._revoke.setText(self._catalog.t("agents.revoke"))
         self._warning_changed.setText(self._catalog.t("agents.warning_changed"))
         self._none_yet.setText(self._catalog.t("agents.none_yet"))
-        self._table.setHorizontalHeaderLabels([self._catalog.t(k) for k in TABLE_HEADER_KEYS])
+        self._activity.apply_texts()
+        for card in self._cards:
+            card.apply_texts()
         self._redraw()
 
     def _redraw(self) -> None:
         state = self._vm.state
-        self._status.setText(
-            self._catalog.t("agents.status_on" if state.enabled else "agents.status_off")
-        )
+        self._banner.set_on(state.enabled)
+        self._banner.title.setText(self._catalog.t(_banner_key(state.enabled, "title")))
+        self._banner.line.setText(self._catalog.t(_banner_key(state.enabled, "line")))
         toggle_key = "agents.turn_off" if state.enabled else "agents.turn_on"
-        self._toggle.setText(self._catalog.t(toggle_key))
+        self._banner.toggle.setText(self._catalog.t(toggle_key))
         self._warning_changed.setVisible(state.enabled and not state.warning_current)
         self._none_yet.setVisible(state.loaded and not state.rows)
         self._error.setText(self._error_text())
-        self._fill_table(state.rows)
-        self._update_buttons()
+        self._fill_cards(cards_for(state.rows))
+        self._activity.show_page(self._vm.activity_page)
 
     def _error_text(self) -> str:
         error = self._vm.error
         return "" if error is None else self._catalog.t(ERROR_KEYS[error])
 
-    def _fill_table(self, rows: tuple[AgentRow, ...]) -> None:
-        self._filling = True
-        try:
-            self._table.setRowCount(len(rows))
-            for index, row in enumerate(rows):
-                for column, text in enumerate(row_cells(row, self._catalog)):
-                    self._table.setItem(index, column, QTableWidgetItem(text))
-            self._shown = tuple(row.name for row in rows)
-            self._restore_selection()
-        finally:
-            self._filling = False
+    def _fill_cards(self, cards: tuple[AppCard, ...]) -> None:
+        """One card per app. A card of an app that stays is kept and only updated; a new app gets
+        a new card, a gone app loses its card, and the order follows the service."""
+        known = {widget.name: widget for widget in self._cards}
+        widgets: list[AgentCardWidget] = []
+        for card in cards:
+            widget = known.pop(card.name, None)
+            if widget is None:
+                widget = AgentCardWidget(card, self._catalog, self._handlers, self._cards_host)
+            else:
+                widget.update_card(card)
+            widgets.append(widget)
+        for gone in known.values():
+            self._cards_box.removeWidget(gone)
+            gone.deleteLater()
+        if [widget.name for widget in widgets] != [widget.name for widget in self._cards]:
+            for index, widget in enumerate(widgets):
+                self._cards_box.removeWidget(widget)
+                self._cards_box.insertWidget(index, widget)
+        self._cards = widgets
 
-    def _restore_selection(self) -> None:
-        if self._selected is not None and self._selected in self._shown:
-            self._table.selectRow(self._shown.index(self._selected))
-        else:
-            self._selected = None
-            self._table.clearSelection()
-
-    def _update_buttons(self) -> None:
-        actions: RowActions = actions_for(self._selected_row())
-        self._approve.setEnabled(actions.approve)
-        self._allow_text.setEnabled(actions.allow_text)
-        self._revoke.setEnabled(actions.revoke)
-
-    def _selected_row(self) -> AgentRow | None:
-        for row in self._vm.state.rows:
-            if row.name == self._selected:
-                return row
-        return None
+    def _restore_switches(self) -> None:
+        """Put every switch back to the value the model holds (after a declined action)."""
+        for widget in self._cards:
+            widget.sync_switches()
 
     # --- handlers -----------------------------------------------------------------------------
-    def _on_selection(self) -> None:
-        if self._filling:
-            return
-        index = self._table.currentRow()
-        self._selected = self._shown[index] if 0 <= index < len(self._shown) else None
-        self._update_buttons()
-
     def _on_toggle(self) -> None:
         if self._vm.state.enabled:
             self._vm.disable()
@@ -244,19 +210,33 @@ class AgentsPage(QWidget):
         self._vm.start_enable()
         self._run_consent()
 
-    def _on_approve(self) -> None:
-        if self._selected is not None:
-            self._vm.start_approve(self._selected, allow_text=False)
+    def _on_details(self, name: str, on: bool) -> None:
+        if on:
+            self._vm.start_approve(name, allow_text=False)
             self._run_consent()
+        elif self._confirm(name):
+            self._vm.revoke(name)
+        self._restore_switches()
 
-    def _on_allow_text(self) -> None:
-        if self._selected is not None:
-            self._vm.start_approve(self._selected, allow_text=True)
+    def _on_text(self, name: str, on: bool) -> None:
+        if on:
+            self._vm.start_approve(name, allow_text=True)
             self._run_consent()
+        else:
+            self._vm.remove_text(name)
+        self._restore_switches()
 
-    def _on_revoke(self) -> None:
-        if self._selected is not None:
-            self._vm.revoke(self._selected)
+    def _on_revoke(self, name: str) -> None:
+        """Revoke after a confirmation; declining a pending app takes nothing away: no question."""
+        if self._is_pending(name) or self._confirm(name):
+            self._vm.revoke(name)
+        self._restore_switches()
+
+    def _is_pending(self, name: str) -> bool:
+        return any(
+            row.name == name and row.state is AgentClientState.PENDING
+            for row in self._vm.state.rows
+        )
 
     def _on_connect(self) -> None:
         dialog = AgentConnectDialog(self._vm.connect_snippets(), self._catalog, self)
@@ -272,3 +252,10 @@ class AgentsPage(QWidget):
 
     def _ask_dialog(self, warning: AgentWarning) -> bool:
         return ask_agent_warning(self, self._catalog, warning)
+
+    def _confirm_dialog(self, name: str) -> bool:
+        return ask_revoke(self, self._catalog, name)
+
+
+def _banner_key(enabled: bool, part: str) -> str:
+    return f"agents.banner_{'on' if enabled else 'off'}_{part}"

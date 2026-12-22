@@ -83,6 +83,10 @@ class FakeAgents:
         self._act(("approve", name, allow_text, accepted_version))
         return _client(name, AgentClientState.APPROVED, text=allow_text)
 
+    def remove_text(self, name: str) -> AgentClient:
+        self._act(("remove_text", name))
+        return _client(name, AgentClientState.APPROVED)
+
     def revoke(self, name: str) -> AgentClient:
         self._act(("revoke", name))
         return _client(name, AgentClientState.REVOKED)

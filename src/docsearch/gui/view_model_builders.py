@@ -43,15 +43,17 @@ def build_invoices_view_model(container: Container, catalog: Catalog) -> Invoice
 
 def build_agents_view_model(config_file: Path | None) -> AgentsViewModel:
     """The AI agents section (M12-T05): the agent access service on the config file given."""
+    service = AgentAccessService(
+        load=config_loader(config_file),
+        save=config_saver(config_file),
+    )
     return AgentsViewModel(
-        AgentAccessService(
-            load=config_loader(config_file),
-            save=config_saver(config_file),
-        ),
+        service,
         runner=PoolRunner(),
         launch=lambda: running_launch_command(
             config_file.absolute() if config_file is not None else None
         ),
+        activity=service.recent_calls,
     )
 
 

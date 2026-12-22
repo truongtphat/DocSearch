@@ -1,26 +1,39 @@
-"""The AI agents settings section's view model (M12-T05, D-086, D-094). No Qt.
+"""The AI agents settings section's view model (M12-T05, D-086, D-094, M14-T17). No Qt.
 
-It shows the on/off switch, the agent apps with a pending count for the top-bar badge, and the
-"How to connect" snippets. Enabling access and approving an app with text go through a consent
-flow: each warning must be accepted in turn, and only then does the service call run. The
-service still checks the accepted warning version itself. Reads happen through the runner; while
-the app is hidden only every ``hidden_every``-th shell tick reads.
+It shows the on/off switch, the agent apps with a pending count for the top-bar badge, the
+recent tool calls and the "How to connect" snippets. Enabling access and approving an app with
+text go through a consent flow: each warning must be accepted in turn, and only then does the
+service call run. The service still checks the accepted warning version itself. Reads happen
+through the runner; while the app is hidden only every ``hidden_every``-th shell tick reads the
+switch and the apps, and the recent calls are read only when the page asks for them.
 """
 
 from __future__ import annotations
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, replace
-from datetime import datetime
-from enum import StrEnum
-from typing import Final, Protocol
+from dataclasses import replace
+from typing import Final
 
-from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
-from docsearch.domain.agent import WARNING_VERSION, AgentAccess, AgentClient, AgentClientState
+from docsearch.domain.agent import (
+    WARNING_VERSION,
+    AgentCall,
+    AgentClientState,
+)
+from docsearch.gui.viewmodels.agents_activity import ActivityPage, activity_page
+from docsearch.gui.viewmodels.agents_mapping import Reading, attempt, row_of
+from docsearch.gui.viewmodels.agents_types import (
+    AgentRow,
+    AgentsError,
+    AgentSource,
+    AgentsState,
+    AgentWarning,
+    ConnectSnippets,
+    Consent,
+    ConsentAction,
+)
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
-from docsearch.services.agent_access import AgentClientNotFoundError
 from docsearch.services.agent_setup import (
     LaunchCommand,
     code_snippet,
@@ -33,162 +46,27 @@ HIDDEN_EVERY: Final = 10
 
 _LOG = logging.getLogger("docsearch.agents")
 
-
-class AgentSource(Protocol):
-    """The part of ``AgentAccessService`` the agents section uses."""
-
-    def is_enabled(self) -> bool:
-        """Whether agent access is switched on."""
-        ...
-
-    def warning_current(self) -> bool:
-        """Whether the accepted warning is the current version."""
-        ...
-
-    def enable(self, accepted_version: int | None) -> None:
-        """Switch agent access on; the warning version must be the current one."""
-        ...
-
-    def disable(self) -> None:
-        """Switch agent access off."""
-        ...
-
-    def clients(self) -> tuple[AgentClient, ...]:
-        """Every agent app that connected, in the order the service gives."""
-        ...
-
-    def approve(self, name: str, *, allow_text: bool, accepted_version: int | None) -> AgentClient:
-        """Approve an agent app, with or without document text."""
-        ...
-
-    def revoke(self, name: str) -> AgentClient:
-        """Revoke an agent app's access."""
-        ...
+__all__ = [
+    "HIDDEN_EVERY",
+    "AgentRow",
+    "AgentSource",
+    "AgentWarning",
+    "AgentsError",
+    "AgentsState",
+    "AgentsViewModel",
+    "ConnectSnippets",
+    "Consent",
+    "ConsentAction",
+]
 
 
-class AgentWarning(StrEnum):
-    """The warnings the user must accept. The GUI maps each to its text."""
-
-    CLOUD = "cloud"
-    TEXT = "text"
-
-
-class ConsentAction(StrEnum):
-    """The action a consent flow leads to."""
-
-    ENABLE = "enable"
-    APPROVE = "approve"
-
-
-class AgentsError(StrEnum):
-    """Why the last action failed. ``None`` on the view model means it did not fail."""
-
-    NOT_FOUND = "not_found"
-    FAILED = "failed"
-
-
-@dataclass(frozen=True, slots=True)
-class AgentRow:
-    """One agent app in the list.
-
-    Attributes:
-        name: The app's name as it connected.
-        version: The version the app reported (not proof of identity).
-        state: Pending, approved or revoked.
-        access: Text if approved with text, details if approved, otherwise none.
-        last_used: When the app last made a call, or ``None``.
-    """
-
-    name: str
-    version: str
-    state: AgentClientState
-    access: AgentAccess
-    last_used: datetime | None
-
-
-@dataclass(frozen=True, slots=True)
-class AgentsState:
-    """What the agents section shows.
-
-    Attributes:
-        enabled: Whether agent access is switched on.
-        warning_current: Whether the accepted warning is the current version.
-        rows: The agent apps, in the order the service returns them.
-        pending_count: Rows waiting for approval: the number on the top-bar badge.
-        loaded: False until the first read finished.
-    """
-
-    enabled: bool
-    warning_current: bool
-    rows: tuple[AgentRow, ...]
-    pending_count: int
-    loaded: bool
-
-
-@dataclass(frozen=True, slots=True)
-class Consent:
-    """A consent flow in progress.
-
-    Attributes:
-        action: What the flow leads to.
-        name: The agent app for an approval; ``None`` for the switch.
-        allow_text: Whether the approval includes document text.
-        warnings: The warnings still to accept; the first one is the one to show now.
-    """
-
-    action: ConsentAction
-    name: str | None
-    allow_text: bool
-    warnings: tuple[AgentWarning, ...]
-
-
-@dataclass(frozen=True, slots=True)
-class ConnectSnippets:
-    """The setup snippets of "How to connect" for the three kinds of agent app."""
-
-    desktop: str
-    code: str
-    generic: str
-
-
-@dataclass(frozen=True, slots=True)
-class _Reading:
-    enabled: bool
-    warning_current: bool
-    clients: tuple[AgentClient, ...]
-
-
-def _access(client: AgentClient) -> AgentAccess:
-    if client.state is not AgentClientState.APPROVED:
-        return AgentAccess.NONE
-    return AgentAccess.TEXT if client.text_allowed else AgentAccess.DETAILS
-
-
-def _row(client: AgentClient) -> AgentRow:
-    return AgentRow(
-        name=client.name,
-        version=client.version_seen,
-        state=client.state,
-        access=_access(client),
-        last_used=client.last_used,
-    )
-
-
-def _attempt(work: Callable[[], object]) -> AgentsError | None:
-    """Run one action; a failure gives its code. Only the class name is logged."""
-    try:
-        work()
-    except AgentClientNotFoundError as exc:
-        _LOG.warning("agent action failed: %s", type(exc).__name__)
-        return AgentsError.NOT_FOUND
-    except DocSearchError as exc:
-        _LOG.warning("agent action failed: %s", type(exc).__name__)
-        return AgentsError.FAILED
-    return None
+def _no_calls() -> tuple[AgentCall, ...]:
+    return ()
 
 
 class AgentsViewModel:
-    """The AI agents section: the switch, the app list, the consent flows and the snippets."""
+    """The AI agents section: the switch, the app list, the recent calls, the consent flows and
+    the snippets. ``activity`` gives the recent calls, newest first (none when not given)."""
 
     def __init__(
         self,
@@ -197,6 +75,7 @@ class AgentsViewModel:
         runner: Runner = run_now,
         launch: Callable[[], LaunchCommand] = lambda: running_launch_command(None),
         hidden_every: int = HIDDEN_EVERY,
+        activity: Callable[[], tuple[AgentCall, ...]] = _no_calls,
     ) -> None:
         if hidden_every < 1:
             raise ValueError("hidden_every must be at least 1")
@@ -204,9 +83,13 @@ class AgentsViewModel:
         self._runner = runner
         self._launch = launch
         self._every = hidden_every
+        self._activity = activity
         self._hidden_ticks = 0
         self._busy = False
         self._again = False
+        self._calls_busy = False
+        self._calls: tuple[AgentCall, ...] = ()
+        self._calls_index = 0
         self._state = AgentsState(
             enabled=False, warning_current=False, rows=(), pending_count=0, loaded=False
         )
@@ -220,6 +103,11 @@ class AgentsViewModel:
     def state(self) -> AgentsState:
         """The switch and the app list, as read by the last refresh."""
         return self._state
+
+    @property
+    def activity_page(self) -> ActivityPage:
+        """The page of recent calls the page shows now (the last read, newest first)."""
+        return activity_page(self._calls, self._calls_index)
 
     @property
     def consent(self) -> Consent | None:
@@ -239,7 +127,7 @@ class AgentsViewModel:
         return self._error
 
     def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
-        """Call ``callback`` after the state, consent or error changed; returns an unsubscribe."""
+        """Call ``callback`` after the state, calls, consent or error changed; unsubscribes."""
         return self._changed.subscribe(lambda _none: callback())
 
     def connect_snippets(self) -> ConnectSnippets:
@@ -248,6 +136,11 @@ class AgentsViewModel:
         return ConnectSnippets(
             desktop=desktop_snippet(cmd), code=code_snippet(cmd), generic=generic_snippet(cmd)
         )
+
+    def turn_activity_page(self, step: int) -> None:
+        """Show the page ``step`` pages away from the current one (clamped to the pages)."""
+        self._calls_index = self.activity_page.page + step
+        self._changed.notify(None)
 
     # --- reads --------------------------------------------------------------------------
 
@@ -263,6 +156,13 @@ class AgentsViewModel:
         self._busy = True
         self._runner(lambda: guarded(self._read), self._apply_read)
 
+    def refresh_activity(self) -> None:
+        """Read the recent calls through the runner. Only the page calls this, while it shows."""
+        if self._calls_busy:
+            return
+        self._calls_busy = True
+        self._runner(lambda: guarded(self._activity), self._apply_activity)
+
     def tick(self, *, visible: bool) -> None:
         """Called on every shell tick: read when visible; when hidden, only every Nth tick."""
         if visible:
@@ -272,14 +172,14 @@ class AgentsViewModel:
         if (self._hidden_ticks - 1) % self._every == 0:
             self.refresh()
 
-    def _read(self) -> _Reading:
-        return _Reading(
+    def _read(self) -> Reading:
+        return Reading(
             enabled=self._service.is_enabled(),
             warning_current=self._service.warning_current(),
             clients=self._service.clients(),
         )
 
-    def _apply_read(self, reading: _Reading | None) -> None:
+    def _apply_read(self, reading: Reading | None) -> None:
         self._busy = False
         if reading is not None:
             self._store(reading)
@@ -287,8 +187,8 @@ class AgentsViewModel:
             self._again = False
             self.refresh()
 
-    def _store(self, reading: _Reading) -> None:
-        rows = tuple(_row(client) for client in reading.clients)
+    def _store(self, reading: Reading) -> None:
+        rows = tuple(row_of(client) for client in reading.clients)
         self._state = AgentsState(
             enabled=reading.enabled,
             warning_current=reading.warning_current,
@@ -297,6 +197,12 @@ class AgentsViewModel:
             loaded=True,
         )
         self._changed.notify(None)
+
+    def _apply_activity(self, calls: tuple[AgentCall, ...] | None) -> None:
+        self._calls_busy = False
+        if calls is not None:
+            self._calls = calls
+            self._changed.notify(None)
 
     # --- the switch -----------------------------------------------------------------------
 
@@ -340,6 +246,10 @@ class AgentsViewModel:
         """Revoke an agent app, then read again."""
         self._act(lambda: self._service.revoke(name))
 
+    def remove_text(self, name: str) -> None:
+        """Keep an approved app's file details and drop its text access. No warning is needed."""
+        self._act(lambda: self._service.remove_text(name))
+
     def _run_consent(self, consent: Consent) -> None:
         name = consent.name
         if name is None:
@@ -354,7 +264,7 @@ class AgentsViewModel:
 
     def _act(self, work: Callable[[], object]) -> None:
         self._set_error(None)
-        self._runner(lambda: _attempt(work), self._finish_action)
+        self._runner(lambda: attempt(work), self._finish_action)
 
     def _finish_action(self, error: AgentsError | None) -> None:
         self._set_error(error)

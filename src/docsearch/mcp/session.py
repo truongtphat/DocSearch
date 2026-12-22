@@ -16,8 +16,8 @@ from typing import Final
 from docsearch import __version__
 from docsearch.agent_tools.base import ToolRegistry
 from docsearch.domain.agent import AgentAccess
-from docsearch.mcp.audit import UNKNOWN_TOOL, audit_call
-from docsearch.mcp.calls import CallOutcome, ToolCalls, error_outcome
+from docsearch.mcp.audit import UNKNOWN_TOOL, audit_call, client_label
+from docsearch.mcp.calls import RATE_LABEL, CallOutcome, ToolCalls, error_outcome
 from docsearch.mcp.framing import MAX_MESSAGE_BYTES, encode_message
 from docsearch.mcp.limits import CallRateLimiter
 from docsearch.mcp.protocol import (
@@ -77,6 +77,7 @@ class McpSession:
         self._calls = ToolCalls(registry, access, active_limiter)
         self._clock = clock
         self._legacy = False
+        self._flooding = False  # the last call was rate limited (M14-T17)
         self._legacy_client = ClientInfo(None, "")
         self._seen: set[tuple[str, str]] = set()
         self._tool_names = frozenset(tool.name for tool in registry.listed(AgentAccess.TEXT))
@@ -217,18 +218,32 @@ class McpSession:
         outcome = self._calls.run(name, arguments, client)
         payload = _tool_payload(outcome, modern)
         if len(encode_message(result(request_id, payload))) > MAX_MESSAGE_BYTES:
-            outcome = error_outcome(TOO_LARGE_MESSAGE, "error")
+            outcome = error_outcome(TOO_LARGE_MESSAGE, "error", allowed=outcome.allowed)
             payload = _tool_payload(outcome, modern)
         elapsed_ms = int((self._clock() - started) * 1000)
+        tool = name if name in self._tool_names else UNKNOWN_TOOL
         audit_call(
             client.name,
-            name if name in self._tool_names else UNKNOWN_TOOL,
+            tool,
             outcome.label,
             outcome.count,
             elapsed_ms,
             text=outcome.text,
         )
+        self._record_activity(client, tool, outcome)
         return result(request_id, payload)
+
+    def _record_activity(self, client: ClientInfo, tool: str, outcome: CallOutcome) -> None:
+        """Keep the call in the recent activity. A run of rate-limited calls is kept once."""
+        flooding = outcome.label == RATE_LABEL
+        repeated = flooding and self._flooding
+        self._flooding = flooding
+        if repeated:
+            return
+        try:
+            self._access.record_call(client_label(client.name), tool, outcome.allowed)
+        except Exception as exc:  # a failed write never changes the reply
+            _LOG.error("agent activity not recorded: %s", type(exc).__name__)
 
     # --- clients ----------------------------------------------------------------------
 

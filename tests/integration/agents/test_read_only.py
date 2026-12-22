@@ -6,6 +6,7 @@ from __future__ import annotations
 from docsearch.agent_tools import DOCUMENT_CONTENT_NOTICE
 from tests.integration.agents._agent_index import (
     AgentIndex,
+    activity_rows,
     dict_items,
     file_ids,
     labelled_strings,
@@ -15,7 +16,7 @@ from tests.integration.agents._agent_index import (
     snapshot,
     standard_calls,
 )
-from tests.unit.mcp._mcp_support import modern, result_of, tool_call
+from tests.unit.mcp._mcp_support import EXAMPLE_AGENT, modern, result_of, tool_call
 
 DETAILS_TOOLS = ["search_documents", "index_status", "get_invoices"]
 TEXT_TOOLS = ["search_documents", "read_page", "index_status", "get_invoices"]
@@ -83,6 +84,24 @@ def test_no_tool_writes_the_index_or_the_documents(agent_index: AgentIndex) -> N
         before = snapshot(agent_index.db, agent_index.docs)
         run_calls(session, calls)
         assert snapshot(agent_index.db, agent_index.docs) == before, f"allow_text={allow_text}"
+
+
+def test_calls_add_only_activity_rows_without_any_content(agent_index: AgentIndex) -> None:
+    for allow_text in (True, False):
+        session, _, _ = session_for(agent_index, allow_text=allow_text)
+        calls = standard_calls(agent_index)
+        known = {row["id"] for row in activity_rows(agent_index.db)}
+        run_calls(session, calls)
+        added = [row for row in activity_rows(agent_index.db) if row["id"] not in known]
+
+        assert added
+        assert len(added) <= len(calls)
+        for row in added:
+            assert set(row) == {"id", "at", "client", "tool", "allowed"}
+            assert row["client"] == EXAMPLE_AGENT
+            assert row["tool"] in {*TEXT_TOOLS, "unknown"}
+            assert row["allowed"] in (0, 1)
+        assert markers_in(str(added), agent_index.truth.markers) == []
 
 
 def test_labelled_strings_marks_only_content_text() -> None:

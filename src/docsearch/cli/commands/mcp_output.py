@@ -14,11 +14,12 @@ import typer
 
 from docsearch.cli.output import print_table
 from docsearch.common.paths import cli_command
-from docsearch.domain.agent import AgentClient
+from docsearch.domain.agent import AgentCall, AgentClient
 
 WRAP_WIDTH = 88
 TIME_FORMAT = "%Y-%m-%d %H:%M"
 CLIENT_HEADERS = ("Name", "Version", "State", "Document text", "First seen", "Last used")
+ACTIVITY_HEADERS = ("Time", "App", "Tool", "Access")
 
 
 @dataclass(frozen=True, slots=True)
@@ -92,3 +93,20 @@ def print_clients_text(view: ClientsView) -> None:
         for client in view.clients
     ]
     print_table(CLIENT_HEADERS, rows)
+
+
+def activity_dict(call: AgentCall) -> dict[str, object]:
+    """The JSON shape of one recorded tool call (``mcp clients --activity --json``)."""
+    return {"at": _iso(call.at), "client": call.client, "tool": call.tool, "allowed": call.allowed}
+
+
+def print_activity_text(calls: tuple[AgentCall, ...]) -> None:
+    """The text view of ``mcp clients --activity``: newest first, as the app shows them."""
+    if not calls:
+        typer.echo("No tool call has been recorded yet.")
+        return
+    rows = [
+        [_local(call.at), call.client, call.tool, "allowed" if call.allowed else "blocked"]
+        for call in calls
+    ]
+    print_table(ACTIVITY_HEADERS, rows)

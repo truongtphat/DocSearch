@@ -13,7 +13,7 @@ from collections.abc import Callable
 from types import TracebackType
 from typing import Self
 
-from docsearch.index.agent_repository import AgentClientRepository
+from docsearch.index.agent_repository import AgentActivityRepository, AgentClientRepository
 from docsearch.index.bookkeeping import FailureRepository, RunRepository
 from docsearch.index.db import IndexDatabaseError, TransactionError
 from docsearch.index.invoice_repository import InvoiceRepository
@@ -47,6 +47,7 @@ class UnitOfWork:
         self.runs = RunRepository(conn)
         self.saved = SavedSearchRepository(conn)
         self.agents = AgentClientRepository(conn)
+        self.activity = AgentActivityRepository(conn)
         self.invoices = InvoiceRepository(conn, _default_fold() if fold is None else fold)
 
     def __enter__(self) -> Self:

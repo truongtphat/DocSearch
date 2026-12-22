@@ -22,14 +22,16 @@ from docsearch.common.paths import cli_command, config_path
 from docsearch.config.loader import load_settings, write_settings
 from docsearch.config.settings import AgentSettings, Settings
 from docsearch.domain.agent import (
+    ACTIVITY_LIMIT,
     WARNING_VERSION,
     AccessDecision,
     AgentAccess,
+    AgentCall,
     AgentClient,
     AgentClientState,
     AgentRefusal,
 )
-from docsearch.index.agent_repository import AgentClientRepository
+from docsearch.index.agent_repository import AgentActivityRepository, AgentClientRepository
 from docsearch.index.db import IndexConnection
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.indexing import open_default_index, utc_now
@@ -197,6 +199,21 @@ class AgentAccessService:
         _LOG.info("agent app revoked: %s", key)
         return client
 
+    def remove_text(self, name: str) -> AgentClient:
+        """Keep an approved app's file details and take its text access away (M14-T17).
+
+        It never gives access: an app that is pending or was revoked meanwhile stays as it is.
+        """
+        key = _clean_name(name)
+
+        def clear_text(repo: AgentClientRepository) -> AgentClient:
+            repo.remove_text(key)
+            return _must_get(repo, key)
+
+        client = self._write(clear_text)
+        _LOG.info("agent app text access removed: %s", key)
+        return client
+
     def clients(self) -> tuple[AgentClient, ...]:
         return self._read(lambda repo: repo.list_all())
 
@@ -227,18 +244,38 @@ class AgentAccessService:
 
     # --- storage ----------------------------------------------------------------------
 
-    def _write[T](self, action: Callable[[AgentClientRepository], T]) -> T:
+    def record_call(self, client: str, tool: str, allowed: bool) -> None:
+        """Keep one tool call in the recent activity: time, client label, tool name, allowed.
+
+        Only these four values are stored. The caller passes the cleaned label and ``unknown``
+        for a tool name that is not registered.
+        """
+        call = AgentCall(at=self._clock(), client=client, tool=tool, allowed=allowed)
+        self._in_unit(lambda uow: uow.activity.add(call))
+
+    def recent_calls(self, limit: int = ACTIVITY_LIMIT) -> tuple[AgentCall, ...]:
+        """The newest calls, newest first. Reads only; takes no write lock."""
+        return self._with_connection(lambda conn: AgentActivityRepository(conn).newest(limit))
+
+    def _in_unit[T](self, action: Callable[[UnitOfWork], T]) -> T:
         """Run ``action`` in one write transaction on a fresh connection."""
         conn = self._connect()
         try:
             with UnitOfWork(conn) as uow:
-                return action(uow.agents)
+                return action(uow)
         finally:
             conn.close()
 
+    def _write[T](self, action: Callable[[AgentClientRepository], T]) -> T:
+        """Run ``action`` on the client table in one write transaction."""
+        return self._in_unit(lambda uow: action(uow.agents))
+
     def _read[T](self, action: Callable[[AgentClientRepository], T]) -> T:
+        return self._with_connection(lambda conn: action(AgentClientRepository(conn)))
+
+    def _with_connection[T](self, action: Callable[[IndexConnection], T]) -> T:
         conn = self._connect()
         try:
-            return action(AgentClientRepository(conn))
+            return action(conn)
         finally:
             conn.close()

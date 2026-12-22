@@ -72,6 +72,20 @@ class AgentClient:
     last_used: datetime | None
 
 
+ACTIVITY_LIMIT: Final = 200  # recent tool calls kept in agent_activity (M14-T17)
+
+
+@dataclass(frozen=True, slots=True)
+class AgentCall:
+    """One recorded tool call: when, which app (cleaned label), which tool, and whether it was
+    allowed. Nothing a client sent beyond these four values is kept."""
+
+    at: datetime
+    client: str
+    tool: str
+    allowed: bool
+
+
 @dataclass(frozen=True, slots=True)
 class AccessDecision:
     """The access an agent app gets now, and the refusal when it gets none."""

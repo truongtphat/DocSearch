@@ -27,16 +27,18 @@ NO_NAME_MESSAGE: Final = (
 )
 RATE_MESSAGE: Final = "Too many calls. Wait a few seconds and try again."
 FAILED_MESSAGE: Final = "DocSearch could not run this tool. See the DocSearch log."
+RATE_LABEL: Final = "rate_limited"
 
 _LOG = logging.getLogger("docsearch.mcp")
 
 
 @dataclass(frozen=True, slots=True)
 class CallOutcome:
-    """What a tool call gives the reply and the audit line.
+    """What a tool call gives the reply, the audit line and the recent activity.
 
     ``label`` is the audit outcome: ok, error, refused:<reason>, refused:no_name,
-    rate_limited or failed.
+    rate_limited or failed. ``allowed`` is True only when access was given and the tool is one
+    that this access may use; a permitted tool that ends in an error is still allowed.
     """
 
     data: dict[str, object]
@@ -44,17 +46,18 @@ class CallOutcome:
     label: str
     count: int
     text: bool
+    allowed: bool
 
 
-def error_outcome(message: str, label: str) -> CallOutcome:
+def error_outcome(message: str, label: str, *, allowed: bool) -> CallOutcome:
     """A refused or failed call: an error result with a fixed message and no content."""
-    return CallOutcome({"error": message}, True, label, 0, False)
+    return CallOutcome({"error": message}, True, label, 0, False, allowed)
 
 
-def failed_outcome(exc: Exception) -> CallOutcome:
+def failed_outcome(exc: Exception, *, allowed: bool) -> CallOutcome:
     """A call that could not run: the fixed message; only the exception's class name is logged."""
     _LOG.error("agent tool failed: %s", type(exc).__name__)
-    return error_outcome(FAILED_MESSAGE, "failed")
+    return error_outcome(FAILED_MESSAGE, "failed", allowed=allowed)
 
 
 class ToolCalls:
@@ -73,15 +76,15 @@ class ToolCalls:
     def run(self, name: str, arguments: Mapping[str, object], client: ClientInfo) -> CallOutcome:
         """Check the limit, the agent name and the access, then run the tool."""
         if not self._limiter.allow():
-            return error_outcome(RATE_MESSAGE, "rate_limited")
+            return error_outcome(RATE_MESSAGE, RATE_LABEL, allowed=False)
         if client.name is None:
-            return error_outcome(NO_NAME_MESSAGE, "refused:no_name")
+            return error_outcome(NO_NAME_MESSAGE, "refused:no_name", allowed=False)
         try:
             decision = self._access.decide(client.name)
         except InvalidAgentNameError:
-            return error_outcome(NO_NAME_MESSAGE, "refused:no_name")
+            return error_outcome(NO_NAME_MESSAGE, "refused:no_name", allowed=False)
         except Exception as exc:  # the database may be busy; the call fails, the server does not
-            return failed_outcome(exc)
+            return failed_outcome(exc, allowed=False)
         if decision.access is AgentAccess.NONE:
             return _refused(client.name, decision)
         return self._execute(name, arguments, decision.access, client.name)
@@ -93,19 +96,24 @@ class ToolCalls:
         access: AgentAccess,
         agent: str,
     ) -> CallOutcome:
+        allowed = self._permitted(name, access)
         try:
             result = self._registry.call(name, arguments, access)
             self._access.touch(agent)
         except Exception as exc:  # a tool bug must not end the server
-            return failed_outcome(exc)
+            return failed_outcome(exc, allowed=allowed)
         label = "error" if result.is_error else "ok"
         return CallOutcome(
-            dict(result.data), result.is_error, label, result.count, result.text_returned
+            dict(result.data), result.is_error, label, result.count, result.text_returned, allowed
         )
+
+    def _permitted(self, name: str, access: AgentAccess) -> bool:
+        """True when the tool is one that this access may list and call."""
+        return any(tool.name == name for tool in self._registry.listed(access))
 
 
 def _refused(agent: str, decision: AccessDecision) -> CallOutcome:
     refusal: AgentRefusal | None = decision.refusal
     if refusal is None:
-        return error_outcome(FAILED_MESSAGE, "failed")
-    return error_outcome(refusal_message(refusal, agent), f"refused:{refusal.value}")
+        return error_outcome(FAILED_MESSAGE, "failed", allowed=False)
+    return error_outcome(refusal_message(refusal, agent), f"refused:{refusal.value}", allowed=False)

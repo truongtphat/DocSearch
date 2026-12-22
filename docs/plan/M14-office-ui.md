@@ -175,12 +175,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every current setting is present and saved as before (settings round-trip tests pass unchanged); no module over 300 lines.
   - **Result:** 2026-12-22 – Settings in five sections (General, Folders and schedule, Scans, AI agents, For IT staff), all saved as before; theme choice applied on Save; memory and processor lines moved to the IT section; settings view model split; desktop tests use a private clipboard; all check.ps1 steps OK, one load-sensitive worker test passed on a rerun alone
 
-- [ ] **M14-T17 · AI agents section and recent activity**
+- [x] **M14-T17 · AI agents section and recent activity**
   - **Files:** `src/docsearch/gui/views/{agents_page,agents_table}.py`, `src/docsearch/index/migrations/00NN_agent_activity.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/services/agent_access.py`, tests
   - **Depends on:** M14-T16
   - **Do:** shield banner (off: green "100 % ngoại tuyến"; on: amber "Chỉ các ứng dụng được duyệt…"), one card per agent app with status pill, the two permission switches (the second still shows the D-086 text warning), danger **Thu hồi quyền** with confirmation. New: the tool server records each call as time, client, tool name and allowed/blocked (never arguments, queries or text), newest 200 kept; shown as **Hoạt động gần đây**; `docsearch mcp clients --activity` prints the same.
   - **Done when:** the M12 access, warning and canary leak tests pass unchanged; a test proves no query or text is stored in the activity table; CLI = app for the activity list.
-  - **Result:**
+  - **Result:** 2026-12-22 – Status banner (off green, on amber), one card per AI app with two switches, decline and revoke, unchanged warnings; the last 200 tool calls recorded as time, app, tool, allowed or blocked only, shown in the app and by mcp clients --activity; removing text access never restores a revoked app; schema 12; all check.ps1 steps OK
 
 - [ ] **M14-T18 · First-run wizard in three steps**
   - **Files:** `src/docsearch/gui/views/wizard.py`, `src/docsearch/gui/viewmodels/wizard_vm.py`, tests

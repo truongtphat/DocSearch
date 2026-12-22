@@ -30,7 +30,7 @@ def audit_call(
     """Log one tool call. ``tool`` must already be the registered name or ``unknown``."""
     _LOG.info(
         "agent call client=%s tool=%s outcome=%s count=%d ms=%d text=%s",
-        _client_label(client),
+        client_label(client),
         tool,
         outcome,
         count,
@@ -39,7 +39,7 @@ def audit_call(
     )
 
 
-def _client_label(client: str | None) -> str:
+def client_label(client: str | None) -> str:
     """The name on one line, control characters made spaces, cut to the name length limit."""
     if client is None:
         return _NO_CLIENT

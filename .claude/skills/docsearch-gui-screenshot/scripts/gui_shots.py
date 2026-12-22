@@ -502,6 +502,11 @@ def seed_agent_apps(config_file: Path) -> None:
     service.seen(SHOT_APP, SHOT_APP_VERSION)
     service.approve(SHOT_APP, allow_text=False, accepted_version=WARNING_VERSION)
     service.seen(SHOT_PENDING_APP, SHOT_PENDING_VERSION)
+    # A few fictional tool calls for the "Recent activity" table (M14-T17): allowed and blocked.
+    service.record_call(SHOT_APP, "search_documents", True)
+    service.record_call(SHOT_APP, "index_status", True)
+    service.record_call(SHOT_APP, "read_page", False)
+    service.record_call(SHOT_PENDING_APP, "search_documents", False)
 
 
 def _capture_agent_dialog(

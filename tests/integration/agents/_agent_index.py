@@ -54,6 +54,7 @@ from tests.unit.mcp._mcp_support import (
     tool_call,
 )
 
+ACTIVITY_TABLE = "agent_activity"
 SCAN_NAME: Final = "canary_scan_01.pdf"
 CANARY_INVOICE_FILE: Final = "canary_invoice_01.xml"
 INVOICE_CANARY: Final = "zqinvoicecanary"
@@ -283,8 +284,23 @@ def run_calls(session: McpSession, requests: list[dict[str, object]]) -> list[Re
     return replies
 
 
+def activity_rows(db: Path) -> list[dict[str, object]]:
+    """Every row of ``agent_activity`` with all its columns, in the order they were added."""
+    conn = sqlite3.connect(str(db))
+    try:
+        cursor = conn.execute(f'SELECT * FROM "{ACTIVITY_TABLE}" ORDER BY id')
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row, strict=True)) for row in cursor.fetchall()]
+    finally:
+        conn.close()
+
+
 def snapshot(db: Path, docs: Path) -> dict[str, object]:
-    """Every table of the index (rows sorted, ``last_used`` blanked), and every file under docs."""
+    """Every table of the index (rows sorted, ``last_used`` blanked), and every file under docs.
+
+    ``agent_activity`` is left out: each call adds its own row there (M14-T17). What those rows
+    may hold is checked by :func:`activity_rows` in ``test_read_only.py``.
+    """
     return {"tables": _tables(db), "documents": _documents(docs)}
 
 
@@ -297,7 +313,7 @@ def _tables(db: Path) -> dict[str, list[tuple[object, ...]]]:
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
             )
         ]
-        return {name: _rows(conn, name) for name in sorted(names)}
+        return {name: _rows(conn, name) for name in sorted(names) if name != ACTIVITY_TABLE}
     finally:
         conn.close()
 

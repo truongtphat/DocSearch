@@ -326,13 +326,15 @@ Read this warning before you turn it on. It is shown in the app too:
 
 *Add DocSearch to your agent app.* Click **How to connect…** in the AI agents settings, or run `docsearch-cli mcp config`. It shows the setup for Claude Desktop, Claude Code and other MCP clients, with the full path of the program on your PC. Full steps, with the snippets, are in [integrations/agents/mcp/README.md](../integrations/agents/mcp/README.md).
 
-*Approve the app.* Start the agent app once. It then appears in Settings → **AI agents** as *Waiting for approval*, and it cannot search until you approve it. A badge in the top bar shows how many apps are waiting. Select the app and click **Approve** (file details) or **Allow text…** (document text, after the second warning). In a terminal: `docsearch-cli mcp approve "app name"`, or add `--allow-text`.
+*Approve the app.* Start the agent app once. It then appears in Settings → **AI agents** as *Waiting for approval*, and it cannot search until you approve it. A badge in the top bar shows how many apps are waiting. On the app's card, tick **Find and view file details** to approve it. Tick **Read document content** too only if it may read document text; the second warning comes first. **Decline** refuses the app. In a terminal: `docsearch-cli mcp approve "app name"`, or add `--allow-text`.
 
 *The app name is self-declared.* An agent app gives its own name to DocSearch. Approving an app means you agree that it may use DocSearch. It does not prove who made the app. Any program that runs as your Windows user can already read the index, so approval is a consent step, not a security boundary.
 
-*Revoke and turn off.* To remove one app, select it and click **Revoke**, or run `docsearch-cli mcp revoke "app name"`. Revoking also removes its text access. To turn all agent access off, click **Turn off** or run `docsearch-cli mcp disable`. Turning it off keeps the approvals.
+*Revoke and turn off.* To remove one app, click **Revoke access** on its card and confirm, or run `docsearch-cli mcp revoke "app name"`. Revoking also removes its text access. To turn all agent access off, click **Turn off** or run `docsearch-cli mcp disable`. Turning it off keeps the approvals.
 
-*Commands at a glance* (terminal): `docsearch-cli mcp serve` (started by the agent app, not by you), `docsearch-cli mcp enable`, `docsearch-cli mcp disable`, `docsearch-cli mcp clients` (list the apps and their state), `docsearch-cli mcp approve`, `docsearch-cli mcp revoke` and `docsearch-cli mcp config` (print the setup snippets).
+*See what the apps did.* **Recent activity** lists the last 200 calls: the time, the app, the tool and whether it was allowed or blocked. What an app searched for and what it received are never recorded. In a terminal: `docsearch-cli mcp clients --activity`.
+
+*Commands at a glance* (terminal): `docsearch-cli mcp serve` (started by the agent app, not by you), `docsearch-cli mcp enable`, `docsearch-cli mcp disable`, `docsearch-cli mcp clients` (list the apps and their state; `--activity` lists their recent calls), `docsearch-cli mcp approve`, `docsearch-cli mcp revoke` and `docsearch-cli mcp config` (print the setup snippets).
 
 *Prefer a local model.* Use text access only with an agent that runs a model on your PC, or with an agent that your company has approved for these documents. Keep file details only for anything else.
 
