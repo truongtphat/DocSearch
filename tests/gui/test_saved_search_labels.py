@@ -9,6 +9,7 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+from PySide6.QtGui import QAction
 from pytestqt.qtbot import QtBot
 
 from docsearch.domain.enums import FileKind
@@ -22,7 +23,7 @@ from docsearch.gui.viewmodels.saved_searches_vm import (
 )
 from docsearch.gui.viewmodels.search_options import OptionsState, describe, filtered_line
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
-from docsearch.gui.widgets.saved_searches_panel import SavedSearchesPanel
+from docsearch.gui.views.history_menu import HistoryMenu
 from docsearch.search.query import MatchType
 from tests.gui.search_fakes import (
     FakeSearchService,
@@ -149,7 +150,7 @@ def test_tooltip_of_a_default_entry_is_just_the_query() -> None:
 
 
 # --- the widget --------------------------------------------------------------------------------
-def _panel(qtbot: QtBot, service: FakeSavedService) -> SavedSearchesPanel:
+def _menu(qtbot: QtBot, service: FakeSavedService) -> HistoryMenu:
     catalog = english_catalog()
     search = SearchViewModel(
         service=FakeSearchService(),
@@ -164,19 +165,29 @@ def _panel(qtbot: QtBot, service: FakeSavedService) -> SavedSearchesPanel:
         index_exists=lambda: True,
         runner=sync_runner,
     )
-    panel = SavedSearchesPanel(saved, catalog)
-    qtbot.addWidget(panel)
+    menu = HistoryMenu(saved, catalog, None)
+    qtbot.addWidget(menu)
     saved.refresh()
-    return panel
+    menu.aboutToShow.emit()
+    return menu
+
+
+def _recent_actions(menu: HistoryMenu) -> list[QAction]:
+    """The run entries of the Recent part: plain actions, not sections, submenus or dim lines."""
+    return [
+        action
+        for action in menu.actions()
+        if not action.isSeparator() and action.menu() is None and action.isEnabled()
+    ]
 
 
 def test_entries_that_differ_only_in_options_show_different_texts(qtbot: QtBot) -> None:
     service = FakeSavedService()
     service.rows[1] = _entry(entry_id=1)
     service.rows[2] = _entry(entry_id=2, options=SearchOptions(MatchType.ANY))
-    panel = _panel(qtbot, service)
+    menu = _menu(qtbot, service)
 
-    texts = [panel._recent_list.item(row).text() for row in range(panel._recent_list.count())]
+    texts = [action.text() for action in _recent_actions(menu)]
 
     assert sorted(texts) == sorted([QUERY, f"{QUERY} · Any word"])
 
@@ -189,20 +200,18 @@ def test_a_saved_entry_shows_its_name_and_the_options_in_its_tooltip(qtbot: QtBo
         name="Contracts 2026",
         options=SearchOptions(MatchType.ANY),
     )
-    panel = _panel(qtbot, service)
+    menu = _menu(qtbot, service)
 
-    item = panel._saved_list.item(0)
-
-    assert item.text() == "Contracts 2026"
-    assert item.toolTip() == f"{QUERY} · Any word"
+    saved = next(action for action in menu.actions() if action.text() == "Contracts 2026")
+    assert saved.toolTip() == f"{QUERY} · Any word"
 
 
 def test_recent_items_carry_their_tooltip(qtbot: QtBot) -> None:
     service = FakeSavedService()
     service.rows[3] = _entry(entry_id=3, options=SearchOptions(sort=SortOrder.NEWEST))
-    panel = _panel(qtbot, service)
+    menu = _menu(qtbot, service)
 
-    assert panel._recent_list.item(0).toolTip() == f"{QUERY} · Newest first"
+    assert _recent_actions(menu)[0].toolTip() == f"{QUERY} · Newest first"
 
 
 # --- the "Filtered" line is unchanged ---------------------------------------------------------

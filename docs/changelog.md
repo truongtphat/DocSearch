@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M14-T26 No Searches column, wider preview · v0.51.0
+
+- The Search tab has no "Searches" column any more; the preview takes its place (about 60 % of the row at 1366x768). Column widths saved before are kept.
+- The ▾ menu beside the search box now does all the column did: all 20 recent searches, saved searches with rename and delete, and "Delete a recent search". It can be opened with the keyboard. A failed save, rename, delete or rerun shows a message box.
+- The guides, pictures and demo GIF show the new layout. The screenshot tools never preview a generated e-invoice: those carry tax codes with a correct check digit, which must not be in a public picture.
+- `test_menu_marks.py` uses the app's own fonts; before, it failed when another test had loaded them first.
+- Decisions: D-106.
+
 ## 2026-12-22 · M14-T21 Docs and README demo · v0.50.2
 
 - Both user guides describe the app as it is now: the four tabs, the type buttons, the folder list, the preview buttons and its two highlight colours, the bottom line, the Settings parts and the keyboard steps. Corrected: a search finds the exact phrase by default.

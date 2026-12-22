@@ -334,7 +334,6 @@ section = "Section"
 sheet = "Sheet"
 
 [saved]
-title = "Searches"
 tab_recent = "Recent"
 tab_saved = "Saved"
 save = "Save search"
@@ -346,6 +345,7 @@ rename_label = "New name"
 delete = "Delete"
 delete_title = "Delete search"
 delete_question = "Delete this search? This cannot be undone."
+delete_recent = "Delete a recent search"
 empty_recent = "No recent searches yet."
 empty_saved = "No saved searches yet. Type a search and choose Save search."
 

@@ -2,7 +2,7 @@
 under 300 lines; behaviour and names unchanged).
 
 :class:`SearchPageLayout` is the base class of the page. It builds the search card, the banners
-and the cards row (folder pane, saved searches, results, preview). The attributes it reads are
+and the cards row (folder pane, results, preview). The attributes it reads are
 set by the page's constructor before :meth:`_build_layout` runs.
 """
 
@@ -42,7 +42,6 @@ class SearchPageLayout(QWidget):
     _header: SearchHeader
     _result_actions: ResultActionsView | None
     _saved_view: SavedSearchesView | None
-    _saved_card: Card | None
     _preview: PreviewWidget | None
     _preview_card: Card | None
     _edit: QLineEdit
@@ -85,13 +84,11 @@ class SearchPageLayout(QWidget):
         return actions
 
     def _cards_row(self) -> QSplitter:
-        """The folder pane (if the app has one), saved searches, results, and the preview."""
+        """The folder pane (if the app has one), the results and the preview."""
         folder = self._folder_card_widget()
-        saved = self._saved_card_widget()
         preview = self._preview_card_widget()
         wiring = self._folder_wiring
         splitter = split_cards(
-            saved,
             self._results_card(),
             preview,
             folder=folder,
@@ -118,13 +115,6 @@ class SearchPageLayout(QWidget):
             remember_open=wiring.remember_open,
         )
         return self._folder_view
-
-    def _saved_card_widget(self) -> Card | None:
-        if self._saved_view is None:
-            return None
-        self._saved_card = Card("", self)
-        self._saved_card.body().addWidget(self._saved_view.panel, 1)
-        return self._saved_card
 
     def _results_card(self) -> Card:
         """The results title, the count and the ⋯ menu on its line, the empty state, the list."""

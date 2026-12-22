@@ -2,9 +2,10 @@
 
 Top to bottom: a search card (the header: the search box, the "Searching for" strip and the type
 chips with the Advanced toggle; then the Advanced panel), the summary banner and the index banner,
-then the cards side by side in a splitter: the folder pane (M14-T09, when the app has one), saved
-searches (collapsible), results (the count and the ⋯ menu with Save search and Export to Excel on
-the title's line) and preview. The layout code is in :mod:`search_page_layout`.
+then the cards side by side in a splitter: the folder pane (M14-T09, when the app has one), results
+(the count and the ⋯ menu with Save search and Export to Excel on the title's line) and preview.
+Recent and saved searches are in the ▾ menu beside the search box (M14-T26). The layout code is
+in :mod:`search_page_layout`.
 
 Typing never starts a search (a code or phrase is often typed in pieces); Enter and the Search
 button search, and Down moves into the result list (D-062). Every visible text comes from the
@@ -47,7 +48,7 @@ from docsearch.gui.widgets.result_list_view import ResultListView
 
 
 class SearchPage(SearchPageLayout):
-    """Search card, banner, then the folder, saved searches, results and preview cards."""
+    """Search card, banner, then the folder, results and preview cards."""
 
     def __init__(
         self,
@@ -77,7 +78,6 @@ class SearchPage(SearchPageLayout):
         self._summary_banner: SummaryBanner | None = None
         self._result_actions: ResultActionsView | None = None
         self._saved_view: SavedSearchesView | None = None
-        self._saved_card = None
         self._preview_card = None
         if summary is not None:
             self._summary_banner = SummaryBanner(summary, catalog, self)
@@ -217,8 +217,6 @@ class SearchPage(SearchPageLayout):
     # --- texts -----------------------------------------------------------------------------
     def _apply_texts(self) -> None:
         self._results_title.setText(self._catalog.t("results.title"))
-        if self._saved_card is not None:
-            self._saved_card.set_title(self._catalog.t("saved.title"))
         if self._preview_card is not None:
             self._preview_card.set_title(self._catalog.t("preview.title"))
         self._list.viewport().update()

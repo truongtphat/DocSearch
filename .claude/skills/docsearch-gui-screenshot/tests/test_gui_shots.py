@@ -42,6 +42,7 @@ EXPECTED_FILES = (
     "vi-search-preview-pdf.png",
     "vi-search-preview-word.png",
     "vi-search-advanced.png",
+    "vi-search-history.png",
 )
 EXPECTED_DARK_FILES = (
     "vi-overview-dark.png",
@@ -65,6 +66,7 @@ EXPECTED_DARK_FILES = (
     "vi-search-preview-pdf-dark.png",
     "vi-search-preview-word-dark.png",
     "vi-search-advanced-dark.png",
+    "vi-search-history-dark.png",
 )
 # The tabs follow the requested size; the dialogs keep their own size.
 TAB_SUFFIXES = ("-overview.png", "-search.png", "-invoices.png")

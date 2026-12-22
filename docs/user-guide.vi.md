@@ -57,7 +57,7 @@ Bấm **Lưu** để giữ thay đổi, hoặc **Hoàn tác** để bỏ thay đ
 <!-- owner review: M14 -->
 Bên dưới ô tìm kiếm, tab Tìm kiếm có các phần sau:
 
-- Nút **▾** bên cạnh nút **Tìm** mở **Tìm kiếm gần đây và đã lưu**. Chọn một mục để chạy lại tìm kiếm đó.
+- Nút **▾** bên cạnh nút **Tìm** mở **Tìm kiếm gần đây và đã lưu**: các tìm kiếm gần đây, các tìm kiếm đã lưu, và lệnh xóa một tìm kiếm gần đây hoặc đổi tên, xóa một tìm kiếm đã lưu (xem mục 6). Chọn một mục để chạy lại tìm kiếm đó.
 - Các nút loại tệp **Tất cả**, **PDF**, **Word** và **Excel**. Mỗi nút ghi trong ngoặc số tệp khớp thuộc loại đó, ví dụ PDF (31). Bấm một loại để chỉ tìm trong loại đó.
 - Nút **Thêm tùy chọn ▾** ở đầu bên phải dòng này mở các tùy chọn khác (xem bên dưới).
 - Dòng **Đang tìm:** cho biết DocSearch đang tìm gì. Dòng này cũng ghi các từ không dấu, và các dạng khác của số tiền, ngày và mã số mà DocSearch thử tìm.
@@ -165,10 +165,13 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 ## 6. Tìm kiếm đã lưu
 
 <!-- owner review: M14 -->
-- Các từ bạn vừa tìm được ghi vào tab **Gần đây**, trong khung **Tìm kiếm** bên trái tab Tìm kiếm.
-- Để giữ lại một tìm kiếm, gõ từ cần tìm, bấm **⋯** phía trên kết quả, chọn **Lưu tìm kiếm**, đặt tên, rồi xem trong tab **Đã lưu**.
-- Bấm đúp vào một dòng (hoặc chọn dòng rồi nhấn Enter) để chạy lại tìm kiếm đó.
-- Bấm chuột phải vào một dòng để **Đổi tên** hoặc **Xóa**. Xóa cần xác nhận và không thể hoàn tác.
+- Nút **▾** bên cạnh nút **Tìm** liệt kê các từ bạn vừa tìm được dưới mục **Gần đây** (hai mươi tìm kiếm gần nhất), và các tìm kiếm đã lưu dưới mục **Đã lưu**. Chọn một mục để chạy lại.
+- Để giữ lại một tìm kiếm, gõ từ cần tìm, bấm **⋯** phía trên kết quả, chọn **Lưu tìm kiếm**, đặt tên, rồi tìm lại dưới mục **Đã lưu** trong nút **▾**.
+- Mỗi tìm kiếm đã lưu có một menu con gồm **Tìm lại**, **Đổi tên** và **Xóa**.
+- Để xóa một tìm kiếm gần đây, chọn **Xóa một tìm kiếm gần đây** dưới danh sách gần đây, rồi chọn mục cần xóa. DocSearch hỏi xác nhận trước.
+- Xóa cần xác nhận và không thể hoàn tác.
+- Nếu lưu, đổi tên, xóa hoặc tìm lại không thành công, một hộp thoại sẽ báo.
+- Đưa con trỏ lên một tìm kiếm trong nút **▾** để xem nội dung và các tùy chọn của nó.
 
 ## 7. Tổng quan
 

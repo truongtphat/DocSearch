@@ -859,3 +859,9 @@ Template:
 - **Context:** chips and pills were meant to have round ends (`border-radius: 999px`), but Qt ignores a radius larger than half the height, so they were drawn square. `test_stylesheet_has_variant_rules` asserted the ignored value, and `test_the_content_inside_the_ring_does_not_move` compares a rectangle that contains the corners of a round chip, where the focus ring is drawn.
 - **Decision:** the radius is half the control's height. The first test asserts that value for the chip. The second leaves out only the four corner squares (side = the radius) of the chip; every other control and the rest of the chip are compared as before. A new test checks the drawn corners.
 - **Consequences:** `Tokens.pill_radius` is no longer read by the style sheet; it stays because a token test names it.
+
+## D-106 · Recent and saved searches only in the ▾ menu; the Searches column goes
+- **Date:** 2026-12-22 · **Status:** Accepted (owner: "yes" to removing the column before the M14 gate)
+- **Context:** the M14 feature map moves the searches panel into a dropdown under the search box. The dropdown was added (M14-T08) but the column stayed, so the preview was much narrower than in the owner's mockup.
+- **Decision:** M14-T26 removes the column. The ▾ menu first gets what only the column had: all stored recent searches (20), deleting a recent search, the error text and the tooltips. The width goes to the preview. A `cards_sizes` setting stored for the old four cards is read without the removed card; the config key does not change.
+- **Consequences:** the tests that read the removed widget or the four-card layout (`test_saved_searches_window.py`, `test_saved_search_labels.py`, `test_search_page_look.py`) check the same labels, tooltips and order on the menu instead: an exception to the M14 rule that screen-test assertions do not change, only for these.

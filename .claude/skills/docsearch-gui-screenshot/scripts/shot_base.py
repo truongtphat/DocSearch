@@ -35,6 +35,7 @@ DIALOG_IDS = (
 PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
+HISTORY_SCREEN = "search-history"  # the ▾ history menu open on the search tab (M14-T26)
 INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
 OVERVIEW_LOWER_SCREEN = "overview-lower"  # the Overview scrolled to its last cards (M14-T15)
 LOG_WINDOW_SCREEN = (
@@ -51,6 +52,7 @@ SCREENS = (
     PREVIEW_PDF,
     PREVIEW_WORD,
     ADVANCED_SCREEN,
+    HISTORY_SCREEN,
 )
 DARK_SUFFIX = "-dark"
 PDF_SUFFIX = ".pdf"

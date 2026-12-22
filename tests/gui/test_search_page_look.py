@@ -1,4 +1,4 @@
-"""The search page with cards (M8-T05): four cards, the primary button, badges, row painting.
+"""The search page with cards (M8-T05): three cards, the primary button, badges, row painting.
 
 The page is built with fake services (fictional paths only). Typing starts no search; the Search
 button and Enter each run one search. Badge text and colour come from :func:`badge_for`, and a
@@ -41,7 +41,6 @@ pytestmark = pytest.mark.gui
 
 ROW_WIDTH = 400
 SPLITTER_WIDTH = 1000
-SAVED_WIDTH = 220
 # (catalog key, token colour, text shown) for every file kind.
 BADGES: dict[FileKind, tuple[str, str, str]] = {
     FileKind.PDF: ("kind.badge_pdf", TOKENS.badge_pdf, "PDF"),
@@ -59,7 +58,7 @@ def _no_launch(args: object) -> None:
 
 
 def _full_window(qtbot: QtBot, language: str = "en") -> tuple[MainWindow, FakeSearchService]:
-    """A window whose search page has all four cards: saved searches and preview included."""
+    """A window whose search page has its three cards: the search card, results and preview."""
     catalog = english_catalog()
     catalog.set_language(language)
     service = FakeSearchService()
@@ -117,7 +116,7 @@ def _same_colour(actual: QColor, expected: str) -> bool:
     return actual.name() == expected.lower()
 
 
-def test_search_page_has_four_cards_with_their_titles(qtbot: QtBot) -> None:
+def test_search_page_has_three_cards_with_their_titles(qtbot: QtBot) -> None:
     window, _service = _full_window(qtbot)
     cards = window.search_page.findChildren(Card)
 
@@ -128,8 +127,8 @@ def test_search_page_has_four_cards_with_their_titles(qtbot: QtBot) -> None:
         if label.property("role") == "title" and label.text()
     )
 
-    assert len(cards) == 4
-    assert titles == sorted(["Searches", "Results", "Preview"])
+    assert len(cards) == 3
+    assert titles == sorted(["Results", "Preview"])
 
 
 def test_search_button_and_enter_each_run_one_search_and_typing_runs_none(qtbot: QtBot) -> None:
@@ -199,24 +198,24 @@ def test_row_height_hint_is_72_pixels(qtbot: QtBot) -> None:
     assert len(service.calls) == 1
 
 
-def test_cards_split_into_a_collapsible_saved_pane_then_results_and_preview(
+def test_cards_split_into_a_collapsible_folder_pane_then_results_and_preview(
     qtbot: QtBot,
 ) -> None:
-    splitter = split_cards(QWidget(), QWidget(), QWidget())
+    splitter = split_cards(QWidget(), QWidget(), folder=QWidget())
     qtbot.addWidget(splitter)
     splitter.resize(SPLITTER_WIDTH, 300)
     splitter.show()
     qtbot.waitExposed(splitter)
 
-    saved, results, preview = splitter.sizes()
+    _folder, results, preview = splitter.sizes()
     assert splitter.count() == 3
     assert splitter.isCollapsible(0)
-    assert saved == SAVED_WIDTH
+    assert not splitter.isCollapsible(1)
     assert preview > results
 
 
-def test_cards_split_without_saved_or_preview_keeps_only_the_results(qtbot: QtBot) -> None:
-    splitter = split_cards(None, QWidget(), None)
+def test_cards_split_without_folder_or_preview_keeps_only_the_results(qtbot: QtBot) -> None:
+    splitter = split_cards(QWidget(), None)
     qtbot.addWidget(splitter)
 
     assert splitter.count() == 1

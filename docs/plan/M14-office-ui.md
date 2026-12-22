@@ -46,7 +46,7 @@ The refresh changes how features look and where they sit, never what they do. Ru
 | Search box + Search button | Search box with 🔍, keycap hint `Ctrl+Alt+F`, ✕ clear; Enter searches; the primary Search button stays (mouse users) |
 | Advanced ▾ panel (match type, accents, OCR typos, period, From/To, sort, folder, type) | A **"Thêm tùy chọn ▾"** chip at the end of the chip row opens the same panel, folded; the "Filtered: …" summary stays. Type → chips with counts, folder → left pane |
 | "Group by file" switch | *Dropped (M14-T25):* results are always grouped in the app (the CLI keeps its flag) |
-| Searches panel (Recent / Saved; rename, delete) | Dropdown under the search box (recent 5 + saved), the empty state shows recent searches and 3 example tips; rename/delete in the dropdown's item menu |
+| Searches panel (Recent / Saved; rename, delete) | Dropdown under the search box (all 20 recent + saved, M14-T26), the empty state shows recent searches and 3 example tips; rename/delete in the dropdown's item menu |
 | Save search, Export to Excel… | `⋯` menu in the results header |
 | Result row actions: Open at page, Show in folder, Copy path, Copy text, Print, Make searchable copy | Preview toolbar: **Mở tại trang này (Enter)** (primary), **Mở thư mục**, **Sao chép chữ**. The rest stay in the result's right-click menu and the toolbar `⋯` |
 | Preview: previous/next match, "Page x of y, match m of n", Word layout preview | Page and match navigation groups (above); two-colour highlights; Word layout preview unchanged (D-067) |
@@ -224,9 +224,16 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** every tab is covered in both guides; README frames reviewed.
   - **Result:** 2026-12-22 – both user guides, features.md and README rewritten for the new screens, with new pictures and demo GIF; default search described correctly (exact phrase); English singular counts and Advanced tooltips corrected; parallel_check.py runs the real-worker tests alone (7071 tests, all steps OK).
 
+- [x] **M14-T26 · Remove the Searches column; wider preview**
+  - **Files:** `src/docsearch/gui/views/{saved_searches_view,search_header,search_page,search_page_layout,preview_split}.py`, `src/docsearch/gui/widgets/saved_searches_panel.py` (removed), tests, `docs/user-guide*.md`, `docs/img/gui/*`
+  - **Depends on:** M14-T21
+  - **Do:** recent and saved searches live only in the ▾ menu beside the search box, as the feature map says (D-106). First the menu gets what only the column had: every stored recent search, deleting a recent search, the error text, the tooltips. Then the column goes and the preview gets its width; stored pane widths of the old layout still work.
+  - **Done when:** nothing the column did is lost (tests); guides and pictures show the new layout.
+  - **Result:** 2026-12-23 – 2026-12-23 – the Searches column is gone; the ▾ menu runs, renames and deletes recent and saved searches; the preview has 60 % of the row at 1366x768 (results 498 px); saved widths are kept; guides, pictures and demo retaken without valid tax codes; the order-dependent menu-mark test is fixed. 7,102 tests pass. → D-106
+
 - [ ] **M14-T22 · Gate: office-first UI**
   - **Files:** `reports/gates/M14.md`
-  - **Depends on:** M14-T21
+  - **Depends on:** M14-T21, M14-T26
   - **Do:** run the `slow` and `ocr` tests with the laptop plugged in (on battery, scenario B of `test_responsive.py` read 36–42 of 76 pages in its 150 s window on 2026-12-22, before and after M14-T25; 76 pages in 65 s on 2026-12-07) and look for a slowdown if it still fails; verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
   - **Done when:** the gate holds; `scripts/check.ps1` passes.
   - **Result:**

@@ -12,9 +12,11 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QWidget
 from shot_base import (
     ADVANCED_SCREEN,
+    EINVOICE_FOLDER,
+    HISTORY_SCREEN,
     INVOICE_DETAIL_SCREEN,
     LOG_WINDOW_SCREEN,
     OVERVIEW_LOWER_SCREEN,
@@ -28,6 +30,7 @@ from shot_base import (
 
 from docsearch.common.errors import DocSearchError
 from docsearch.gui.container import GuiContainer
+from docsearch.gui.object_names import HISTORY_BUTTON
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.invoice_table import FLAGS_COLUMN, InvoiceTableView
@@ -184,6 +187,27 @@ def _capture_advanced(
     return _save_grab(app, window, shots.out, shots.name(ADVANCED_SCREEN))
 
 
+def _capture_history(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The ▾ history menu of the search tab, open, grabbed as ``<lang>-search-history.png``
+    (M14-T26): the recent searches first, then the saved ones."""
+    window.show_tab(TAB_SEARCH)
+    app.processEvents()
+    menu = _history_menu(window)
+    menu.aboutToShow.emit()
+    menu.adjustSize()
+    app.processEvents()
+    return _save_grab(app, menu, shots.out, shots.name(HISTORY_SCREEN))
+
+
+def _history_menu(window: MainWindow) -> QMenu:
+    """The menu of the search page's ▾ button."""
+    button = window.search_page.findChild(QToolButton, HISTORY_BUTTON)
+    menu = None if button is None else button.menu()
+    if not isinstance(menu, QMenu):
+        raise DocSearchError("the search page has no history menu")
+    return menu
+
+
 def _result_view(window: MainWindow) -> ResultListView:
     """The result list of the search page of ``window``."""
     view = window.search_page.findChild(ResultListView)
@@ -205,6 +229,9 @@ def _wait_for_row(
 ) -> int | None:
     """Row of the first result whose file ends with ``suffix``, or None.
 
+    Files of the e-invoice folder are passed over: their fictional tax codes have a correct check
+    digit, and a public picture must not show one.
+
     Rows are read in order; a row whose page is still loading stops the scan, the events are
     pumped and the scan starts again, until the bound. Returns None when no such row exists.
     """
@@ -217,12 +244,17 @@ def _wait_for_row(
             if hit is None:
                 pending = True
                 break
-            if hit.file_path.suffix.lower() == suffix:
+            if _may_preview(hit.file_path, suffix):
                 return row
         if not pending or time.monotonic() >= deadline:
             return None
         app.processEvents()
         time.sleep(TICK_S)
+
+
+def _may_preview(path: Path, suffix: str) -> bool:
+    """True for a file of the wanted kind that is not one of the generated e-invoices."""
+    return path.suffix.lower() == suffix and EINVOICE_FOLDER not in path.parts
 
 
 def _wait_for_preview(app: QApplication, preview: PreviewViewModel, timeout_s: float) -> str | None:

@@ -66,6 +66,7 @@ from shot_base import (
 )
 from shot_capture import (
     _capture_advanced,
+    _capture_history,
     _capture_invoice_detail,
     _capture_log_window,
     _capture_overview_lower,
@@ -233,6 +234,7 @@ def run_shots(
     )
     results.extend(_capture_preview(app, window, gui, shots, case) for case in previews)
     results.append(_capture_advanced(app, window, gui, shots, words.pdf))
+    results.append(_capture_history(app, window, shots))
     window.close()
     app.processEvents()
     return EXIT_OK if all(results) else EXIT_FAIL

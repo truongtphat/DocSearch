@@ -19,6 +19,7 @@ screen, the scale part is left out at 100 %. Example: `vi-search-preview-word-da
 | `agent-connect` | How to connect dialog (M12-T06) |
 | `search-preview-pdf`, `search-preview-word` | Search tab with the first PDF / Word result selected and its preview |
 | `search-advanced` | Search tab with the Advanced panel open and "Any word" set (M11-T14) |
+| `search-history` | The ▾ history menu beside the search box, open: recent searches, then saved ones (M14-T26) |
 
 The `--dark` run writes the same names with `-dark`; `theme = "dark"` is written to its config and the
 app's `ThemeController` paints the window. The fonts are the bundled ones, loaded as the app loads them.

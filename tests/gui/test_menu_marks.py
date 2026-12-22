@@ -2,19 +2,23 @@
 
 Each of the five buttons that draw their own mark is rendered in both themes: its glyph is centred
 within 2 px, so Qt's arrow does not pull it aside. A menu button without the mark keeps Qt's arrow.
+The app's own fonts are loaded and used, as in the app: with the plain default family the glyph was
+drawn or not depending on whether an earlier test had loaded the fonts.
 """
 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAction, QImage
-from PySide6.QtWidgets import QMenu, QToolButton
+from PySide6.QtGui import QAction, QFontDatabase, QImage
+from PySide6.QtWidgets import QApplication, QMenu, QToolButton
 from pytestqt.qtbot import QtBot
 
 from docsearch.gui.object_names import FOLDER_MORE, HISTORY_BUTTON, PREVIEW_MORE
+from docsearch.gui.theme import apply_theme_fonts, load_fonts
 from docsearch.gui.theme.tokens import Tokens
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.views.folder_card import FolderCard
@@ -34,6 +38,17 @@ pytestmark = pytest.mark.gui
 CENTRE_TOLERANCE_PX = 2
 INSET_PX = 3  # keeps the rounded corners and the 1 px frame out of the measurement
 MIN_INDICATOR_PIXELS = 4
+
+
+@pytest.fixture(autouse=True)
+def app_fonts(theme_tokens: Tokens) -> Iterator[None]:
+    """The bundled fonts in the current theme; ``theme_tokens`` puts the stylesheet back."""
+    app = QApplication.instance()
+    assert isinstance(app, QApplication)
+    font = app.font()
+    apply_theme_fonts(app, load_fonts(QFontDatabase()), theme_tokens)
+    yield
+    app.setFont(font)
 
 
 def _ink(image: QImage) -> list[tuple[int, int]]:

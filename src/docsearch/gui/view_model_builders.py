@@ -59,7 +59,7 @@ def build_agents_view_model(config_file: Path | None) -> AgentsViewModel:
 def build_saved_searches_view_model(
     service: SavedSearchBackend, search: SearchViewModel
 ) -> SavedSearchesViewModel:
-    """The saved and recent searches panel's view model (M5-T06); no index means empty lists."""
+    """The saved and recent searches view model (M5-T06); no index means empty lists."""
     return SavedSearchesViewModel(
         service=service,
         search=search,

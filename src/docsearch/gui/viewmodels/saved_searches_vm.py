@@ -1,4 +1,4 @@
-"""View model of the saved and recent searches panel (M5-T06). No Qt: the panel draws its state.
+"""View model of the saved and recent searches (M5-T06). No Qt: the history menu draws its state.
 
 Lists and changes go through :class:`SavedSearchBackend` on the runner, so reads and writes run
 off the UI thread; every change is followed by a refresh of both lists. Errors become catalog
@@ -61,6 +61,7 @@ class SavedSearchesViewModel:
         self._recent: tuple[SavedSearch, ...] = ()
         self._saved: tuple[SavedSearch, ...] = ()
         self._error: str | None = None
+        self._failure: str | None = None
         self._changed: Observable[None] = Observable()
         search.subscribe(self._on_search_changed)
 
@@ -83,6 +84,14 @@ class SavedSearchesViewModel:
     def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
         """Call ``callback`` after every change of state; returns an unsubscribe."""
         return self._changed.subscribe(lambda _none: callback())
+
+    def take_failure(self) -> str | None:
+        """The error key of a save, rename, delete or rerun the user asked for that failed.
+
+        Read once: the second call returns ``None``. Read errors of the lists are not failures.
+        """
+        failure, self._failure = self._failure, None
+        return failure
 
     # --- reading ---------------------------------------------------------------------------
     def refresh(self) -> None:
@@ -139,8 +148,7 @@ class SavedSearchesViewModel:
         """Put the stored query, mode and filters into the search window, then run it."""
         entry = self._find(search_id)
         if entry is None:
-            self._error = ERROR_MISSING
-            self._changed.notify(None)
+            self._fail(ERROR_MISSING)
             return
         _copy_to_search(entry, self._search)
         self._search.run()
@@ -160,8 +168,15 @@ class SavedSearchesViewModel:
     def _after_change(self, error: str | None) -> None:
         if error is not None:
             self._error = error
+            self._failure = error
         self._changed.notify(None)
         self.refresh()
+
+    def _fail(self, error: str) -> None:
+        """Show ``error`` now, and report it once as a failure of the user's action."""
+        self._error = error
+        self._failure = error
+        self._changed.notify(None)
 
 
 def _attempt(action: Callable[[], object]) -> str | None:

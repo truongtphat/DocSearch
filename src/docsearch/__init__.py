@@ -1,3 +1,3 @@
 """DocSearch: offline full-text search for PDF and Word files."""
 
-__version__ = "0.50.2"
+__version__ = "0.51.0"

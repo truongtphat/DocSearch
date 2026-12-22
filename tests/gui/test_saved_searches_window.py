@@ -1,4 +1,4 @@
-"""Saved searches in the window (M5-T06): the panel lists them, a rerun fills the search controls.
+"""Saved searches in the window (M5-T06): the history menu lists them; a rerun fills the controls.
 
 The view models are real; the service and the search are the fakes of the other saved-search
 tests. Nothing here opens an index or a document.
@@ -19,8 +19,8 @@ from docsearch.gui.indexer_process import IndexerProcess, ProcessHandle
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
+from docsearch.gui.views.history_menu import HistoryMenu
 from docsearch.gui.views.main_window import MainWindow
-from docsearch.gui.widgets.saved_searches_panel import SavedSearchesPanel
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
 from tests.gui.search_fakes import (
@@ -103,7 +103,7 @@ def test_typing_after_a_rerun_still_searches_with_the_new_text(qtbot: QtBot) -> 
     assert search_service.calls[-1].text == "tong tien"
 
 
-def test_panel_lists_saved_and_recent_searches_by_their_labels(qtbot: QtBot) -> None:
+def test_menu_lists_saved_and_recent_searches_by_their_labels(qtbot: QtBot) -> None:
     text = english_catalog()
     saved_service = FakeSavedService()
     search = SearchViewModel(
@@ -122,13 +122,12 @@ def test_panel_lists_saved_and_recent_searches_by_their_labels(qtbot: QtBot) -> 
     saved_service.save("Named one", "named query", SearchMode.NORMAL, None)
     saved_service.record_recent("recent query", SearchMode.NORMAL, None)
 
-    panel = SavedSearchesPanel(saved, text)
-    qtbot.addWidget(panel)
+    menu = HistoryMenu(saved, text, None)
+    qtbot.addWidget(menu)
     saved.refresh()
+    menu.aboutToShow.emit()
 
-    assert [panel._saved_list.item(row).text() for row in range(panel._saved_list.count())] == [
-        "Named one"
-    ]
-    assert [panel._recent_list.item(row).text() for row in range(panel._recent_list.count())] == [
-        "recent query"
-    ]
+    labels = [action.text() for action in menu.actions() if not action.isSeparator()]
+    assert "recent query" in labels
+    assert "Named one" in labels
+    assert labels.index("recent query") < labels.index("Named one")

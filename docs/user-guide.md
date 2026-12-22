@@ -54,7 +54,7 @@ Click **Save** to keep your changes, or **Revert** to drop them.
 
 Below the box, the Search tab shows these parts:
 
-- The **▾** button beside the **Search** button opens **Recent and saved searches**. Pick a search to run it again.
+- The **▾** button beside the **Search** button opens **Recent and saved searches**: your recent searches, your saved searches, and the commands to delete a recent search, or to rename or delete a saved one (see section 6). Pick a search to run it again.
 - The type buttons **All**, **PDF**, **Word** and **Excel**. Each one shows in brackets how many matching files it holds, for example PDF (31). Click a type to search only that type.
 - The **Advanced ▾** button at the right end of this row opens the other options (see below).
 - The line **Searching for:** shows what DocSearch looks for. It also shows the words without accents, and the other forms of amounts, dates and codes that it tries.
@@ -156,10 +156,13 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 ## 6. Saved searches
 
-- Words you searched for recently are listed in the **Recent** tab, in the **Searches** panel on the left of the Search tab.
-- To keep a search, type the words, click **⋯** above the results, choose **Save search**, give it a name, and find it later in the **Saved** tab.
-- Double-click a row (or select it and press Enter) to run that search again.
-- Right-click a row to **Rename** or **Delete** it. Deleting asks for confirmation and cannot be undone.
+- The **▾** button beside the **Search** button lists the words you searched for recently under **Recent** (the last twenty), and your saved searches under **Saved**. Choose a search to run it again.
+- To keep a search, type the words, click **⋯** above the results, choose **Save search**, give it a name, and find it later under **Saved** in the **▾** menu.
+- A saved search has its own submenu with **Search again**, **Rename** and **Delete**.
+- To delete a recent search, open **Delete a recent search** under the recent searches and choose the one to remove.
+- Deleting asks for confirmation and cannot be undone.
+- If a save, rename, delete or search again fails, a message box says so.
+- Point at a search in the menu to see its words and its options.
 
 ## 7. Overview
 
