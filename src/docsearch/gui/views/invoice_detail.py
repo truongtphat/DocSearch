@@ -1,13 +1,16 @@
 """The detail pane of the Invoices tab (M13-T11): one invoice in full, drawn from the view model.
 
-Top to bottom: title, the seller and buyer blocks, the lines, the VAT rates, the totals, the total
-in words, the signature note, the problems (one sentence each), the PDF note, and the buttons Open
-PDF, Open XML and Show in folder. Nothing selected shows a hint. The text can be selected and
-copied. Every visible text comes from the catalog; the rule for each value is in the view model.
+Four cards, top to bottom (M14-T13): (1) the title with its status pill, the seller and buyer
+blocks and the buttons Open PDF, Open XML and Show in folder, so the buttons show without
+scrolling; (2) the lines; (3) the VAT rates and the totals; (4) the total in words, the signature
+note, the problems (one sentence each) and the PDF note. Nothing selected shows a hint. The text
+can be selected and copied. Every visible text comes from the catalog; the rule for each value is
+in the view model.
 """
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Final
 
 from PySide6.QtCore import Qt
@@ -17,7 +20,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QHeaderView,
     QLabel,
-    QPushButton,
     QScrollArea,
     QTableView,
     QVBoxLayout,
@@ -25,6 +27,7 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.invoice_views import (
     InvoiceDetailView,
     ItemView,
@@ -32,6 +35,10 @@ from docsearch.gui.viewmodels.invoice_views import (
 )
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.invoice_table import RowsModel
+from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.card import Card
+from docsearch.gui.widgets.pill import StatusPill, Tone
+from docsearch.gui.widgets.plain_table import apply_plain_table
 
 LINE_KEYS: Final = (
     "invoices.col_position",
@@ -82,6 +89,7 @@ def _grid(model: RowsModel, stretch_column: int, parent: QWidget) -> QTableView:
     ``stretch_column`` (the name), which takes the spare width."""
     table = QTableView(parent)
     table.setModel(model)
+    apply_plain_table(table)
     table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
     table.setSelectionMode(QAbstractItemView.SelectionMode.NoSelection)
     table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -121,8 +129,20 @@ class InvoiceDetailPane(QScrollArea):
 
     # --- building --------------------------------------------------------------------------
     def _build_body(self, body: QWidget) -> None:
+        self._create_widgets(body)
+        self._headings: list[tuple[QLabel, str]] = []
+        column = QVBoxLayout(body)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(TOKENS.gap)
+        column.addWidget(self._header_card(body))
+        column.addWidget(self._sections_card(body, (("invoices.lines_title", self.lines_table),)))
+        column.addWidget(self._rates_card(body))
+        column.addWidget(self._notes_card(body))
+
+    def _create_widgets(self, body: QWidget) -> None:
         self.title = _text_label(body)
         self.title.setProperty("role", "title")
+        self.status = StatusPill(parent=body)
         self.seller = _text_label(body)
         self.buyer = _text_label(body)
         self.lines_table = _grid(self._lines, LINE_NAME_COLUMN, body)
@@ -132,32 +152,53 @@ class InvoiceDetailPane(QScrollArea):
         self.signature = _text_label(body)
         self.flags = _text_label(body)
         self.pdf_note = _text_label(body)
-        self.open_pdf_button = QPushButton(body)
-        self.open_xml_button = QPushButton(body)
-        self.folder_button = QPushButton(body)
+        self.open_pdf_button = ActionButton(variant=Variant.PRIMARY, parent=body)
+        self.open_xml_button = ActionButton(variant=Variant.SECONDARY, parent=body)
+        self.folder_button = ActionButton(variant=Variant.SECONDARY, parent=body)
         self.open_pdf_button.clicked.connect(lambda _checked=False: self._vm.open_pdf())
         self.open_xml_button.clicked.connect(lambda _checked=False: self._vm.open_xml())
         self.folder_button.clicked.connect(lambda _checked=False: self._vm.show_in_folder())
-        self._headings: list[tuple[QLabel, str]] = []
-        column = QVBoxLayout(body)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.addWidget(self.title)
+
+    def _header_card(self, parent: QWidget) -> Card:
+        """Card 1: the title with its status pill, the parties side by side, the buttons."""
+        card = Card("", parent)
+        top = QHBoxLayout()
+        top.addWidget(self.title, 1)
+        top.addWidget(self.status, 0, Qt.AlignmentFlag.AlignTop)
         parties = QHBoxLayout()
         parties.addWidget(self.seller, 1)
         parties.addWidget(self.buyer, 1)
-        column.addLayout(parties)
-        self._section(column, body, "invoices.lines_title", self.lines_table)
-        self._section(column, body, "invoices.rates_title", self.rates_table)
-        self._section(column, body, "invoices.totals_title", self.totals)
-        self._section(column, body, "invoices.words_title", self.words)
-        column.addWidget(self.signature)
-        self._section(column, body, "invoices.flags_title", self.flags)
-        self._section(column, body, "invoices.pdf_title", self.pdf_note)
         buttons = QHBoxLayout()
         for button in (self.open_pdf_button, self.open_xml_button, self.folder_button):
             buttons.addWidget(button)
         buttons.addStretch(1)
-        column.addLayout(buttons)
+        for part in (top, parties, buttons):
+            card.body().addLayout(part)
+        return card
+
+    def _rates_card(self, parent: QWidget) -> Card:
+        """Card 3: the VAT rates, then the totals."""
+        return self._sections_card(
+            parent,
+            (("invoices.rates_title", self.rates_table), ("invoices.totals_title", self.totals)),
+        )
+
+    def _notes_card(self, parent: QWidget) -> Card:
+        """Card 4: the total in words, the signature note, the problems and the PDF note."""
+        card = Card("", parent)
+        column = card.body()
+        self._section(column, parent, "invoices.words_title", self.words)
+        column.addWidget(self.signature)
+        self._section(column, parent, "invoices.flags_title", self.flags)
+        self._section(column, parent, "invoices.pdf_title", self.pdf_note)
+        return card
+
+    def _sections_card(self, parent: QWidget, sections: Sequence[tuple[str, QWidget]]) -> Card:
+        """A card with one titled section per ``(catalog key, content)`` pair."""
+        card = Card("", parent)
+        for key, content in sections:
+            self._section(card.body(), parent, key, content)
+        return card
 
     def _section(self, column: QVBoxLayout, parent: QWidget, key: str, content: QWidget) -> None:
         """A section title (from the catalog, set by :meth:`apply_texts`) above its content."""
@@ -211,6 +252,7 @@ class InvoiceDetailPane(QScrollArea):
                 currency=view.currency,
             )
         )
+        self._draw_status(view)
         self.seller.setText(_party_text(catalog, "invoices.col_seller", view.seller))
         self.buyer.setText(_party_text(catalog, "invoices.col_buyer", view.buyer))
         self.totals.setText("\n".join(_totals_lines(catalog, view)))
@@ -220,6 +262,15 @@ class InvoiceDetailPane(QScrollArea):
         flags = "\n".join(view.flags) if view.flags else catalog.t("invoices.no_problems")
         self.flags.setText(flags)
         self.pdf_note.setText(view.pdf_note)
+
+    def _draw_status(self, view: InvoiceDetailView) -> None:
+        """The pill: a danger pill with the problem count, or a success pill with no problems."""
+        if view.flags:
+            self.status.set_tone(Tone.DANGER)
+            self.status.set_text(self._catalog.t("invoices.flags_tip", count=len(view.flags)))
+        else:
+            self.status.set_tone(Tone.SUCCESS)
+            self.status.set_text(self._catalog.t("invoices.no_problems"))
 
 
 def _totals_lines(catalog: Catalog, view: InvoiceDetailView) -> tuple[str, ...]:

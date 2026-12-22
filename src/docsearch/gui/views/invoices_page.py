@@ -10,7 +10,6 @@ change; the selection and the scroll position survive a redraw.
 
 from __future__ import annotations
 
-import itertools
 from collections.abc import Callable
 from pathlib import Path
 from typing import Final
@@ -19,10 +18,8 @@ from PySide6.QtCore import QModelIndex, QPoint, Qt
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
     QFileDialog,
-    QHBoxLayout,
     QLabel,
     QMenu,
-    QPushButton,
     QSplitter,
     QVBoxLayout,
     QWidget,
@@ -32,8 +29,10 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.invoice_detail import InvoiceDetailPane
 from docsearch.gui.views.invoice_filter_panel import InvoiceFilterPanel
+from docsearch.gui.views.invoice_layout import chain_focus, filter_card, list_card, paging_row
 from docsearch.gui.views.invoice_table import InvoiceListModel, InvoiceTableView, totals_text
-from docsearch.gui.widgets.card import Card
+from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.polish import set_properties
 
 LIST_STRETCH: Final = 6  # the list takes about 60 % of the height, the detail the rest
 DETAIL_STRETCH: Final = 4
@@ -50,21 +49,6 @@ def ask_export_target(parent: QWidget, catalog: Catalog) -> Path | None:
         catalog.t("invoices.export_filter"),
     )
     return Path(name) if name else None
-
-
-def _set_role(widget: QWidget, role: str) -> None:
-    """Set the ``role`` property (the stylesheet paints it) and make the style pick it up."""
-    if widget.property("role") == role:
-        return
-    widget.setProperty("role", role)
-    widget.style().unpolish(widget)
-    widget.style().polish(widget)
-
-
-def _chain(widgets: list[QWidget]) -> None:
-    """Keyboard order: each widget's Tab goes to the next one of ``widgets``."""
-    for first, second in itertools.pairwise(widgets):
-        QWidget.setTabOrder(first, second)
 
 
 class InvoicesPage(QWidget):
@@ -96,7 +80,7 @@ class InvoicesPage(QWidget):
     def _build_widgets(self) -> None:
         self._model = InvoiceListModel(self._catalog, self)
         self.table = InvoiceTableView(self._model, self)
-        self.export_button = QPushButton(self)
+        self.export_button = ActionButton(variant=Variant.SECONDARY, parent=self)
         self.message_label = QLabel(self)
         self.message_label.setWordWrap(True)
         self.message_label.setVisible(False)
@@ -111,8 +95,8 @@ class InvoicesPage(QWidget):
         self.status_label.setProperty("role", "muted")
         self.totals_label = QLabel(self)
         self.totals_label.setWordWrap(True)
-        self.prev_button = QPushButton(self)
-        self.next_button = QPushButton(self)
+        self.prev_button = ActionButton(variant=Variant.GHOST, parent=self)
+        self.next_button = ActionButton(variant=Variant.GHOST, parent=self)
         self.page_label = QLabel(self)
         self.count_label = QLabel(self)
         self.detail = InvoiceDetailPane(self._vm, self._catalog, self)
@@ -122,26 +106,17 @@ class InvoicesPage(QWidget):
         self._menu_folder = self._menu.addAction("")
 
     def _build_layout(self) -> None:
-        paging = QHBoxLayout()
-        for widget in (self.prev_button, self.page_label, self.next_button):
-            paging.addWidget(widget)
-        paging.addStretch(1)
-        paging.addWidget(self.count_label)
-        card = Card("", self)
-        body = card.body()
-        body.addWidget(self.table)
-        body.addWidget(self.status_label)
-        body.addWidget(self.totals_label)
-        body.addLayout(paging)
+        paging = paging_row(self.prev_button, self.page_label, self.next_button, self.count_label)
+        card = list_card(self, self.table, self.status_label, self.totals_label, paging)
         splitter = QSplitter(Qt.Orientation.Vertical, self)
         splitter.addWidget(card)
         splitter.addWidget(self.detail)
         splitter.setStretchFactor(0, LIST_STRETCH)
         splitter.setStretchFactor(1, DETAIL_STRETCH)
         column = QVBoxLayout(self)
-        column.addWidget(self.filters)
+        column.addWidget(filter_card(self, self.filters))
         column.addWidget(splitter, 1)
-        _chain(
+        chain_focus(
             [
                 *self.filters.focus_chain(),
                 self.export_button,
@@ -233,10 +208,10 @@ class InvoicesPage(QWidget):
             return
         error = self._vm.error
         if error is not None:
-            _set_role(self.message_label, "error")
+            set_properties(self.message_label, {"role": "error"})
             self.message_label.setText(self._catalog.t(error))
         else:
-            _set_role(self.message_label, "notice")
+            set_properties(self.message_label, {"role": "notice"})
             notice = self._vm.notice or ""
             self.message_label.setText(self._catalog.t(notice, count=self._vm.notice_count))
         self.message_label.setVisible(True)

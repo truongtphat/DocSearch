@@ -147,12 +147,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** a test drives the whole loop with the keyboard only; changing the shortcut re-registers it without a restart.
   - **Result:** 2026-12-22 – Keyboard-only search loop (Enter, arrows, F3, Esc), global shortcut changeable in Settings and re-registered at once, focus rings on every control in light and dark, Tab order; Qt crash with a live first-run wizard fixed; whole loop driven by a keyboard test; all check.ps1 steps OK (D-103)
 
-- [ ] **M14-T13 · Invoices tab restyle**
+- [x] **M14-T13 · Invoices tab restyle**
   - **Files:** the M13 Invoices view and its view model, tests
   - **Depends on:** M14-T04
   - **Do:** apply the shared widgets, chips and cards to the Invoices tab; no behaviour change.
   - **Done when:** the M13 invoice parity tests pass unchanged; screenshot review.
-  - **Result:**
+  - **Result:** 2026-12-22 – Invoices tab in the shared look: filter card with chip, plain tables with a line under each row, detail in cards with a problem pill, Open PDF visible without scrolling; texts, data and parity tests unchanged; all check.ps1 steps OK (D-103)
 
 - [ ] **M14-T14 · Overview: summary, folders and scanned PDFs**
   - **Files:** `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/gui/viewmodels/overview_vm.py`, tests

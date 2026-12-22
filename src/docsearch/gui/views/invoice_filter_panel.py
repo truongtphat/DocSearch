@@ -40,6 +40,8 @@ from docsearch.gui.views.advanced_rows import (
     period_key,
     signals_blocked,
 )
+from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.polish import set_properties
 
 DEBOUNCE_MS: Final = 400
 FIELD_MIN_PX: Final = 60
@@ -131,6 +133,7 @@ class InvoiceFilterPanel(QWidget):
         self._flagged = QCheckBox(self)
         self._flagged.toggled.connect(lambda checked: self._changed(flagged_only=checked))
         self._more = QPushButton(self)
+        set_properties(self._more, {"role": "chip"})
         self._more.setCheckable(True)
         self._more.toggled.connect(self._on_more_toggled)
         self._row.extend((self._flagged, self._more))
@@ -151,7 +154,7 @@ class InvoiceFilterPanel(QWidget):
         self._sort_label = self._label("invoices.label_sort")
         self._sort = combo_box(self._panel, len(SORT_ORDER), SORT_CHARS)
         self._sort.currentIndexChanged.connect(lambda index: self._changed(sort=SORT_ORDER[index]))
-        self._reset = QPushButton(self._panel)
+        self._reset = ActionButton(variant=Variant.GHOST, parent=self._panel)
         self._reset.clicked.connect(self._on_reset)
         self._focus.extend((self._sort, self._reset))
         self._error = QLabel(self)

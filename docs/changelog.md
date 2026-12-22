@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T13 Invoices tab restyle · v0.42.0
+- What: the Invoices tab uses the shared look: the filters sit in a card with a chip for more filters, the list and the detail tables have no gridlines but a thin line under each row, and the invoice detail is split into cards. The first card shows the title, a pill (no problems, or how many), seller and buyer, and the buttons, so **Open PDF** is visible without scrolling. Texts, data, filters and export are unchanged.
+- Files: `gui/views/invoice_layout.py`, `gui/widgets/plain_table.py`, `gui/theme/stylesheet_tables.py` (new); `gui/views/{invoices_page,invoice_detail,invoice_filter_panel,invoice_table}.py`; `invoices_page.py` is back under 300 lines.
+- Measurements: all steps of check.ps1 passed, run as parallel shards; no fix round; invoice parity tests unchanged; the tool-button frame test of M14-T12 no longer depends on the font.
+- Decisions: D-103 (M14-T13 scope).
+
 ## 2026-12-22 · M14-T12 Keyboard loop and global shortcut · v0.41.0
 - What: search works without the mouse: the global shortcut shows the window with the query selected, Enter searches and moves to the first result when the results arrive, ↑/↓ walk the list, Enter opens at the page, F3 / Shift+F3 (Enter / Shift+Enter in the preview) move between matches, Esc goes back, clears, then hides the window to the tray. The shortcut can be changed or cleared in Settings and applies at once; a taken one is reported once and the previous one restored. Every control shows a focus ring in light and dark; Tab follows box, filters, results, preview. Fixed: a crash in Qt when the theme is applied while the first-run wizard object is still alive (the intermittent abort of the GUI suite).
 - Files: `common/hotkey_text.py`, `config/hotkey_setting.py`, `gui/{tray_hotkey,tray_protocols}.py`, `gui/views/search_keys.py`, `gui/theme/stylesheet_focus.py` (new); `platform/hotkey.py`, `gui/{tray,app}.py`, `gui/views/{search_page,search_page_layout,settings_general}.py`, `gui/widgets/preview.py`, config, i18n, user guides.

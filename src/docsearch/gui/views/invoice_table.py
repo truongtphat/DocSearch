@@ -27,6 +27,7 @@ from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView, QWidge
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.invoice_views import InvoiceRow, TotalsRow
+from docsearch.gui.widgets.plain_table import apply_plain_table
 
 LIST_COLUMN_KEYS: Final = (
     "invoices.col_date",
@@ -46,6 +47,12 @@ PDF_COLUMN: Final = 7
 STRETCH_COLUMNS: Final = (2, 3)
 PDF_MARK: Final = "✓"  # check mark: a linked PDF
 _ALIGN_RIGHT: Final = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+_ALIGN_LEFT: Final = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+
+
+def _header_align(right: bool) -> int:
+    """A header sits over its column: right over a number, left over text."""
+    return _ALIGN_RIGHT if right else _ALIGN_LEFT
 
 
 def totals_text(catalog: Catalog, totals: Sequence[TotalsRow]) -> str:
@@ -134,8 +141,12 @@ class InvoiceListModel(QAbstractTableModel):
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> object:
-        """The column titles, from the catalog."""
-        if orientation != Qt.Orientation.Horizontal or role != Qt.ItemDataRole.DisplayRole:
+        """The column titles, from the catalog; the total's title sits on the right."""
+        if orientation != Qt.Orientation.Horizontal:
+            return None
+        if role == Qt.ItemDataRole.TextAlignmentRole:
+            return _header_align(section == TOTAL_COLUMN)
+        if role != Qt.ItemDataRole.DisplayRole:
             return None
         return self._catalog.t(LIST_COLUMN_KEYS[section])
 
@@ -206,8 +217,12 @@ class RowsModel(QAbstractTableModel):
         orientation: Qt.Orientation,
         role: int = Qt.ItemDataRole.DisplayRole,
     ) -> object:
-        """The column titles, from the catalog."""
-        if orientation != Qt.Orientation.Horizontal or role != Qt.ItemDataRole.DisplayRole:
+        """The column titles, from the catalog; a number's title sits on the right."""
+        if orientation != Qt.Orientation.Horizontal:
+            return None
+        if role == Qt.ItemDataRole.TextAlignmentRole:
+            return _header_align(section in self._right)
+        if role != Qt.ItemDataRole.DisplayRole:
             return None
         return self._catalog.t(self._header_keys[section])
 
@@ -226,6 +241,7 @@ class InvoiceTableView(QTableView):
         super().__init__(parent)
         self.setObjectName("InvoiceTable")
         self.setModel(model)
+        apply_plain_table(self)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)

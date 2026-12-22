@@ -263,7 +263,11 @@ def test_a_tool_button_keeps_its_frame_and_leaves_room_for_the_menu_arrow(
         host.show()
         qtbot.waitExposed(host)
 
-    frame = _ring_pixels(_grab(plain_host, plain), tokens.border)
+    image = _grab(plain_host, plain)
+    middle_x, middle_y = image.width() // 2, image.height() // 2
+    right, bottom = image.width() - 1, image.height() - 1
 
-    assert frame >= 2 * (plain.width() + plain.height()) * 0.7  # all four sides, round corners
+    # The middle of each side: the corners are round, and their size depends on the font.
+    for x, y in ((middle_x, 0), (middle_x, bottom), (0, middle_y), (right, middle_y)):
+        assert image.pixelColor(x, y).name() == QColor(tokens.border).name(), (x, y)
     assert menu.sizeHint().width() >= plain.sizeHint().width() + 10
