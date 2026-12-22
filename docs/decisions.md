@@ -865,3 +865,9 @@ Template:
 - **Context:** the M14 feature map moves the searches panel into a dropdown under the search box. The dropdown was added (M14-T08) but the column stayed, so the preview was much narrower than in the owner's mockup.
 - **Decision:** M14-T26 removes the column. The ▾ menu first gets what only the column had: all stored recent searches (20), deleting a recent search, the error text and the tooltips. The width goes to the preview. A `cards_sizes` setting stored for the old four cards is read without the removed card; the config key does not change.
 - **Consequences:** the tests that read the removed widget or the four-card layout (`test_saved_searches_window.py`, `test_saved_search_labels.py`, `test_search_page_look.py`) check the same labels, tooltips and order on the menu instead: an exception to the M14 rule that screen-test assertions do not change, only for these.
+
+## D-107 · The M14 gate accepts the edits made to protected tests
+- **Date:** 2026-12-23 · **Status:** Accepted (owner)
+- **Context:** the M14 gate says no protected test is edited. Some were: the index version 11 → 12 in five test files (the one allowed migration), the read-only snapshot that leaves out the new activity table, one new wording in `test_search_vm.py`, and the M13 config compatibility test, which became less strict. The full list is in the gate result of [M14](plan/M14-office-ui.md).
+- **Decision:** the owner accepts them. The M13 config and an index built by the M13 code were checked by hand and load unchanged.
+- **Consequences:** the compatibility test should get a real M13 config and index (follow-up in the gate result). The exception covers M14 only.

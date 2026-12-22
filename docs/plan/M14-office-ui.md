@@ -2,7 +2,7 @@
 
 **Goal:** make DocSearch calm, fast and jargon-free for finance, admin and operations staff, following the owner's UI/UX plan ([../ui-ux-refactor-plan.md](../ui-ux-refactor-plan.md)) and mockup ([../img/gui/ui-refactor-style.png](../img/gui/ui-refactor-style.png)). The work builds on what the app already does: **every current feature keeps a home** (feature map below). Where the plan is better, the plan wins; where it conflicts with existing features, the feature map decides. The milestone runs after M13, so the M13 Invoices tab and Log viewer are part of the new layout. Owner request (D-103).
 **Gate:** every screen uses theme tokens only (no colour or font literal outside `gui/theme/`), in light and dark; the bundled fonts load and the app falls back to Segoe UI without them; search results are unchanged against the CLI on the golden list, and the "Searching for" explanation and the exact/normalized match kinds are identical in the CLI JSON and the app; the keyboard loop test passes; offscreen screenshots of every tab and dialog at 100 %, 125 % and 150 % scaling in both themes are reviewed, with no clipped Vietnamese diacritics; every row of the feature map can be reached in the app and the feature-baseline test from M14-T23 still passes (test); no protected test was edited (review of the M14 ledger); an index and a config made by the M13 build load unchanged; the app stays responsive during OCR (M5 tests); the user guides (VI + EN), features page and README demo are updated; `scripts/check.ps1` passes.
-**Status:** Not started
+**Status:** Done (2026-12-23)
 
 ## Design (D-103)
 
@@ -231,12 +231,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** nothing the column did is lost (tests); guides and pictures show the new layout.
   - **Result:** 2026-12-23 – 2026-12-23 – the Searches column is gone; the ▾ menu runs, renames and deletes recent and saved searches; the preview has 60 % of the row at 1366x768 (results 498 px); saved widths are kept; guides, pictures and demo retaken without valid tax codes; the order-dependent menu-mark test is fixed. 7,102 tests pass. → D-106
 
-- [ ] **M14-T22 · Gate: office-first UI**
+- [x] **M14-T22 · Gate: office-first UI**
   - **Files:** `reports/gates/M14.md`
   - **Depends on:** M14-T21, M14-T26
   - **Do:** run the `slow` and `ocr` tests with the laptop plugged in (on battery, scenario B of `test_responsive.py` read 36–42 of 76 pages in its 150 s window on 2026-12-22, before and after M14-T25; 76 pages in 65 s on 2026-12-07) and look for a slowdown if it still fails; verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
   - **Done when:** the gate holds; `scripts/check.ps1` passes.
-  - **Result:**
+  - **Result:** 2026-12-23 – M14 gate passed on synthetic data: full check OK (7,102 tests), 252 screenshots, M13 config and index load unchanged, CLI = app; the owner accepted the edits to protected tests (D-107); usability check not done (optional)
 
 - [x] **M14-T23 · Feature baseline before any change** _(do first)_
   - **Files:** `tests/gui/test_feature_baseline.py`, `tests/compat/test_m13_data_loads.py`, `tests/compat/fixtures/` (synthetic config, index made by the M13 build), `reports/screens/m14-baseline/` (git-ignored reference screenshots)
@@ -244,3 +244,35 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Do:** one test per feature-map row, driven through today's view models and services on the synthetic corpus, asserting the outcome (results and counts, export file written, search saved and rerun, preview page and match position, row actions, Advanced options, history and problem counts, retry, settings saved, agent approve/text/revoke, archives plan, wizard settings, tray and hot key, invoices filters). The test finds features through a small locator map, so later tasks update only the map, never the assertions. A compatibility test loads a config and an index written by the M13 build. Take the reference screenshot set with `docsearch-gui-screenshot`.
   - **Done when:** the baseline passes on the current app, before any M14 change; every feature-map row has at least one assertion; the screenshot set is recorded for comparison at M14-T20.
   - **Result:** 2026-12-18 – feature baseline: 28 tests (one per feature-map row, driven through today's view models and services on the synthetic corpus) in tests/gui/test_feature_baseline*.py with a locator map (baseline_locators.py); M13 config and index compat tests (tests/compat); reference screenshots light + dark in reports/screens/m14-baseline (git-ignored). Gaps: footer version link and tray Pause text are view widgets, not driven. Owner lifted the M13-T15 dependency (real-data gate still open).
+
+## Gate result (2026-12-23) – passed, with one exception accepted by the owner (D-107)
+
+Every task except the gate (T22) is done. Measured on synthetic data at `3e691db` (v0.51.0), laptop plugged in:
+
+| Criterion | Result |
+| --- | --- |
+| Theme tokens only | Pass: no colour or font literal under `gui/` outside `gui/theme/` |
+| Bundled fonts and fallback; CLI = app (golden list, explanation, match kinds); keyboard loop; feature map and feature baseline | Pass (tests, in the full check) |
+| Screenshots at 100, 125 and 150 %, light and dark, VI and EN | 12 of 12 runs, 252 pictures; 18 looked at closely after T26, nothing clipped |
+| No protected test was edited | **Not met to the letter**; edits listed below, accepted by the owner (D-107) |
+| M13 config and index load unchanged | Pass, checked with an index built by the M13 code: version 11 → 12, all 1,143 rows unchanged, one new empty table. The original M13 config gives the same settings |
+| App responsive during OCR | Pass (`test_responsive.py`, 89 s) |
+| Slow and OCR tests | Pass. Run at `d2a556c`; window tests repeated at `3e691db`. The invoice list failed once under load (p95 0.212 s, budget 0.2 s); alternating runs then gave 0.191 and 0.184 s for the M13 code, 0.167 and 0.161 s for the current code |
+| Real data | 3 passed, 1 skipped (no e-invoice folder, the open M13 item) |
+| Guides, features page, README demo | Updated (T21, T26) |
+| Full check | CHECK OK, 7,102 tests |
+| Usability check with 2–3 office users | Not done (optional; needs the owner) |
+
+**Protected tests edited in M14** (since the baseline, `8dd45d0`):
+
+- Index version 11 → 12 in `test_migrate.py`, `test_ocr_jobs_migration.py`, `test_trigram_migration.py`, `test_control.py` and `test_m13_data_loads.py`: forced by the one migration that rule 4 allows.
+- `_agent_index.py`, `test_read_only.py` (T17): the "no tool writes the index" snapshot leaves out the new activity table; a new test checks that its rows hold no content.
+- `test_search_vm.py` (T19): new wording of the "not fully read yet" line.
+- `config_m13.toml`, `test_m13_data_loads.py` (T03, T09, T12): the theme line was added to the M13 file, and new optional keys are left out of the key comparison. This weakened the test, so the original file was checked by hand (above).
+- `test_agents_vm.py`, `test_feature_baseline_setup.py`: lines added only (the second in a tray fix).
+
+**Owner decided (2026-12-23):** the test edits are accepted (D-107). The two last unpushed commits were rewritten before the push, because one held pictures with two generated tax codes that have a correct check digit; the final files are identical, so the measurements above still hold (hashes here are the new ones).
+
+Follow-ups found: only one indexer should run at a time (two windows opened together start two); the `⋯` mark on buttons is very small; the M13 compatibility test should use a real M13 config and index.
+
+Retrospective: a test that passes alone can depend on fonts loaded by another test; tests of drawn text should load the app's fonts. Public pictures need a check of the data they show, now built into the screenshot tool.

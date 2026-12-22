@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M14-T22 Gate: office-first UI
+
+- M14 closed. Every gate criterion was measured and passes, except that some protected tests were edited; the owner accepted those edits.
+- Measurements: 7,102 tests pass; 252 screenshots at three scalings, two themes and two languages; an M13 index and config load unchanged; invoice list p95 0.161–0.167 s (budget 0.2 s).
+- Not done: the optional usability check with office users.
+- Decisions: D-107.
+
 ## 2026-12-23 · M14-T26 No Searches column, wider preview · v0.51.0
 
 - The Search tab has no "Searches" column any more; the preview takes its place (about 60 % of the row at 1366x768). Column widths saved before are kept.
