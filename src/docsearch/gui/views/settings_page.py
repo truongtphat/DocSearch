@@ -2,7 +2,7 @@
 
 The panel is built again every time the tab is shown, from the config file as it is now, exactly
 as opening the settings dialog did. Save applies the changes; Revert builds the panel again and so
-drops them. Sections are not saved one by one yet (that comes with M14-T16).
+drops them. All sections are saved together (M14-T16).
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
+from docsearch.gui.views.settings_it import ItSources
 from docsearch.gui.views.settings_panel import SettingsPanel
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 
@@ -31,11 +32,13 @@ class SettingsPage(QWidget):
         parent: QWidget | None = None,
         *,
         agents: AgentsViewModel | None = None,
+        it_sources: ItSources | None = None,
     ) -> None:
         super().__init__(parent)
         self._factory = factory
         self._catalog = catalog
         self._agents = agents
+        self._it_sources = it_sources or ItSources()
         self._panel: SettingsPanel | None = None
         self._fresh = False
         self._title = QLabel(self)
@@ -59,7 +62,7 @@ class SettingsPage(QWidget):
 
     # --- showing -------------------------------------------------------------------------
     def show_section(self, section: str | None = None) -> None:
-        """Build the panel now, showing ``section`` ("general", "advanced", "agents") in it.
+        """Build the panel now, showing ``section`` (see ``SECTION_NAMES``) in it.
 
         The window calls this before it shows the tab, so the tab does not build it again.
         """
@@ -85,6 +88,7 @@ class SettingsPage(QWidget):
             self,
             agents=self._agents,
             start_section=section,
+            it_sources=self._it_sources,
         )
         self._place(old, panel)
         self._panel = panel

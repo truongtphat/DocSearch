@@ -7,9 +7,9 @@ Needs the project venv (it imports ``docsearch`` and ``docsearch_testkit``)::
 
 Steps: a temp folder receives a fictional corpus (text PDFs, one scanned PDF, DOCX, XLSX and one
 corrupt file), one indexing pass runs in-process, then the desktop window is built the way the
-app builds it. Every tab, the settings dialog, the first-run wizard and the preview of a PDF and
-of a Word result are grabbed to PNG files. The results are selected through the result list
-itself, so the preview loads the way it does for a user.
+app builds it. Every tab, each section of the Settings tab, the first-run wizard and the
+preview of a PDF and of a Word result are grabbed to PNG files. The results are selected
+through the result list itself, so the preview loads the way it does for a user.
 Widgets are never shown on screen (``WA_DontShowOnScreen``) but use the Windows platform so
 that fonts render. ``--dark`` sets the ``theme`` setting to ``dark`` (the app's dark tokens,
 M14-T03) and forces the Qt dark colour scheme for native parts; every file name gets ``-dark``.
@@ -49,7 +49,6 @@ from docsearch.gui.container import (
     build_archives_view_model,
     build_gui_container,
     build_indexer,
-    build_settings_view_model,
     config_loader,
     config_saver,
 )
@@ -70,7 +69,6 @@ from docsearch.gui.views.main_window import (
     MainWindow,
 )
 from docsearch.gui.views.overview_page import OverviewPage
-from docsearch.gui.views.settings import AGENTS_TAB, SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.gui.widgets.result_list import ResultListModel
 from docsearch.gui.widgets.result_list_view import ResultListView
@@ -95,11 +93,12 @@ DEFAULT_OUT = REPO / "reports" / "screens"
 DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
 TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_INVOICES)
+# The five sections of the Settings tab, one picture each in the main window (M14-T16).
+SETTINGS_SECTIONS = ("general", "folders", "scans", "agents", "it")
+SETTINGS_SCREENS = tuple(f"settings-{section}" for section in SETTINGS_SECTIONS)
 DIALOG_IDS = (
-    "settings",
     "wizard",
     "archives",
-    "settings-agents",
     "agent-warning",
     "agent-text-warning",
     "agent-connect",
@@ -118,6 +117,7 @@ SCREENS = (
     OVERVIEW_LOWER_SCREEN,
     LOG_WINDOW_SCREEN,
     INVOICE_DETAIL_SCREEN,
+    *SETTINGS_SCREENS,
     *DIALOG_IDS,
     PREVIEW_PDF,
     PREVIEW_WORD,
@@ -394,10 +394,9 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     results.append(_capture_invoice_detail(app, window, shots))
     results.append(_capture_overview_lower(app, window, shots))
     results.append(_capture_log_window(app, window, shots))
-    results.append(_capture_settings(app, gui, shots))
+    results.extend(_capture_settings_sections(app, window, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
     results.append(_capture_archives(app, gui, shots))
-    results.append(_capture_settings_agents(app, gui, shots))
     results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.CLOUD, "agent-warning"))
     results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.TEXT, "agent-text-warning"))
     results.append(_capture_agent_connect(app, gui, shots))
@@ -472,15 +471,24 @@ def _capture_log_window(app: QApplication, window: MainWindow, shots: ShotSet) -
     return saved
 
 
-def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
-    """Open the settings dialog without modality, grab it as ``<lang>-settings.png``, close it."""
-    dialog = SettingsDialog(build_settings_view_model(gui), gui.catalog)
-    _prepare(dialog)
-    dialog.show()
-    ok = _save_grab(app, dialog, shots.out, shots.name("settings"))
-    dialog.close()
+def _capture_settings_sections(
+    app: QApplication, window: MainWindow, gui: GuiContainer, shots: ShotSet
+) -> list[bool]:
+    """The Settings tab opened on each section, grabbed as ``<lang>-settings-<section>.png``.
+
+    The AI agents section lists the fictional agent apps, so the agents are read first. The
+    Search tab is shown again at the end, as the later captures expect.
+    """
+    results: list[bool] = []
+    for section in SETTINGS_SECTIONS:
+        if section == "agents":
+            gui.agents.refresh()
+        window.open_settings(section)
+        app.processEvents()
+        results.append(_save_grab(app, window, shots.out, shots.name(f"settings-{section}")))
+    window.show_tab(TAB_SEARCH)
     app.processEvents()
-    return ok
+    return results
 
 
 def seed_agent_apps(config_file: Path) -> None:
@@ -494,20 +502,6 @@ def seed_agent_apps(config_file: Path) -> None:
     service.seen(SHOT_APP, SHOT_APP_VERSION)
     service.approve(SHOT_APP, allow_text=False, accepted_version=WARNING_VERSION)
     service.seen(SHOT_PENDING_APP, SHOT_PENDING_VERSION)
-
-
-def _capture_settings_agents(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
-    """Settings opened on the AI agents tab, grabbed as ``<lang>-settings-agents.png``."""
-    dialog = SettingsDialog(
-        build_settings_view_model(gui), gui.catalog, agents=gui.agents, start_tab=AGENTS_TAB
-    )
-    _prepare(dialog)
-    dialog.show()
-    gui.agents.refresh()
-    ok = _save_grab(app, dialog, shots.out, shots.name("settings-agents"))
-    dialog.close()
-    app.processEvents()
-    return ok
 
 
 def _capture_agent_dialog(

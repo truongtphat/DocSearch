@@ -35,6 +35,7 @@ from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
+from docsearch.gui.views.settings_it import ItSources
 from docsearch.gui.views.settings_page import SettingsPage
 from docsearch.gui.views.shell_window import REFRESH_MS, start_timer
 from docsearch.gui.views.top_bar import TopBar
@@ -154,7 +155,10 @@ class MainWindow(QMainWindow):
             )
             self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page)
         if settings_factory is not None:
-            self._settings_page = SettingsPage(settings_factory, catalog, self, agents=agents)
+            it = ItSources(activity=activity, log=log, on_save_logs=on_save_logs)
+            self._settings_page = SettingsPage(
+                settings_factory, catalog, self, agents=agents, it_sources=it
+            )
             self.add_page(TAB_SETTINGS, "tab.settings", self._settings_page)
         self._unsubscribers = [search.subscribe(self._redraw), self._activity_bar.dispose]
         if agents is not None:
@@ -233,7 +237,7 @@ class MainWindow(QMainWindow):
     _open_activity = open_activity
 
     def open_settings(self, section: str | None = None) -> None:
-        """The Settings tab, showing ``section`` ("general", "advanced", "agents") when given.
+        """The Settings tab, showing ``section`` (see ``SECTION_NAMES``) when given.
 
         Does nothing when the window was built without a settings factory.
         """

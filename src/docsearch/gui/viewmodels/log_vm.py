@@ -11,7 +11,6 @@ catalog keys. Log messages are never written to a log by this module.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 from typing import Final
@@ -22,7 +21,15 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.gui.viewmodels.log_folder import LogFolderOpener
 from docsearch.gui.viewmodels.log_ports import LogFileOpener, LogSource
-from docsearch.gui.viewmodels.log_rows import LogDetail, LogRow, detail_of, entry_text, row_of
+from docsearch.gui.viewmodels.log_rows import (
+    LogDetail,
+    LogPage,
+    LogRow,
+    detail_of,
+    entry_text,
+    row_of,
+    with_today,
+)
 from docsearch.services.log_parse import LevelFilter
 
 __all__ = ["LogDetail", "LogRow", "LogSource", "LogViewModel", "entry_text"]
@@ -40,19 +47,6 @@ TODAY_KEY: Final = "log.today"
 ERROR_READ: Final[str] = "log.read_failed"
 NOTICE_COPIED: Final = "log.copied"
 ERROR_OPEN_FOLDER: Final = "log.open_folder_failed"
-
-
-@dataclass(frozen=True, slots=True)
-class _Page:
-    """What one refresh reads: the days with a file and the newest entries of the shown day."""
-
-    days: tuple[date, ...]
-    tail: LogTail
-
-
-def _with_today(days: tuple[date, ...], today: date) -> tuple[date, ...]:
-    """The days with a file plus today (offered even without a file), newest first."""
-    return tuple(sorted(set(days) | {today}, reverse=True))
 
 
 class LogViewModel:
@@ -209,6 +203,11 @@ class LogViewModel:
         self._publish()
         return "\n".join(entry_text(entry) for entry in targets)
 
+    @property
+    def folder(self) -> Path | None:
+        """The log folder shown in the IT section, or ``None`` when the app has none (M14-T16)."""
+        return self._folder_opener.folder
+
     def open_log_folder(self) -> None:
         """Select the log file of the shown day (or the newest day's) in Explorer.
 
@@ -241,18 +240,18 @@ class LogViewModel:
             and self._day == self._today()
         )
 
-    def _read_page(self, day: date, level: LevelFilter, contains: str | None) -> _Page:
+    def _read_page(self, day: date, level: LevelFilter, contains: str | None) -> LogPage:
         days = self._service.days()
         tail = self._service.tail(day, self._tail_limit, level, contains)
-        return _Page(days=days, tail=tail)
+        return LogPage(days=days, tail=tail)
 
-    def _apply_page(self, generation: int, page: _Page | None) -> None:
+    def _apply_page(self, generation: int, page: LogPage | None) -> None:
         if generation != self._generation:
             return
         if page is None:
             self._error = ERROR_READ
         else:
-            self._days = _with_today(page.days, self._today())
+            self._days = with_today(page.days, self._today())
             self._entries = list(page.tail.entries)
             self._offset = page.tail.end_offset
             self._loaded = True

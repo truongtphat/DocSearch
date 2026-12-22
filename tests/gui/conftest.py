@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QWidget, QWizard
 from pytestqt.qtbot import QtBot
 
@@ -41,6 +42,33 @@ def isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv(ENV_DATA_DIR, str(data_dir))
     monkeypatch.delenv(ENV_CONFIG, raising=False)
     yield data_dir
+
+
+class PrivateClipboard:
+    """An in-memory stand-in for the text part of ``QClipboard``."""
+
+    def __init__(self) -> None:
+        self._text = ""
+
+    def setText(self, text: str) -> None:  # noqa: N802 - Qt name
+        """Keep ``text`` as the clipboard content."""
+        self._text = text
+
+    def text(self) -> str:
+        """The text set last; empty at the start of every test."""
+        return self._text
+
+
+@pytest.fixture(autouse=True)
+def private_clipboard(monkeypatch: pytest.MonkeyPatch) -> PrivateClipboard:
+    """A clipboard of its own for every test (M14-T16).
+
+    On Windows the offscreen platform still uses the real clipboard: a test failed whenever
+    another program held it, and every run overwrote what the user had copied.
+    """
+    clipboard = PrivateClipboard()
+    monkeypatch.setattr(QGuiApplication, "clipboard", lambda: clipboard)
+    return clipboard
 
 
 @pytest.fixture

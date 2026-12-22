@@ -26,12 +26,14 @@ from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
 from docsearch.gui.views.history_card import HistoryCard
+from docsearch.gui.views.settings_it import ItSources
 from docsearch.gui.widgets.problem_list import ProblemListWidget
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.jobs.control import OcrRunState
 from docsearch.services.daemon import DaemonState
 from docsearch.services.metrics import ResourceFigures
 from tests.gui.search_fakes import FakeSearchService, english_catalog, sync_runner
+from tests.gui.test_settings_it import it_section
 
 STARTED = datetime(2026, 12, 4, 9, 0, tzinfo=UTC)
 FOLDER = Path("Synthetic")
@@ -371,8 +373,8 @@ def test_req_per_file_status_says_not_fully_read_yet() -> None:
     assert _catalog().t("bucket.ocr_pending") == "Not fully read yet"
 
 
-def test_activity_page_shows_memory_and_processor_use_while_visible(qtbot: QtBot) -> None:
-    # M10-T07: what DocSearch uses and how busy the PC is, read only while the page is shown.
+def test_it_section_shows_memory_and_processor_use_while_visible(qtbot: QtBot) -> None:
+    # M10-T07, moved to the IT section of the settings (M14-T16): read only while it is shown.
     status = FakeStatus(_reading())
     figures = iter(
         [
@@ -381,18 +383,16 @@ def test_activity_page_shows_memory_and_processor_use_while_visible(qtbot: QtBot
         ]
     )
     activity = ActivityViewModel(status, runner=sync_runner, resources=lambda: next(figures))
-    window = HistoryCard(_shell(status), activity, _catalog())
-    qtbot.addWidget(window)
-
-    window.show()
-    first = window.resource_texts()
-    window._resource_timer.timeout.emit()
-    second = window.resource_texts()
-    window.hide()
+    section = it_section(qtbot, ItSources(activity=activity))
+    section.show()
+    first = section.resource_texts()
+    section._resource_timer.timeout.emit()
+    second = section.resource_texts()
+    section.hide()
 
     assert first == ("DocSearch uses 300 MB of memory", "This computer: 55% of memory in use")
     assert second == (
         "DocSearch uses 310 MB of memory and 8% of the processor",
         "This computer: 56% of memory in use, processor 30% busy",
     )
-    assert not window._resource_timer.isActive()
+    assert not section._resource_timer.isActive()

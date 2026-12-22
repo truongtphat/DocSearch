@@ -29,7 +29,7 @@ The first time you open DocSearch, the **Set up DocSearch** window appears.
 
 DocSearch reads the folders in the background. You can search while it works.
 
-To change the folders later, click **Settings** in the top bar and use the **Folders to search** section with the **Add...** and **Remove** buttons. The **Language** menu in the top bar switches between Vietnamese and English.
+To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. The **Language** menu in the top bar switches between Vietnamese and English.
 
 ## 2. Searching
 
@@ -128,7 +128,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) only stops watching: no file is deleted, and the documents of that folder can still be found until you rebuild the index.
 - **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
 - **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table shows each file; point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. Clicking the **Problems to check** card brings you here. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
-- **History** says which file DocSearch is reading and how many pages are still waiting. It also shows how much memory and processor time DocSearch uses in total, including its background reading, and how busy the computer is. These figures change every two seconds while the page is open. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.
+- **History** says which file DocSearch is reading and how many pages are still waiting. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.
 - If nothing has been indexed yet, this page shows the **Open Settings** button and **History**.
 - At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when the indexer is stopped. The `⋯` menu has **Update now**, which checks for new files at once, and **Details**, which opens the list of problems.
 
@@ -254,8 +254,8 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - A file that is still being read has the state **Not fully read yet**. Results can miss text on the pages that are not read yet.
 - The line **Reading scanned documents** at the bottom shows how many pages are read and the time left.
 - While some files are not fully read, the window shows the note **Index incomplete**.
-- Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**.
-- In **Settings**, the **Scanned files** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
+- Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**, under **Folders and schedule**.
+- In **Settings**, the **Scans** section has three choices: index only (the fastest), index and keep a searchable copy, or read a scanned page only when you open it.
 
 ## 11. Tray and Ctrl+Alt+F
 
@@ -269,6 +269,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - You can search without the mouse: Enter runs the search and moves to the first result, ↑ and ↓ move through the results, Enter opens the file at that page, F3 and Shift+F3 go to the next and previous match, and Esc goes back to the search box, then clears it. Esc in an empty box hides the window.
 - To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop indexing** from the tray menu.
 - DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
+- To use dark colours, open **Settings**, choose **Dark** in the **Colour theme** list and click **Save**. The colours change at once. **Follow Windows** uses the light or dark choice of Windows.
 
 ## 12. Common problems
 
@@ -278,7 +279,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - *Word does not open the file for the preview.* Microsoft Word must be installed on the computer. Close any dialogs open in Word and try again. If it still fails, the pane shows only the text of the file.
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed under **Needs attention** on the **Overview** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
-- *No files are found, or reading stops.* DocSearch writes what it does to a log file, one per day, named for example `docsearch-2026-12-10.log`. To open its folder, type `%LOCALAPPDATA%\DocSearch\logs` in the address bar of File Explorer. The log lists your folders, the folders skipped because they are hidden in Windows, any folder without documents, any errors, and how much memory and processor time DocSearch uses. Log files are kept for 90 days. They hold file and folder names, but never the text of your documents or your search words. Send it to the person who looks after your computer.
+- *No files are found, or reading stops.* DocSearch writes what it does to a log file, one per day, named for example `docsearch-2026-12-10.log`. To open its folder, click **Open folder** in **Settings**, under **For IT staff**, or type `%LOCALAPPDATA%\DocSearch\logs` in the address bar of File Explorer. The log lists your folders, the folders skipped because they are hidden in Windows, any folder without documents, any errors, and how much memory and processor time DocSearch uses. Log files are kept for 90 days. They hold file and folder names, but never the text of your documents or your search words. Send it to the person who looks after your computer.
 - *Support asks for the log.* Open **Overview**, click **View log** at the bottom of the page, then **Save for support**. Choose the **Period**, click **Save…**, and send the ZIP file you saved to the person who helps you. To see only the errors of today, type `docsearch-cli logs --level error` in the command line.
 - *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
 

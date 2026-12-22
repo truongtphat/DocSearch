@@ -16,9 +16,8 @@ from docsearch.domain.enums import RunKind
 from docsearch.domain.models import RunSummary
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
-from docsearch.gui.views.history_card import RESOURCE_REFRESH_MS, HistoryCard
+from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.shell_window import REFRESH_MS
-from docsearch.services.metrics import ResourceFigures
 from tests.gui.search_fakes import english_catalog, sync_runner
 from tests.gui.test_log_vm import TODAY, FakeLogSource, entry
 from tests.gui.test_status_widgets import FakeStatus, _reading, _shell
@@ -35,16 +34,8 @@ def _run() -> RunSummary:
     )
 
 
-def _card(
-    qtbot: QtBot,
-    status: FakeStatus,
-    *,
-    log: LogViewModel | None = None,
-    figures: ResourceFigures | None = None,
-) -> HistoryCard:
-    activity = ActivityViewModel(
-        status, runner=sync_runner, resources=None if figures is None else lambda: figures
-    )
+def _card(qtbot: QtBot, status: FakeStatus, *, log: LogViewModel | None = None) -> HistoryCard:
+    activity = ActivityViewModel(status, runner=sync_runner)
     card = HistoryCard(
         _shell(status),
         activity,
@@ -66,16 +57,14 @@ def _log(source: FakeLogSource) -> LogViewModel:
     )
 
 
-def test_the_reads_run_on_the_tick_and_the_resource_timer_only_while_shown(qtbot: QtBot) -> None:
+def test_the_run_history_is_read_on_the_tick_only_while_shown(qtbot: QtBot) -> None:
     status = FakeStatus(_reading(), runs=(_run(),))
-    card = _card(qtbot, status, figures=ResourceFigures(3, 300 * 1024 * 1024, None, 55, None))
+    card = _card(qtbot, status)
     assert card._timer.interval() == REFRESH_MS
-    assert card._resource_timer.interval() == RESOURCE_REFRESH_MS == 2000
     assert status.run_reads == 0
 
     card.show()
     assert card._timer.isActive()
-    assert card._resource_timer.isActive()
     reads_shown = status.run_reads
     assert reads_shown == 1
 
@@ -84,7 +73,6 @@ def test_the_reads_run_on_the_tick_and_the_resource_timer_only_while_shown(qtbot
 
     card.hide()
     assert not card._timer.isActive()
-    assert not card._resource_timer.isActive()
 
 
 def test_the_log_button_opens_one_log_window_and_reuses_it(qtbot: QtBot) -> None:

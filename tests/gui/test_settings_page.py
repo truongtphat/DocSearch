@@ -213,4 +213,4 @@ def test_the_settings_dialog_still_builds_over_the_same_panel(qtbot: QtBot) -> N
     tabs = dialog.findChild(QTabWidget)
     assert dialog.windowTitle() == catalog.t("settings.title")
     assert tabs is not None
-    assert tabs.count() == 2
+    assert tabs.count() == 4

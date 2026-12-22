@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T16 Settings in five sections, theme choice in the app · v0.45.0
+
+- The Settings tab has five sections: General, Folders and schedule, Scans, AI agents, For IT staff. Every setting is kept and saved as before; the Advanced section is gone.
+- New **Colour theme** choice: Follow Windows, Light or Dark. It changes on Save, without a restart.
+- **For IT staff** holds command-line examples, the log folder, Save for support, memory and processor use (moved from the Overview), and Rebuild / Delete index.
+- The settings view model is split into small modules without a change in behaviour.
+- Screenshot skill: one shot per Settings section replaces the two dialog shots.
+- Tests: the desktop tests use a clipboard of their own; they no longer overwrite the real one or fail when another program holds it.
+
 ## 2026-12-22 · M14-T15 Overview: needs attention, history and log; no Activity tab · v0.44.0
 
 - The Activity tab is gone. **Needs attention** on the Overview lists the unread files (reasons with counts, ten rows a page, Retry, Retry all) and has a new **Open folder** button per file. File names stay readable in long paths, and the full path is a tooltip.

@@ -156,16 +156,6 @@ def test_now_queue_and_the_run_history_are_on_the_overview(qtbot: QtBot) -> None
     assert history._runs.horizontalHeaderItem(2).text() == "New"
 
 
-def test_memory_and_processor_lines_are_on_the_overview(qtbot: QtBot) -> None:
-    window = _window(qtbot, _status())
-    window.main.show_tab(TAB_OVERVIEW)
-
-    assert window.history().resource_texts() == (
-        "DocSearch uses 300 MB of memory",
-        "This computer: 55% of memory in use",
-    )
-
-
 def test_the_problems_retry_retry_all_and_open_folder_are_on_the_overview(qtbot: QtBot) -> None:
     status = _status(problems=[_problem(1), _problem(2), _problem(3, with_row=False)])
     files = FakeFiles({_problem(1).path})
@@ -239,7 +229,6 @@ def test_nothing_is_read_while_the_overview_is_hidden(qtbot: QtBot) -> None:
     QCoreApplication.processEvents()
 
     assert not history._timer.isActive()
-    assert not history._resource_timer.isActive()
     assert status.run_reads == runs_shown
     assert status.count_reads == problems_shown
 

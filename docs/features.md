@@ -18,7 +18,7 @@ The [README](../README.md) gives the short version. This page lists everything D
 - **Your own AI agent can search too:** an agent app on this PC (Claude Desktop, Claude Code or another MCP client) can search DocSearch through a read-only tool server. It is off until you accept a warning. Each app needs your approval, and it gets file names, folders, pages and dates by default, but document text only if you allow it for that app. A ready-made command for Claude Code is also included.
 - **A readable log, kept on your PC:** **View log** on the Overview page shows what DocSearch did each day, with filters, a view of each entry and its traceback lines. **Save for support** zips the last days' logs so you can send them by hand. The log holds file and folder names, never document text.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
-- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Search, Invoices, Overview and Settings) and a command line for IT. Both give the same results.
+- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Search, Invoices, Overview and Settings; light or dark colours) and a command line for IT. Both give the same results.
 - **Extensible:** file types and languages are plugins.
 
 ### Screenshots

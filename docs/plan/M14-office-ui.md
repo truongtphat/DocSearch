@@ -168,12 +168,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** everything the Activity tab showed is reachable from Overview (feature-map test); problem counts equal `docsearch status`.
   - **Result:** 2026-12-22 – Activity tab removed; Overview gains Needs attention (reasons, ten rows a page, Retry, Retry all, Open folder), History (now, queue, resources, runs) and the log in its own window; readable file names; nothing read while hidden; guides updated; all check.ps1 steps OK (D-103)
 
-- [ ] **M14-T16 · Settings tab sections**
+- [x] **M14-T16 · Settings tab sections**
   - **Files:** `src/docsearch/gui/views/settings.py` (split into section modules), `src/docsearch/gui/viewmodels/settings_vm.py`, tests
   - **Depends on:** M14-T05, M14-T03, M14-T12
   - **Do:** sections Chung, Thư mục và lịch quét, Bản quét, Ứng dụng AI được kết nối (M14-T17), Dành cho bộ phận IT (folded: CLI examples, log folder, Save logs for support, memory/CPU, Rebuild index, Delete index). Settings save as today; split the 400-line module while moving it (D-100).
   - **Done when:** every current setting is present and saved as before (settings round-trip tests pass unchanged); no module over 300 lines.
-  - **Result:**
+  - **Result:** 2026-12-22 – Settings in five sections (General, Folders and schedule, Scans, AI agents, For IT staff), all saved as before; theme choice applied on Save; memory and processor lines moved to the IT section; settings view model split; desktop tests use a private clipboard; all check.ps1 steps OK, one load-sensitive worker test passed on a rerun alone
 
 - [ ] **M14-T17 · AI agents section and recent activity**
   - **Files:** `src/docsearch/gui/views/{agents_page,agents_table}.py`, `src/docsearch/index/migrations/00NN_agent_activity.sql`, `src/docsearch/index/agent_repository.py`, `src/docsearch/services/agent_access.py`, tests
@@ -189,9 +189,23 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the wizard saves the same settings as today; it can be finished with the keyboard only.
   - **Result:**
 
+- [ ] **M14-T24 · Removing a watched folder removes its documents from search**
+  - **Files:** `src/docsearch/index/…` (root removal), `src/docsearch/services/…` (one service for app and CLI), `src/docsearch/gui/viewmodels/settings_vm.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/cli/commands/…`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
+  - **Depends on:** M14-T16
+  - **Do:** (owner decision, D-104) when a folder is removed on the Overview or in Settings, its files, pages, failures, queued scan pages and searchable copies leave the index. Only an explicit removal does this: an offline folder, a folder missing from one command-line run or a failed save removes nothing. The original files are never touched. The confirm text says it; adding the folder again reads it again. A command does the same.
+  - **Done when:** after a removal no search, count or list shows a file of that folder, while files of the other folders (nested or similar names too) are unchanged; offline and failed-save cases keep everything (tests); CLI = app.
+  - **Result:**
+
+- [ ] **M14-T25 · Remove the Group by file switch and the Start and Details footer entries**
+  - **Files:** `src/docsearch/gui/views/advanced_panel.py`, `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/{search_vm,footer_state}.py`, `src/docsearch/gui/config_io.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
+  - **Depends on:** M14-T16
+  - **Do:** (owner confirmed 2026-12-22, D-103) the app always groups results by file; the CLI keeps its flag and an old config file with `group_by_file` still loads. The footer keeps one Pause / Resume button (Resume starts a stopped indexer) and the status text opens the Overview; Update now stays reachable.
+  - **Done when:** the switch and the two entries are gone; every action they gave is still reachable (test); results are unchanged for grouped search.
+  - **Result:**
+
 - [ ] **M14-T19 · Plain-language copy and feature-map test**
   - **Files:** `src/docsearch/gui/i18n/{vi,en}.toml`, `tests/gui/test_feature_map.py`
-  - **Depends on:** M14-T08 … M14-T18
+  - **Depends on:** M14-T08 … M14-T18, M14-T24, M14-T25
   - **Do:** apply the copy table (plan §6) and remove technical words from user-facing text (index, daemon, OCR queue, MCP outside the IT section); a test opens every screen and finds each feature-map action by object name, using the M14-T23 locator map; the feature-baseline test passes with only that map updated.
   - **Done when:** no key is missing in either language; the feature-map test passes; Vietnamese texts listed for owner review.
   - **Result:**
@@ -199,7 +213,7 @@ The refresh changes how features look and where they sit, never what they do. Ru
 - [ ] **M14-T20 · Screenshot review at three scalings and two themes**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests
   - **Depends on:** M14-T19
-  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task.
+  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task. Seen in T16, to fix here: grey corner on drop-down lists, number boxes without the shared style, square chip and status dot in the top bar and footer.
   - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
   - **Result:**
 

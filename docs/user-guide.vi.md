@@ -29,7 +29,7 @@ Lần đầu mở DocSearch, cửa sổ **Thiết lập DocSearch** hiện ra.
 
 DocSearch đọc các thư mục ở chế độ nền. Bạn có thể tìm kiếm ngay trong lúc chương trình làm việc.
 
-Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, rồi dùng mục **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Nút **Ngôn ngữ** ở thanh trên cùng đổi giữa tiếng Việt và tiếng Anh.
+Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, mở **Thư mục và lịch quét**, rồi dùng danh sách **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Nút **Ngôn ngữ** ở thanh trên cùng đổi giữa tiếng Việt và tiếng Anh.
 
 ## 2. Tìm kiếm
 
@@ -128,7 +128,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) chỉ ngừng theo dõi: không tệp nào bị xóa, và vẫn tìm được tài liệu của thư mục đó cho đến khi bạn lập lại chỉ mục.
 - **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
 - **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do, còn bảng bên dưới hiện từng tệp; di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Bấm thẻ **Lỗi cần xem** cũng đưa bạn đến đây. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
-- **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Phần này cũng cho biết DocSearch dùng tổng cộng bao nhiêu bộ nhớ và bộ xử lý, kể cả phần đọc chạy nền, và máy tính đang bận đến mức nào. Số liệu được cập nhật hai giây một lần khi trang đang mở. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
+- **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Lượng bộ nhớ và bộ xử lý mà DocSearch dùng nằm trong **Cài đặt**, phần **Dành cho bộ phận IT**. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
 - Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt** và phần **Lịch sử**.
 - Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi trình lập chỉ mục đã dừng. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay và **Chi tiết** để mở danh sách lỗi.
 
@@ -254,8 +254,8 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Tệp đang được đọc sẽ có trạng thái **Chưa đọc xong toàn bộ**. Kết quả có thể thiếu chữ ở các trang chưa đọc.
 - Dòng chữ **Đang đọc tài liệu scan** ở thanh dưới cho biết số trang đã đọc và thời gian còn lại.
 - Khi còn tệp chưa đọc xong, cửa sổ hiện dòng **Chỉ mục chưa đầy đủ**.
-- Việc đọc tạm dừng khi bạn bấm **Tạm dừng**. Nó cũng có thể tự tạm dừng khi máy dùng pin hoặc đang bận, nếu bạn bật tùy chọn đó trong **Cài đặt**.
-- Trong **Cài đặt**, mục **Tài liệu scan** có ba lựa chọn: chỉ lập chỉ mục (nhanh nhất), lập chỉ mục và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
+- Việc đọc tạm dừng khi bạn bấm **Tạm dừng**. Nó cũng có thể tự tạm dừng khi máy dùng pin hoặc đang bận, nếu bạn bật tùy chọn đó trong **Cài đặt**, phần **Thư mục và lịch quét**.
+- Trong **Cài đặt**, phần **Bản quét** có ba lựa chọn: chỉ lập chỉ mục (nhanh nhất), lập chỉ mục và giữ một bản sao tìm kiếm được, hoặc chỉ đọc trang scan khi bạn mở trang đó.
 
 ## 11. Khay hệ thống và Ctrl+Alt+F
 
@@ -269,6 +269,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - Bạn có thể tìm kiếm mà không cần chuột: Enter để tìm và chuyển đến kết quả đầu tiên, ↑ và ↓ để di chuyển giữa các kết quả, Enter để mở tệp tại trang đó, F3 và Shift+F3 để đến chỗ khớp tiếp theo và trước đó, Esc để quay lại ô tìm kiếm rồi xóa chữ trong ô. Nhấn Esc khi ô trống để ẩn cửa sổ.
 - Muốn máy đỡ bận, bấm **Tạm dừng** ở thanh dưới cùng, hoặc chọn **Thoát và dừng lập chỉ mục** ở khay.
 - DocSearch có thể hiện thông báo khi cập nhật xong hoặc khi có tệp không đọc được. Bạn tắt thông báo trong **Cài đặt**.
+- Muốn dùng màu tối, mở **Cài đặt**, chọn **Tối** trong danh sách **Giao diện màu** rồi bấm **Lưu**. Màu đổi ngay. **Theo Windows** dùng màu sáng hoặc tối theo Windows.
 
 ## 12. Khi gặp sự cố
 
@@ -278,7 +279,7 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
 - *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Tổng quan**, mục **Cần xử lý**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
-- *Không tìm thấy tệp nào, hoặc việc đọc bị dừng.* DocSearch ghi lại những gì nó làm vào tệp nhật ký, mỗi ngày một tệp, ví dụ `docsearch-2026-12-10.log`. Để mở thư mục chứa tệp này, gõ `%LOCALAPPDATA%\DocSearch\logs` vào thanh địa chỉ của File Explorer. Nhật ký liệt kê các thư mục của bạn, các thư mục bị bỏ qua vì bị ẩn trong Windows, các thư mục không có tài liệu, các lỗi, và lượng bộ nhớ cũng như thời gian xử lý mà DocSearch dùng. Tệp nhật ký được giữ trong 90 ngày. Nhật ký có tên tệp và tên thư mục, nhưng không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm. Hãy gửi tệp này cho người phụ trách máy tính của bạn.
+- *Không tìm thấy tệp nào, hoặc việc đọc bị dừng.* DocSearch ghi lại những gì nó làm vào tệp nhật ký, mỗi ngày một tệp, ví dụ `docsearch-2026-12-10.log`. Để mở thư mục chứa tệp này, bấm **Mở thư mục** trong **Cài đặt**, phần **Dành cho bộ phận IT**, hoặc gõ `%LOCALAPPDATA%\DocSearch\logs` vào thanh địa chỉ của File Explorer. Nhật ký liệt kê các thư mục của bạn, các thư mục bị bỏ qua vì bị ẩn trong Windows, các thư mục không có tài liệu, các lỗi, và lượng bộ nhớ cũng như thời gian xử lý mà DocSearch dùng. Tệp nhật ký được giữ trong 90 ngày. Nhật ký có tên tệp và tên thư mục, nhưng không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm. Hãy gửi tệp này cho người phụ trách máy tính của bạn.
 - *Người hỗ trợ yêu cầu nhật ký.* Mở **Tổng quan**, bấm **Xem nhật ký** ở cuối trang rồi bấm **Lưu để gửi hỗ trợ**. Chọn **Khoảng thời gian**, bấm **Lưu…**, rồi gửi tệp ZIP đã lưu cho người hỗ trợ bạn. Để chỉ xem các lỗi của hôm nay, gõ `docsearch-cli logs --level error` trong dòng lệnh.
 - *Thông báo "Không thực hiện được thao tác này" hoặc "Không in được tệp".* Thao tác bị lỗi. Chi tiết được ghi trong nhật ký. Hãy báo cho người hỗ trợ máy của bạn.
 

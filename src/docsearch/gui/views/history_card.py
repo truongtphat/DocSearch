@@ -1,11 +1,10 @@
 """The "Lịch sử" card of the Overview (M14-T15): what is read now, the queue, the run history.
 
 It holds the lines and the runs table of the former Activity tab, with the same data and columns.
-The memory and processor lines move here for now (M14-T16 moves them to the IT section). The
-"Xem nhật ký" button opens the log in its own window (:class:`LogWindow`), built once and reused.
+The memory and processor lines are in the IT section of the settings (M14-T16). The "Xem nhật ký"
+button opens the log in its own window (:class:`LogWindow`), built once and reused.
 
-Reads follow the rule of the old tab: the run history on the shell's one-second tick and the
-resources every two seconds, and only while the card is shown.
+The run history is read on the shell's one-second tick, and only while the card is shown.
 """
 
 from __future__ import annotations
@@ -32,7 +31,6 @@ from docsearch.gui.viewmodels.activity_vm import (
     ActivityViewModel,
     activity_now,
     queue_pages,
-    resource_lines,
     run_rows,
 )
 from docsearch.gui.viewmodels.log_vm import LogViewModel
@@ -41,9 +39,6 @@ from docsearch.gui.views.log_window import LogWindow
 from docsearch.gui.views.shell_window import REFRESH_MS
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.plain_table import apply_plain_table, fit_height
-
-# Memory and processor figures are read every two seconds while the card is shown (M10-T07).
-RESOURCE_REFRESH_MS = 2000
 
 RUN_HEADER_KEYS = (
     "activity.col_kind",
@@ -69,7 +64,7 @@ class ShellSource(Protocol):
 
 
 class HistoryCard(Card):
-    """Now, queue, memory and processor lines, the run history and the button of the log."""
+    """Now, queue, the run history and the button of the log."""
 
     def __init__(
         self,
@@ -92,11 +87,6 @@ class HistoryCard(Card):
         self._now.setWordWrap(True)
         self._queue = QLabel(self)
         self._queue.setWordWrap(True)
-        self._app_use = QLabel(self)
-        self._app_use.setVisible(activity.shows_resources)
-        self._machine_use = QLabel(self)
-        self._machine_use.setWordWrap(True)
-        self._machine_use.setVisible(activity.shows_resources)
         self._runs = QTableWidget(0, len(RUN_HEADER_KEYS), self)
         self._runs.setFrameShape(QFrame.Shape.NoFrame)
         self._runs.setAlternatingRowColors(False)
@@ -110,14 +100,10 @@ class HistoryCard(Card):
         self._timer = QTimer(self)
         self._timer.setInterval(REFRESH_MS)
         self._timer.timeout.connect(self._activity.refresh)
-        self._resource_timer = QTimer(self)
-        self._resource_timer.setInterval(RESOURCE_REFRESH_MS)
-        self._resource_timer.timeout.connect(self._activity.refresh_resources)
         self._build()
         self._unsubscribers = [
             shell.subscribe(self._on_state),
             activity.subscribe(self._redraw_runs),
-            activity.subscribe_resources(self._redraw_resources),
             catalog.subscribe(self._apply_texts),
         ]
         self._apply_texts()
@@ -128,8 +114,6 @@ class HistoryCard(Card):
         layout = self.body()
         layout.addWidget(self._now)
         layout.addWidget(self._queue)
-        layout.addWidget(self._app_use)
-        layout.addWidget(self._machine_use)
         layout.addWidget(self._runs)
         bar = QHBoxLayout()
         bar.addStretch(1)
@@ -138,17 +122,14 @@ class HistoryCard(Card):
 
     # --- reading and visibility --------------------------------------------------------------
     def showEvent(self, event: QShowEvent) -> None:  # noqa: N802 - Qt name
-        """Start reading while shown: the run history and the resources, now and on the timers."""
+        """Start reading the run history while shown: now and on the tick."""
         super().showEvent(event)
         self._timer.start()
-        self._resource_timer.start()
         self._activity.refresh()
-        self._activity.refresh_resources()
 
     def hideEvent(self, event: QHideEvent) -> None:  # noqa: N802 - Qt name
         """Stop reading while hidden."""
         self._timer.stop()
-        self._resource_timer.stop()
         super().hideEvent(event)
 
     def dispose(self) -> None:
@@ -186,10 +167,6 @@ class HistoryCard(Card):
         """The queue line as shown."""
         return self._queue.text()
 
-    def resource_texts(self) -> tuple[str, str]:
-        """The two lines of the memory and processor figures as shown."""
-        return self._app_use.text(), self._machine_use.text()
-
     def run_row_count(self) -> int:
         """Rows of the run history shown."""
         return self._runs.rowCount()
@@ -200,11 +177,6 @@ class HistoryCard(Card):
         self._queue.setText(
             self._catalog.t("activity.queue", count=f"{queue_pages(state.status):,}")
         )
-
-    def _redraw_resources(self) -> None:
-        app, machine = resource_lines(self._activity.resources, self._catalog)
-        self._app_use.setText(app)
-        self._machine_use.setText(machine)
 
     def _redraw_runs(self) -> None:
         rows = run_rows(self._activity.runs, self._catalog)
@@ -219,4 +191,3 @@ class HistoryCard(Card):
         self._log_button.setText(self._catalog.t("log.view"))
         self._runs.setHorizontalHeaderLabels([self._catalog.t(key) for key in RUN_HEADER_KEYS])
         self._on_state(self._shell.state)
-        self._redraw_resources()

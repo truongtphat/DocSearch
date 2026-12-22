@@ -219,11 +219,13 @@ def build_settings_view_model(
     on_hotkey_changed: Callable[[str], None] | None = None,
     *,
     runner: PoolRunner | None = None,
+    on_theme_changed: Callable[[str], None] | None = None,
 ) -> SettingsViewModel:
     """The settings window's view model, from the config file as it is now (M5-T08).
 
     ``on_hotkey_changed`` receives the new shortcut text after a save that changed it (M14-T12).
-    ``runner`` is for a caller that drops the view model at once (M14-T14).
+    ``runner`` is for a caller that drops the view model at once (M14-T14). ``on_theme_changed``
+    receives the new ``theme`` setting after a save that changed it (M14-T16).
     """
     return SettingsViewModel(
         base=gui.load(),
@@ -234,6 +236,7 @@ def build_settings_view_model(
         runner=PoolRunner() if runner is None else runner,
         schedule=TaskScheduler(),
         on_hotkey_changed=on_hotkey_changed,
+        on_theme_changed=on_theme_changed,
     )
 
 

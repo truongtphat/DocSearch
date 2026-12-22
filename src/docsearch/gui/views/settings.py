@@ -1,9 +1,10 @@
 """The settings dialog (M5-T08): the settings panel with OK and Cancel.
 
-The content (General, Advanced, AI agents) lives in :class:`SettingsPanel` (M14-T05 split it into
-``settings_panel``, ``settings_general``, ``settings_advanced`` and ``settings_sections``). This
-window only adds the OK/Cancel frame: OK applies the changes, Cancel drops them. The names the
-tests import from here stay importable from this module.
+The content (five sections, M14-T16) lives in :class:`SettingsPanel`: ``settings_panel`` with one
+module per section (``settings_general``, ``settings_folders``, ``settings_scans``, ``settings_it``)
+and ``settings_sections`` for the shared frame. This window only adds the OK/Cancel frame: OK
+applies the changes, Cancel drops them. The names the tests import from here stay importable from
+this module.
 """
 
 from __future__ import annotations
@@ -15,9 +16,9 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
-from docsearch.gui.views.settings_advanced import DPI_MAX, DPI_MIN, OCR_LABEL_KEYS
-from docsearch.gui.views.settings_general import NIGHTLY_TIME_LENGTH
-from docsearch.gui.views.settings_panel import AGENTS_TAB, SECTION_NAMES, SettingsPanel
+from docsearch.gui.views.settings_folders import NIGHTLY_TIME_LENGTH
+from docsearch.gui.views.settings_panel import AGENTS_TAB, SettingsPanel, section_name
+from docsearch.gui.views.settings_scans import DPI_MAX, DPI_MIN, OCR_LABEL_KEYS
 
 __all__ = [
     "AGENTS_TAB",
@@ -44,7 +45,7 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self._catalog = catalog
         self.setMinimumSize(TOKENS.dialog_min_width, TOKENS.dialog_min_height)
-        start_section = start_tab if start_tab in SECTION_NAMES else None
+        start_section = section_name(start_tab)
         self._panel = SettingsPanel(vm, catalog, self, agents=agents, start_section=start_section)
         self._buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel,

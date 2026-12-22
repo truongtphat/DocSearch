@@ -24,6 +24,11 @@ class LogFolderOpener:
         self._opener = opener
         self._folder = folder
 
+    @property
+    def folder(self) -> Path | None:
+        """The folder of the daily log files, or ``None`` when there is none."""
+        return self._folder
+
     def open_newest(self, shown: date, days: Sequence[date]) -> bool:
         """Select the first existing log file among ``shown`` then ``days``; True when one opened.
 

@@ -7,9 +7,10 @@ copied; nothing is written to a log from this module.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Final
 
-from docsearch.domain.log_entry import LogEntry
+from docsearch.domain.log_entry import LogEntry, LogTail
 
 TIME_FORMAT: Final = "%H:%M:%S"
 _FULL_TIME: Final = {"sep": " ", "timespec": "milliseconds"}
@@ -92,3 +93,16 @@ def detail_of(entry: LogEntry) -> LogDetail:
         extra=entry.extra,
         copy_text=entry_text(entry),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class LogPage:
+    """What one refresh reads: the days with a file and the newest entries of the shown day."""
+
+    days: tuple[date, ...]
+    tail: LogTail
+
+
+def with_today(days: tuple[date, ...], today: date) -> tuple[date, ...]:
+    """The days with a file plus today (offered even without a file), newest first."""
+    return tuple(sorted(set(days) | {today}, reverse=True))

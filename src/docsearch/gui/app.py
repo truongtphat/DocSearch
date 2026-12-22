@@ -111,8 +111,10 @@ def _make_window(
     on_problems_opened: Callable[[], None],
     on_hotkey_changed: Callable[[str], None] | None = None,
     hide_window: Callable[[], None] | None = None,
+    on_theme_changed: Callable[[str], None] | None = None,
 ) -> MainWindow:
-    """The main window wired to the GUI container (M14-T12: the shortcut and Esc hooks)."""
+    """The main window wired to the GUI container (M14-T12: the shortcut and Esc hooks; M14-T16:
+    the theme hook, which restyles the app when the settings are saved)."""
     window = MainWindow(
         gui.search,
         gui.shell,
@@ -135,7 +137,9 @@ def _make_window(
         invoices=gui.invoices,
         log=gui.log,
         on_save_logs=lambda: _open_log_bundle(window, gui),
-        settings_factory=lambda: build_settings_view_model(gui, on_hotkey_changed),
+        settings_factory=lambda: build_settings_view_model(
+            gui, on_hotkey_changed, on_theme_changed=on_theme_changed
+        ),
         hotkey_text=normalised_hotkey(gui.container.settings.hotkey),
         hide_window=hide_window,
     )
@@ -175,6 +179,15 @@ def run_smoke(config_file: Path | None = None) -> int:
 def _start_theme(app: QApplication, fonts: FontFamilies, settings: Settings) -> ThemeController:
     """Apply the ``theme`` setting (M14-T03); the controller is a child of ``app``."""
     return ThemeController(app, fonts, settings.theme, windows_app_mode)
+
+
+def _theme_hook(theme: ThemeController) -> Callable[[str], None]:
+    """The Settings tab's theme hook: on Save, on the UI thread, the app restyles at once."""
+
+    def changed(mode: str) -> None:
+        theme.set_mode(mode)
+
+    return changed
 
 
 def _load_app_fonts() -> FontFamilies:
@@ -227,7 +240,7 @@ def main() -> int:
     apply_theme(app)
     apply_theme_fonts(app, fonts)
     app.setWindowIcon(app_icon())
-    _start_theme(app, fonts, settings)
+    theme = _start_theme(app, fonts, settings)
     indexer = build_indexer()
     gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
     _run_first_run_wizard(settings, gui)
@@ -254,7 +267,9 @@ def main() -> int:
         # Esc in an empty search box: the tray is bound below, before any key can reach it.
         tray.hide_window()
 
-    window = _make_window(gui, _mark_problems_seen, _hotkey_changed, _hide_window)
+    window = _make_window(
+        gui, _mark_problems_seen, _hotkey_changed, _hide_window, _theme_hook(theme)
+    )
     tray = DesktopTray(window, gui.shell, gui.catalog, hotkey_text=lambda: settings.hotkey)
     tray_vm = build_tray_view_model(gui, tray)
     if tray.available:
