@@ -4,7 +4,7 @@ DocSearch helps you find text in the PDF, Word and Excel files that are stored i
 
 This guide opens in a window inside DocSearch. To open it again, click the **?** button in the top right corner of the main window.
 
-The pictures in this guide were taken from sample data.
+The top bar has four tabs: **Search**, **Invoices**, **Overview** and **Settings**. The pictures in this guide were taken from sample data.
 
 ## 1. Install and first run
 
@@ -32,6 +32,18 @@ DocSearch reads the folders in the background. You can search while it works.
 
 To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. After **Save**, the documents of a removed folder no longer appear in search; the files on your disk are not touched. The VI and EN buttons in the top bar switch the language until you close DocSearch. To keep a language, choose it in **Settings**, under **General**.
 
+### The Settings tab
+
+Click **Settings** in the top bar. It has five parts, one tab each:
+
+- **General**: the card **Language and look** holds the **Language**, the **Colour theme** (**Follow Windows**, **Light** or **Dark**), **Show desktop notifications** and the **Quick search shortcut**.
+- **Folders and schedule**: the card **Folders** holds the folders to search and the folder names to skip. The card **Schedule** holds when DocSearch checks for new files, and when it pauses the reading of scanned pages.
+- **Scans**: the card **Scanned files** holds how scanned pages are read, the reading quality (dpi) and how many files are read at the same time.
+- **Connected AI apps**: the AI agent apps that may search your documents (see section 13).
+- **For IT staff**: the **Command line** examples, the **Logs** (the log folder and **Save for support**), **Memory and processor**, and the **Search index** with **Rebuild index** and **Delete index**.
+
+Click **Save** to keep your changes, or **Revert** to drop them.
+
 ## 2. Searching
 
 ![The search box and the Advanced panel open](img/gui/guide-search-en.png)
@@ -40,11 +52,27 @@ To change the folders later, click **Settings** in the top bar, open **Folders a
 2. Type the words to find in the box that shows the hint **Search invoices, contracts, tax codes...**.
 3. Press Enter or click **Search**.
 
-The search box finds the files that contain all the words you type, in any order. Accents are ignored, as before: typing "cong" also finds "Công". When you change an option, DocSearch searches again at once with the words in the box.
+Below the box, the Search tab shows these parts:
+
+- The **▾** button beside the **Search** button opens **Recent and saved searches**. Pick a search to run it again.
+- The type buttons **All**, **PDF**, **Word** and **Excel**. Each one shows in brackets how many matching files it holds, for example PDF (31). Click a type to search only that type.
+- The **Advanced ▾** button at the right end of this row opens the other options (see below).
+- The line **Searching for:** shows what DocSearch looks for. It also shows the words without accents, and the other forms of amounts, dates and codes that it tries.
+- The results and the **Preview**.
+
+By default, DocSearch finds the exact phrase you type: the words must come one after another, in the order you typed them. Upper and lower case, and accents, do not matter. Accents are ignored, as before: typing "cong" also finds "Công". When you change an option, DocSearch searches again at once with the words in the box.
+
+When the search box is empty, the results area shows **Start a search**, your recent searches and three example searches.
+
+### The folder list
+
+On the left of the Search tab is the folder list, under the title **Folders**. The first line, **All folders**, searches every folder. Each watched folder is listed below it, with its subfolders. Tick the box of a folder to search only in the folders you tick.
+
+To fold the list, click the ‹ button in its header. A narrow strip stays on the left with a › button; click it to open the list again. The first time you start DocSearch, the list is folded when the window is narrower than 1440 pixels.
 
 ### The Advanced panel
 
-The other options are in the panel that opens with the **Advanced ▾** button under the search box. Click **Advanced ▴** to close it. The number in brackets, for example (2), counts the options that are not at their default. DocSearch remembers whether the panel is open, but a new session always starts with the defaults.
+The other options are in the panel that opens with the **Advanced ▾** button at the right end of the row of type buttons. Click **Advanced ▴** to close it. The number in brackets, for example (2), counts the options that are not at their default. DocSearch remembers whether the panel is open, but a new session always starts with the defaults.
 
 - The line **Filtered:** above the results names the options in use.
 - Click **Reset all** to go back to the defaults.
@@ -79,18 +107,34 @@ With the search box empty and a filter set, for example a file type or a period,
 
 ## 3. Results by file
 
-Results are listed by file. Each row shows the file type (PDF, Word or Excel), the file name, the number of matches, the folder and the pages with matches, for example "pages 1, 2, 3". Above the list, the **Results** line shows how many files and pages were found.
+Results are listed by file. The **Results** line above the list shows how many files and how many pages were found, for example "59 files, 87 pages". Each file has one row:
 
-1. Click the small arrow on the right of a file to show its list of pages.
-2. Click a page to preview it (see section 4).
+- A badge with its type: **PDF**, **Word**, **Excel** or **XML** (an e-invoice).
+- The file name, and on the right the number of matches, for example Found 3 pages, or Found 1 section for a Word file.
+- The folder of the file.
+- Small page chips, Page 1, Page 2 and so on, up to eight. A +3 chip counts the pages that have no chip. Click a chip to preview that page.
+- One line with the text around the match. The word **OCR** after it means that the text was read from a scan.
+
+The small arrow ▸ on the right of a file row shows all its pages. Press Enter on the file row to do the same.
+
+Above the list, the **⋯** button (**More actions**) holds **Export to Excel...** and **Save search** (sections 5 and 6).
 
 ## 4. Preview
 
-When you select a result, the **Preview** pane shows the page with the matches. Each word found is highlighted.
+When you select a result, the **Preview** pane shows its page with each word found marked:
 
-1. Click **Next match** or **Previous match** to move to another match.
-2. The line above the page says where you are, for example "Page 3 of 12, match 2 of 5".
-3. Hold **Ctrl** and scroll the mouse wheel to zoom in or out.
+- An amber mark is a word exactly as you typed it.
+- A blue mark is a match found only after the accents were removed. For example, typing "cong" marks "Công" in blue.
+- The current match, the one you are on, has a stronger colour and a thicker border.
+
+To move through the results in the preview:
+
+1. The arrows ‹ and › beside Page 3 / 12 go to the previous or next page with a match. In a Word file the line reads Page 1 of 1 instead.
+2. The arrows beside match 2/5 go to the previous or next match on the page. Their tooltips are **Previous match** and **Next match**. The keyboard does the same (section 11).
+3. The line above the page gives the file name and the page, for example "00_plain.docx · Page 1 of 1".
+4. Hold **Ctrl** and scroll the mouse wheel to zoom in or out.
+
+Above the page are the buttons **Open at this page**, **Open folder** and **Copy text**. When the pane is too narrow for all of them, **Copy text** moves into the **⋯** menu of the pane.
 
 Word files are shown in their original layout, with tables, pictures and fonts as they look when you open them in Word. While the layout is being prepared, the pane shows **Preparing original layout…**. The first preview of a Word file takes a little longer because Word has to start. Later previews are quicker, unless the file has changed.
 
@@ -98,21 +142,22 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 ## 5. Open and act
 
-- Double-click a result to open the file at its page. A PDF opens at the matching page in your usual PDF program when it is SumatraPDF, Chrome, Edge, Firefox or Brave; other programs open it at page 1.
-- Right-click a result to open its menu. The menu has these commands:
+- Double-click a result to open the file at its page, or select it and click **Open at this page** in the preview. Enter does the same on a page of a file (section 11). A PDF opens at the matching page in your usual PDF program when it is SumatraPDF, Chrome, Edge, Firefox or Brave; other programs open it at page 1.
+- **Open folder** in the preview opens File Explorer at the folder of the file.
+- Right-click a result to open its menu. The menu has these commands, in this order, with a line between each group:
   - **Open at page**: opens the file at the page with the match.
   - **Show in folder**: opens Windows Explorer with the file selected.
   - **Copy path**: copies the full path of the file so you can paste it elsewhere.
   - **Copy text**: copies the text shown in the result.
   - **Print**: prints the file with the Windows print command.
   - **Make searchable copy**: for a scanned file, makes a copy with readable text and shows that copy in its folder. The copy is stored in DocSearch's data folder. The original file does not change.
-- To export the results to Excel, search first, then click **Export to Excel...**. Choose where to save the file and its name. If the name already exists, choose another name.
-- A short message at the bottom of the window confirms what was done, for example **Path copied**.
+- To export the results to Excel, search first, then click **⋯** above the results and choose **Export to Excel...**. Choose where to save the file and its name. If the name already exists, choose another name.
+- A short message at the bottom of the window confirms what was done, for example **Path copied**. If an action fails, a message box says so.
 
 ## 6. Saved searches
 
 - Words you searched for recently are listed in the **Recent** tab, in the **Searches** panel on the left of the Search tab.
-- To keep a search, type the words, click **Save search**, give it a name, and find it later in the **Saved** tab.
+- To keep a search, type the words, click **⋯** above the results, choose **Save search**, give it a name, and find it later in the **Saved** tab.
 - Double-click a row (or select it and press Enter) to run that search again.
 - Right-click a row to **Rename** or **Delete** it. Deleting asks for confirmation and cannot be undone.
 
@@ -122,25 +167,33 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 ![Overview tab](img/gui/guide-overview-en.png)
 
-- Four number cards at the top: **Files**, **Pages**, **Scanned pages waiting** and **Problems to check**.
-- One line with the number of files in each state.
-- **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) stops watching the folder, and its documents no longer appear in search. The files on your disk are not touched. If you add the folder again, DocSearch reads it again. A drive that is only disconnected keeps its documents in search.
+- Four number cards at the top: **Files**, **Pages**, **Scanned pages waiting** and **Problems to check**. Click the **Problems to check** card to go to **Needs attention**.
+- One line with the number of files in each state, for example "By state: Ready to search: 60 · Not fully read yet: 1".
+- **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) stops watching the folder, and its documents no longer appear in search. The files on your disk are not touched. If you add the folder again, DocSearch reads it again. A drive that is only disconnected keeps its documents in search. The **⋯** button on this card holds **Extract archives…** (section 9).
 - **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
-- **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table shows each file; point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. Clicking the **Problems to check** card brings you here. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
-- **History** says which file DocSearch is reading and how many pages are still waiting. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.
-- If no files have been read yet, this page shows the **Open Settings** button and **History**.
-- At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when reading has stopped completely. The `⋯` menu has **Update now**, which checks for new files at once. Click the status text to open the **Overview** tab with the list of problems.
+- **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table has the columns **Reason**, **File**, **Action** and **Folder**. Point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
+- **History** says which file DocSearch is reading and how many pages are still waiting. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the columns **Kind**, **Started**, **New**, **Changed**, **Deleted** and **Failed**. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**.
+- If no files have been read yet, the Overview shows the title **No files read yet**, the line **Choose the folders to search in Settings**, the **Open Settings** button and the **History** card.
+
+### The line at the bottom of every tab
+
+The bottom line of the window is the same on every tab:
+
+- A dot and a sentence about the reading, for example **Reading has stopped. Press Resume to continue.**, **Up to date. Nothing is waiting to be read.** or Reading scanned documents: 3 of 10 pages, 5 minutes left. Click the sentence to open the **Overview** tab.
+- **Pause** stops reading and **Resume** continues it, also when reading has stopped completely.
+- The **⋯** menu has **Update now**, which checks for new files at once.
+- On the right: the hint Press Ctrl+Alt+F to search from anywhere and how many files and pages you can search, for example "61 files searched, 89 pages".
 
 <!-- owner review: logs -->
 Click **View log** in **History** to open the **Log** window. It shows the entries of one day's log file, the oldest first and the newest at the bottom:
 
-![Log tab](img/gui/guide-log-en.png)
+![Log window](img/gui/guide-log-en.png)
 
 - **Day** chooses the day. Every day with a log file is listed, and **Today** is always there.
 - **Level** shows **All** entries, **Warnings and errors**, or **Errors** only.
 - **Contains** keeps only the entries with the text you type. Capital letters do not matter; accents do.
 - Click a line to see the whole entry: the time, the process, the logger, the message and any lines of a traceback below it.
-- Tick **Follow** to see new lines as they are written. It works for today's log only, and only while the tab is open.
+- Tick **Follow** to see new lines as they are written. It works for today's log only, and only while the window is open.
 - **Copy** copies the selected entry, or every shown entry when none is selected.
 - **Open folder** opens File Explorer with the log file of the day selected.
 - **Save for support** saves the log files of the last 1, 7 or 30 days (choose the **Period**) into one ZIP file that you pick. First a warning appears: the log holds the names of your files and folders, so send it only to someone you trust. DocSearch sends nothing; you send the ZIP yourself.
@@ -251,12 +304,12 @@ What is guaranteed:
 A scanned file is a PDF made from paper, so its text cannot be read directly. DocSearch must recognise the text on each page (this is called OCR). This runs in the background and can take a while.
 
 - A file that is still being read has the state **Not fully read yet**. Results can miss text on the pages that are not read yet.
-- The line **Reading scanned documents** at the bottom shows how many pages are read and the time left.
-- While some files are not fully read, the window shows a note that some **files are not fully read yet**.
+- While scanned pages are read, the bottom line of every tab shows the progress, for example Reading scanned documents: 3 of 10 pages, 5 minutes left. When reading is paused, it shows Paused: 3 of 10 pages read.
+- While some files are not fully read, a note above the results on the Search tab says that **files are not fully read yet**. Click **Dismiss** to hide the note.
 - Reading stops when you click **Pause**. It can also pause by itself when the computer runs on battery or is busy, if you turn that option on in **Settings**, under **Folders and schedule**.
 - In **Settings**, the **Scans** section has three choices: read the text only (the fastest), read the text and keep a searchable copy, or read a scanned page only when you open it.
 
-## 11. Tray and Ctrl+Alt+F
+## 11. Tray and keyboard
 
 - When you close the window, DocSearch does not quit. It moves to the system tray (the area at the bottom right of the screen, near the clock) and keeps working.
 - Click the DocSearch icon in the tray to open its menu:
@@ -265,10 +318,22 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
   - **Quit and stop reading files**: quits and stops reading the documents.
 - Press **Ctrl+Alt+F** to show the window with the cursor in the search box. If another program already uses this shortcut, DocSearch reports it once and keeps working.
 - To use another shortcut, open **Settings**, click the **Quick search shortcut** box, press the new keys (Ctrl, Alt or Windows with a letter, a digit or F1–F12) and click **Save**. It works at once. **Clear shortcut** turns it off.
-- You can search without the mouse: Enter runs the search and moves to the first result, ↑ and ↓ move through the results, Enter opens the file at that page, F3 and Shift+F3 go to the next and previous match, and Esc goes back to the search box, then clears it. Esc in an empty box hides the window.
+
+### Keyboard steps on the Search tab
+
+You can search without the mouse:
+
+- In the search box, Enter runs the search and moves the focus to the first result as soon as the results arrive.
+- Down moves from the search box to the result list. In the list, Up on the first result, or Esc, goes back to the search box.
+- In the result list, Enter opens the file at the selected page. On a file row that is not open yet, Enter shows its pages.
+- F3 goes to the next match and Shift+F3 to the previous one, from anywhere on the Search tab. In the preview, Enter is the next match and Shift+Enter the previous one.
+- In the search box, Esc clears the text. With the box already empty, Esc hides the window to the tray.
+
+### Other settings
+
 - To free the computer, click **Pause** at the bottom of the window, or choose **Quit and stop reading files** from the tray menu.
-- DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**.
-- To use dark colours, open **Settings**, choose **Dark** in the **Colour theme** list and click **Save**. The colours change at once. **Follow Windows** uses the light or dark choice of Windows.
+- DocSearch can show a notification when an update finishes or when a file cannot be read. You can turn notifications off in **Settings**, under **General**.
+- To use dark colours, open **Settings**, choose **Dark** in the **Colour theme** list and click **Save**. The colours change at once. **Follow Windows** uses the light or dark choice of Windows. The page in the preview keeps its own colours; only the marks and the app's colours change.
 
 ## 12. Common problems
 
@@ -279,7 +344,7 @@ A scanned file is a PDF made from paper, so its text cannot be read directly. Do
 - *Damaged, empty, wrong-extension or unsupported files.* These files are listed under **Needs attention** on the **Overview** tab with the reason, such as **File damaged**, **File is empty**, **File extension does not match its content** or **File type not supported**. After the file is fixed, click **Retry**.
 - *File in use.* DocSearch tries again later on its own.
 - *No files are found, or reading stops.* DocSearch writes what it does to a log file, one per day, named for example `docsearch-2026-12-10.log`. To open its folder, click **Open folder** in **Settings**, under **For IT staff**, or type `%LOCALAPPDATA%\DocSearch\logs` in the address bar of File Explorer. The log lists your folders, the folders skipped because they are hidden in Windows, any folder without documents, any errors, and how much memory and processor time DocSearch uses. Log files are kept for 90 days. They hold file and folder names, but never the text of your documents or your search words. Send it to the person who looks after your computer.
-- *Support asks for the log.* Open **Overview**, click **View log** at the bottom of the page, then **Save for support**. Choose the **Period**, click **Save…**, and send the ZIP file you saved to the person who helps you. To see only the errors of today, type `docsearch-cli logs --level error` in the command line.
+- *Support asks for the log.* Open **Overview**, click **View log** in **History**, then **Save for support**. Choose the **Period**, click **Save…**, and send the ZIP file you saved to the person who helps you. To see only the errors of today, type `docsearch-cli logs --level error` in the command line.
 - *"This action could not be done" or "The file could not be printed".* The action failed. The details are written to the log. Tell the person who looks after your computer.
 
 Archives that DocSearch could not extract are listed with the count **Failed** in the **Extract archives…** dialog, with one of these reasons:

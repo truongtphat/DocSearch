@@ -12,6 +12,7 @@ from PySide6.QtGui import QFont, QFontMetrics, QPainter, QPen
 
 from docsearch.domain.models import FileGroup
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.i18n.plural import count_key, unit_name_key
 from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.widgets.chip_layout import (
     CHIP_PAD_X,
@@ -101,8 +102,9 @@ def card_chips(
 
 def summary_text(catalog: Catalog, group: FileGroup) -> str:
     """``Found 3 pages``: the number of matching units of the file, in the unit of the file."""
-    label = catalog.t(f"unit_plural.{group.best.unit_label}")
-    return catalog.t("row.found_units", count=group.hit_count, label=label)
+    label = catalog.t(unit_name_key(group.best.unit_label, group.hit_count))
+    key = count_key("row.found_units", group.hit_count)
+    return catalog.t(key, count=group.hit_count, label=label)
 
 
 def active_unit_of(group: FileGroup, active: ActiveUnit | None) -> int | None:

@@ -8,6 +8,8 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageSequence
 
+from docsearch.config.settings import Settings
+
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import demo_gif  # noqa: E402 - the harness lives in ../scripts, not in an importable package
@@ -83,3 +85,27 @@ def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
         assert gif.width == 960
     assert list(work_parent.iterdir()) == []
     assert capsys.readouterr().out.startswith("OK demo.gif ")
+
+
+def test_start_app_applies_the_app_theme_with_the_settings(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """The recording starts the app's fonts and theme, not the base style alone (M14-T21)."""
+    calls: list[tuple[object, object]] = []
+
+    def fake_apply_app_theme(app: object, settings: object) -> None:
+        calls.append((app, settings))
+
+    monkeypatch.setattr(demo_gif.shots, "apply_app_theme", fake_apply_app_theme)
+    settings = Settings(roots=(tmp_path,), ui_language="en", theme="dark")
+
+    app = demo_gif._start_app(settings)
+
+    assert calls == [(app, settings)]
+
+
+def test_recording_uses_the_light_theme_whatever_windows_is_set_to(tmp_path: Path) -> None:
+    """A dark Windows must not make a dark demo: the recording sets the light theme (M14-T21)."""
+    settings = demo_gif._recording_settings(tmp_path, "en")
+
+    assert (settings.theme, settings.ui_language) == ("light", "en")

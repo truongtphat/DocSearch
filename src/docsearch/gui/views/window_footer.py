@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QLabel, QMainWindow
 
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.i18n.plural import pair_key
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.window_tabs import TAB_OVERVIEW
 from docsearch.gui.widgets.about_label import AboutLabel
@@ -60,7 +61,11 @@ def redraw_searched(label: QLabel, catalog: Catalog, counts: CorpusCounts | None
         label.setText("")
         return
     label.setText(
-        catalog.t("status.searched", files=f"{counts.files:,}", pages=f"{counts.pages:,}")
+        catalog.t(
+            pair_key("status.searched", counts.files, counts.pages),
+            files=f"{counts.files:,}",
+            pages=f"{counts.pages:,}",
+        )
     )
 
 

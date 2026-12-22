@@ -19,7 +19,7 @@ DocSearch is a free desktop app for Windows. It reads your PDF, Word and Excel f
 - **Vietnamese e-invoices:** the official XML of each e-invoice is read exactly as written, linked to its PDF, checked for figures that do not add up, and listed in an **Invoices** tab with totals and an Excel export.
 - Only new or changed files are read again, in the background.
 - A simple app (Vietnamese or English) and a command line for IT that gives the same results.
-- **A readable log:** the app's Log tab and `docsearch-cli logs` show what DocSearch did, and **Save for support** packs the recent logs into one file to send. The log never holds document text.
+- **A readable log:** the app's Log window and `docsearch-cli logs` show what DocSearch did, and **Save for support** packs the recent logs into one file to send. The log never holds document text.
 - **An MCP tool server for AI agents:** ask your agent "find the 2024 supplier contracts that mention late-payment penalties" and it searches DocSearch for you. [More below](#ai-agents-mcp).
 
 ## Why

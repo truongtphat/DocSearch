@@ -18,6 +18,7 @@ from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileState
 from docsearch.domain.models import CorpusCounts
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.i18n.plural import count_key
 from docsearch.gui.viewmodels.search_contract import PageOutcome as PageOutcome  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_contract import RecentRecorder as RecentRecorder  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_contract import Runner as Runner  # noqa: PLC0414 - re-export
@@ -27,9 +28,6 @@ from docsearch.gui.viewmodels.search_contract import StatusSource as StatusSourc
 from docsearch.gui.viewmodels.search_contract import Summary as Summary  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_loading import ERROR_QUERY as ERROR_QUERY  # noqa: PLC0414 - re-export
 from docsearch.gui.viewmodels.search_loading import ERROR_SEARCH as ERROR_SEARCH  # noqa: PLC0414 - re-export
-
-BANNER_KEY = "banner.still_reading"
-
 
 BANNER_KEY = "banner.still_reading"
 _LOG = logging.getLogger(__name__)
@@ -65,7 +63,7 @@ class SummaryMixin:
         """The "index incomplete" text in the current language, or ``None`` when complete."""
         if self._incomplete is None:
             return None
-        return self._catalog.t(BANNER_KEY, count=self._incomplete)
+        return self._catalog.t(count_key(BANNER_KEY, self._incomplete), count=self._incomplete)
 
     @property
     def banner_dismissed(self) -> bool:

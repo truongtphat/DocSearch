@@ -34,7 +34,7 @@ committed. Work folders are deleted at the end unless `--keep`; an interrupted r
 
 ## README demo GIF (D-095)
 `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py --out docs/img/gui/readme-demo.gif`
-(same corpus and window; frames: Overview, the word typed letter by letter, results, first PDF and first
+(same corpus and window; frames: the empty Search tab, the word typed letter by letter, results, first PDF and first
 Word preview; `--lang en|vi`, `--width 960`, `--work-parent C:/Demo`). Look at a frame before committing.
 MCP demo GIF: [references/mcp-demo.md](references/mcp-demo.md). Debugging: [references/debugging.md](references/debugging.md).
 

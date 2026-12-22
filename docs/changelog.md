@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T21 Docs and README demo · v0.50.2
+
+- Both user guides describe the app as it is now: the four tabs, the type buttons, the folder list, the preview buttons and its two highlight colours, the bottom line, the Settings parts and the keyboard steps. Corrected: a search finds the exact phrase by default.
+- New pictures in the guides and the README, and a new demo GIF with the app's own fonts.
+- English counts of one read "1 file", "Found 1 page"; the tooltips of the Advanced panel use the current option names.
+- `parallel_check.py` runs the tests with real OCR workers last and alone: on a full CPU those low-priority workers starved and missed time limits (reproduced).
+
 ## 2026-12-22 · M14-T20 Screenshot review at three scalings and two themes · v0.50.1
 
 - Round chips, pills and status dot; drop-down lists, date boxes and number boxes in the app's own style; ticks in checked boxes; one arrow on menu buttons; the preview toolbar no longer cuts off its main button (D-105).

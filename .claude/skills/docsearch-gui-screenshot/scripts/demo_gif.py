@@ -5,7 +5,7 @@ Needs the project venv (it imports ``docsearch``, ``docsearch_testkit`` and Pill
     .venv/Scripts/python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py \
         --out docs/img/gui/readme-demo.gif
 
-Frames: the Overview tab, a word typed one letter at a time, the results, the first PDF result
+Frames: the empty Search tab, a word typed one letter at a time, the results, the first PDF result
 with its preview, the first Word result with its preview. The corpus and the window come from
 ``gui_shots.py``. The work folder goes under ``--work-parent`` (default ``C:/Demo``), so result
 rows show a neutral folder and no machine path (D-095); it is removed at the end.
@@ -33,7 +33,6 @@ from docsearch.config.settings import Settings
 from docsearch.domain.enums import RunKind
 from docsearch.gui.app import _make_window
 from docsearch.gui.container import build_gui_container, build_indexer
-from docsearch.gui.theme import apply_theme
 from docsearch.gui.views.main_window import TAB_SEARCH, MainWindow
 from docsearch.services.indexing import IndexingService
 
@@ -43,7 +42,7 @@ import gui_shots as shots
 DEFAULT_WORK_PARENT = Path("C:/Demo")
 DEFAULT_WIDTH = 960
 COLOURS = 255
-HOLD_MS = 1800  # overview frame
+HOLD_MS = 1800  # the first frame
 TYPE_MS = 250  # each typed letter
 RESULTS_MS = 1500
 PREVIEW_MS = 2600
@@ -126,6 +125,21 @@ class Recorder:
         self.frames.append(Frame(scaled(frame, self.width), ms))
 
 
+def _recording_settings(docs: Path, lang: str) -> Settings:
+    """The settings of the recording: the light theme, as the README pictures are (M14-T21).
+
+    "system" would follow the Windows app mode, so a dark Windows would record a dark demo.
+    """
+    return Settings(roots=(docs,), ui_language=lang, theme="light")
+
+
+def _start_app(settings: Settings) -> QApplication:
+    """The Qt application with the app's fonts and theme, as the app starts it (M14-T21)."""
+    app = shots._application(False)
+    shots.apply_app_theme(app, settings)
+    return app
+
+
 def record(work: Path, lang: str, width: int) -> list[Frame] | None:
     """Build and index the corpus, play the demo, return the frames (None when a step fails)."""
     os.environ[ENV_DATA_DIR] = str(work / "data")
@@ -133,13 +147,12 @@ def record(work: Path, lang: str, width: int) -> list[Frame] | None:
     shots._quiet_library_logs()
     docs = work / "docs"
     words = shots.build_corpus(work, docs)
-    settings = Settings(roots=(docs,), ui_language=lang)
+    settings = _recording_settings(docs, lang)
     config_file = work / "config.toml"
     write_settings(settings, config_file)
     IndexingService(settings).run(RunKind.MANUAL)
     shots.queue_scanned_pages()
-    app = shots._application(False)
-    apply_theme(app)
+    app = _start_app(settings)
     gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
     gui.catalog.set_language(lang)
     window = _make_window(gui, on_problems_opened=shots._nothing)

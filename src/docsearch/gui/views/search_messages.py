@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from docsearch.domain.search_spec import SortOrder
 from docsearch.gui.i18n import Catalog
+from docsearch.gui.i18n.plural import count_key, pair_key
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 
 
@@ -17,7 +18,8 @@ def browse_message(search: SearchViewModel, catalog: Catalog) -> str:
     request = search.active_request
     newest = request is None or request.options.sort is not SortOrder.OLDEST
     order = catalog.t("results.order_newest" if newest else "results.order_oldest")
-    return catalog.t("results.browse_summary", total=f"{search.total:,}", order=order)
+    key = count_key("results.browse_summary", search.total)
+    return catalog.t(key, total=f"{search.total:,}", order=order)
 
 
 def message_text(search: SearchViewModel, catalog: Catalog) -> str:
@@ -39,12 +41,12 @@ def results_message(search: SearchViewModel, catalog: Catalog) -> str:
         return catalog.t("results.none")
     if search.showing_groups:
         return catalog.t(
-            "search.found_files",
+            pair_key("search.found_files", search.total, search.total_hits),
             files=f"{search.total:,}",
             pages=f"{search.total_hits:,}",
         )
     return catalog.t(
-        "results.summary",
+        count_key("results.summary", search.total),
         total=f"{search.total:,}",
         seconds=f"{search.elapsed:.2f}",
     )

@@ -217,12 +217,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
   - **Result:** 2026-12-22 – screenshot matrix (vi, en × 100/125/150 % × light/dark, 12 runs, 252 pictures) reviewed in two fix rounds; round chips and dot, drop-down lists, date and number boxes, ticks, menu marks, preview toolbar, log table and wizard line fixed (D-105); gui_shots.py split into modules; parallel_check.py added (7,017 tests, all steps OK). Left for T21: English singular counts. The slow scenario B of test_responsive.py is re-run plugged in at the gate (T22).
 
-- [ ] **M14-T21 · Docs and README demo**
+- [x] **M14-T21 · Docs and README demo**
   - **Files:** `docs/user-guide.md`, `docs/user-guide.vi.md`, `docs/features.md`, `README.md`, `docs/img/gui/readme-*`
   - **Depends on:** M14-T20
   - **Do:** update both user guides for the new tabs, footer, keyboard loop, theme and agents section; re-record the README demo and screenshots (`docsearch-gui-screenshot`).
   - **Done when:** every tab is covered in both guides; README frames reviewed.
-  - **Result:**
+  - **Result:** 2026-12-22 – both user guides, features.md and README rewritten for the new screens, with new pictures and demo GIF; default search described correctly (exact phrase); English singular counts and Advanced tooltips corrected; parallel_check.py runs the real-worker tests alone (7071 tests, all steps OK).
 
 - [ ] **M14-T22 · Gate: office-first UI**
   - **Files:** `reports/gates/M14.md`

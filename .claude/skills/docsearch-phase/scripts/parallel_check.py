@@ -4,7 +4,8 @@
 
 The steps and the pytest markers are read from ``check.ps1``, so both run the same tests. Each
 pytest step is cut by file into chunks. Two steps never share a process: a Qt timer left by a GUI
-test would touch the data folder of a later non-GUI test. Prints one line per part, and the end
+test would touch the data folder of a later non-GUI test. The files that start real OCR workers
+(``QUIET_FILES``) run last, with nothing beside them. Prints one line per part, and the end
 of the output of a failed part. Exit codes: 0 all passed, 1 a part failed, 2 bad arguments or
 ``check.ps1`` could not be read. Stdlib only.
 """
@@ -20,12 +21,17 @@ import tempfile
 import time
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[4]
 TEST_ROOTS = ("tests", ".claude/skills")
 GUI_FOLDER = "tests/gui/"
+# Real OCR workers run below normal priority: on a full CPU they starve and miss time limits.
+QUIET_FILES = frozenset(
+    f"tests/integration/test_{name}.py"
+    for name in ("workers", "worker_crash_log", "pass_two_recovery", "pause_survives_index")
+)
 STEP = re.compile(r'^\s*@\("([^"]+)",\s*\$(py|linter),\s*@\(([^)]*)\)\),?\s*$', re.MULTILINE)
 PASSED = re.compile(r"(\d+) passed")
 NOTHING_SELECTED = 5  # pytest: no test of this chunk has the marker
@@ -84,6 +90,17 @@ def _test_files() -> list[tuple[str, int]]:
     return [(p.relative_to(REPO).as_posix(), p.stat().st_size) for p in sorted(paths)]
 
 
+def pytest_parts(
+    steps: Sequence[Part], files: Sequence[tuple[str, int]]
+) -> tuple[list[Part], list[Part]]:
+    """The chunks that run side by side, and the quiet ones that run one after another."""
+    busy = [item for item in files if item[0] not in QUIET_FILES]
+    quiet = [item for item in files if item[0] in QUIET_FILES]
+    chunks = [c for s in steps for c in split_step(s, busy, CHUNKS_PER_STEP)]
+    alone = [replace(c, name=f"{s.name} quiet") for s in steps for c in split_step(s, quiet, 1)]
+    return chunks, alone
+
+
 def _skill_types(python: str) -> Part:
     """The last step of ``check.ps1``: strict types of the skill scripts."""
     scripts = sorted((REPO / ".claude" / "skills").glob("*/scripts/*.py"))
@@ -140,15 +157,16 @@ def main(argv: Sequence[str] | None = None) -> int:
     files = _test_files()
     # The short static steps run first and one after another: mypy runs share one cache.
     static = [*(s for s in steps if not s.is_pytest), _skill_types(python)]
-    chunks = [c for s in steps if s.is_pytest for c in split_step(s, files, CHUNKS_PER_STEP)]
+    chunks, quiet = pytest_parts([s for s in steps if s.is_pytest], files)
     if args.dry_run:
-        for part in (*static, *chunks):
+        for part in (*static, *chunks, *quiet):
             print(part.name)
         return 0
     start = time.monotonic()
     results = [run_part(part) for part in static]
     with ThreadPoolExecutor(args.workers) as pool:
         results.extend(pool.map(run_part, chunks))
+    results.extend(run_part(part) for part in quiet)
     good = all(ok for ok, _count in results)
     tests = sum(count for _ok, count in results)
     print(

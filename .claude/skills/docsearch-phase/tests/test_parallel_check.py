@@ -93,3 +93,18 @@ def test_dry_run_lists_every_step(capsys: pytest.CaptureFixture[str]) -> None:
     names = capsys.readouterr().out.splitlines()
     assert {"ruff lint", "mypy", "imports", "plan lint", "mypy skill scripts"} <= set(names)
     assert any(name.startswith("pytest gui 1/") for name in names)
+
+
+def test_the_worker_files_run_apart_and_no_file_is_lost() -> None:
+    step = pc.Part("tests", ("PY", "-m", "pytest", "-m", "not gui"), is_pytest=True)
+    files = pc._test_files()
+
+    chunks, quiet = pc.pytest_parts([step], files)
+
+    def paths(parts: list[pc.Part]) -> list[str]:
+        return [word for part in parts for word in part.command if word.endswith(".py")]
+
+    assert set(paths(quiet)) == pc.QUIET_FILES  # each one exists and is selected
+    assert not pc.QUIET_FILES & set(paths(chunks))
+    assert sorted(paths(chunks) + paths(quiet)) == sorted(path for path, _size in files)
+    assert all("not gui" in part.command for part in (*chunks, *quiet))

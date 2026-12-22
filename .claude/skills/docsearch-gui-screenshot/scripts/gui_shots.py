@@ -128,6 +128,7 @@ __all__ = [
     "_result_view",
     "_wait_for_preview",
     "_wait_for_row",
+    "apply_app_theme",
     "build_corpus",
     "build_parser",
     "expected_names",

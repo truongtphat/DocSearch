@@ -43,7 +43,7 @@ pytestmark = pytest.mark.gui
 SCREEN_WIDTH_PX = 1280  # the smallest screen the staff laptops use (1366x768, less the frame)
 TODAY = date(2024, 6, 15)
 TIP_CONTAINS = "'Contains' ignores accents."
-TIP_TYPOS = "OCR typos work only with 'All words'."
+TIP_TYPOS = "'Allow small spelling differences' works only with 'All words'."
 TOGGLE_CLOSED = "Advanced ▾"
 TOGGLE_OPEN = "Advanced ▴"
 
