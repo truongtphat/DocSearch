@@ -175,7 +175,7 @@ def test_checkbox_indicator_rule_present() -> None:
 def test_wizard_pages_sit_in_one_card_each(qtbot: QtBot, themed: QApplication) -> None:
     wizard = _wizard(qtbot)
 
-    for index in range(2):
+    for index in range(3):
         assert len(wizard.page(index).findChildren(Card)) == 1
 
 

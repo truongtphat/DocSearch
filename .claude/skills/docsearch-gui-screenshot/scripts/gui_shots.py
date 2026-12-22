@@ -52,10 +52,11 @@ from docsearch.gui.container import (
     config_loader,
     config_saver,
 )
+from docsearch.gui.standard_folders import DESKTOP_NAME_KEY, DOCUMENTS_NAME_KEY
 from docsearch.gui.theme import ThemeController, apply_theme
 from docsearch.gui.viewmodels.agents_vm import AgentWarning
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
-from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
+from docsearch.gui.viewmodels.wizard_vm import SuggestedFolder, WizardViewModel
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agent_warning_dialog import AgentWarningDialog
 from docsearch.gui.views.archives_dialog import ArchivesDialog
@@ -96,8 +97,9 @@ TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_INVOICES)
 # The five sections of the Settings tab, one picture each in the main window (M14-T16).
 SETTINGS_SECTIONS = ("general", "folders", "scans", "agents", "it")
 SETTINGS_SCREENS = tuple(f"settings-{section}" for section in SETTINGS_SECTIONS)
+WIZARD_SCREENS = ("wizard-language", "wizard-folders", "wizard-start")  # one per page (M14-T18)
 DIALOG_IDS = (
-    "wizard",
+    *WIZARD_SCREENS,
     "archives",
     "agent-warning",
     "agent-text-warning",
@@ -395,7 +397,7 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     results.append(_capture_overview_lower(app, window, shots))
     results.append(_capture_log_window(app, window, shots))
     results.extend(_capture_settings_sections(app, window, gui, shots))
-    results.append(_capture_wizard(app, gui, settings, shots))
+    results.extend(_capture_wizard(app, gui, settings, shots, work))
     results.append(_capture_archives(app, gui, shots))
     results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.CLOUD, "agent-warning"))
     results.append(_capture_agent_dialog(app, gui, shots, AgentWarning.TEXT, "agent-text-warning"))
@@ -534,17 +536,41 @@ def _capture_agent_connect(app: QApplication, gui: GuiContainer, shots: ShotSet)
 
 
 def _capture_wizard(
-    app: QApplication, gui: GuiContainer, settings: Settings, shots: ShotSet
-) -> bool:
-    """Show the first-run wizard, grab it as ``<lang>-wizard.png``, close it."""
-    vm = WizardViewModel(base=settings, save=gui.save, indexer=gui.indexer)
+    app: QApplication, gui: GuiContainer, settings: Settings, shots: ShotSet, work: Path
+) -> list[bool]:
+    """Show the first-run wizard on each of its pages, grab each as ``<lang>-wizard-<page>.png``.
+
+    The Documents and Desktop boxes point at fictional folders made in the work folder, never at
+    the user's own folders.
+    """
+    suggested = (
+        SuggestedFolder(DOCUMENTS_NAME_KEY, _fictional_folder(work, "Documents")),
+        SuggestedFolder(DESKTOP_NAME_KEY, _fictional_folder(work, "Desktop")),
+    )
+    vm = WizardViewModel(
+        base=settings,
+        save=gui.save,
+        indexer=gui.indexer,
+        catalog=gui.catalog,
+        suggested=suggested,
+    )
     wizard = FirstRunWizard(vm, gui.catalog)
     _prepare(wizard)
     wizard.show()
-    ok = _save_grab(app, wizard, shots.out, shots.name("wizard"))
+    results: list[bool] = []
+    for page_id, screen in zip(wizard.pageIds(), WIZARD_SCREENS, strict=True):
+        wizard.setCurrentId(page_id)
+        results.append(_save_grab(app, wizard, shots.out, shots.name(screen)))
     wizard.close()
     app.processEvents()
-    return ok
+    return results
+
+
+def _fictional_folder(work: Path, name: str) -> Path:
+    """An empty folder of the work folder that stands for one of the user's folders."""
+    folder = work / "wizard" / name
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
 
 
 def log_fixture_lines(day: date) -> tuple[str, ...]:

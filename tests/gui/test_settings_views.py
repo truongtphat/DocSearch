@@ -101,10 +101,11 @@ def test_wizard_adds_a_folder_and_finish_saves_and_starts(
     vm = WizardViewModel(base=Settings(), save=save, indexer=FakeIndexer(log))
     wizard = FirstRunWizard(vm, catalog)
     qtbot.addWidget(wizard)
-    assert wizard.page(0).isComplete() is False
+    wizard.next()
+    assert wizard.page(1).isComplete() is False
     _find(wizard, QPushButton, catalog.t("wizard.add")).click()
     assert vm.roots == (contracts,)
-    assert wizard.page(0).isComplete() is True
+    assert wizard.page(1).isComplete() is True
     wizard.accept()
     assert wizard.result() == QDialog.DialogCode.Accepted
     assert saved == [contracts]
@@ -130,6 +131,7 @@ def test_wizard_shows_the_refusal_text_for_a_missing_folder(
     vm = WizardViewModel(base=Settings(), save=lambda _s: None, indexer=FakeIndexer(Log()))
     wizard = FirstRunWizard(vm, catalog)
     qtbot.addWidget(wizard)
+    wizard.next()
     _find(wizard, QPushButton, catalog.t("wizard.add")).click()
     assert vm.roots == ()
     labels = [label.text() for label in wizard.findChildren(QLabel)]
@@ -241,5 +243,5 @@ def test_wizard_has_two_pages_and_a_start_button(qtbot: QtBot) -> None:
     vm = WizardViewModel(base=Settings(), save=lambda _s: None, indexer=FakeIndexer(Log()))
     wizard = FirstRunWizard(vm, catalog)
     qtbot.addWidget(wizard)
-    assert len(wizard.pageIds()) == 2
+    assert len(wizard.pageIds()) == 3
     assert wizard.button(QWizard.WizardButton.FinishButton).text() == catalog.t("wizard.start")

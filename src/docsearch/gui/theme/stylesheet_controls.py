@@ -1,4 +1,5 @@
-"""Stylesheet rules of the controls (M14-T02): buttons, fields, chips, page chips, keycaps, pills.
+"""Stylesheet rules of the controls (M14-T02): buttons, fields, chips, page chips, keycaps, pills,
+and the language cards of the first-run wizard (M14-T18).
 
 Every colour comes from a :class:`Tokens` value; sizes come from the token heights and radii. QSS
 has no ``line-height``, so the diacritic rule is met with ``min-height`` and padding; the tests
@@ -85,6 +86,7 @@ def control_rules(t: Tokens, families: Families) -> str:
             _page_chip_rules(t),
             _keycap_rules(t, families),
             _pill_rules(t),
+            _language_card_rules(t),
         )
     )
 
@@ -167,5 +169,27 @@ QLabel[role="pill"][tone="danger"] {{
     background: {t.danger_bg};
     border: 1px solid {t.danger_border};
     color: {t.danger};
+}}
+"""
+
+
+def _language_card_rules(t: Tokens) -> str:
+    """The two language cards of the first-run wizard: large, the chosen one in the primary blue."""
+    return f"""
+QPushButton[role="language-card"] {{
+    background: {t.card};
+    border: 2px solid {t.border_strong};
+    border-radius: {t.radius}px;
+    color: {t.text};
+    font-size: {t.type_title_px}px;
+    font-weight: {t.type_title_weight};
+    min-height: 96px;
+    padding: 12px 16px;
+}}
+QPushButton[role="language-card"]:hover {{ background: {t.surface_hover}; }}
+QPushButton[role="language-card"]:checked {{
+    background: {t.selection};
+    border: 2px solid {t.primary};
+    color: {t.primary};
 }}
 """

@@ -21,15 +21,16 @@ The pictures in this guide were taken from sample data.
 
 The first time you open DocSearch, the **Set up DocSearch** window appears.
 
-1. Click **Add folder...** and choose a folder that holds your documents.
-2. Repeat step 1 to add more folders.
-3. If you added a folder by mistake, select it and click **Remove folder**.
-4. Click **Next >** to go to the next page.
-5. On the last page, click **Start reading**.
+1. Choose the language, Tiếng Việt or English, and click **Next**.
+2. Tick **Documents** or **Desktop** if your documents are there. For any other folder, click **Choose another folder…**. Nothing is chosen for you, and you need at least one folder.
+3. If you chose a folder by mistake, untick it or click **Remove folder** next to it. Then click **Next**.
+4. On the last page, check the folders and click **Start reading**.
+
+**Cancel** closes the window without saving anything.
 
 DocSearch reads the folders in the background. You can search while it works.
 
-To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. The **Language** menu in the top bar switches between Vietnamese and English.
+To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. The VI and EN buttons in the top bar switch the language until you close DocSearch. To keep a language, choose it in **Settings**, under **General**.
 
 ## 2. Searching
 

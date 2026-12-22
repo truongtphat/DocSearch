@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T18 First-run setup in three steps · v0.47.0
+
+- The setup window asks for the language (two cards), then the folders (Documents and Desktop as tick boxes, or any other folder), then starts. Nothing is ticked in advance. Finishing saves the folders and the language together; Cancel saves nothing. It can be used with the keyboard only.
+- Its Back, Next and Cancel buttons are translated; they were always in English.
+- Fixed: the app started in Vietnamese even when English was saved in Settings.
+- Screenshot skill: one shot per setup page.
+
 ## 2026-12-22 · M14-T17 AI apps: status banner, one card per app, recent activity · v0.46.0
 
 - The AI agents section shows a banner (green "100 % offline" when access is off, amber when on) and one card per app with two switches: file details, and document text. The warnings before giving access are unchanged. A waiting app can be declined; revoking asks first.

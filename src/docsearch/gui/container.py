@@ -130,7 +130,7 @@ def build_gui_container(
     container = build_container(settings)
     indexer = build_indexer() if indexer is None else indexer
     shell = ShellViewModel(status=container.status, indexer=indexer, runner=PoolRunner())
-    catalog = load_catalog()
+    catalog = load_catalog(settings.ui_language)
     saved_service = SavedSearchService()
     # The banner reads the shell's one report per second, not the index again (M5-T07).
     search = build_search_view_model(

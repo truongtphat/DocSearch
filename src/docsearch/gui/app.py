@@ -36,6 +36,7 @@ from docsearch.gui.container import (
 )
 from docsearch.gui.help import UserGuide
 from docsearch.gui.icons import app_icon
+from docsearch.gui.standard_folders import standard_folders
 from docsearch.gui.theme import (
     FontFamilies,
     ThemeController,
@@ -89,7 +90,13 @@ def _run_first_run_wizard(settings: Settings, gui: GuiContainer) -> None:
     """
     if not needs_wizard(settings, default_index_exists()):
         return
-    vm = WizardViewModel(base=settings, save=gui.save, indexer=gui.indexer)
+    vm = WizardViewModel(
+        base=settings,
+        save=gui.save,
+        indexer=gui.indexer,
+        catalog=gui.catalog,
+        suggested=standard_folders(),
+    )
     wizard = FirstRunWizard(vm, gui.catalog)
     wizard.exec()
     wizard.deleteLater()

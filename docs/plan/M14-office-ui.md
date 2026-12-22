@@ -182,12 +182,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the M12 access, warning and canary leak tests pass unchanged; a test proves no query or text is stored in the activity table; CLI = app for the activity list.
   - **Result:** 2026-12-22 – Status banner (off green, on amber), one card per AI app with two switches, decline and revoke, unchanged warnings; the last 200 tool calls recorded as time, app, tool, allowed or blocked only, shown in the app and by mcp clients --activity; removing text access never restores a revoked app; schema 12; all check.ps1 steps OK
 
-- [ ] **M14-T18 · First-run wizard in three steps**
+- [x] **M14-T18 · First-run wizard in three steps**
   - **Files:** `src/docsearch/gui/views/wizard.py`, `src/docsearch/gui/viewmodels/wizard_vm.py`, tests
   - **Depends on:** M14-T05
   - **Do:** language cards (Tiếng Việt / English, both languages shown) → folders (Documents, Desktop check boxes, Choose another folder…) → finish opens Tìm kiếm with the "reading in the background" strip.
   - **Done when:** the wizard saves the same settings as today; it can be finished with the keyboard only.
-  - **Result:**
+  - **Result:** 2026-12-22 – first-run setup in three steps: language cards, Documents/Desktop tick boxes or any folder, then start; one save, Cancel saves nothing, keyboard only; translated buttons; the app now starts in the saved language
 
 - [ ] **M14-T24 · Removing a watched folder removes its documents from search**
   - **Files:** `src/docsearch/index/…` (root removal), `src/docsearch/services/…` (one service for app and CLI), `src/docsearch/gui/viewmodels/settings_vm.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/cli/commands/…`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
@@ -213,7 +213,7 @@ The refresh changes how features look and where they sit, never what they do. Ru
 - [ ] **M14-T20 · Screenshot review at three scalings and two themes**
   - **Files:** `.claude/skills/docsearch-gui-screenshot/` (scale and theme options), tests
   - **Depends on:** M14-T19
-  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task. Seen in T16, to fix here: grey corner on drop-down lists, number boxes without the shared style, square chip and status dot in the top bar and footer.
+  - **Do:** the screenshot harness takes every tab and dialog at 100/125/150 % and in light and dark on the synthetic corpus; compare with the M14-T23 reference set and review for clipping, overlap, contrast and anything missing; fix rounds go back to the owning task. `gui_shots.py` is 765 lines: split it first (D-100). Seen in T16, to fix here: grey corner on drop-down lists, number boxes without the shared style, square chip and status dot in the top bar and footer.
   - **Done when:** the full set is reviewed with no open finding; M5 responsiveness tests pass.
   - **Result:**
 

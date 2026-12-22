@@ -21,15 +21,16 @@ Hướng dẫn này mở trong một cửa sổ của DocSearch. Để mở lạ
 
 Lần đầu mở DocSearch, cửa sổ **Thiết lập DocSearch** hiện ra.
 
-1. Bấm **Thêm thư mục...** và chọn thư mục chứa tài liệu của bạn.
-2. Lặp lại bước 1 để thêm các thư mục khác.
-3. Chọn thư mục thêm nhầm rồi bấm **Bỏ thư mục**.
-4. Bấm **Next >** để sang trang tiếp theo.
-5. Trên trang cuối, bấm **Bắt đầu đọc**.
+1. Chọn ngôn ngữ, Tiếng Việt hoặc English, rồi bấm **Tiếp**.
+2. Đánh dấu **Tài liệu (Documents)** hoặc **Màn hình nền (Desktop)** nếu tài liệu của bạn nằm ở đó. Với thư mục khác, bấm **Chọn thư mục khác…**. DocSearch không tự chọn thư mục nào, và cần ít nhất một thư mục.
+3. Nếu chọn nhầm, bỏ đánh dấu hoặc bấm **Bỏ thư mục** bên cạnh thư mục đó. Sau đó bấm **Tiếp**.
+4. Trên trang cuối, xem lại các thư mục rồi bấm **Bắt đầu đọc**.
+
+**Hủy** đóng cửa sổ mà không lưu gì.
 
 DocSearch đọc các thư mục ở chế độ nền. Bạn có thể tìm kiếm ngay trong lúc chương trình làm việc.
 
-Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, mở **Thư mục và lịch quét**, rồi dùng danh sách **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Nút **Ngôn ngữ** ở thanh trên cùng đổi giữa tiếng Việt và tiếng Anh.
+Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, mở **Thư mục và lịch quét**, rồi dùng danh sách **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Nút VI và EN ở thanh trên cùng đổi ngôn ngữ cho tới khi bạn đóng DocSearch. Muốn giữ luôn một ngôn ngữ, chọn trong **Cài đặt**, phần **Chung**.
 
 ## 2. Tìm kiếm
 
