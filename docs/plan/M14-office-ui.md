@@ -161,12 +161,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** Overview numbers equal `docsearch status` (M8 test kept); folder actions call the same services as the CLI.
   - **Result:** 2026-12-22 – Overview as one centred page: plain number cards, watched folders (add, scan again, open, remove), scanned pages with Pause/Resume, night summary; charts removed (owner decision); last full check per folder recorded; numbers equal docsearch status; review fixes: folder save on the UI thread, stopped state on the scan card; all check.ps1 steps OK (D-103)
 
-- [ ] **M14-T15 · Overview: needs attention, history and log**
+- [x] **M14-T15 · Overview: needs attention, history and log**
   - **Files:** `src/docsearch/gui/views/{overview_page,activity_page}.py`, `src/docsearch/gui/widgets/problem_list.py`, tests
   - **Depends on:** M14-T14, M13-T24
   - **Do:** **Cần xử lý** card (problems by reason in plain words, Retry / Retry all, Mở thư mục), **Lịch sử** card (the runs table), "Xem nhật ký" opening the M13 Log viewer; then remove the Activity tab.
   - **Done when:** everything the Activity tab showed is reachable from Overview (feature-map test); problem counts equal `docsearch status`.
-  - **Result:**
+  - **Result:** 2026-12-22 – Activity tab removed; Overview gains Needs attention (reasons, ten rows a page, Retry, Retry all, Open folder), History (now, queue, resources, runs) and the log in its own window; readable file names; nothing read while hidden; guides updated; all check.ps1 steps OK (D-103)
 
 - [ ] **M14-T16 · Settings tab sections**
   - **Files:** `src/docsearch/gui/views/settings.py` (split into section modules), `src/docsearch/gui/viewmodels/settings_vm.py`, tests

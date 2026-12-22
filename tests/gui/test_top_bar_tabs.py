@@ -22,7 +22,6 @@ from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.main_window import (
-    TAB_ACTIVITY,
     TAB_INVOICES,
     TAB_OVERVIEW,
     TAB_SEARCH,
@@ -50,7 +49,7 @@ from tests.gui.test_theme_dark import theme_app  # noqa: F401 - fixture used by 
 
 pytestmark = pytest.mark.gui
 
-TAB_ORDER = (TAB_SEARCH, TAB_INVOICES, TAB_OVERVIEW, TAB_ACTIVITY, TAB_SETTINGS)
+TAB_ORDER = (TAB_SEARCH, TAB_INVOICES, TAB_OVERVIEW, TAB_SETTINGS)
 SHORTCUTS = (
     (Qt.Key.Key_1, TAB_SEARCH),
     (Qt.Key.Key_2, TAB_INVOICES),
@@ -60,7 +59,7 @@ SHORTCUTS = (
 
 
 def _full_window(qtbot: QtBot, catalog: Catalog) -> MainWindow:
-    """Every tab of the app: search, invoices, overview, activity and settings."""
+    """Every tab of the app: search, invoices, overview and settings (the Activity tab is gone)."""
     search = SearchViewModel(
         service=FakeSearchService(),
         status=FakeStatusSource(),
@@ -108,7 +107,8 @@ def test_ctrl_digit_opens_the_tab(qtbot: QtBot, key: Qt.Key, tab_id: str) -> Non
     window = _full_window(qtbot, english_catalog())
     window.activateWindow()
     qtbot.waitUntil(window.isActiveWindow)
-    window.show_tab(TAB_ACTIVITY)
+    # Start on another tab than the one the shortcut opens, so the key does something.
+    window.show_tab(TAB_SEARCH if tab_id != TAB_SEARCH else TAB_SETTINGS)
     qtbot.keyClick(window, key, Qt.KeyboardModifier.ControlModifier)
     assert window.current_tab() == tab_id
 

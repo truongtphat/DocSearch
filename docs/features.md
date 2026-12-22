@@ -16,9 +16,9 @@ The [README](../README.md) gives the short version. This page lists everything D
 - **Archives:** on request, `.zip`, `.7z` and `.rar` files are extracted into a new folder next to them so the documents inside can be searched; nothing is overwritten and the archives are not changed.
 - **More ways to search:** by default a search finds the exact phrase you type (upper and lower case and accents do not matter). You can also find all words, any word, words that start with your text or text inside a longer word; use quick periods and calendar quarters; browse files by date; sort newest or oldest. All of it sits in a folded Advanced panel in the app.
 - **Your own AI agent can search too:** an agent app on this PC (Claude Desktop, Claude Code or another MCP client) can search DocSearch through a read-only tool server. It is off until you accept a warning. Each app needs your approval, and it gets file names, folders, pages and dates by default, but document text only if you allow it for that app. A ready-made command for Claude Code is also included.
-- **A readable log, kept on your PC:** the **Log** tab of the Activity page shows what DocSearch did each day, with filters, a view of each entry and its traceback lines. **Save for support** zips the last days' logs so you can send them by hand. The log holds file and folder names, never document text.
+- **A readable log, kept on your PC:** **View log** on the Overview page shows what DocSearch did each day, with filters, a view of each entry and its traceback lines. **Save for support** zips the last days' logs so you can send them by hand. The log holds file and folder names, never document text.
 - **Light:** designed for a PC with 8 GB of RAM (target < 1.5 GB while indexing).
-- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Overview, Search and Activity) and a command line for IT. Both give the same results.
+- **Two interfaces:** a simple desktop app (Vietnamese by default, English switch; tabs for Search, Invoices, Overview and Settings) and a command line for IT. Both give the same results.
 - **Extensible:** file types and languages are plugins.
 
 ### Screenshots

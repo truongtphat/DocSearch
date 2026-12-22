@@ -15,15 +15,13 @@ from PySide6.QtWidgets import QWidget
 TAB_SEARCH: Final = "search"
 TAB_INVOICES: Final = "invoices"
 TAB_OVERVIEW: Final = "overview"
-TAB_ACTIVITY: Final = "activity"  # temporary; it goes when the Activity tab is merged (M14-T15)
 TAB_SETTINGS: Final = "settings"
 
-# Left to right in the top bar: the four named tabs, then the Activity tab.
+# Left to right in the top bar: the four named tabs (the Activity tab is in the Overview, M14-T15).
 TAB_ORDER: Final[tuple[str, ...]] = (
     TAB_SEARCH,
     TAB_INVOICES,
     TAB_OVERVIEW,
-    TAB_ACTIVITY,
     TAB_SETTINGS,
 )
 

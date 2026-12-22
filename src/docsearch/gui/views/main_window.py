@@ -2,11 +2,11 @@
 
 The window is a shell: the top bar (app name, the four named tabs, the language toggle) above a
 stacked set of pages. Search is the default page (:class:`SearchPage`); the Settings page is the
-Settings tab (M14-T05); the Activity page is a tab; the top bar orders the tabs by ``TAB_ORDER``
-(``window_tabs``). The status bar at the bottom carries the background line (``StatusBar``,
-M5-T07) and the file count. The menu bar and the toolbar are gone; their items are in the top
-bar and on the search page. The window only switches pages and draws its own status bar; the
-pages draw the view models' state and forward user actions.
+Settings tab (M14-T05). The Activity tab is gone: its content is in the Overview (M14-T15). The
+top bar orders the tabs by ``TAB_ORDER`` (``window_tabs``). The status bar at the bottom carries
+the background line (``StatusBar``, M5-T07) and the file count. The menu bar and the toolbar are
+gone; their items are in the top bar and on the search page. The window only switches pages and
+draws its own status bar; the pages draw the view models' state and forward user actions.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
-from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
@@ -46,7 +45,6 @@ from docsearch.gui.views.window_footer import (
     redraw_searched,
 )
 from docsearch.gui.views.window_tabs import (
-    TAB_ACTIVITY,
     TAB_INVOICES,
     TAB_OVERVIEW,
     TAB_SEARCH,
@@ -56,7 +54,6 @@ from docsearch.gui.views.window_tabs import (
 
 # The tab ids are re-exported here (M8-T04, M14-T05); the screenshot tools import them from here.
 __all__ = [
-    "TAB_ACTIVITY",
     "TAB_INVOICES",
     "TAB_OVERVIEW",
     "TAB_SEARCH",
@@ -108,7 +105,6 @@ class MainWindow(QMainWindow):
         self._hotkey_text = hotkey_text
         self._on_problems_opened = on_problems_opened
         self._open_archives = open_archives
-        self._activity_page: ActivityPage | None = None
         self._invoices_page: InvoicesPage | None = None
         self._overview_page: OverviewPage | None = None
         self._settings_page: SettingsPage | None = None
@@ -133,14 +129,9 @@ class MainWindow(QMainWindow):
             folder_pane=folder_pane,
             hide_window=hide_window,
         )
-        self._build_status_bar(activity is not None and problems is not None)
+        self._build_status_bar(overview is not None)
         self._build_central()
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
-        if activity is not None and problems is not None:
-            self._activity_page = ActivityPage(
-                shell, activity, problems, catalog, self, log=log, on_save_logs=on_save_logs
-            )
-            self.add_page(TAB_ACTIVITY, "tab.activity", self._activity_page)
         if invoices is not None:
             # The list is read the first time the tab is shown (M13-T11), not at start-up.
             self._invoices_page = InvoicesPage(invoices, catalog, parent=self)
@@ -155,6 +146,10 @@ class MainWindow(QMainWindow):
                 shell=shell,
                 folders=folders,
                 summary=summary,
+                activity=activity,
+                problems=problems,
+                log=log,
+                on_save_logs=on_save_logs,
                 parent=self,
             )
             self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page)
@@ -175,8 +170,8 @@ class MainWindow(QMainWindow):
             summary.load()
 
     # --- building --------------------------------------------------------------------------
-    def _build_status_bar(self, has_activity: bool) -> None:
-        details = self.open_activity if has_activity else None
+    def _build_status_bar(self, has_overview: bool) -> None:
+        details = self.open_activity if has_overview else None
         footer = build_footer(
             self,
             self._shell,
@@ -227,10 +222,11 @@ class MainWindow(QMainWindow):
         self.search_page.focus_search()
 
     def open_activity(self) -> None:
-        """The Activity tab; the problems hook runs (the problems count as seen)."""
-        if self._activity_page is None:
+        """The Overview, scrolled to the "Cần xử lý" card; the problems hook runs (M14-T15)."""
+        if self._overview_page is None:
             return
-        self.show_tab(TAB_ACTIVITY)
+        self.show_tab(TAB_OVERVIEW)
+        self._overview_page.show_problems()
         if self._on_problems_opened is not None:
             self._on_problems_opened()
 
@@ -285,8 +281,6 @@ class MainWindow(QMainWindow):
         """Stop listening to the view models; the window can then be dropped."""
         for unsubscribe in self._unsubscribers:
             unsubscribe()
-        if self._activity_page is not None:
-            self._activity_page.dispose()
         if self._overview_page is not None:
             self._overview_page.dispose()
         if self._invoices_page is not None:

@@ -16,18 +16,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.config.settings import Settings
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import FolderStatus
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
+from docsearch.gui.viewmodels.open_errors import ERROR_ACTION, open_error_key
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState
-from docsearch.services.opening import FileMovedError
-
-ERROR_ACTION = "error.action"
-ERROR_MOVED = "error.moved"
 
 
 class FolderReader(Protocol):
@@ -80,17 +76,6 @@ class FolderChange:
 
 def _ignore(_result: object) -> None:
     """Result nothing waits for."""
-
-
-def _open_error(opener: FolderOpener, path: Path) -> str | None:
-    """Open ``path``; the catalog key of the failure, or ``None`` when it opened."""
-    try:
-        opener.open_folder(path)
-    except FileMovedError:
-        return ERROR_MOVED
-    except (DocSearchError, OSError):
-        return ERROR_ACTION
-    return None
 
 
 class FoldersViewModel:
@@ -152,7 +137,7 @@ class FoldersViewModel:
 
     def open(self, path: Path, done: Callable[[str | None], None] = _ignore) -> None:
         """Open ``path`` in Explorer; ``done`` gets the error key or ``None``."""
-        self._runner(lambda: _open_error(self._opener, path), done)
+        self._runner(lambda: open_error_key(lambda: self._opener.open_folder(path)), done)
 
     def rescan(self) -> None:
         """Start a pass over all folders (the shell's Update now)."""

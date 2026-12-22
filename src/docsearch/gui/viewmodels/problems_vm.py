@@ -9,13 +9,17 @@ from __future__ import annotations
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from docsearch.common.observable import Observable
 from docsearch.domain.status import Problem
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
+from docsearch.gui.viewmodels.open_errors import open_error_key
 
 PAGE_SIZE = 50
+# The Overview's problem card shows this many rows a page, so its table never needs a scroll bar.
+CARD_PAGE_SIZE = 10
 
 
 class ProblemSource(Protocol):
@@ -38,6 +42,14 @@ class ProblemSource(Protocol):
         ...
 
 
+class FileShower(Protocol):
+    """The part of ``OpenService`` the problem list uses to select a file in Explorer."""
+
+    def open_file(self, path: Path, page: int, *, in_folder: bool = False) -> object:
+        """Open ``path``, or select it in Explorer; raises when the file is gone."""
+        ...
+
+
 @dataclass(frozen=True, slots=True)
 class ProblemPage:
     """One page read from the index.
@@ -55,6 +67,10 @@ class ProblemPage:
     page_count: int
 
 
+def _ignore(_result: object) -> None:
+    """Result nothing waits for."""
+
+
 class ProblemsViewModel:
     """Shows one page of problems and re-queues files on request."""
 
@@ -63,10 +79,12 @@ class ProblemsViewModel:
         service: ProblemSource,
         runner: Runner = run_now,
         page_size: int = PAGE_SIZE,
+        files: FileShower | None = None,
     ) -> None:
         self._service = service
         self._runner = runner
         self._size = page_size
+        self._files = files
         self._generation = 0
         self._current = ProblemPage(rows=(), total=0, page=0, page_count=1)
         self._changed: Observable[None] = Observable()
@@ -93,6 +111,18 @@ class ProblemsViewModel:
         """Show the previous page when there is one."""
         if self._current.page > 0:
             self._load(self._current.page - 1)
+
+    @property
+    def can_open_folder(self) -> bool:
+        """True when the rows can select their file in Explorer (an opener was given)."""
+        return self._files is not None
+
+    def open_in_folder(self, path: Path, done: Callable[[str | None], None] = _ignore) -> None:
+        """Select ``path`` in Explorer on the runner; ``done`` gets the error key or ``None``."""
+        files = self._files
+        if files is None:
+            return
+        self._runner(lambda: open_error_key(lambda: files.open_file(path, 1, in_folder=True)), done)
 
     def retry(self, file_id: int) -> None:
         """Re-queue one file, then show the page again."""

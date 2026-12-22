@@ -23,9 +23,9 @@ pytestmark = pytest.mark.gui
 EXPECTED_FILES = (
     "vi-overview.png",
     "vi-search.png",
-    "vi-activity.png",
     "vi-invoices.png",
-    "vi-activity-log.png",
+    "vi-overview-lower.png",
+    "vi-log-window.png",
     "vi-invoices-detail.png",
     "vi-settings.png",
     "vi-wizard.png",
@@ -41,9 +41,9 @@ EXPECTED_FILES = (
 EXPECTED_DARK_FILES = (
     "vi-overview-dark.png",
     "vi-search-dark.png",
-    "vi-activity-dark.png",
     "vi-invoices-dark.png",
-    "vi-activity-log-dark.png",
+    "vi-overview-lower-dark.png",
+    "vi-log-window-dark.png",
     "vi-invoices-detail-dark.png",
     "vi-settings-dark.png",
     "vi-wizard-dark.png",
@@ -57,7 +57,7 @@ EXPECTED_DARK_FILES = (
     "vi-search-advanced-dark.png",
 )
 # The tabs follow the requested size; the dialogs keep their own size.
-TAB_SUFFIXES = ("-overview.png", "-search.png", "-activity.png", "-invoices.png")
+TAB_SUFFIXES = ("-overview.png", "-search.png", "-invoices.png")
 E2E_WIDTH = 800
 E2E_HEIGHT = 600
 # A whole run measured about 30 s (with the two preview screens); 300 s leaves room for a slow

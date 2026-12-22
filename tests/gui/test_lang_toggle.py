@@ -10,7 +10,7 @@ from pytestqt.qtbot import QtBot
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import ThemeController
 from docsearch.gui.theme.fonts import load_fonts
-from docsearch.gui.views.main_window import TAB_ACTIVITY
+from docsearch.gui.views.main_window import TAB_OVERVIEW
 from docsearch.gui.widgets.chips import ChipGroup, FilterChip
 from docsearch.gui.widgets.lang_toggle import LanguageToggle
 from docsearch.gui.widgets.pill import StatusPill
@@ -54,9 +54,9 @@ def test_the_chips_carry_the_chip_role_and_the_language_tip(qtbot: QtBot) -> Non
 def test_clicking_en_switches_the_catalog_and_every_top_bar_text(qtbot: QtBot) -> None:
     catalog = english_catalog()
     catalog.set_language("vi")
-    window, _shell = _window(qtbot, catalog=catalog)
+    window, _shell = _window(qtbot, catalog=catalog, with_overview=True)
     before = (
-        window.top_bar.tab_button(TAB_ACTIVITY).text(),
+        window.top_bar.tab_button(TAB_OVERVIEW).text(),
         window.top_bar.help_button.toolTip(),
         window.top_bar.findChild(StatusPill).text(),
     )
@@ -64,12 +64,12 @@ def test_clicking_en_switches_the_catalog_and_every_top_bar_text(qtbot: QtBot) -
     window.top_bar.language_toggle.button("en").click()
 
     assert catalog.language == "en"
-    assert window.top_bar.tab_button(TAB_ACTIVITY).text() == catalog.t("tab.activity")
+    assert window.top_bar.tab_button(TAB_OVERVIEW).text() == catalog.t("tab.overview")
     assert window.top_bar.help_button.toolTip() == catalog.t("topbar.help_tip")
     assert window.top_bar.findChild(StatusPill).text() == catalog.t("topbar.offline")
     assert window.top_bar.language_toggle.toolTip() == catalog.t("topbar.language_tip")
     assert before != (
-        window.top_bar.tab_button(TAB_ACTIVITY).text(),
+        window.top_bar.tab_button(TAB_OVERVIEW).text(),
         window.top_bar.help_button.toolTip(),
         window.top_bar.findChild(StatusPill).text(),
     )

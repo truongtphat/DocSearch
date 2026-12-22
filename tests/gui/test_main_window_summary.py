@@ -1,7 +1,7 @@
 """Main window hooks of the tray and the morning summary (M5-T09). Offscreen Qt.
 
-The summary banner is read once when the window opens, and opening the activity window (where the
-problem list is) tells the tray that the current failures were seen.
+The summary banner is read once when the window opens, and opening the problems (the "Cần xử lý"
+card of the Overview, M14-T15) tells the tray that the current failures were seen.
 """
 
 from __future__ import annotations
@@ -15,6 +15,7 @@ from docsearch.domain.models import RunSummary
 from docsearch.domain.status import Problem
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
@@ -30,6 +31,7 @@ from tests.gui.search_fakes import (
     english_catalog,
     sync_runner,
 )
+from tests.gui.test_overview_page import FakeShell, _report
 
 pytestmark = pytest.mark.gui
 
@@ -74,6 +76,7 @@ def _window(
     qtbot: QtBot,
     summary: SummaryViewModel | None = None,
     on_problems_opened: Callable[[], None] | None = None,
+    with_overview: bool = False,
 ) -> MainWindow:
     catalog = english_catalog()
     search = SearchViewModel(
@@ -94,6 +97,7 @@ def _window(
         activity=ActivityViewModel(status=FakeRuns(), runner=sync_runner),
         problems=ProblemsViewModel(service=FakeProblems(), runner=sync_runner),
         summary=summary,
+        overview=OverviewViewModel(FakeShell(_report())) if with_overview else None,
         on_problems_opened=on_problems_opened,
     )
     qtbot.addWidget(window)
@@ -124,7 +128,7 @@ def test_no_summary_service_means_no_banner_and_no_error(qtbot: QtBot) -> None:
 
 def test_opening_the_activity_window_marks_the_problems_as_seen(qtbot: QtBot) -> None:
     opened: list[int] = []
-    window = _window(qtbot, on_problems_opened=lambda: opened.append(1))
+    window = _window(qtbot, on_problems_opened=lambda: opened.append(1), with_overview=True)
 
     window._open_activity()
 

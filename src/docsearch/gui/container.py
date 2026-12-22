@@ -46,7 +46,7 @@ from docsearch.gui.viewmodels.log_bundle_vm import LogBundleViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
-from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
+from docsearch.gui.viewmodels.problems_vm import CARD_PAGE_SIZE, ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
@@ -149,7 +149,12 @@ def build_gui_container(
         runner=PoolRunner(),
         resources=build_resource_monitor().read,
     )
-    problems = ProblemsViewModel(service=container.status, runner=PoolRunner())
+    problems = ProblemsViewModel(
+        service=container.status,
+        runner=PoolRunner(),
+        page_size=CARD_PAGE_SIZE,
+        files=container.opening,
+    )
     summary = SummaryViewModel(MorningSummaryService(), runner=PoolRunner())
     overview = OverviewViewModel(shell)
     agents = build_agents_view_model(config_file)

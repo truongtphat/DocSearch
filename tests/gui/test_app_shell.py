@@ -25,13 +25,14 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.tray import DesktopTray
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
+from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.activity_page import ActivityPage
-from docsearch.gui.views.main_window import TAB_ACTIVITY, TAB_SEARCH, TAB_SETTINGS, MainWindow
+from docsearch.gui.views.main_window import TAB_OVERVIEW, TAB_SEARCH, TAB_SETTINGS, MainWindow
+from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
 from tests.gui.search_fakes import (
@@ -42,6 +43,7 @@ from tests.gui.search_fakes import (
 )
 from tests.gui.test_actions import FakeCopies, Rig
 from tests.gui.test_main_window_summary import FakeProblems, FakeRuns
+from tests.gui.test_overview_page import FakeShell, _report
 from tests.gui.test_saved_searches_vm import FakeSavedService
 from tests.gui.test_settings_vm import FakeIndexer, FakeMaintenance, FakeSave, Log
 
@@ -61,6 +63,7 @@ def _window(
     actions: ActionsViewModel | None = None,
     on_problems_opened: Callable[[], None] | None = None,
     settings_factory: Callable[[], SettingsViewModel] | None = None,
+    with_overview: bool = False,
 ) -> tuple[MainWindow, ShellViewModel]:
     text = english_catalog() if catalog is None else catalog
     saved_service = FakeSavedService()
@@ -90,6 +93,7 @@ def _window(
         saved=saved,
         activity=ActivityViewModel(status=FakeRuns(), runner=sync_runner),
         problems=ProblemsViewModel(service=FakeProblems(), runner=sync_runner),
+        overview=OverviewViewModel(FakeShell(_report())) if with_overview else None,
         on_problems_opened=on_problems_opened,
         settings_factory=settings_factory,
     )
@@ -123,10 +127,10 @@ def _button_with_text(window: MainWindow, text: str) -> QPushButton:
 
 
 def test_search_is_the_default_tab_and_show_search_focuses_the_box(qtbot: QtBot) -> None:
-    window, _shell = _window(qtbot)
+    window, _shell = _window(qtbot, with_overview=True)
 
     assert window.current_tab() == TAB_SEARCH
-    window.show_tab(TAB_ACTIVITY)
+    window.show_tab(TAB_OVERVIEW)
     window.show_search()
 
     assert window.current_tab() == TAB_SEARCH
@@ -136,43 +140,43 @@ def test_search_is_the_default_tab_and_show_search_focuses_the_box(qtbot: QtBot)
 
 
 def test_each_tab_button_switches_the_stacked_page(qtbot: QtBot) -> None:
-    window, _shell = _window(qtbot)
-    activity_page = window.findChild(ActivityPage)
-    assert activity_page is not None
+    window, _shell = _window(qtbot, with_overview=True)
+    overview_page = window.findChild(OverviewPage)
+    assert overview_page is not None
 
-    window.top_bar.tab_button(TAB_ACTIVITY).click()
+    window.top_bar.tab_button(TAB_OVERVIEW).click()
 
-    assert window.current_tab() == TAB_ACTIVITY
-    assert activity_page.isVisible()
+    assert window.current_tab() == TAB_OVERVIEW
+    assert overview_page.isVisible()
     assert not window.search_page.isVisible()
 
     window.top_bar.tab_button(TAB_SEARCH).click()
 
     assert window.current_tab() == TAB_SEARCH
     assert window.search_page.isVisible()
-    assert not activity_page.isVisible()
+    assert not overview_page.isVisible()
 
 
-def test_open_activity_shows_the_activity_tab_and_calls_the_hook_once(qtbot: QtBot) -> None:
+def test_open_activity_shows_the_overview_and_calls_the_hook_once(qtbot: QtBot) -> None:
     opened: list[int] = []
-    window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1))
+    window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1), with_overview=True)
 
     window.open_activity()
 
-    assert window.current_tab() == TAB_ACTIVITY
+    assert window.current_tab() == TAB_OVERVIEW
     assert opened == [1]
 
 
-def test_the_status_bar_details_button_opens_the_activity_tab(qtbot: QtBot) -> None:
+def test_the_status_bar_details_button_opens_the_overview_problems(qtbot: QtBot) -> None:
     opened: list[int] = []
-    window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1))
+    window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1), with_overview=True)
 
     # M14-T06 locator edit: Details left the footer row and is the entry of the ⋯ menu.
     details = window._activity_bar.menu.details_action
     assert details is not None
     details.trigger()
 
-    assert window.current_tab() == TAB_ACTIVITY
+    assert window.current_tab() == TAB_OVERVIEW
     assert opened == [1]
 
 
@@ -190,14 +194,14 @@ def test_the_settings_button_calls_the_handler(qtbot: QtBot) -> None:
 def test_the_language_menu_switches_the_catalog_and_the_tab_texts(qtbot: QtBot) -> None:
     # M14-T05 locator edit: the language menu is the VI | EN toggle of the top bar.
     catalog = english_catalog()
-    window, _shell = _window(qtbot, catalog=catalog)
-    assert window.top_bar.tab_button(TAB_ACTIVITY).text() == "Activity"
+    window, _shell = _window(qtbot, catalog=catalog, with_overview=True)
+    assert window.top_bar.tab_button(TAB_OVERVIEW).text() == "Overview"
 
     window.top_bar.language_toggle.button("vi").click()
 
     assert catalog.language == "vi"
-    assert window.top_bar.tab_button(TAB_ACTIVITY).text() == catalog.t("tab.activity")
-    assert window.top_bar.tab_button(TAB_ACTIVITY).text() != "Activity"
+    assert window.top_bar.tab_button(TAB_OVERVIEW).text() == catalog.t("tab.overview")
+    assert window.top_bar.tab_button(TAB_OVERVIEW).text() != "Overview"
 
 
 def test_the_window_has_no_menu_bar_actions_and_no_toolbar(qtbot: QtBot) -> None:
@@ -207,10 +211,10 @@ def test_the_window_has_no_menu_bar_actions_and_no_toolbar(qtbot: QtBot) -> None
     assert window.findChildren(QToolBar) == []
 
 
-def test_the_top_bar_lists_search_then_activity(qtbot: QtBot) -> None:
-    window, _shell = _window(qtbot)
+def test_the_top_bar_lists_search_then_overview_and_no_activity_tab(qtbot: QtBot) -> None:
+    window, _shell = _window(qtbot, with_overview=True)
 
-    assert window.top_bar.tab_ids() == (TAB_SEARCH, TAB_ACTIVITY)
+    assert window.top_bar.tab_ids() == (TAB_SEARCH, TAB_OVERVIEW)
 
 
 def test_a_page_added_first_becomes_the_first_tab(qtbot: QtBot) -> None:
@@ -219,7 +223,7 @@ def test_a_page_added_first_becomes_the_first_tab(qtbot: QtBot) -> None:
     qtbot.addWidget(page)
     window.add_page("overview", "tab.overview", page, first=True)
 
-    assert window.top_bar.tab_ids() == ("overview", TAB_SEARCH, TAB_ACTIVITY)
+    assert window.top_bar.tab_ids() == ("overview", TAB_SEARCH)
     window.show_tab("overview")
     assert page.isVisible()
     with pytest.raises(ValueError):
@@ -247,9 +251,9 @@ def test_the_tray_show_window_brings_the_search_tab_forward(
     qtbot: QtBot, no_system_tray: None
 ) -> None:
     catalog = english_catalog()
-    window, shell = _window(qtbot, catalog=catalog)
+    window, shell = _window(qtbot, catalog=catalog, with_overview=True)
     tray = DesktopTray(window, shell, catalog)
-    window.show_tab(TAB_ACTIVITY)
+    window.show_tab(TAB_OVERVIEW)
 
     tray.show_window()
 

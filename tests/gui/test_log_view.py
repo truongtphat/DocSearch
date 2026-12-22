@@ -1,6 +1,6 @@
-"""The Log tab's view (M13-T22): the tab, the toolbar, the table colours, Follow, Copy, Save.
+"""The log view (M13-T22; its own window since M14-T15): toolbar, table colours, Follow, Copy, Save.
 
-The page is the real ``ActivityPage`` with fake collaborators; the log is the fake of
+The window is the real ``LogWindow`` with fake collaborators; the log is the fake of
 ``test_log_vm``. No sleeping: Follow is driven by ``poll`` and only the 300 ms contains debounce is
 waited for. Messages and folder names are fictional.
 """
@@ -33,17 +33,17 @@ from docsearch.gui.theme import TOKENS, qcolor
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.log_rows import LogRow, detail_of, entry_text
 from docsearch.gui.viewmodels.log_vm import LogViewModel
-from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
-from docsearch.gui.views.activity_page import ActivityPage
+from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.log_table import LogTableModel
 from docsearch.gui.views.log_toolbar import SearchBox
 from docsearch.gui.views.log_view import LogView, detail_text
+from docsearch.gui.views.log_window import LogWindow
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
 from tests.gui.search_fakes import english_catalog, sync_runner
 from tests.gui.test_log_vm import TODAY, FakeLogSource, entry
-from tests.gui.test_main_window_summary import FakeProblems, FakeRuns
+from tests.gui.test_main_window_summary import FakeRuns
 
 pytestmark = pytest.mark.gui
 
@@ -78,12 +78,8 @@ def _page(
     catalog: Catalog | None = None,
     on_save: Callable[[], None] | None = None,
     opener: FakeOpener | None = None,
-) -> tuple[ActivityPage, LogViewModel]:
+) -> tuple[LogWindow, LogViewModel]:
     text = english_catalog() if catalog is None else catalog
-    indexer = IndexerProcess(
-        launcher=_no_launch, state=lambda: DaemonState.STOPPED, stop=lambda: None
-    )
-    shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
     vm = LogViewModel(
         source,
         text,
@@ -92,16 +88,9 @@ def _page(
         opener=opener,
         folder=FOLDER,
     )
-    page = ActivityPage(
-        shell,
-        ActivityViewModel(status=FakeRuns(), runner=sync_runner),
-        ProblemsViewModel(service=FakeProblems(), runner=sync_runner),
-        text,
-        log=vm,
-        on_save_logs=on_save,
-    )
-    qtbot.addWidget(page)
-    return page, vm
+    window = LogWindow(vm, text, on_save)
+    qtbot.addWidget(window)
+    return window, vm
 
 
 def _shown_log(
@@ -111,14 +100,11 @@ def _shown_log(
     catalog: Catalog | None = None,
     on_save: Callable[[], None] | None = None,
     opener: FakeOpener | None = None,
-) -> tuple[ActivityPage, LogView, LogViewModel]:
-    """The page with its Log tab current and shown, so the view has read the log."""
-    page, vm = _page(qtbot, source, catalog=catalog, on_save=on_save, opener=opener)
-    page.show_log_tab()
-    page.show()
-    view = page.log_view()
-    assert view is not None
-    return page, view, vm
+) -> tuple[LogWindow, LogView, LogViewModel]:
+    """The log window, shown, so the view has read the log."""
+    window, vm = _page(qtbot, source, catalog=catalog, on_save=on_save, opener=opener)
+    window.show()
+    return window, window.log_view(), vm
 
 
 def _source() -> FakeLogSource:
@@ -143,33 +129,29 @@ def _messages(vm: LogViewModel) -> list[str]:
     return [row.message for row in vm.rows]
 
 
-def test_log_is_the_third_tab_and_opens_on_a_synthetic_log(qtbot: QtBot) -> None:
-    page, view, vm = _shown_log(qtbot, _source())
+def test_log_opens_in_its_own_window_on_a_synthetic_log(qtbot: QtBot) -> None:
+    window, view, vm = _shown_log(qtbot, _source())
 
-    tabs = page.findChild(QTabWidget)
-    assert tabs is not None
-    assert tabs.count() == 3
-    assert tabs.tabText(2) == "Log"
+    assert window.windowTitle() == "Log"
+    assert window.findChild(QTabWidget) is None
     assert view.isVisible()
     assert _messages(vm) == [MESSAGE_CLEAN, MESSAGE_BAD]
 
 
-def test_the_log_tab_is_absent_without_a_log_view_model(qtbot: QtBot) -> None:
+def test_the_history_card_has_no_log_button_without_a_log_view_model(qtbot: QtBot) -> None:
     indexer = IndexerProcess(
         launcher=_no_launch, state=lambda: DaemonState.STOPPED, stop=lambda: None
     )
-    page = ActivityPage(
+    card = HistoryCard(
         ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer),
         ActivityViewModel(status=FakeRuns(), runner=sync_runner),
-        ProblemsViewModel(service=FakeProblems(), runner=sync_runner),
         english_catalog(),
     )
-    qtbot.addWidget(page)
+    qtbot.addWidget(card)
 
-    assert page.log_view() is None
-    tabs = page.findChild(QTabWidget)
-    assert tabs is not None
-    assert tabs.count() == 2
+    assert card.log_button().isHidden()
+    card.open_log()
+    assert card.log_window() is None
 
 
 def test_level_and_contains_change_the_rows(qtbot: QtBot) -> None:

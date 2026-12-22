@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T15 Overview: needs attention, history and log; no Activity tab · v0.44.0
+
+- The Activity tab is gone. **Needs attention** on the Overview lists the unread files (reasons with counts, ten rows a page, Retry, Retry all) and has a new **Open folder** button per file. File names stay readable in long paths, and the full path is a tooltip.
+- **History** shows what is read now, the queue, memory and processor use, and the past runs. **View log** opens the log in its own window, also when nothing is indexed yet.
+- The Problems card, the footer's Details and the tray notification open the Overview at **Needs attention**. Nothing is read while the Overview or the log window is hidden.
+- The top bar has four tabs: Search, Invoices, Overview, Settings.
+- Screenshot skill: the Activity shots became `overview-lower` and `log-window`.
+
 ## 2026-12-22 · M14-T14 Overview: summary, folders and scanned pages · v0.43.0
 
 - The Overview is one centred page (960 px at most): the night summary, four plain number cards, the file states as a line of text, and new cards. The donut and bar charts are gone (owner decision, D-103); their numbers stay as text.

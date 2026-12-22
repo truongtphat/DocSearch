@@ -1,17 +1,19 @@
-"""The Overview page (M8-T06; restyled M14-T14): the night summary, four number tiles, the watched
-folders, the scanned-page queue, the failure reasons, or the empty state.
+"""The Overview page (M8-T06; restyled M14-T14; M14-T15): the night summary, four number tiles, the
+watched folders, the scanned-page queue, the "Cần xử lý" card (reasons and problems), the "Lịch sử"
+card (now, queue, runs, and the log button), or the empty state.
 
 The page draws the numbers of :class:`OverviewViewModel` and adds no computation of its own. It
 tells the view model when it is shown or hidden, so the index is read only while the tab is up. The
-folder rows are read by their view model when the page is shown. Every text comes from the catalog;
-the colours come from the theme tokens. The page is one centred column, at most 960 px wide.
+folder rows and the problems are read by their view models when the page is shown. Every text comes
+from the catalog; the colours come from the theme tokens. The page is one centred column, at most
+960 px wide. The history card stays visible when the index is empty, so the log is always reachable.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
@@ -24,13 +26,17 @@ from PySide6.QtWidgets import (
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
+from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
+from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import Overview, OverviewViewModel
+from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
+from docsearch.gui.views.attention_card import AttentionCard
 from docsearch.gui.views.folder_card import FolderCard
+from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.ocr_card import OcrCard, OcrSource
 from docsearch.gui.views.overview_lines import files_caption, state_line
-from docsearch.gui.views.overview_reasons import ReasonsCard
 from docsearch.gui.views.summary_banner import SummaryBanner
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.stat_tile import StatTile
@@ -54,6 +60,10 @@ class OverviewPage(QWidget):
         folders: FoldersViewModel | None = None,
         summary: SummaryViewModel | None = None,
         choose_folder: Callable[[], str] | None = None,
+        activity: ActivityViewModel | None = None,
+        problems: ProblemsViewModel | None = None,
+        log: LogViewModel | None = None,
+        on_save_logs: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -70,7 +80,12 @@ class OverviewPage(QWidget):
         self._problems_tile.clicked.connect(on_problems)
         self._states = QLabel(self)
         self._states.setProperty("role", "muted")
-        self._reasons = ReasonsCard(catalog, self)
+        self._attention = AttentionCard(catalog, problems, self)
+        self._history: HistoryCard | None = None
+        if activity is not None and shell is not None:
+            self._history = HistoryCard(
+                shell, activity, catalog, self, log=log, on_save_logs=on_save_logs
+            )
         self._empty = Card(parent=self)
         self._empty_body = QLabel(self)
         self._empty_body.setWordWrap(True)
@@ -105,6 +120,8 @@ class OverviewPage(QWidget):
             layout.addWidget(self._banner)
         layout.addWidget(self._build_rows(shell, folders, on_extract_archives, choose_folder))
         layout.addWidget(self._empty, 0, Qt.AlignmentFlag.AlignHCenter)
+        if self._history is not None:
+            layout.addWidget(self._history)
         layout.addStretch(1)
         self._build_empty()
         content = QWidget(self)
@@ -145,7 +162,7 @@ class OverviewPage(QWidget):
             self._ocr = OcrCard(shell, self._catalog, self)
             cards.addWidget(self._ocr, 1)
         layout.addLayout(cards)
-        layout.addWidget(self._reasons)
+        layout.addWidget(self._attention)
         return self._rows
 
     def _build_empty(self) -> None:
@@ -168,6 +185,24 @@ class OverviewPage(QWidget):
         self._vm.set_visible(False)
         super().hideEvent(event)
 
+    def scroll_to_end(self) -> None:
+        """Scroll the page to its last card (the screenshot tool shows the lower part)."""
+        bar = self._scroll.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
+    def show_problems(self) -> None:
+        """Scroll the page so that the "Cần xử lý" card is in view (the problems tile, Details)."""
+        self._scroll_to_problems()
+        # The page may have been laid out for another size, or not at all, when its tab opens.
+        QTimer.singleShot(0, self, self._scroll_to_problems)
+
+    def _scroll_to_problems(self) -> None:
+        content = self._scroll.widget()
+        if content is None:
+            return
+        top = self._attention.mapTo(content, QPoint(0, 0)).y()
+        self._scroll.verticalScrollBar().setValue(max(0, top - TOKENS.gap))
+
     def dispose(self) -> None:
         """Stop listening to the view models and the catalog; the main window is closing."""
         for unsubscribe in self._unsubscribers:
@@ -178,13 +213,16 @@ class OverviewPage(QWidget):
             self._folder_card.dispose()
         if self._ocr is not None:
             self._ocr.dispose()
+        self._attention.dispose()
+        if self._history is not None:
+            self._history.dispose()
 
     # --- drawing ---------------------------------------------------------------------------
     def _render(self) -> None:
         overview = self._vm.overview
         self._render_tiles(overview)
         self._states.setText(state_line(overview, self._catalog))
-        self._reasons.show_overview(overview)
+        self._attention.show_overview(overview)
         self._render_empty(overview.indexed)
 
     def _render_tiles(self, overview: Overview) -> None:

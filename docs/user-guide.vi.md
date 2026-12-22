@@ -117,31 +117,23 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - Bấm đúp vào một dòng (hoặc chọn dòng rồi nhấn Enter) để chạy lại tìm kiếm đó.
 - Bấm chuột phải vào một dòng để **Đổi tên** hoặc **Xóa**. Xóa cần xác nhận và không thể hoàn tác.
 
-## 7. Tổng quan và Hoạt động
+## 7. Tổng quan
 
-**Tổng quan** cho biết tình hình chỉ mục:
+**Tổng quan** cho biết tình hình chỉ mục và DocSearch đang làm gì:
 
 ![Trang Tổng quan](img/gui/guide-overview.png)
 
-- Bốn ô màu ở đầu trang: **Tài liệu**, **Trang**, **Trang chờ đọc ảnh** và **Lỗi cần xem**.
-- Một dòng cho biết số tài liệu theo từng trạng thái, và danh sách **Lỗi theo nguyên nhân**.
+- Bốn thẻ số ở đầu trang: **Tài liệu**, **Trang**, **Trang chờ đọc ảnh** và **Lỗi cần xem**.
+- Một dòng cho biết số tài liệu theo từng trạng thái.
 - **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) chỉ ngừng theo dõi: không tệp nào bị xóa, và vẫn tìm được tài liệu của thư mục đó cho đến khi bạn lập lại chỉ mục.
 - **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
-- Bấm ô **Lỗi cần xem** để mở tab **Hoạt động** ở phần **Sự cố**.
-- Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt**.
-
-**Hoạt động** cho biết DocSearch đang làm gì:
-
-![Tab Hoạt động](img/gui/guide-activity.png)
-
-- Phần **Công việc nền** cho biết DocSearch đang kiểm tra thư mục, đang đọc tệp nào và còn bao nhiêu trang chờ đọc.
-- Ô thứ ba cho biết DocSearch dùng tổng cộng bao nhiêu bộ nhớ và bộ xử lý, kể cả phần đọc chạy nền, và máy tính đang bận đến mức nào. Số liệu được cập nhật hai giây một lần khi tab đang mở. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**.
-- Tab **Hiện tại và lịch sử** có bảng các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
-- Tab **Sự cố** liệt kê các tệp không đọc được và lý do. Bấm **Thử lại** cho một tệp, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
-- Ở thanh dưới cùng: **Cập nhật ngay** để kiểm tra tệp mới ngay, **Tạm dừng** để dừng việc đọc, **Bắt đầu** khi bộ lập chỉ mục đã dừng, và **Chi tiết** để mở tab **Hoạt động**.
+- **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do, còn bảng bên dưới hiện từng tệp; di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Bấm thẻ **Lỗi cần xem** cũng đưa bạn đến đây. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
+- **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Phần này cũng cho biết DocSearch dùng tổng cộng bao nhiêu bộ nhớ và bộ xử lý, kể cả phần đọc chạy nền, và máy tính đang bận đến mức nào. Số liệu được cập nhật hai giây một lần khi trang đang mở. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
+- Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt** và phần **Lịch sử**.
+- Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi trình lập chỉ mục đã dừng. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay và **Chi tiết** để mở danh sách lỗi.
 
 <!-- owner review: logs -->
-**Nhật ký** là tab thứ ba của **Hoạt động**. Tab này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:
+Bấm **Xem nhật ký** trong phần **Lịch sử** để mở cửa sổ **Nhật ký**. Cửa sổ này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:
 
 ![Tab Nhật ký](img/gui/guide-log.png)
 
@@ -281,13 +273,13 @@ Tệp scan là tệp PDF chụp từ giấy, nên chữ trong đó không đọc
 ## 12. Khi gặp sự cố
 
 - *Tệp đã được chuyển đi hoặc xóa.* Thông báo này hiện khi tệp không còn ở chỗ cũ. Bấm **Cập nhật ngay** để DocSearch cập nhật lại.
-- *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Hoạt động**, mục **Sự cố**.
+- *Tệp có mật khẩu.* DocSearch không đọc được tệp này. Mở tệp bằng chương trình gốc và nhập mật khẩu tại đó. Tệp vẫn nằm trong tab **Tổng quan**, mục **Cần xử lý**.
 - *Không có kết quả.* Kiểm tra lại chính tả và dấu. Bấm **Thêm tùy chọn ▾**, thử chọn **Bất kỳ từ nào** trong danh sách **Khớp**, tick **Cho phép sai khác nhỏ về chính tả** nếu được phép, và kiểm tra lại các bộ lọc loại tệp, thư mục và ngày. Nếu có dòng **Chỉ mục chưa đầy đủ**, một số tệp scan có thể chưa đọc xong.
 - *Word không mở được khi xem trước.* Máy cần có Microsoft Word. Đóng các hộp thoại đang mở trong Word rồi thử lại. Nếu vẫn không được, khung chỉ hiện chữ của tệp.
-- *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Hoạt động**, mục **Sự cố**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
+- *Tệp bị hỏng, rỗng, sai đuôi hoặc không hỗ trợ.* Các tệp này nằm trong tab **Tổng quan**, mục **Cần xử lý**, kèm lý do. Sau khi tệp được sửa, bấm **Thử lại**.
 - *Tệp đang được mở.* DocSearch sẽ tự thử lại sau.
 - *Không tìm thấy tệp nào, hoặc việc đọc bị dừng.* DocSearch ghi lại những gì nó làm vào tệp nhật ký, mỗi ngày một tệp, ví dụ `docsearch-2026-12-10.log`. Để mở thư mục chứa tệp này, gõ `%LOCALAPPDATA%\DocSearch\logs` vào thanh địa chỉ của File Explorer. Nhật ký liệt kê các thư mục của bạn, các thư mục bị bỏ qua vì bị ẩn trong Windows, các thư mục không có tài liệu, các lỗi, và lượng bộ nhớ cũng như thời gian xử lý mà DocSearch dùng. Tệp nhật ký được giữ trong 90 ngày. Nhật ký có tên tệp và tên thư mục, nhưng không bao giờ có nội dung tài liệu hay từ khóa tìm kiếm. Hãy gửi tệp này cho người phụ trách máy tính của bạn.
-- *Người hỗ trợ yêu cầu nhật ký.* Mở **Hoạt động**, vào tab **Nhật ký** và bấm **Lưu để gửi hỗ trợ**. Chọn **Khoảng thời gian**, bấm **Lưu…**, rồi gửi tệp ZIP đã lưu cho người hỗ trợ bạn. Để chỉ xem các lỗi của hôm nay, gõ `docsearch-cli logs --level error` trong dòng lệnh.
+- *Người hỗ trợ yêu cầu nhật ký.* Mở **Tổng quan**, bấm **Xem nhật ký** ở cuối trang rồi bấm **Lưu để gửi hỗ trợ**. Chọn **Khoảng thời gian**, bấm **Lưu…**, rồi gửi tệp ZIP đã lưu cho người hỗ trợ bạn. Để chỉ xem các lỗi của hôm nay, gõ `docsearch-cli logs --level error` trong dòng lệnh.
 - *Thông báo "Không thực hiện được thao tác này" hoặc "Không in được tệp".* Thao tác bị lỗi. Chi tiết được ghi trong nhật ký. Hãy báo cho người hỗ trợ máy của bạn.
 
 Các tệp nén mà DocSearch không giải nén được được liệt kê với số **Lỗi** trong hộp thoại **Giải nén tệp nén…**, kèm một trong các lý do sau:

@@ -25,7 +25,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import CachedStatus, ShellViewModel
-from docsearch.gui.views.activity_page import ActivityPage
+from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.widgets.problem_list import ProblemListWidget
 from docsearch.gui.widgets.status_bar import StatusBar
 from docsearch.jobs.control import OcrRunState
@@ -274,8 +274,7 @@ def test_req_activity_window_shows_now_queue_and_run_history(qtbot: QtBot) -> No
     status = FakeStatus(_reading(current=current), runs=(run,))
     shell = _shell(status)
     activity = ActivityViewModel(status, runner=sync_runner)
-    problems = ProblemsViewModel(status, runner=sync_runner)
-    window = ActivityPage(shell, activity, problems, _catalog())
+    window = HistoryCard(shell, activity, _catalog())
     qtbot.addWidget(window)
 
     window.show()
@@ -291,8 +290,7 @@ def test_req_activity_window_reads_history_only_while_visible(qtbot: QtBot) -> N
     status = FakeStatus(_reading())
     shell = _shell(status)
     activity = ActivityViewModel(status, runner=sync_runner)
-    problems = ProblemsViewModel(status, runner=sync_runner)
-    window = ActivityPage(shell, activity, problems, _catalog())
+    window = HistoryCard(shell, activity, _catalog())
     qtbot.addWidget(window)
     reads_before_show = status.run_reads
 
@@ -383,9 +381,7 @@ def test_activity_page_shows_memory_and_processor_use_while_visible(qtbot: QtBot
         ]
     )
     activity = ActivityViewModel(status, runner=sync_runner, resources=lambda: next(figures))
-    window = ActivityPage(
-        _shell(status), activity, ProblemsViewModel(status, runner=sync_runner), _catalog()
-    )
+    window = HistoryCard(_shell(status), activity, _catalog())
     qtbot.addWidget(window)
 
     window.show()

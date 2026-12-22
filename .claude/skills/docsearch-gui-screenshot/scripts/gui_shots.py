@@ -57,19 +57,19 @@ from docsearch.gui.theme import ThemeController, apply_theme
 from docsearch.gui.viewmodels.agents_vm import AgentWarning
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.wizard_vm import WizardViewModel
-from docsearch.gui.views.activity_page import ActivityPage
 from docsearch.gui.views.agent_connect_dialog import AgentConnectDialog
 from docsearch.gui.views.agent_warning_dialog import AgentWarningDialog
 from docsearch.gui.views.archives_dialog import ArchivesDialog
+from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.invoice_table import FLAGS_COLUMN, InvoiceTableView
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.main_window import (
-    TAB_ACTIVITY,
     TAB_INVOICES,
     TAB_OVERVIEW,
     TAB_SEARCH,
     MainWindow,
 )
+from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.settings import AGENTS_TAB, SettingsDialog
 from docsearch.gui.views.wizard import FirstRunWizard
 from docsearch.gui.widgets.result_list import ResultListModel
@@ -94,7 +94,7 @@ REPO = Path(__file__).resolve().parents[4]
 DEFAULT_OUT = REPO / "reports" / "screens"
 DEFAULT_SIZE = (1366, 768)
 LANGUAGES = ("vi", "en")
-TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_ACTIVITY, TAB_INVOICES)
+TAB_IDS = (TAB_OVERVIEW, TAB_SEARCH, TAB_INVOICES)
 DIALOG_IDS = (
     "settings",
     "wizard",
@@ -108,13 +108,15 @@ PREVIEW_PDF = "search-preview-pdf"
 PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
 INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
-ACTIVITY_LOG_SCREEN = (
-    "activity-log"  # the Log tab of the Activity page, on a synthetic log (M13-T22)
+OVERVIEW_LOWER_SCREEN = "overview-lower"  # the Overview scrolled to its last cards (M14-T15)
+LOG_WINDOW_SCREEN = (
+    "log-window"  # the log window, from the Overview's history card, on a synthetic log (M13-T22)
 )
 LOG_PID = 4242  # the process of the synthetic log lines (M13-T22)
 SCREENS = (
     *TAB_IDS,
-    ACTIVITY_LOG_SCREEN,
+    OVERVIEW_LOWER_SCREEN,
+    LOG_WINDOW_SCREEN,
     INVOICE_DETAIL_SCREEN,
     *DIALOG_IDS,
     PREVIEW_PDF,
@@ -390,7 +392,8 @@ def run_shots(out: Path, lang: str, size: tuple[int, int], work: Path, dark: boo
     settle(app)
     results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
     results.append(_capture_invoice_detail(app, window, shots))
-    results.append(_capture_activity_log(app, window, shots))
+    results.append(_capture_overview_lower(app, window, shots))
+    results.append(_capture_log_window(app, window, shots))
     results.append(_capture_settings(app, gui, shots))
     results.append(_capture_wizard(app, gui, settings, shots))
     results.append(_capture_archives(app, gui, shots))
@@ -444,15 +447,29 @@ def _capture_invoice_detail(app: QApplication, window: MainWindow, shots: ShotSe
     return False
 
 
-def _capture_activity_log(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
-    """The Log tab of the Activity page, on today's synthetic log: ``<lang>-activity-log.png``."""
-    window.show_tab(TAB_ACTIVITY)
-    page = window.findChild(ActivityPage)
+def _capture_overview_lower(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The Overview scrolled to its last cards: ``<lang>-overview-lower.png`` (M14-T15)."""
+    window.show_tab(TAB_OVERVIEW)
+    page = window.findChild(OverviewPage)
     if page is None:
-        raise DocSearchError("the window has no activity page")
-    page.show_log_tab()
-    settle(app)
-    return _save_grab(app, window, shots.out, shots.name(ACTIVITY_LOG_SCREEN))
+        raise DocSearchError("the window has no overview page")
+    page.scroll_to_end()
+    return _save_grab(app, window, shots.out, shots.name(OVERVIEW_LOWER_SCREEN))
+
+
+def _capture_log_window(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The log window, opened from the Overview's history card: ``<lang>-log-window.png``."""
+    window.show_tab(TAB_OVERVIEW)
+    card = window.findChild(HistoryCard)
+    if card is None:
+        raise DocSearchError("the overview has no history card")
+    card.open_log()
+    log_window = card.log_window()
+    if log_window is None:
+        raise DocSearchError("the history card did not open the log window")
+    saved = _save_grab(app, log_window, shots.out, shots.name(LOG_WINDOW_SCREEN))
+    log_window.close()
+    return saved
 
 
 def _capture_settings(app: QApplication, gui: GuiContainer, shots: ShotSet) -> bool:
