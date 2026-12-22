@@ -1,5 +1,6 @@
-"""Grouped result list, offscreen (M8-T12): file rows, sub-rows, arrow and keys, the toggle, the
-remembered choice, the summary, and scrolling through 10 000 file groups.
+"""Grouped result list, offscreen (M8-T12): file rows, sub-rows, arrow and keys, the toggle,
+the summary, and scrolling through 10 000 file groups. The grouping is always on in the app; the
+view model's setter still switches it (M14-T25).
 
 The fake service answers with fictional files (``Contracts/file-N.pdf``); nothing reads an index.
 """
@@ -7,21 +8,16 @@ The fake service answers with fictional files (``Contracts/file-N.pdf``); nothin
 from __future__ import annotations
 
 import time
-from collections.abc import Callable
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QModelIndex, QPoint, Qt
 from PySide6.QtTest import QTest
 from pytestqt.qtbot import QtBot
 
-from docsearch.config.loader import load_settings, write_settings
-from docsearch.config.settings import Settings
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import FileGroup, SearchHit
 from docsearch.domain.search_spec import Period, SortOrder
-from docsearch.gui.container import group_preference_saver
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.viewmodels.result_model import MAX_CACHED_PAGES, PAGE_SIZE, ResultModel
@@ -110,7 +106,6 @@ def _search(
     service: FakeSearchService,
     *,
     grouped: bool = True,
-    remember: Callable[[bool], None] | None = None,
 ) -> SearchViewModel:
     return SearchViewModel(
         service=service,
@@ -119,7 +114,6 @@ def _search(
         catalog=english_catalog(),
         runner=sync_runner,
         grouped=grouped,
-        remember_grouped=remember,
     )
 
 
@@ -282,26 +276,12 @@ def test_toggle_switches_to_the_flat_list_and_runs_the_search_again(qtbot: QtBot
     assert model.rowCount() == 3
 
 
-def test_the_choice_is_remembered_through_the_saver(tmp_path: Path) -> None:
-    config = tmp_path / "config.toml"
-    write_settings(Settings(workers=3), config)
-    saver = group_preference_saver(config)
-
-    saver(False)
-    stored = load_settings(config)
-
-    assert stored.group_by_file is False
-    assert stored.workers == 3
-
-
-def test_the_view_model_hands_the_choice_to_the_saver() -> None:
-    chosen: list[bool] = []
-    search = _search(GroupedService(total=3), grouped=True, remember=chosen.append)
+def test_set_grouped_switches_the_grouping_both_ways() -> None:
+    search = _search(GroupedService(total=3), grouped=True)
 
     search.set_grouped(False)
+    assert search.grouped is False
     search.set_grouped(True)
-
-    assert chosen == [False, True]
     assert search.grouped is True
 
 
@@ -320,23 +300,23 @@ def _window(qtbot: QtBot, catalog: Catalog, search: SearchViewModel) -> MainWind
     return window
 
 
-def test_summary_counts_files_and_pages_and_the_box_is_checked(qtbot: QtBot) -> None:
+def test_summary_counts_files_and_pages(qtbot: QtBot) -> None:
     service = GroupedService(total=3)
     search = _search(service)
     window = _window(qtbot, english_catalog(), search)
     _run(search)
 
     assert window.search_page._message.text() == "3 files, 6 pages"
-    assert window.search_page.filters._group.isChecked() is True
 
 
-def test_unchecking_group_by_file_runs_a_flat_search(qtbot: QtBot) -> None:
+def test_a_flat_search_after_set_grouped_false_runs_once(qtbot: QtBot) -> None:
     service = GroupedService(total=3)
     search = _search(service)
     window = _window(qtbot, english_catalog(), search)
     _run(search)
 
-    window.search_page.filters._group.setChecked(False)
+    search.set_grouped(False)
+    _run(search)
 
     assert search.grouped is False
     assert len(service.calls) == 1

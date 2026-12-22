@@ -136,7 +136,7 @@ class SearchReadMixin:
 
     @property
     def grouped(self) -> bool:
-        """True when the next search groups the hits by file (the "Group by file" box)."""
+        """True when the next search groups the hits by file (the app always does)."""
         return self._grouped
 
     @property

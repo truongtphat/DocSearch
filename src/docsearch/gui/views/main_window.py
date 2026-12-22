@@ -130,7 +130,7 @@ class MainWindow(QMainWindow):
             folder_pane=folder_pane,
             hide_window=hide_window,
         )
-        self._build_status_bar(overview is not None)
+        self._build_status_bar()
         self._build_central()
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
         if invoices is not None:
@@ -174,13 +174,11 @@ class MainWindow(QMainWindow):
             summary.load()
 
     # --- building --------------------------------------------------------------------------
-    def _build_status_bar(self, has_overview: bool) -> None:
-        details = self.open_activity if has_overview else None
+    def _build_status_bar(self) -> None:
         footer = build_footer(
             self,
             self._shell,
             self._catalog,
-            details=details,
             on_overview=overview_opener(self.show_tab, self._pages),
         )
         self._activity_bar = footer.activity_bar

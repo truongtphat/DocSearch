@@ -43,11 +43,6 @@ def _flag_saver(
     return _value_saver(config_file, update)
 
 
-def group_preference_saver(config_file: Path | None) -> Callable[[bool], None]:
-    """Stores the "Group by file" choice of the search tab; every other setting is kept."""
-    return _flag_saver(config_file, lambda settings, value: replace(settings, group_by_file=value))
-
-
 def advanced_panel_saver(config_file: Path | None) -> Callable[[bool], None]:
     """Stores whether the search tab's Advanced panel is open (M11-T14); nothing else."""
     return _flag_saver(config_file, lambda settings, value: replace(settings, advanced_open=value))

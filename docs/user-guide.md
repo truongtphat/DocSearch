@@ -50,7 +50,6 @@ The other options are in the panel that opens with the **Advanced ▾** button u
 - Click **Reset all** to go back to the defaults.
 - **PDF** and **Word**: search only the ticked file types. If neither is ticked, DocSearch searches every type. Word covers both .doc and .docx files.
 - **Folder**: click **Choose...** to search in one folder only. Click **Clear** to search in all folders.
-- **Group by file** is in the panel too. It is not counted in the number, and **Reset all** does not change it.
 
 ### Match types
 
@@ -84,7 +83,6 @@ Results are listed by file. Each row shows the file type (PDF, Word or Excel), t
 
 1. Click the small arrow on the right of a file to show its list of pages.
 2. Click a page to preview it (see section 4).
-3. Untick **Group by file** in the Advanced panel if you want one row per page instead of one row per file.
 
 ## 4. Preview
 
@@ -131,7 +129,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 - **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table shows each file; point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. Clicking the **Problems to check** card brings you here. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - **History** says which file DocSearch is reading and how many pages are still waiting. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.
 - If nothing has been indexed yet, this page shows the **Open Settings** button and **History**.
-- At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when the indexer is stopped. The `⋯` menu has **Update now**, which checks for new files at once, and **Details**, which opens the list of problems.
+- At the bottom of the window, on every tab: **Pause** stops reading and **Resume** continues it, also when the indexer is stopped. The `⋯` menu has **Update now**, which checks for new files at once. Click the status text to open the **Overview** tab with the list of problems.
 
 <!-- owner review: logs -->
 Click **View log** in **History** to open the **Log** window. It shows the entries of one day's log file, the oldest first and the newest at the bottom:

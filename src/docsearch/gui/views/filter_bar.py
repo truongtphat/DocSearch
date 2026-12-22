@@ -79,7 +79,6 @@ class FilterBar(QWidget):
         self._from = panel.from_box
         self._to = panel.to_box
         self._fuzzy = panel.fuzzy
-        self._group = panel.group
         self._accents = panel.accents
         self._match = panel.match_box
         self._sort = panel.sort_box

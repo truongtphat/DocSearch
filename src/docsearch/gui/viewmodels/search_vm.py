@@ -10,14 +10,12 @@ The index is never created here: when no index file exists, nothing is searched.
 
 from __future__ import annotations
 
-import logging
 from collections.abc import Callable, Iterable
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
 from typing import Any
 
-from docsearch.common.errors import DocSearchError
 from docsearch.common.observable import Observable
 from docsearch.domain.enums import FileKind
 from docsearch.domain.models import CorpusCounts, FileGroup, SearchHit
@@ -45,8 +43,6 @@ from docsearch.gui.viewmodels.type_counts import TypeCounts
 from docsearch.search.query import MatchType, SearchMode
 from docsearch.services.search import period_bounds
 
-_LOG = logging.getLogger(__name__)
-
 
 class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
     """Query, mode, filters and the paged results, with the busy and error state."""
@@ -61,7 +57,6 @@ class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
         runner: Runner,
         recent: RecentRecorder | None = None,
         grouped: bool = False,
-        remember_grouped: Callable[[bool], None] | None = None,
         today: Callable[[], date] = date.today,
         counts_enabled: bool = False,
     ) -> None:
@@ -71,7 +66,6 @@ class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
         self._catalog = catalog
         self._runner = runner
         self._recent = recent
-        self._remember_grouped = remember_grouped
         self._today = today
         self._grouped = grouped
         self._counts_enabled = counts_enabled
@@ -164,15 +158,10 @@ class SearchViewModel(SearchReadMixin, SummaryMixin, SearchRunMixin):
         self._update(folder=folder)
 
     def set_grouped(self, enabled: bool) -> None:
-        """Group the hits by file (True) or list one row per hit. Remembered when a saver is
-        given; the search runs when :meth:`run` is called."""
+        """Group the hits by file (True) or list one row per hit. Nothing is saved; the search
+        runs when :meth:`run` is called."""
         self._grouped = enabled
         self._mark_pending()
-        if self._remember_grouped is not None:
-            try:
-                self._remember_grouped(enabled)
-            except DocSearchError:
-                _LOG.warning("grouping choice not saved")
 
     def set_dates(self, date_from: date | None, date_to: date | None) -> None:
         """Limit the search to files modified between the two days (inclusive); ``None`` = open.

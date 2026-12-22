@@ -2,9 +2,8 @@
 
 It draws the state from ``footer_state``: a status dot, one plain sentence (a click opens the
 Overview tab), the progress bar while OCR reads, one Pause, Resume or Start button, and the ``⋯``
-menu that holds Start, Update now and Details. Nothing here touches the index: the buttons call
-the view model or the callbacks. The sentence may shrink (its full text is in the tooltip), so
-the footer always fits the window.
+menu that holds Update now. Nothing here touches the index: the buttons call the view model. The
+sentence may shrink (its full text is in the tooltip), so the footer always fits the window.
 """
 
 from __future__ import annotations
@@ -71,7 +70,6 @@ class StatusBar(QWidget):
         self,
         shell: ShellViewModel,
         catalog: Catalog,
-        on_details: Callable[[], None] | None = None,
         parent: QWidget | None = None,
         *,
         on_overview: Callable[[], None] | None = None,
@@ -94,13 +92,7 @@ class StatusBar(QWidget):
         self._progress.setTextVisible(False)
         self._pause = ActionButton(variant=Variant.GHOST, parent=self)
         self._pause.clicked.connect(self._on_button)
-        self.menu = FooterMenu(
-            catalog,
-            start=shell.start_indexer,
-            update=shell.update_now,
-            details=on_details,
-            parent=self,
-        )
+        self.menu = FooterMenu(catalog, update=shell.update_now, parent=self)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self._dot)
@@ -139,7 +131,6 @@ class StatusBar(QWidget):
         self._progress.setVisible(line.progress is not None)
         self._progress.setValue(progress_value(line.progress))
         self._draw_button(foot)
-        self.menu.set_start_enabled(line.can_start)
 
     def dispose(self) -> None:
         """Stop listening to the view model and the catalog."""

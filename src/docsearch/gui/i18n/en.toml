@@ -186,7 +186,6 @@ folder_choose = "Choose..."
 folder_clear = "Clear"
 folder_dialog = "Choose a folder to search in"
 types = "File type"
-group_by_file = "Group by file"
 
 [fuzzy]
 label = "Allow small spelling differences"
@@ -343,9 +342,7 @@ empty_saved = "No saved searches yet. Type a search and choose Save search."
 [control]
 pause = "Pause"
 resume = "Resume"
-start = "Start"
 update_now = "Update now"
-details = "Details"
 
 [time]
 less_than_minute = "less than a minute"

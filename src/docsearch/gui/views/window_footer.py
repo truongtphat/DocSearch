@@ -32,11 +32,10 @@ def build_footer(
     shell: ShellViewModel,
     catalog: Catalog,
     *,
-    details: Callable[[], None] | None,
     on_overview: Callable[[], None],
 ) -> WindowFooter:
     """Add the footer widgets to the status bar of ``window``, left to right."""
-    bar = StatusBar(shell, catalog, details, window, on_overview=on_overview)
+    bar = StatusBar(shell, catalog, window, on_overview=on_overview)
     hotkey = QLabel(window)
     hotkey.setProperty("role", "muted")
     searched = QLabel(window)

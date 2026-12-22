@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T25 Fewer controls: Group by file, Start and Details · v0.49.0
+
+- The app always groups results by file; the switch in the Advanced panel is gone. The command line keeps `--no-group`, and old config files still load.
+- The footer menu holds only Update now. Resume starts a stopped indexer, and a click on the status text opens the Overview with the list of problems.
+
 ## 2026-12-22 · M14-T24 Removing a folder removes its documents from search · v0.48.0
 
 - Removing a watched folder (Overview, Settings, or the new `docsearch config remove-folder PATH`) takes its documents out of search, counts and lists. The files on the disk are not touched; adding the folder again reads it again (D-104).

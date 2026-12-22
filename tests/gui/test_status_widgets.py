@@ -215,9 +215,8 @@ def test_controls_stay_in_place_and_grey_out_when_not_offered(qtbot: QtBot) -> N
     status = FakeStatus(_reading())
     bar, _shell, _launches, _wakes = _bar(qtbot, status, daemon=DaemonState.IDLE)
 
-    # M14-T06: Start and Update now left the footer row; they are in the ⋯ menu (locator and
-    # assertion edit: the footer has no Start button, so only the menu entry can be greyed out).
-    assert not bar.menu.start_action.isEnabled()
+    # M14-T06: Update now left the footer row; it is in the ⋯ menu. M14-T25: the footer's one
+    # button is Pause (or Resume and Start); the menu has no Start entry any more.
     assert bar._pause.isEnabled()
     assert bar.menu.update_action.isEnabled()
 

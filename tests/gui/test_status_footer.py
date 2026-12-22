@@ -173,13 +173,12 @@ class _Process:
 
 
 class _Calls:
-    """What the footer asked for: indexer launches, wake-ups, Overview and Details."""
+    """What the footer asked for: indexer launches, wake-ups and the Overview."""
 
     def __init__(self) -> None:
         self.launches: list[str] = []
         self.wakes: list[bool] = []
         self.overview: list[int] = []
-        self.details: list[int] = []
 
 
 def _shell(report: StatusReport, daemon: DaemonState, calls: _Calls) -> ShellViewModel:
@@ -210,7 +209,6 @@ def _bar(
     report: StatusReport,
     daemon: DaemonState = RUNNING,
     *,
-    details: bool = True,
     overview: bool = True,
     catalog: Catalog | None = None,
 ) -> tuple[StatusBar, _Calls]:
@@ -219,7 +217,6 @@ def _bar(
     bar = StatusBar(
         shell,
         english_catalog() if catalog is None else catalog,
-        (lambda: calls.details.append(1)) if details else None,
         on_overview=(lambda: calls.overview.append(1)) if overview else None,
     )
     qtbot.addWidget(bar)
@@ -269,16 +266,11 @@ def test_the_footer_draws_the_row_of_the_table(
 
 
 @pytest.mark.parametrize(("report", "daemon"), [(row[1], row[2]) for row in STATE_TABLE])
-def test_one_control_button_at_most_and_no_start_update_or_details_in_the_row(
+def test_one_control_button_at_most_and_no_update_now_in_the_row(
     qtbot: QtBot, report: StatusReport, daemon: DaemonState
 ) -> None:
     bar, _calls = _bar(qtbot, report, daemon)
-    catalog = english_catalog()
-    texts = {
-        catalog.t("control.start"),
-        catalog.t("control.update_now"),
-        catalog.t("control.details"),
-    }
+    texts = {english_catalog().t("control.update_now")}
 
     visible = _visible_buttons(bar)
 
@@ -312,44 +304,23 @@ def test_ocr_pause_and_resume_keep_one_button_in_step(qtbot: QtBot) -> None:
     assert bar._dot.tone is Tone.NEUTRAL
 
 
-def test_the_menu_holds_start_update_and_details_and_each_triggers(qtbot: QtBot) -> None:
-    catalog = english_catalog()
+def test_the_menu_holds_only_update_now_and_it_triggers(qtbot: QtBot) -> None:
     bar, calls = _bar(qtbot, StatusReport(indexed=True), STOPPED)
-    menu = bar.menu
-    texts = [action.text() for action in menu.menu().actions()]
 
-    assert texts == [
-        catalog.t("control.start"),
-        catalog.t("control.update_now"),
-        catalog.t("control.details"),
-    ]
-    assert menu.start_action.isEnabled()
-    menu.start_action.trigger()
-    details = menu.details_action
-    assert details is not None
-    details.trigger()
+    texts = [action.text() for action in bar.menu.menu().actions()]
+
+    assert texts == [english_catalog().t("control.update_now")]
+    bar.menu.update_action.trigger()
     assert calls.launches == ["started"]
-    assert calls.details == [1]
 
 
-def test_start_is_greyed_in_the_menu_while_the_indexer_runs(qtbot: QtBot) -> None:
+def test_update_now_in_the_menu_wakes_a_running_indexer(qtbot: QtBot) -> None:
     bar, calls = _bar(qtbot, _reading_report(), RUNNING)
 
-    assert not bar.menu.start_action.isEnabled()
     bar.menu.update_action.trigger()
 
     assert calls.wakes == [True]
     assert calls.launches == []
-
-
-def test_the_menu_has_no_details_entry_without_a_callback(qtbot: QtBot) -> None:
-    bar, _calls = _bar(qtbot, _reading_report(), details=False)
-
-    assert bar.menu.details_action is None
-    assert [action.text() for action in bar.menu.menu().actions()] == [
-        english_catalog().t("control.start"),
-        english_catalog().t("control.update_now"),
-    ]
 
 
 def test_the_menu_button_has_a_tooltip_and_the_footer_passes_the_tooltip_check(
@@ -485,7 +456,9 @@ def test_the_footer_gives_way_and_keeps_its_button_and_menu_whole_when_narrow(qt
     window.show()
     qtbot.waitExposed(window)
     bar = window._activity_bar
-    tight = window.statusBar().sizeHint().width() - bar.label.sizeHint().width() // 2
+    narrow = window.statusBar().sizeHint().width() - bar.label.sizeHint().width() // 2
+    # With the bundled fonts loaded the page is wider than that: a window cannot go below it.
+    tight = max(narrow, window.minimumSizeHint().width())
     window.resize(tight, 600)
     qtbot.waitUntil(lambda: window.width() <= tight + 1)
 

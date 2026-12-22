@@ -45,13 +45,13 @@ The refresh changes how features look and where they sit, never what they do. Ru
 | Top bar: Overview · Search · Activity, ⚙ Settings button, Language menu, `?` | Tìm kiếm · Hóa đơn · Tổng quan · Cài đặt tabs; **Offline** pill; `VI \| EN` toggle; `?` user guide; agent badge on the Cài đặt tab |
 | Search box + Search button | Search box with 🔍, keycap hint `Ctrl+Alt+F`, ✕ clear; Enter searches; the primary Search button stays (mouse users) |
 | Advanced ▾ panel (match type, accents, OCR typos, period, From/To, sort, folder, type) | A **"Thêm tùy chọn ▾"** chip at the end of the chip row opens the same panel, folded; the "Filtered: …" summary stays. Type → chips with counts, folder → left pane |
-| "Group by file" switch | *Proposed drop:* results are always grouped in the app (the CLI keeps its flag) |
+| "Group by file" switch | *Dropped (M14-T25):* results are always grouped in the app (the CLI keeps its flag) |
 | Searches panel (Recent / Saved; rename, delete) | Dropdown under the search box (recent 5 + saved), the empty state shows recent searches and 3 example tips; rename/delete in the dropdown's item menu |
 | Save search, Export to Excel… | `⋯` menu in the results header |
 | Result row actions: Open at page, Show in folder, Copy path, Copy text, Print, Make searchable copy | Preview toolbar: **Mở tại trang này (Enter)** (primary), **Mở thư mục**, **Sao chép chữ**. The rest stay in the result's right-click menu and the toolbar `⋯` |
 | Preview: previous/next match, "Page x of y, match m of n", Word layout preview | Page and match navigation groups (above); two-colour highlights; Word layout preview unchanged (D-067) |
 | Banner "Index incomplete: …" | Footer status ("Đang đọc tệp mới… · 3 tệp chờ") plus a dismissible info strip only while files are being read for the first time |
-| Footer: status line, Pause, Start, Update now, Details, version/author/GitHub link | Slim footer on every tab: status dot + text, one **Pause / Resume** ghost button (Resume also starts a stopped indexer), version/author link kept (D-092). *Proposed drop:* Start and Details buttons (merged into Resume; Details → the status text links to Tổng quan). Update now → **Quét lại** on the folder card |
+| Footer: status line, Pause, Start, Update now, Details, version/author/GitHub link | Slim footer on every tab: status dot + text, one **Pause / Resume** ghost button (Resume also starts a stopped indexer), version/author link kept (D-092). *Dropped (M14-T25):* Start and Details buttons (merged into Resume; Details → the status text links to Tổng quan). Update now → **Quét lại** on the folder card |
 | Overview: 4 gradient tiles, 2 donuts, problems-by-reason bars, night summary banner | Summary cards (files ready, scanned pages, status), **Thư mục theo dõi** card, **Đọc bản quét** progress card with Pause/Resume, **Cần xử lý** card (problems by reason, plain words, Retry / Retry all / Open folder), night summary kept. *Proposed drop:* the donut and bar charts (their numbers move into the cards and lists; Overview numbers still equal `docsearch status`) |
 | Activity tab: Now and history, Problems, Log (M13) | Overview: **Lịch sử** card (runs table) and **Cần xử lý**; the Log viewer opens from Overview ("Xem nhật ký") and from Cài đặt → Dành cho bộ phận IT. Memory/CPU line → IT section |
 | Settings dialog: General (folders, language, notifications, startup check, watch folders, nightly, auto pause), Advanced (OCR mode, dpi, workers, skip folders, rebuild/delete index), Agents | Cài đặt tab: **Chung** (language, theme, global shortcut, notifications), **Thư mục và lịch quét** (folders, skip folders, startup/watch/nightly, auto pause), **Bản quét** (OCR mode, quality, workers), **Ứng dụng AI được kết nối**, **Dành cho bộ phận IT** (folded: CLI examples, log folder, Save logs for support, memory/CPU, rebuild/delete index) |
@@ -196,12 +196,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** after a removal no search, count or list shows a file of that folder, while files of the other folders (nested or similar names too) are unchanged; offline and failed-save cases keep everything (tests); CLI = app.
   - **Result:** 2026-12-22 – removing a watched folder (Overview, Settings, config remove-folder) takes its documents out of the index by path; interrupted removals finish at the next run; overlapping removals are safe; offline folders and failed saves remove nothing
 
-- [ ] **M14-T25 · Remove the Group by file switch and the Start and Details footer entries**
+- [x] **M14-T25 · Remove the Group by file switch and the Start and Details footer entries**
   - **Files:** `src/docsearch/gui/views/advanced_panel.py`, `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/{search_vm,footer_state}.py`, `src/docsearch/gui/config_io.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
   - **Depends on:** M14-T16
   - **Do:** (owner confirmed 2026-12-22, D-103) the app always groups results by file; the CLI keeps its flag and an old config file with `group_by_file` still loads. The footer keeps one Pause / Resume button (Resume starts a stopped indexer) and the status text opens the Overview; Update now stays reachable.
   - **Done when:** the switch and the two entries are gone; every action they gave is still reachable (test); results are unchanged for grouped search.
-  - **Result:**
+  - **Result:** 2026-12-22 – 2026-12-22 – the app always groups results by file (old config files still load, the CLI keeps --no-group); the footer menu holds only Update now, Resume starts a stopped indexer and the status text opens the Overview; the narrow-footer test no longer depends on whether the bundled fonts were loaded before it
 
 - [ ] **M14-T19 · Plain-language copy and feature-map test**
   - **Files:** `src/docsearch/gui/i18n/{vi,en}.toml`, `tests/gui/test_feature_map.py`
@@ -227,7 +227,7 @@ The refresh changes how features look and where they sit, never what they do. Ru
 - [ ] **M14-T22 · Gate: office-first UI**
   - **Files:** `reports/gates/M14.md`
   - **Depends on:** M14-T21
-  - **Do:** verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
+  - **Do:** run the `slow` and `ocr` tests with the laptop plugged in (on battery, scenario B of `test_responsive.py` read 36–42 of 76 pages in its 150 s window on 2026-12-22, before and after M14-T25; 76 pages in 65 s on 2026-12-07) and look for a slowdown if it still fails; verify the gate above; usability check with 2–3 office users (P1–P3) on the synthetic set if the owner can arrange it (shared with M5-T12).
   - **Done when:** the gate holds; `scripts/check.ps1` passes.
   - **Result:**
 

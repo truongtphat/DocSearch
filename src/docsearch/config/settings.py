@@ -79,8 +79,8 @@ class Settings:
     # Colour theme (M14-T03): "system" follows Windows app mode, or "light" / "dark".
     theme: str = "system"
     notifications: bool = True  # desktop notifications; read by the notifier (M5-T09)
-    # Show search results one row per file, expandable to its hits (M8-T12); the search tab
-    # saves a change of its "Group by file" box here.
+    # The app no longer uses this (M14-T25): it always groups results by file. The key stays so
+    # that old config files load without a warning and other savers keep its value.
     group_by_file: bool = True
     # The search tab's Advanced panel was open (M11-T14); the tab saves a change of it here.
     advanced_open: bool = False

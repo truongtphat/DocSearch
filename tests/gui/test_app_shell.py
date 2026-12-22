@@ -167,19 +167,6 @@ def test_open_activity_shows_the_overview_and_calls_the_hook_once(qtbot: QtBot) 
     assert opened == [1]
 
 
-def test_the_status_bar_details_button_opens_the_overview_problems(qtbot: QtBot) -> None:
-    opened: list[int] = []
-    window, _shell = _window(qtbot, on_problems_opened=lambda: opened.append(1), with_overview=True)
-
-    # M14-T06 locator edit: Details left the footer row and is the entry of the ⋯ menu.
-    details = window._activity_bar.menu.details_action
-    assert details is not None
-    details.trigger()
-
-    assert window.current_tab() == TAB_OVERVIEW
-    assert opened == [1]
-
-
 def test_the_settings_button_calls_the_handler(qtbot: QtBot) -> None:
     # M14-T05 locator edit: the gear is gone; the open-settings entry is now the Settings tab.
     catalog = english_catalog()

@@ -51,7 +51,6 @@ class SearchRunMixin:
     _runner: Runner
     _index_exists: Callable[[], bool]
     _today: Callable[[], date]
-    _remember_grouped: Callable[[bool], None] | None
 
     _active: SearchRequest | None
     _busy: bool

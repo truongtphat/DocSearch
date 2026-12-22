@@ -18,7 +18,6 @@ from docsearch.gui.config_io import (
     advanced_panel_saver,
     config_loader,
     config_saver,
-    group_preference_saver,
 )
 from docsearch.gui.folder_pane_build import build_folder_pane
 from docsearch.gui.i18n import Catalog, load_catalog
@@ -69,7 +68,6 @@ __all__ = [
     "advanced_panel_saver",
     "config_loader",
     "config_saver",
-    "group_preference_saver",
 ]
 
 
@@ -138,8 +136,8 @@ def build_gui_container(
         CachedStatus(shell),
         catalog,
         recent=saved_service,
-        grouped=settings.group_by_file,
-        remember_grouped=group_preference_saver(config_file),
+        # Always grouped by file (M14-T25): the saved "group_by_file" value is not read.
+        grouped=True,
     )
     preview = PreviewViewModel(service=container.preview, runner=PoolRunner())
     actions = build_actions_view_model(container, search)

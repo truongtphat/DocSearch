@@ -261,16 +261,6 @@ def test_a_date_box_clears_the_period_and_runs_once(qtbot: QtBot) -> None:
     assert _searches(service) == 2
 
 
-def test_the_group_box_sets_the_grouping_and_runs_once(qtbot: QtBot) -> None:
-    service = FakeSearchService()
-    window, search = _typed(qtbot, service)
-
-    window.search_page.filters._group.setChecked(True)
-
-    assert search.grouped is True
-    assert _searches(service) == 1
-
-
 # --- disabled controls ----------------------------------------------------------------------
 def test_contains_disables_accents_with_its_tip(qtbot: QtBot) -> None:
     window, _search = _window(qtbot, FakeSearchService(), english_catalog())
@@ -347,7 +337,6 @@ def test_the_toggle_and_every_panel_control_take_tab_focus(qtbot: QtBot) -> None
         filters._accents,
         filters._fuzzy,
         filters._sort,
-        filters._group,
         filters._period,
         filters._from,
         filters._to,

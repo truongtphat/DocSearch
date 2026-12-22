@@ -186,7 +186,6 @@ folder_choose = "Chọn..."
 folder_clear = "Xóa"
 folder_dialog = "Chọn thư mục cần tìm"
 types = "Loại tệp"
-group_by_file = "Gộp theo tệp"
 
 [fuzzy]
 label = "Cho phép sai khác nhỏ về chính tả"
@@ -343,9 +342,7 @@ empty_saved = "Chưa có tìm kiếm nào được lưu. Nhập nội dung tìm 
 [control]
 pause = "Tạm dừng"
 resume = "Tiếp tục"
-start = "Bắt đầu"
 update_now = "Cập nhật ngay"
-details = "Chi tiết"
 
 [time]
 less_than_minute = "dưới một phút"

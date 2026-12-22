@@ -50,7 +50,6 @@ Các tùy chọn khác nằm trong bảng mở bằng nút **Thêm tùy chọn �
 - Bấm **Đặt lại tất cả** để trở về mặc định.
 - **PDF** và **Word**: chỉ tìm trong loại tệp được tick. Nếu không tick loại nào, DocSearch tìm trong mọi loại. Word gồm cả tệp .doc và .docx.
 - **Thư mục**: bấm **Chọn...** để chỉ tìm trong một thư mục. Bấm **Xóa** để tìm trong mọi thư mục.
-- **Gộp theo tệp** cũng nằm trong bảng. Tùy chọn này không được tính vào số trong ngoặc, và **Đặt lại tất cả** không đổi nó.
 
 ### Cách tìm
 
@@ -84,7 +83,6 @@ Kết quả hiện theo từng tệp. Mỗi dòng cho biết loại tệp (PDF, 
 
 1. Bấm vào mũi tên nhỏ ở bên phải một tệp để mở danh sách các trang của tệp đó.
 2. Bấm vào một trang để xem trước trang đó (xem mục 4).
-3. Bỏ tick **Gộp theo tệp** trong bảng Nâng cao nếu muốn xem danh sách từng trang, không gộp theo tệp.
 
 ## 4. Xem trước
 
@@ -131,7 +129,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 - **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do, còn bảng bên dưới hiện từng tệp; di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Bấm thẻ **Lỗi cần xem** cũng đưa bạn đến đây. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Lượng bộ nhớ và bộ xử lý mà DocSearch dùng nằm trong **Cài đặt**, phần **Dành cho bộ phận IT**. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
 - Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt** và phần **Lịch sử**.
-- Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi trình lập chỉ mục đã dừng. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay và **Chi tiết** để mở danh sách lỗi.
+- Ở thanh dưới cùng của mọi tab: **Tạm dừng** để dừng việc đọc, **Tiếp tục** để đọc tiếp, kể cả khi trình lập chỉ mục đã dừng. Menu `⋯` có **Cập nhật ngay** để kiểm tra tệp mới ngay. Bấm vào dòng trạng thái để mở tab **Tổng quan** với danh sách lỗi.
 
 <!-- owner review: logs -->
 Bấm **Xem nhật ký** trong phần **Lịch sử** để mở cửa sổ **Nhật ký**. Cửa sổ này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:

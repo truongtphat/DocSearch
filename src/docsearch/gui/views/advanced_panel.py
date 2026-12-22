@@ -3,8 +3,8 @@ the view model. A user change calls the view model's setter and then runs the se
 state (:meth:`AdvancedPanel.redraw`) runs nothing. The panel holds no rule: what is allowed comes
 from ``search.disabled``. Every visible text comes from the catalog.
 
-Line 1: match, spelling, and Reset all. Line 2: sort, group by file, period and dates. Line 3: file
-types and folder.
+Line 1: match, spelling, and Reset all. Line 2: sort, period and dates. Line 3: file types and
+folder.
 """
 
 from __future__ import annotations
@@ -86,8 +86,6 @@ class AdvancedPanel(QWidget):
         self.sort_label = muted_label(self)
         self.sort_box = combo_box(self, len(SORT_ORDER), SORT_CHARS)
         self.sort_box.currentIndexChanged.connect(self._on_sort_changed)
-        self.group = QCheckBox(self)
-        self.group.toggled.connect(self._on_group_toggled)
         self.date_label = muted_label(self)
         self.period_box = combo_box(self, len(PERIOD_ORDER) + 1, PERIOD_CHARS)
         self.period_box.currentIndexChanged.connect(self._on_period_changed)
@@ -124,8 +122,8 @@ class AdvancedPanel(QWidget):
         first.addStretch(1)
         first.addWidget(self.reset)
         second = QHBoxLayout()
-        add_all(second, (self.sort_label, self.sort_box, self.group))
-        second.addSpacing(GROUP_GAP_PX)  # the group box and the dates are two groups
+        add_all(second, (self.sort_label, self.sort_box))
+        second.addSpacing(GROUP_GAP_PX)  # the sort box and the dates are two groups
         add_all(
             second,
             (
@@ -156,7 +154,6 @@ class AdvancedPanel(QWidget):
         self.date_label.setText(translate("advanced.date_label"))
         self.accents.setText(translate("advanced.accents"))
         self.fuzzy.setText(translate("fuzzy.label"))
-        self.group.setText(translate("filter.group_by_file"))
         self._set_items(self.match_box, [f"advanced.match_{m.value}" for m in MATCH_ORDER])
         self._set_items(self.sort_box, [f"advanced.sort_{s.value}" for s in SORT_ORDER])
         periods = ["advanced.period_any", *(period_key(period) for period in PERIOD_ORDER)]
@@ -194,11 +191,6 @@ class AdvancedPanel(QWidget):
 
     def _on_sort_changed(self, index: int) -> None:
         self._search.set_sort(SORT_ORDER[index])
-        self._run_now()
-
-    def _on_group_toggled(self, checked: bool) -> None:
-        """Group by file: the view model remembers the choice; the search runs again (M8-T12)."""
-        self._search.set_grouped(checked)
         self._run_now()
 
     def _on_period_changed(self, index: int) -> None:
@@ -249,7 +241,6 @@ class AdvancedPanel(QWidget):
             self.accents,
             self.fuzzy,
             self.sort_box,
-            self.group,
             self.period_box,
             self.from_box,
             self.to_box,
@@ -264,7 +255,6 @@ class AdvancedPanel(QWidget):
     def _draw_options(self) -> None:
         search = self._search
         kinds = search.types
-        self.group.setChecked(search.grouped)
         self.pdf.setChecked(FileKind.PDF in kinds)
         self.word.setChecked(bool(kinds & WORD_KINDS))
         self.accents.setChecked(search.mode is SearchMode.EXACT)
