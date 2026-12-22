@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
 from docsearch.domain.status import FolderStatus
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
+from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.widgets.buttons import ActionButton, ConfirmButton, Variant
 from docsearch.gui.widgets.card import Card, format_count
 
@@ -74,6 +75,7 @@ class FolderCard(Card):
     ) -> None:
         super().__init__(parent=parent)
         self._vm = vm
+        self._closed = False
         self._catalog = catalog
         self._on_archives = on_archives
         self._choose = choose
@@ -111,6 +113,7 @@ class FolderCard(Card):
 
     def dispose(self) -> None:
         """Stop listening to the view model and the catalog; the page is closing."""
+        self._closed = True
         for unsubscribe in self._unsubscribers:
             unsubscribe()
 
@@ -156,7 +159,7 @@ class FolderCard(Card):
             tooltip=t("folders.remove_tip"),
             parent=row,
         )
-        remove.confirmed.connect(lambda p=status.path: self._vm.remove(p, self._show))
+        remove.confirmed.connect(lambda p=status.path: self._remove(p))
         grid.addWidget(open_button, 0, 1, 3, 1)
         grid.addWidget(remove, 0, 2, 3, 1)
         return row
@@ -176,6 +179,29 @@ class FolderCard(Card):
     # --- actions -------------------------------------------------------------------------------
     def _show(self, error: str | None) -> None:
         self._message.setText("" if error is None else self._catalog.t(error))
+
+    def _remove(self, path: Path) -> None:
+        """Stop watching ``path``; its documents leave the search results (M14-T24)."""
+        self._message.setText(self._catalog.t("folders.removing"))
+        self._vm.remove(path, self._show_problem, self._show_removed)
+
+    def _show_problem(self, error: str | None) -> None:
+        """A refusal replaces the running text; success keeps it until the result comes."""
+        if error is not None:
+            self._message.setText(self._catalog.t(error))
+
+    def _show_removed(self, outcome: RemovalOutcome) -> None:
+        """The result of a removal; nothing is shown on a page that was closed meanwhile."""
+        if self._closed:
+            return
+        if outcome.failed:
+            self._message.setText(self._catalog.t("folders.removal_later"))
+        elif not outcome.folders:  # nothing left to do: a removal just before took it along
+            if self._message.text() == self._catalog.t("folders.removing"):
+                self._message.setText("")
+        else:
+            count = format_count(outcome.files)
+            self._message.setText(self._catalog.t("folders.removed", count=count))
 
     def _add_folder(self) -> None:
         chosen = self._choose() if self._choose is not None else _choose_folder(self, self._catalog)

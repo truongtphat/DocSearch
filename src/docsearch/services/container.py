@@ -24,6 +24,7 @@ from docsearch.scanning.walker import Walker
 from docsearch.services.archives import ArchiveService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
+from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
@@ -50,6 +51,7 @@ class Container:
     settings: Settings
     survey: SurveyService
     indexing: IndexingService
+    folder_removal: FolderRemovalService
     search: SearchService
     opening: OpenService
     copies: CopyService
@@ -96,7 +98,16 @@ def build_container(settings: Settings) -> Container:
     store = CopyStore(app_data_dir)
     ocr = build_ocr_pass(settings, store)
     copies = CopyService(store=store, ocr=ocr, connect=open_default_index)
-    indexing = IndexingService(settings, ocr=ocr, copies=copies, preview=preview_cache())
+    removal = FolderRemovalService(
+        connect=open_default_index,
+        index_exists=default_index_exists,
+        clock=utc_now,
+        copies=copies,
+        preview=preview_cache(),
+    )
+    indexing = IndexingService(
+        settings, ocr=ocr, copies=copies, preview=preview_cache(), removal=removal
+    )
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
     preview = build_preview_service(settings)
@@ -104,6 +115,7 @@ def build_container(settings: Settings) -> Container:
         settings=settings,
         survey=survey,
         indexing=indexing,
+        folder_removal=removal,
         search=search,
         opening=opening,
         copies=copies,

@@ -1,4 +1,4 @@
-"""``docsearch config init`` and ``docsearch config show``."""
+"""``docsearch config init``, ``show`` and ``remove-folder`` (the last in its own module)."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Annotated
 
 import typer
 
+from docsearch.cli.commands.config_remove_cmd import add_remove_folder
 from docsearch.cli.context import get_context, load_container
 from docsearch.cli.output import ExitCode, print_error, print_json, print_status, print_table
 from docsearch.common.errors import ConfigError
@@ -29,6 +30,7 @@ def register(app: typer.Typer) -> None:
     )
     config_app.command("init")(init_config)
     config_app.command("show")(show_config)
+    add_remove_folder(config_app)
     app.add_typer(config_app, name="config")
 
 

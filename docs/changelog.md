@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T24 Removing a folder removes its documents from search · v0.48.0
+
+- Removing a watched folder (Overview, Settings, or the new `docsearch config remove-folder PATH`) takes its documents out of search, counts and lists. The files on the disk are not touched; adding the folder again reads it again (D-104).
+- Folders with similar names, a watched folder inside the removed one and searchable copies still in use are kept. A disconnected drive, a run without the folder or a failed save removes nothing.
+- An interrupted removal finishes at the next update. Removals made one after another do not cancel each other.
+
 ## 2026-12-22 · M14-T18 First-run setup in three steps · v0.47.0
 
 - The setup window asks for the language (two cards), then the folders (Documents and Desktop as tick boxes, or any other folder), then starts. Nothing is ticked in advance. Finishing saves the folders and the language together; Cancel saves nothing. It can be used with the keyboard only.

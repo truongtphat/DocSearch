@@ -189,12 +189,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the wizard saves the same settings as today; it can be finished with the keyboard only.
   - **Result:** 2026-12-22 – first-run setup in three steps: language cards, Documents/Desktop tick boxes or any folder, then start; one save, Cancel saves nothing, keyboard only; translated buttons; the app now starts in the saved language
 
-- [ ] **M14-T24 · Removing a watched folder removes its documents from search**
+- [x] **M14-T24 · Removing a watched folder removes its documents from search**
   - **Files:** `src/docsearch/index/…` (root removal), `src/docsearch/services/…` (one service for app and CLI), `src/docsearch/gui/viewmodels/settings_vm.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/cli/commands/…`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests
   - **Depends on:** M14-T16
   - **Do:** (owner decision, D-104) when a folder is removed on the Overview or in Settings, its files, pages, failures, queued scan pages and searchable copies leave the index. Only an explicit removal does this: an offline folder, a folder missing from one command-line run or a failed save removes nothing. The original files are never touched. The confirm text says it; adding the folder again reads it again. A command does the same.
   - **Done when:** after a removal no search, count or list shows a file of that folder, while files of the other folders (nested or similar names too) are unchanged; offline and failed-save cases keep everything (tests); CLI = app.
-  - **Result:**
+  - **Result:** 2026-12-22 – removing a watched folder (Overview, Settings, config remove-folder) takes its documents out of the index by path; interrupted removals finish at the next run; overlapping removals are safe; offline folders and failed saves remove nothing
 
 - [ ] **M14-T25 · Remove the Group by file switch and the Start and Details footer entries**
   - **Files:** `src/docsearch/gui/views/advanced_panel.py`, `src/docsearch/gui/widgets/status_bar.py`, `src/docsearch/gui/viewmodels/{search_vm,footer_state}.py`, `src/docsearch/gui/config_io.py`, `src/docsearch/gui/i18n/{vi,en}.toml`, tests

@@ -2,11 +2,12 @@
 
 The folders to search and the folder names to skip, the start-up check, the folder watcher, the
 nightly check with its time, and the auto-pause with its CPU limit. Every change goes to the view
-model; removing a folder here does not touch its documents (that is a later task).
+model; a removed folder's documents leave the index on Save (M14-T24).
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from pathlib import Path
 
 from PySide6.QtWidgets import (
@@ -47,10 +48,12 @@ class FoldersSection(SettingsSection):
         parent: QWidget | None = None,
         *,
         show: ShowMessage,
+        on_roots_changed: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(catalog, parent)
         self._vm = vm
         self._show = show
+        self._on_roots_changed = on_roots_changed
         self._build_folders_card()
         self._build_schedule_card()
         self.finish_groups()
@@ -144,6 +147,8 @@ class FoldersSection(SettingsSection):
         for path in self._vm.roots:
             self._folders.addItem(str(path))
         fit_list_height(self._folders)
+        if self._on_roots_changed is not None:
+            self._on_roots_changed()
 
     def reload_excluded(self) -> None:
         """Fill the list of skipped folders from the view model."""

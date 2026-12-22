@@ -39,3 +39,26 @@ def write_control(conn: sqlite3.Connection, key: str, value: str) -> None:
 def delete_control(conn: sqlite3.Connection, key: str) -> None:
     """Remove the stored value of ``key``; nothing happens when no row exists."""
     conn.execute("DELETE FROM control WHERE key = ?", (key,))
+
+
+# Folder removals waiting to finish (M14-T24): one row per folder, key ``remove_folder:<path>``.
+REMOVE_FOLDER_PREFIX = "remove_folder:"
+
+
+def add_pending_removal(conn: sqlite3.Connection, folder: str) -> None:
+    """Mark ``folder`` (its text form) as removed from the index until the removal finishes."""
+    write_control(conn, REMOVE_FOLDER_PREFIX + folder, "pending")
+
+
+def pending_removals(conn: sqlite3.Connection) -> list[str]:
+    """The folders (text form) whose removal has not finished, in key order."""
+    rows = conn.execute(
+        "SELECT key FROM control WHERE substr(key, 1, ?) = ? ORDER BY key",
+        (len(REMOVE_FOLDER_PREFIX), REMOVE_FOLDER_PREFIX),
+    ).fetchall()
+    return [str(row[0])[len(REMOVE_FOLDER_PREFIX) :] for row in rows]
+
+
+def clear_pending_removal(conn: sqlite3.Connection, folder: str) -> None:
+    """Forget the pending removal of ``folder``; nothing happens when there is none."""
+    delete_control(conn, REMOVE_FOLDER_PREFIX + folder)

@@ -30,7 +30,7 @@ The first time you open DocSearch, the **Set up DocSearch** window appears.
 
 DocSearch reads the folders in the background. You can search while it works.
 
-To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. The VI and EN buttons in the top bar switch the language until you close DocSearch. To keep a language, choose it in **Settings**, under **General**.
+To change the folders later, click **Settings** in the top bar, open **Folders and schedule** and use the **Folders to search** list with the **Add...** and **Remove** buttons. After **Save**, the documents of a removed folder no longer appear in search; the files on your disk are not touched. The VI and EN buttons in the top bar switch the language until you close DocSearch. To keep a language, choose it in **Settings**, under **General**.
 
 ## 2. Searching
 
@@ -126,7 +126,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 
 - Four number cards at the top: **Files**, **Pages**, **Pages waiting for OCR** and **Problems to check**.
 - One line with the number of files in each state.
-- **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) only stops watching: no file is deleted, and the documents of that folder can still be found until you rebuild the index.
+- **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) stops watching the folder, and its documents no longer appear in search. The files on your disk are not touched. If you add the folder again, DocSearch reads it again. A drive that is only disconnected keeps its documents in search.
 - **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
 - **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table shows each file; point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. Clicking the **Problems to check** card brings you here. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
 - **History** says which file DocSearch is reading and how many pages are still waiting. How much memory and processor time DocSearch uses is in **Settings**, under **For IT staff**. If the computer is slow while DocSearch reads scanned files, click **Pause**. The table lists recent updates, with the number of new, changed and deleted files and the errors.

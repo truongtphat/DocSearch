@@ -42,6 +42,7 @@ from docsearch.scanning.changes import (
 from docsearch.scanning.sniff import SniffResult, sniff
 from docsearch.scanning.walker import Walker
 from docsearch.services.copies import CopyService
+from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing_events import EventHandler
 from docsearch.services.indexing_invoices import InvoiceIndexer, full_registry
 from docsearch.services.indexing_pages import make_page_builder
@@ -123,6 +124,7 @@ class IndexingService:
         preview: PreviewCache | None = None,
         invoices: InvoiceIndexer | None = None,
         links: InvoiceLinker | None = None,
+        removal: FolderRemovalService | None = None,
     ) -> None:
         self._settings = settings
         self._connect = connect
@@ -141,6 +143,7 @@ class IndexingService:
         if links is None:
             links = InvoiceLinker(Normalizer(chosen).normalize_for_search)
         self._links = links
+        self._removal = removal
 
     def run(
         self, kind: RunKind = RunKind.MANUAL, roots: Sequence[Path] | None = None
@@ -150,6 +153,7 @@ class IndexingService:
         Afterwards the searchable copies of files that are gone or changed are deleted (M3-T09).
         """
         chosen = self._settings.roots if roots is None else tuple(roots)
+        self._finish_removals(chosen)
         conn = self._connect()
         try:
             summary = self._run(conn, kind, chosen)
@@ -160,6 +164,19 @@ class IndexingService:
         if self._ocr is not None:
             self._ocr.run()
         return summary
+
+    def _finish_removals(self, roots: Sequence[Path]) -> None:
+        """Complete the folder removals left pending (M14-T24); a failure is logged, not raised."""
+        if self._removal is None:
+            return
+        kept = (*self._settings.roots, *roots)
+        try:
+            self._removal.finish(kept)
+        except Exception as exc:  # boundary: the removal resumes at the next run; the run goes on
+            log.error(
+                "folder removal not finished (%s); it resumes at the next update",
+                type(exc).__name__,
+            )
 
     def _run(self, conn: IndexConnection, kind: RunKind, roots: Sequence[Path]) -> RunSummary:
         started = self._clock()

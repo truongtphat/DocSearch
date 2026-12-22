@@ -53,6 +53,7 @@ Create and inspect the config file:
 ```powershell
 .venv\Scripts\docsearch config init     # writes the defaults
 .venv\Scripts\docsearch config show     # effective settings
+.venv\Scripts\docsearch config remove-folder D:\Docs   # stop watching; its documents leave search
 ```
 
 OCR-relevant keys:

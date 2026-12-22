@@ -9,6 +9,7 @@ here, so their old import path still works.
 from __future__ import annotations
 
 from collections.abc import Callable
+from pathlib import Path
 
 from docsearch.common.hotkey_text import parse_hotkey
 from docsearch.config.settings import Settings, is_clock_time
@@ -24,7 +25,12 @@ from docsearch.gui.viewmodels.settings_maintenance import (
     MaintenanceControl,
     describe_estimate,
 )
-from docsearch.gui.viewmodels.settings_outcome import ApplyOutcome, changed_fields
+from docsearch.gui.viewmodels.settings_outcome import (
+    ApplyOutcome,
+    RemovalOutcome,
+    changed_fields,
+    removed_folders,
+)
 from docsearch.gui.viewmodels.settings_rules import (
     AUTO_PAUSE_CPU_MAX,
     AUTO_PAUSE_CPU_MIN,
@@ -44,6 +50,7 @@ from docsearch.gui.viewmodels.settings_rules import (
 )
 from docsearch.gui.viewmodels.settings_saver import SettingsSaver
 from docsearch.gui.viewmodels.source_folders import first_overlap
+from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.maintenance import RebuildEstimate
 from docsearch.services.nightly import NightlySchedule
 
@@ -75,6 +82,10 @@ __all__ = [
 ]
 
 
+def _ignore(_result: RemovalOutcome) -> None:
+    """Result nothing waits for."""
+
+
 class SettingsViewModel(SettingsEdits):
     """The editable copy of the settings, validation and apply, and the index actions."""
 
@@ -90,6 +101,8 @@ class SettingsViewModel(SettingsEdits):
         schedule: NightlySchedule | None = None,
         on_hotkey_changed: Callable[[str], None] | None = None,
         on_theme_changed: Callable[[str], None] | None = None,
+        removal: FolderRemovalService | None = None,
+        load: Callable[[], Settings] | None = None,
     ) -> None:
         super().__init__(base)
         self._saver = SettingsSaver(
@@ -100,6 +113,8 @@ class SettingsViewModel(SettingsEdits):
             schedule=schedule,
             on_hotkey_changed=on_hotkey_changed,
             on_theme_changed=on_theme_changed,
+            removal=removal,
+            load=load,
         )
         self._maintenance_actions = IndexMaintenance(
             indexer=indexer,
@@ -127,12 +142,19 @@ class SettingsViewModel(SettingsEdits):
             problems.append(ERROR_HOTKEY)
         return tuple(problems)
 
-    def apply(self) -> ApplyOutcome:
-        """Validate, then save through ``SettingsSaver`` (nightly task, file, language, restart)."""
+    def removed_roots(self) -> tuple[Path, ...]:
+        """The saved folders the edited list no longer has: a Save removes them (M14-T24)."""
+        return removed_folders(self._base.roots, self.roots)
+
+    def apply(self, on_removed: Callable[[RemovalOutcome], None] = _ignore) -> ApplyOutcome:
+        """Validate, then save through ``SettingsSaver`` (nightly task, file, language, restart).
+
+        ``on_removed`` gets the result of a folder removal, when the save makes one (M14-T24).
+        """
         problems = self.validate()
         if problems:
             return ApplyOutcome(error=problems[0])
-        return self._saver.apply(self._base, self._candidate(), self._store)
+        return self._saver.apply(self._base, self._candidate(), self._store, on_removed)
 
     # --- rebuild and delete (delegated) -----------------------------------------------
     def request_estimate(self, on_ready: Callable[[RebuildEstimate | None], None]) -> None:

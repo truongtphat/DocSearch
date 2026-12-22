@@ -22,6 +22,7 @@ from docsearch.domain.models import RunSummary
 from docsearch.domain.status import FolderStatus
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.gui.viewmodels.open_errors import ERROR_ACTION, open_error_key
+from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellState
 
@@ -72,10 +73,15 @@ class FolderChange:
 
     error: str | None
     saved: bool = False
+    removed: tuple[Path, ...] = ()
 
 
 def _ignore(_result: object) -> None:
     """Result nothing waits for."""
+
+
+def _ignore_removal(_outcome: RemovalOutcome) -> None:
+    """Removal result nothing waits for."""
 
 
 class FoldersViewModel:
@@ -91,8 +97,10 @@ class FoldersViewModel:
         load: Callable[[], Settings],
         shell: ShellSource,
         runner: Runner = run_now,
+        after_removal: Callable[[], None] | None = None,
     ) -> None:
         self._reader = reader
+        self._after_removal = after_removal
         self._opener = opener
         self._scan = scan
         self._settings = settings
@@ -126,14 +134,21 @@ class FoldersViewModel:
         """Add ``path`` to the folders searched; ``done`` gets the refusal key or ``None``."""
         self._change(lambda vm: vm.add_root(path), done)
 
-    def remove(self, path: Path, done: Callable[[str | None], None] = _ignore) -> None:
-        """Stop watching ``path``; it deletes no file. ``done`` gets the error key or ``None``."""
+    def remove(
+        self,
+        path: Path,
+        done: Callable[[str | None], None] = _ignore,
+        on_removed: Callable[[RemovalOutcome], None] = _ignore_removal,
+    ) -> None:
+        """Stop watching ``path``; no file on the disk changes. ``done`` gets the error key or
+        ``None`` at once; ``on_removed`` gets the result of taking its documents out of the index.
+        """
 
         def edit(vm: SettingsViewModel) -> str | None:
             vm.remove_root(path)
             return None
 
-        self._change(edit, done)
+        self._change(edit, done, on_removed)
 
     def open(self, path: Path, done: Callable[[str | None], None] = _ignore) -> None:
         """Open ``path`` in Explorer; ``done`` gets the error key or ``None``."""
@@ -166,13 +181,14 @@ class FoldersViewModel:
         self,
         edit: Callable[[SettingsViewModel], str | None],
         done: Callable[[str | None], None],
+        on_removed: Callable[[RemovalOutcome], None] = _ignore_removal,
     ) -> None:
         """Edit and apply at once on the calling (UI) thread, as the Settings tab does.
 
         ``apply`` may change the language and hands the indexer restart to a runner; both belong
         to the UI thread. Two quick changes also cannot overwrite each other this way.
         """
-        result = guarded(lambda: self._edit_and_apply(edit))
+        result = guarded(lambda: self._edit_and_apply(edit, on_removed))
         if result is None:
             done(ERROR_ACTION)
             return
@@ -180,13 +196,31 @@ class FoldersViewModel:
             self.refresh()
         done(result.error)
 
-    def _edit_and_apply(self, edit: Callable[[SettingsViewModel], str | None]) -> FolderChange:
+    def _edit_and_apply(
+        self,
+        edit: Callable[[SettingsViewModel], str | None],
+        on_removed: Callable[[RemovalOutcome], None],
+    ) -> FolderChange:
         vm = self._settings()
         problem = edit(vm)
         if problem is not None:
             return FolderChange(error=problem)
-        outcome = vm.apply()
+        outcome = vm.apply(self._removal_done(on_removed))
         return FolderChange(
             error=outcome.error,
             saved=outcome.error is None and bool(outcome.changed),
+            removed=outcome.removed,
         )
+
+    def _removal_done(
+        self, on_removed: Callable[[RemovalOutcome], None]
+    ) -> Callable[[RemovalOutcome], None]:
+        """The delivery of a removal: the rows and the Search tab's folder pane read again."""
+
+        def deliver(outcome: RemovalOutcome) -> None:
+            self.refresh()
+            if self._after_removal is not None:
+                self._after_removal()
+            on_removed(outcome)
+
+        return deliver

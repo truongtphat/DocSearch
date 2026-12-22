@@ -211,7 +211,14 @@ def build_folders_view_model(gui: GuiContainer) -> FoldersViewModel:
         load=gui.load,
         shell=gui.shell,
         runner=runner,
+        after_removal=lambda: _reread_folder_pane(gui),
     )
+
+
+def _reread_folder_pane(gui: GuiContainer) -> None:
+    """After a folder removal the Search tab's folder pane reads its folders again (M14-T24)."""
+    if gui.folder_pane is not None:
+        gui.folder_pane.view_model.refresh()
 
 
 def build_settings_view_model(
@@ -237,6 +244,8 @@ def build_settings_view_model(
         schedule=TaskScheduler(),
         on_hotkey_changed=on_hotkey_changed,
         on_theme_changed=on_theme_changed,
+        removal=gui.container.folder_removal,
+        load=gui.load,
     )
 
 

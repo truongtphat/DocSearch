@@ -107,7 +107,7 @@ def test_remove_needs_a_second_click_and_says_no_file_is_deleted(
 
     assert remove.armed
     assert remove.text() == catalog.t("folders.remove_confirm")
-    assert "No file is deleted" in remove.toolTip()
+    assert remove.toolTip() == catalog.t("folders.remove_tip")
     assert config.saves == 0
     remove.click()
     assert config.settings.roots == (first,)

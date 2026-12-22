@@ -34,7 +34,7 @@ from docsearch.services.status import OCR_PAUSED_NOTICE
 
 _NO_ROOTS = "no roots: pass folders or set roots in the config"
 _DAEMON_AND_SCHEDULED = "use either --daemon or --scheduled, not both"
-_INDEXER_RUNNING = (
+INDEXER_RUNNING = (
     "the DocSearch app is indexing now: click Update now in the app, or choose"
     " 'Quit and stop indexing' in its tray menu and run this command again"
 )
@@ -92,7 +92,7 @@ def index(
         return
     if call_or_exit(indexer_is_running):
         # Two indexers writing the same new files clashed on a second PC (M10-T08).
-        print_error(_INDEXER_RUNNING)
+        print_error(INDEXER_RUNNING)
         raise typer.Exit(code=ExitCode.FAILURE)
     if not cli.as_json:
         print_status("indexing ...")

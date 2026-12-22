@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QLabel, QTabWidget, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.viewmodels.settings_outcome import RemovalOutcome
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.views.agents_page import AgentsPage
 from docsearch.gui.views.settings_folders import FoldersSection
@@ -22,6 +23,7 @@ from docsearch.gui.views.settings_general import GeneralSection
 from docsearch.gui.views.settings_it import ITSection, ItSources
 from docsearch.gui.views.settings_scans import ScansSection
 from docsearch.gui.views.settings_sections import SettingsSection, scrolled
+from docsearch.gui.widgets.card import format_count
 
 GENERAL = "general"
 FOLDERS = "folders"
@@ -65,9 +67,15 @@ class SettingsPanel(QWidget):
         self._tabs = QTabWidget(self)
         self._message = QLabel(self)
         self._message.setWordWrap(True)
+        # The line above Save: shown while a saved folder is marked for removal (M14-T24).
+        self._removal_note = QLabel(self)
+        self._removal_note.setWordWrap(True)
+        self._removal_note.setProperty("role", "muted")
         self._tab_index: dict[str, int] = {}
         self._general = GeneralSection(vm, catalog, self, show=self._show)
-        self._folders = FoldersSection(vm, catalog, self, show=self._show)
+        self._folders = FoldersSection(
+            vm, catalog, self, show=self._show, on_roots_changed=self._refresh_removal_note
+        )
         self._scans = ScansSection(vm, catalog, self)
         self._it = ITSection(vm, catalog, self, show=self._show, sources=it_sources or ItSources())
         self._add_section(GENERAL, self._general)
@@ -81,6 +89,7 @@ class SettingsPanel(QWidget):
         layout = QVBoxLayout(self)
         layout.addWidget(self._tabs)
         layout.addWidget(self._message)
+        layout.addWidget(self._removal_note)
         self._unsubscribe: Callable[[], None] | None = catalog.subscribe(self._apply_texts)
         self._apply_texts()
         self._folders.reload_folders()
@@ -116,9 +125,33 @@ class SettingsPanel(QWidget):
     # --- actions -------------------------------------------------------------------------
     def apply(self) -> bool:
         """Forward the changes to the view model; True when they were saved."""
-        outcome = self._vm.apply()
-        self._show(outcome.error)
+        outcome = self._vm.apply(self._on_removed)
+        if outcome.removed:
+            self._show("folders.removing")
+        else:
+            self._show(outcome.error)
+        self._refresh_removal_note()
         return outcome.error is None
+
+    def _on_removed(self, outcome: RemovalOutcome) -> None:
+        """The result of a removal from a save; a page closed meanwhile shows nothing."""
+        if self._unsubscribe is None:
+            return
+        if outcome.failed:
+            self._message.setText(self._catalog.t("folders.removal_later"))
+            return
+        if not outcome.folders:  # nothing left to do: a removal just before took it along
+            if self._message.text() == self._catalog.t("folders.removing"):
+                self._message.setText("")
+            return
+        count = format_count(outcome.files)
+        self._message.setText(self._catalog.t("folders.removed", count=count))
+
+    def _refresh_removal_note(self) -> None:
+        """Show the line above Save while a saved folder is marked for removal (M14-T24)."""
+        marked = bool(self._vm.removed_roots())
+        self._removal_note.setText(self._catalog.t("folders.remove_pending") if marked else "")
+        self._removal_note.setVisible(marked)
 
     def dispose(self) -> None:
         """Stop listening to the catalog, the AI agents and the figures; safe to call twice."""
@@ -138,6 +171,7 @@ class SettingsPanel(QWidget):
             section.apply_texts()
         for values in (self._general, self._folders, self._scans):
             values.reload_values()
+        self._refresh_removal_note()
 
     def _set_tab_text(self, name: str, key: str) -> None:
         index = self._tab_index.get(name)

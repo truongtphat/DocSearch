@@ -30,7 +30,7 @@ Lần đầu mở DocSearch, cửa sổ **Thiết lập DocSearch** hiện ra.
 
 DocSearch đọc các thư mục ở chế độ nền. Bạn có thể tìm kiếm ngay trong lúc chương trình làm việc.
 
-Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, mở **Thư mục và lịch quét**, rồi dùng danh sách **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Nút VI và EN ở thanh trên cùng đổi ngôn ngữ cho tới khi bạn đóng DocSearch. Muốn giữ luôn một ngôn ngữ, chọn trong **Cài đặt**, phần **Chung**.
+Muốn đổi thư mục sau này, bấm **Cài đặt** ở thanh trên cùng, mở **Thư mục và lịch quét**, rồi dùng danh sách **Thư mục cần tìm** với các nút **Thêm...** và **Bỏ**. Sau khi bấm **Lưu**, tài liệu của thư mục đã bỏ không còn trong kết quả tìm kiếm; tệp trên ổ đĩa không bị động đến. Nút VI và EN ở thanh trên cùng đổi ngôn ngữ cho tới khi bạn đóng DocSearch. Muốn giữ luôn một ngôn ngữ, chọn trong **Cài đặt**, phần **Chung**.
 
 ## 2. Tìm kiếm
 
@@ -126,7 +126,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 
 - Bốn thẻ số ở đầu trang: **Tài liệu**, **Trang**, **Trang chờ đọc ảnh** và **Lỗi cần xem**.
 - Một dòng cho biết số tài liệu theo từng trạng thái.
-- **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) chỉ ngừng theo dõi: không tệp nào bị xóa, và vẫn tìm được tài liệu của thư mục đó cho đến khi bạn lập lại chỉ mục.
+- **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) ngừng theo dõi thư mục, và tài liệu của thư mục đó không còn trong kết quả tìm kiếm. Tệp trên ổ đĩa không bị động đến. Nếu thêm lại thư mục, DocSearch sẽ đọc lại. Ổ đĩa chỉ bị ngắt kết nối thì tài liệu vẫn còn trong tìm kiếm.
 - **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
 - **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do, còn bảng bên dưới hiện từng tệp; di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Bấm thẻ **Lỗi cần xem** cũng đưa bạn đến đây. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi (chờ chủ dự án duyệt).
 - **Lịch sử** cho biết DocSearch đang đọc tệp nào và còn bao nhiêu trang chờ đọc. Lượng bộ nhớ và bộ xử lý mà DocSearch dùng nằm trong **Cài đặt**, phần **Dành cho bộ phận IT**. Nếu máy chạy chậm khi DocSearch đọc tệp scan, hãy bấm **Tạm dừng**. Bảng bên dưới là các lần cập nhật gần đây, gồm số tệp mới, đã đổi, đã xóa và lỗi.
