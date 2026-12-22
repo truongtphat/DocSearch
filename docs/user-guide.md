@@ -124,7 +124,9 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 ![Overview tab](img/gui/guide-overview-en.png)
 
 - Four coloured tiles at the top: **Files**, **Pages**, **Pages waiting for OCR** and **Problems to check**.
-- Three charts: **Files by type**, **Files by state** and **Problems by reason**.
+- One line with the number of files in each state, and the list **Problems by reason**.
+- **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) only stops watching: no file is deleted, and the documents of that folder can still be found until you rebuild the index.
+- **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
 - Click the **Problems to check** tile to open the **Problems** part of the **Activity** tab.
 - If nothing has been indexed yet, this page shows the **Open Settings** button.
 
@@ -238,7 +240,7 @@ An AI agent app that you allowed to use DocSearch can list invoices with the `ge
 
 Some documents are kept inside an archive file (.zip, .7z or .rar). DocSearch can extract these archives so that the documents inside can be searched. It never does this by itself: you start it.
 
-1. Select the **Overview** tab and click **Extract archives…**.
+1. Select the **Overview** tab, click `⋯` on the **Watched folders** card and choose **Extract archives…**.
 2. The dialog looks for archives in your folders and shows how many fall in each group: **To extract**, **Already extracted**, **Folder with the same name exists** and **Changed since extracted**. It also shows the total size to extract.
 3. Click **Extract** to start, or **Cancel** to close the dialog. Cancel writes nothing.
 4. The dialog shows the progress: the archive being extracted and how many are done. Click **Stop** to end early. The archives already extracted stay extracted.

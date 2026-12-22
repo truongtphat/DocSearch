@@ -92,6 +92,15 @@ class OpenService:
         viewer = self._opener.open_at_page(path, page)
         return OpenedFile(path=path, page=page, viewer=viewer)
 
+    def open_folder(self, path: Path) -> None:
+        """Open the watched folder ``path`` in Explorer (M14-T14).
+
+        Raises :class:`FileMovedError` when the folder is gone or is not a folder.
+        """
+        if not path.is_dir():
+            raise FileMovedError(MOVED_MESSAGE, path=path)
+        self._opener.open_folder(path)
+
     def read_text(self, path: Path) -> str:
         """The UTF-8 text of ``path``, for a file the app shows itself (the user guide).
 

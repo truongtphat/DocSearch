@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtWidgets import QDialog, QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QDialog, QLabel, QMenu, QPushButton, QToolButton, QWidget
 from pytestqt.qtbot import QtBot
 from typer.testing import CliRunner
 
@@ -41,6 +41,7 @@ from docsearch.gui.views.archives_dialog import DONE_LINES_NAME, ArchivesDialog
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.services.daemon import DaemonState
 from docsearch_testkit.archives import write_truncated_zip, write_zip
+from tests.gui.test_folders_vm import FakeConfig, Harness
 
 pytestmark = pytest.mark.gui
 
@@ -319,13 +320,19 @@ def test_overview_button_is_shown_with_an_index_and_calls_back(qtbot: QtBot) -> 
         on_problems=lambda: None,
         on_settings=lambda: None,
         on_extract_archives=lambda: calls.append(1),
+        folders=Harness(FakeConfig(()), catalog).vm,
     )
     qtbot.addWidget(page)
     page.show()
 
-    button = _button(page, catalog.t("overview.extract_archives"))
-    assert button.isVisibleTo(page)
-    button.click()
+    # M14-T14 locator edit: the action moved from a button to the menu of the folder card.
+    (more,) = page.findChildren(QToolButton)
+    assert more.isVisibleTo(page)
+    menu = more.menu()
+    assert isinstance(menu, QMenu)
+    (action,) = menu.actions()
+    assert action.text() == catalog.t("overview.extract_archives")
+    action.trigger()
 
     assert calls == [1]
 

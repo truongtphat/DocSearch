@@ -1,13 +1,16 @@
-"""A gradient number tile for the Overview (M8-T03): label, big number and caption.
+"""A number tile for the Overview (M8-T03, restyled M14-T14): label, big number and caption.
 
-Painted with ``QPainter`` from a :class:`Gradient` of the theme. A left click emits ``clicked``.
-Texts are given by the caller; the tile only formats the number with :func:`format_count`.
+The tile is a plain card: white (or dark) background, a 1 px border, a muted label, the number in
+the text colour and a muted caption. A 4 px accent bar on the left takes the colour of the
+tile's gradient start; there is no gradient fill. Painted with ``QPainter`` from the theme tokens.
+A left click emits ``clicked``. Texts are given by the caller; the tile only formats the number
+with :func:`format_count`.
 """
 
 from __future__ import annotations
 
-from PySide6.QtCore import QPointF, QRectF, QSize, Qt, Signal
-from PySide6.QtGui import QBrush, QFont, QLinearGradient, QMouseEvent, QPainter, QPaintEvent
+from PySide6.QtCore import QRectF, QSize, Qt, Signal
+from PySide6.QtGui import QFont, QMouseEvent, QPainter, QPainterPath, QPaintEvent, QPen
 from PySide6.QtWidgets import QWidget
 
 from docsearch.gui.theme import TOKENS, Gradient, qcolor
@@ -16,10 +19,12 @@ from docsearch.gui.widgets.card import format_count
 MIN_WIDTH_PX = 200
 MIN_HEIGHT_PX = 96
 CAPTION_SIZE_DELTA_PT = -1
+ACCENT_WIDTH_PX = 4
+BORDER_WIDTH_PX = 1
 
 
 class StatTile(QWidget):
-    """One number with its label and an optional caption, on a gradient background."""
+    """One number with its label and an optional caption, on a plain card with an accent bar."""
 
     clicked = Signal()
 
@@ -65,29 +70,36 @@ class StatTile(QWidget):
         super().mouseReleaseEvent(event)
 
     def _paint_background(self, painter: QPainter, rect: QRectF) -> None:
-        gradient = QLinearGradient(QPointF(rect.topLeft()), QPointF(rect.bottomRight()))
-        gradient.setColorAt(0.0, qcolor(self._gradient.start))
-        gradient.setColorAt(1.0, qcolor(self._gradient.end))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(gradient))
-        painter.drawRoundedRect(rect, TOKENS.radius, TOKENS.radius)
+        half = BORDER_WIDTH_PX / 2
+        inset = rect.adjusted(half, half, -half, -half)
+        painter.setPen(QPen(qcolor(TOKENS.border), BORDER_WIDTH_PX))
+        painter.setBrush(qcolor(TOKENS.card))
+        painter.drawRoundedRect(inset, TOKENS.radius, TOKENS.radius)
+        # The bar follows the rounded corners of the card.
+        outline = QPainterPath()
+        outline.addRoundedRect(rect, TOKENS.radius, TOKENS.radius)
+        accent = QPainterPath()
+        accent.addRect(QRectF(rect.left(), rect.top(), ACCENT_WIDTH_PX, rect.height()))
+        painter.fillPath(outline.intersected(accent), qcolor(self._gradient.start))
 
     def _paint_texts(self, painter: QPainter, rect: QRectF) -> None:
         inner = rect.adjusted(TOKENS.padding, TOKENS.padding, -TOKENS.padding, -TOKENS.padding)
+        inner.setLeft(inner.left() + ACCENT_WIDTH_PX)
         height = inner.height()
         label_rect = QRectF(inner.left(), inner.top(), inner.width(), height * 0.25)
         number_rect = QRectF(inner.left(), inner.top() + height * 0.25, inner.width(), height * 0.5)
         caption_rect = QRectF(
             inner.left(), inner.top() + height * 0.75, inner.width(), height * 0.25
         )
-        white = qcolor(TOKENS.primary_text)
-        painter.setPen(white)
+        painter.setPen(qcolor(TOKENS.muted))
         painter.setFont(QFont(TOKENS.font_family, TOKENS.font_size_pt))
         self._draw(painter, label_rect, Qt.AlignmentFlag.AlignTop, self._label)
         number_font = QFont(TOKENS.font_family, TOKENS.tile_number_size_pt)
         number_font.setBold(True)
+        painter.setPen(qcolor(TOKENS.text))
         painter.setFont(number_font)
         self._draw(painter, number_rect, Qt.AlignmentFlag.AlignVCenter, format_count(self._value))
+        painter.setPen(qcolor(TOKENS.muted))
         painter.setFont(QFont(TOKENS.font_family, TOKENS.font_size_pt + CAPTION_SIZE_DELTA_PT))
         self._draw(painter, caption_rect, Qt.AlignmentFlag.AlignBottom, self._caption)
 

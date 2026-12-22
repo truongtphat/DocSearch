@@ -154,12 +154,12 @@ The refresh changes how features look and where they sit, never what they do. Ru
   - **Done when:** the M13 invoice parity tests pass unchanged; screenshot review.
   - **Result:** 2026-12-22 – Invoices tab in the shared look: filter card with chip, plain tables with a line under each row, detail in cards with a problem pill, Open PDF visible without scrolling; texts, data and parity tests unchanged; all check.ps1 steps OK (D-103)
 
-- [ ] **M14-T14 · Overview: summary, folders and scanned PDFs**
+- [x] **M14-T14 · Overview: summary, folders and scanned PDFs**
   - **Files:** `src/docsearch/gui/views/overview_page.py`, `src/docsearch/gui/views/folder_card.py`, `src/docsearch/gui/viewmodels/overview_vm.py`, tests
   - **Depends on:** M14-T06
   - **Do:** a centred page (max 960 px): summary cards, **Thư mục theo dõi** (path or display name, file count, last checked; + Thêm thư mục, Quét lại, Mở, Xóa with confirmation, `⋯` → archives), **Đọc bản quét** progress (separate from text files, Pause/Resume), night summary. Donuts and bars removed if the owner confirms the drop (D-103).
   - **Done when:** Overview numbers equal `docsearch status` (M8 test kept); folder actions call the same services as the CLI.
-  - **Result:**
+  - **Result:** 2026-12-22 – Overview as one centred page: plain number cards, watched folders (add, scan again, open, remove), scanned pages with Pause/Resume, night summary; charts removed (owner decision); last full check per folder recorded; numbers equal docsearch status; review fixes: folder save on the UI thread, stopped state on the scan card; all check.ps1 steps OK (D-103)
 
 - [ ] **M14-T15 · Overview: needs attention, history and log**
   - **Files:** `src/docsearch/gui/views/{overview_page,activity_page}.py`, `src/docsearch/gui/widgets/problem_list.py`, tests

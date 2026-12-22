@@ -219,14 +219,19 @@ class IndexingService:
         root_id = writer.ensure_root(root)
         log.info("checking folder: %s", root)
         events = 0
+        offline = False
         for item in detector.detect(root, root_id):
             events += 1
+            offline = offline or isinstance(item, RootOffline)
             try:
                 handler.handle(item, root_id)
             except Exception:
                 log.error("indexing stopped at: %s", _item_path(item), exc_info=True)
                 raise
         log.info("folder checked: %s (%d changes)", root, events)
+        if not offline:
+            # Stamped only after a full check: an offline folder keeps its older time (M14-T14).
+            writer.mark_checked(root_id, self._clock())
         if writer.root_is_empty(root_id):
             log.warning(
                 "no file found in folder: %s (file types read: %s; hidden folders are skipped)",

@@ -22,7 +22,7 @@ from docsearch.gui.theme.stylesheet_controls import (
     field_rules,
 )
 from docsearch.gui.theme.stylesheet_focus import focus_rules
-from docsearch.gui.theme.stylesheet_tables import plain_table_rules
+from docsearch.gui.theme.stylesheet_tables import plain_table_rules, slim_progress_rules
 from docsearch.gui.theme.tokens import Tokens
 
 if TYPE_CHECKING:
@@ -52,6 +52,7 @@ def build_stylesheet(tokens: Tokens, fonts: FontFamilies | None = None) -> str:
         control_rules(tokens, families),
         _view_rules(tokens),
         plain_table_rules(tokens),
+        slim_progress_rules(tokens),
         _tab_and_status_rules(tokens),
         _top_bar_rules(tokens),
         _scroll_rules(tokens),

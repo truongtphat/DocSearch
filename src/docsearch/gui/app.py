@@ -124,6 +124,7 @@ def _make_window(
         problems=gui.problems,
         summary=gui.summary,
         overview=gui.overview,
+        folders=gui.folders,
         on_problems_opened=on_problems_opened,
         on_help=UserGuide(catalog=gui.catalog, actions=gui.actions).open,
         open_archives=lambda parent: _open_archives(parent, gui),

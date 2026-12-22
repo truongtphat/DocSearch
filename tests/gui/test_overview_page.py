@@ -7,13 +7,14 @@ The page runs offscreen. Numbers are read back through the tiles' ``value()`` an
 
 from __future__ import annotations
 
+import importlib.util
 from collections.abc import Callable, Sequence
 from typing import NoReturn
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QPushButton
+from PySide6.QtWidgets import QLabel, QPushButton
 from pytestqt.qtbot import QtBot
 
 from docsearch.config.settings import Settings
@@ -32,8 +33,6 @@ from docsearch.gui.views.main_window import (
     MainWindow,
 )
 from docsearch.gui.views.overview_page import OverviewPage
-from docsearch.gui.widgets.bar_chart import BarChart
-from docsearch.gui.widgets.donut_chart import DonutChart
 from docsearch.gui.widgets.stat_tile import StatTile
 from docsearch.services.daemon import DaemonState
 from docsearch.services.status import StatusService
@@ -126,21 +125,25 @@ def test_problems_tile_click_calls_on_problems(qtbot: QtBot) -> None:
     assert calls == [None]
 
 
-def test_four_tiles_two_donuts_and_one_bar_chart(qtbot: QtBot) -> None:
+def test_four_tiles_and_no_chart(qtbot: QtBot) -> None:
     page, _vm = _page(qtbot, FakeShell(_report()), english_catalog())
     page.show()
     assert len(page.findChildren(StatTile)) == 4
-    assert len(page.findChildren(DonutChart)) == 2
-    assert len(page.findChildren(BarChart)) == 1
+    assert importlib.util.find_spec("docsearch.gui.widgets.donut_chart") is None
+    assert importlib.util.find_spec("docsearch.gui.widgets.bar_chart") is None
 
 
-def test_donuts_total_the_files_and_the_states(qtbot: QtBot) -> None:
-    page, _vm = _page(qtbot, FakeShell(_report()), english_catalog())
+def test_state_line_shows_the_counts_of_the_states(qtbot: QtBot) -> None:
+    # The state counts are text now (M14-T14). The failed files are left out: the problems tile
+    # counts them instead.
+    catalog = english_catalog()
+    page, _vm = _page(qtbot, FakeShell(_report()), catalog)
     page.show()
-    donuts = page.findChildren(DonutChart)
-    # The file-type donut counts every non-failed file (6 + 2 + 1); the state donut leaves out
-    # the 3 failed files, which the problems tile counts instead (5 + 1 + 2).
-    assert sorted(donut.total() for donut in donuts) == [5 + 1 + 2, 9]
+    done = f"{catalog.t('bucket.complete')}:"
+    (line,) = [label.text() for label in page.findChildren(QLabel) if done in label.text()]
+    assert f"{catalog.t('bucket.complete')}: 5" in line
+    assert f"{catalog.t('bucket.ocr_pending')}: 2" in line
+    assert catalog.t("bucket.failed") not in line
 
 
 def test_empty_index_shows_settings_button_and_calls_handler(qtbot: QtBot) -> None:

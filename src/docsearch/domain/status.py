@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path
 
 from docsearch.domain.enums import DaemonActivity, FailureReason, FileKind, FileState
@@ -110,3 +111,22 @@ class StatusReport:
     step: DaemonActivity | None = None
     files_by_kind: Mapping[FileKind, int] = field(default_factory=dict)
     pages: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class FolderStatus:
+    """One watched folder as the Overview lists it (M14-T14). Counts and times, no file names.
+
+    Attributes:
+        path: The folder as configured.
+        files: Files of the folder whose state is not ``failed`` (0 when the index does not know
+            the folder).
+        last_checked: Local time of the last full check, timezone-aware; ``None`` when no full
+            check was recorded (a folder that was offline, or an index made before this).
+        online: True when the folder exists now.
+    """
+
+    path: Path
+    files: int
+    last_checked: datetime | None
+    online: bool

@@ -7,7 +7,7 @@ looking at it: when no index file exists, the daemon is reported as stopped.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from docsearch.common.errors import ConfigError
@@ -40,6 +40,7 @@ from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
+from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_bundle_vm import LogBundleViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
@@ -101,6 +102,8 @@ class GuiContainer:
     remember_advanced_open: Callable[[bool], None] | None = None
     # The search tab's folder pane: its view model and the savers of its state (M14-T09).
     folder_pane: FolderPaneWiring | None = None
+    # The Overview's watched-folder rows and actions (M14-T14); set after the rest is built.
+    folders: FoldersViewModel | None = None
 
 
 def build_indexer() -> IndexerProcess:
@@ -159,7 +162,7 @@ def build_gui_container(
         folder=app_data_dir() / LOGS_DIR_NAME,
     )
     log_bundle = LogBundleViewModel(container.log_bundle, catalog, runner=PoolRunner())
-    return GuiContainer(
+    gui = GuiContainer(
         container=container,
         indexer=indexer,
         shell=shell,
@@ -184,14 +187,38 @@ def build_gui_container(
         remember_advanced_open=advanced_panel_saver(config_file),
         folder_pane=build_folder_pane(search, settings, config_file),
     )
+    return replace(gui, folders=build_folders_view_model(gui))
+
+
+def build_folders_view_model(gui: GuiContainer) -> FoldersViewModel:
+    """The Overview's folder rows and actions (M14-T14), over the same services as the CLI.
+
+    Add and Remove use a fresh Settings view model on the config as it is now, so they go through
+    the same save and indexer restart as the Settings tab. They share one runner that lives as long
+    as the app: the restart must outlive the view model that asked for it.
+    """
+    runner = PoolRunner()
+    return FoldersViewModel(
+        reader=gui.container.status,
+        opener=gui.container.opening,
+        scan=gui.shell,
+        settings=lambda: build_settings_view_model(gui, runner=runner),
+        load=gui.load,
+        shell=gui.shell,
+        runner=runner,
+    )
 
 
 def build_settings_view_model(
-    gui: GuiContainer, on_hotkey_changed: Callable[[str], None] | None = None
+    gui: GuiContainer,
+    on_hotkey_changed: Callable[[str], None] | None = None,
+    *,
+    runner: PoolRunner | None = None,
 ) -> SettingsViewModel:
     """The settings window's view model, from the config file as it is now (M5-T08).
 
     ``on_hotkey_changed`` receives the new shortcut text after a save that changed it (M14-T12).
+    ``runner`` is for a caller that drops the view model at once (M14-T14).
     """
     return SettingsViewModel(
         base=gui.load(),
@@ -199,7 +226,7 @@ def build_settings_view_model(
         indexer=gui.indexer,
         maintenance=gui.maintenance,
         catalog=gui.catalog,
-        runner=PoolRunner(),
+        runner=PoolRunner() if runner is None else runner,
         schedule=TaskScheduler(),
         on_hotkey_changed=on_hotkey_changed,
     )

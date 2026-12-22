@@ -158,3 +158,22 @@ def finished_runs_of_kind(
     repo = RunRepository(conn)
     runs = (repo.get(int(str(row[0]))) for row in rows)
     return tuple(run for run in runs if run is not None)
+
+
+def folder_row(conn: IndexConnection, root: Path) -> tuple[int, str | None] | None:
+    """Return the file count and the stored last-checked text of the watched folder ``root``.
+
+    The count leaves out failed files, as :func:`files_by_kind` does. The path match ignores
+    case (Windows paths). ``None`` when the index does not know the folder yet.
+    """
+    row = conn.execute(
+        "SELECT id, last_seen FROM roots WHERE path = ? COLLATE NOCASE LIMIT 1", (str(root),)
+    ).fetchone()
+    if row is None:
+        return None
+    count = conn.execute(
+        "SELECT COUNT(*) FROM files WHERE root_id = ? AND state <> ?",
+        (row[0], FileState.FAILED.value),
+    ).fetchone()
+    seen = None if row[1] is None else str(row[1])
+    return (0 if count is None else int(str(count[0])), seen)

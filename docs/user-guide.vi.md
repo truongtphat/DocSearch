@@ -124,7 +124,9 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 ![Trang Tổng quan](img/gui/guide-overview.png)
 
 - Bốn ô màu ở đầu trang: **Tài liệu**, **Trang**, **Trang chờ đọc ảnh** và **Lỗi cần xem**.
-- Ba biểu đồ: **Tài liệu theo loại**, **Tài liệu theo trạng thái** và **Lỗi theo nguyên nhân**.
+- Một dòng cho biết số tài liệu theo từng trạng thái, và danh sách **Lỗi theo nguyên nhân**.
+- **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) chỉ ngừng theo dõi: không tệp nào bị xóa, và vẫn tìm được tài liệu của thư mục đó cho đến khi bạn lập lại chỉ mục.
+- **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
 - Bấm ô **Lỗi cần xem** để mở tab **Hoạt động** ở phần **Sự cố**.
 - Nếu chưa có gì được lập chỉ mục, trang này hiện nút **Mở Cài đặt**.
 
@@ -238,7 +240,7 @@ Bộ lọc giống trên tab. Thêm `--json` trước `invoices` (ví dụ `docs
 
 Một số tài liệu nằm bên trong tệp nén (.zip, .7z hoặc .rar). DocSearch có thể giải nén các tệp nén này để tìm được các tài liệu bên trong. DocSearch không tự làm việc này: bạn phải bắt đầu.
 
-1. Chọn tab **Tổng quan** và bấm **Giải nén tệp nén…**.
+1. Chọn tab **Tổng quan**, bấm `⋯` trên thẻ **Thư mục theo dõi** rồi chọn **Giải nén tệp nén…**.
 2. Hộp thoại tìm tệp nén trong các thư mục của bạn và cho biết mỗi nhóm có bao nhiêu tệp: **Cần giải nén**, **Đã giải nén trước đó**, **Đã có thư mục cùng tên** và **Đã thay đổi sau khi giải nén**. Hộp thoại cũng cho biết tổng dung lượng cần giải nén.
 3. Bấm **Giải nén** để bắt đầu, hoặc bấm **Hủy** để đóng hộp thoại. Bấm **Hủy** không ghi gì vào máy.
 4. Hộp thoại hiện tiến trình: tệp nén đang giải nén và số tệp đã xong. Bấm **Dừng** để kết thúc sớm. Các tệp nén đã giải nén vẫn được giữ lại.

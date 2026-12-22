@@ -5,10 +5,12 @@ from __future__ import annotations
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
-from PySide6.QtWidgets import QApplication, QWizard
+from PySide6.QtWidgets import QApplication, QWidget, QWizard
+from pytestqt.qtbot import QtBot
 
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.gui.theme.tokens import active_tokens, set_active_tokens
@@ -39,6 +41,26 @@ def isolated_data_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
     monkeypatch.setenv(ENV_DATA_DIR, str(data_dir))
     monkeypatch.delenv(ENV_CONFIG, raising=False)
     yield data_dir
+
+
+@pytest.fixture
+def qtbot(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> Iterator[QtBot]:
+    """The pytest-qt ``qtbot``, holding every added widget until it was closed (M14-T14).
+
+    pytest-qt keeps only weak references, and paints once more after the test function returned.
+    A page nothing else holds is garbage by then; when Python collected it during that paint, the
+    page was deleted while it drew itself and the whole run crashed.
+    """
+    held: list[QWidget] = []
+    add = qtbot.addWidget
+
+    def add_and_hold(widget: QWidget, **kwargs: Any) -> None:
+        held.append(widget)
+        add(widget, **kwargs)
+
+    monkeypatch.setattr(qtbot, "addWidget", add_and_hold)
+    yield qtbot
+    held.clear()
 
 
 @pytest.fixture(autouse=True)

@@ -52,6 +52,10 @@ class FileOpener(Protocol):
         """Select ``path`` in an Explorer window."""
         ...
 
+    def open_folder(self, path: Path) -> None:
+        """Open the folder ``path`` in an Explorer window (M14-T14)."""
+        ...
+
 
 class FileShell(Protocol):
     """What the desktop actions need from the platform: print a file, or select it in Explorer."""
@@ -172,6 +176,10 @@ class WindowsOpener:
     def reveal(self, path: Path) -> None:
         """Open Explorer with ``path`` selected; the same as :meth:`show_in_folder`."""
         self.show_in_folder(path)
+
+    def open_folder(self, path: Path) -> None:
+        """Open the folder ``path`` in Explorer, as the shell opens any folder (M14-T14)."""
+        self._start_file(str(path))
 
     def print_file(self, path: Path) -> None:
         """Print ``path`` with the shell's print verb (``os.startfile(path, "print")``)."""

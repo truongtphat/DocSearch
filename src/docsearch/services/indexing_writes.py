@@ -25,6 +25,7 @@ from docsearch.domain.enums import FailureReason, FileKind, FileState, RunKind
 from docsearch.domain.models import FileRecord, PageRecord, RemovedFileRecord, RunSummary
 from docsearch.index.db import IndexConnection
 from docsearch.index.repositories import FileRepository
+from docsearch.index.root_checks import mark_root_checked
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.scanning.changes import Observed
 from docsearch.services.indexing_pages import ExtractionProgress
@@ -104,6 +105,11 @@ class IndexWriter:
         """Return the id of ``root``, creating its row when needed."""
         with UnitOfWork(self._conn) as uow:
             return uow.files.ensure_root(root)
+
+    def mark_checked(self, root_id: int, when: datetime) -> None:
+        """Stamp the root as checked to the end at ``when`` (M14-T14; see ``index/root_checks``)."""
+        with UnitOfWork(self._conn):
+            mark_root_checked(self._conn, root_id, when)
 
     def write_content(
         self,

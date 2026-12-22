@@ -21,6 +21,7 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
+from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
@@ -83,6 +84,7 @@ class MainWindow(QMainWindow):
         problems: ProblemsViewModel | None = None,
         summary: SummaryViewModel | None = None,
         overview: OverviewViewModel | None = None,
+        folders: FoldersViewModel | None = None,
         on_problems_opened: Callable[[], None] | None = None,
         on_help: Callable[[], None] | None = None,
         open_archives: Callable[[QWidget], None] | None = None,
@@ -150,6 +152,9 @@ class MainWindow(QMainWindow):
                 on_problems=self.open_activity,
                 on_settings=self.open_settings,
                 on_extract_archives=self._show_archives_dialog,
+                shell=shell,
+                folders=folders,
+                summary=summary,
                 parent=self,
             )
             self.add_page(TAB_OVERVIEW, "tab.overview", self._overview_page)

@@ -12,6 +12,15 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-22 · M14-T14 Overview: summary, folders and scanned pages · v0.43.0
+
+- The Overview is one centred page (960 px at most): the night summary, four plain number cards, the file states as a line of text, and new cards. The donut and bar charts are gone (owner decision, D-103); their numbers stay as text.
+- **Watched folders** card: each folder with its number of files, the time of the last full check and whether it can be reached; add, scan again, open and remove (second click confirms). Extract archives moved into the card's `⋯` menu. Add and remove save through the same path as Settings.
+- **Scanned pages** card: progress, speed, time left, Pause / Resume. While the indexer is stopped the card says so, and Resume starts it.
+- The index now records when each folder was last checked to the end (`roots.last_seen`, no schema change). An offline folder keeps its older time.
+- Removing a folder only stops watching it: its documents stay in the index until a rebuild, as before. The button's tooltip and the user guides now say so.
+- Tests: the shared `qtbot` holds added widgets until they are closed. Without it Python could delete a page while it was being painted, which crashed the test run (test setup only, not the app).
+
 ## 2026-12-22 · M14-T13 Invoices tab restyle · v0.42.0
 - What: the Invoices tab uses the shared look: the filters sit in a card with a chip for more filters, the list and the detail tables have no gridlines but a thin line under each row, and the invoice detail is split into cards. The first card shows the title, a pill (no problems, or how many), seller and buyer, and the buttons, so **Open PDF** is visible without scrolling. Texts, data, filters and export are unchanged.
 - Files: `gui/views/invoice_layout.py`, `gui/widgets/plain_table.py`, `gui/theme/stylesheet_tables.py` (new); `gui/views/{invoices_page,invoice_detail,invoice_filter_panel,invoice_table}.py`; `invoices_page.py` is back under 300 lines.

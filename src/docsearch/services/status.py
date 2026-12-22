@@ -11,15 +11,17 @@ that rate. Both are ``None`` when they cannot be computed (no completion in the 
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
 
+from docsearch.common.fs import to_os_path
 from docsearch.common.paths import db_path
 from docsearch.domain.enums import DaemonActivity, FileKind, FileState
 from docsearch.domain.models import RunSummary
-from docsearch.domain.status import OcrProgress, Problem, StatusReport
+from docsearch.domain.status import FolderStatus, OcrProgress, Problem, StatusReport
+from docsearch.index.codec import from_db_time
 from docsearch.index.control import ACTIVITY_KEY, OCR_UNAVAILABLE_KEY, read_control
 from docsearch.index.db import IndexConnection
 from docsearch.index.requeue import requeue_all, requeue_file
@@ -28,6 +30,7 @@ from docsearch.index.status_queries import (
     failures_by_reason,
     files_by_kind,
     files_by_state,
+    folder_row,
     latest_run,
     problem_by_path,
     problem_count,
@@ -50,6 +53,14 @@ def default_index_exists() -> bool:
     return db_path().is_file()
 
 
+def folder_online(root: Path) -> bool:
+    """True when the folder ``root`` exists now.
+
+    It can hang on a network drive, so it is called on a worker thread only.
+    """
+    return Path(to_os_path(root)).is_dir()
+
+
 class StatusService:
     """Reads the index for the status report and changes the OCR run state."""
 
@@ -58,10 +69,12 @@ class StatusService:
         connect: Callable[[], IndexConnection] = open_default_index,
         exists: Callable[[], bool] = default_index_exists,
         clock: Clock | None = None,
+        online: Callable[[Path], bool] = folder_online,
     ) -> None:
         self._connect = connect
         self._exists = exists
         self._clock = SystemClock() if clock is None else clock
+        self._online = online
 
     def snapshot(self) -> StatusReport:
         """Return the status of the index; an empty report when no index exists yet."""
@@ -72,6 +85,23 @@ class StatusService:
             return _read_report(conn, self._clock.now())
         finally:
             conn.close()
+
+    def folders(self, roots: Sequence[Path]) -> tuple[FolderStatus, ...]:
+        """The Overview's rows: one per watched folder, in the order of ``roots`` (M14-T14).
+
+        The online flag is checked first, then the index is read. Call it on a worker thread.
+        """
+        online = tuple(self._online(root) for root in roots)
+        empty = tuple(
+            FolderStatus(path=root, files=0, last_checked=None, online=flag)
+            for root, flag in zip(roots, online, strict=True)
+        )
+        return self._read(
+            lambda conn: tuple(
+                _folder_status(conn, root, flag) for root, flag in zip(roots, online, strict=True)
+            ),
+            empty,
+        )
 
     def recent_runs(self, limit: int = RECENT_RUNS) -> tuple[RunSummary, ...]:
         """The newest ``limit`` indexing runs, newest first; empty when no index exists."""
@@ -143,6 +173,15 @@ def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
         files_by_kind=_all_kinds(files_by_kind(conn)),
         pages=stored_pages(conn),
     )
+
+
+def _folder_status(conn: IndexConnection, root: Path, online: bool) -> FolderStatus:
+    row = folder_row(conn, root)
+    if row is None:
+        return FolderStatus(path=root, files=0, last_checked=None, online=online)
+    files, seen = row
+    checked = None if seen is None else from_db_time(seen)
+    return FolderStatus(path=root, files=files, last_checked=checked, online=online)
 
 
 def _daemon_step(conn: IndexConnection) -> DaemonActivity | None:
