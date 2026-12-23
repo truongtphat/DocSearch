@@ -27,7 +27,7 @@ from docsearch.platform.notify import Notifier
 from docsearch.services.alerts import AlertState, run_key
 from docsearch.services.daemon import DaemonState
 
-BUSY_STEPS = frozenset({DaemonActivity.SCANNING, DaemonActivity.READING})
+BUSY_STEPS = frozenset({DaemonActivity.SCANNING, DaemonActivity.READING, DaemonActivity.FIELDS})
 
 
 class TrayState(StrEnum):

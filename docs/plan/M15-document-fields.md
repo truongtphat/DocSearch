@@ -92,12 +92,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** migration test from version 12 with data kept; round trip exact; answers survive replacing a record with the same hash; EXPLAIN QUERY PLAN uses the indexes; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – migration 0013 with records, fields, parties, answers (kept by content hash with the value seen) and read notes; filtered lists and exact totals of settled values only; upgrade from version 12 keeps all data → D-114
 
-- [ ] **M15-T07 · Field pass in the background indexer**
+- [x] **M15-T07 · Field pass in the background indexer**
   - **Files:** `src/docsearch/services/field_pass.py`, `src/docsearch/services/daemon*.py`, `src/docsearch/services/status.py`, tests
   - **Depends on:** M15-T05, M15-T06
   - **Do:** the pass described above, one file per transaction, streaming; queue by content hash and rules version; pause, stop and restart; a failure is recorded with a reason and never makes the file unsearchable; progress in the status; the manual `index` command runs it too.
   - **Done when:** tests: an existing index is filled without new OCR of contracts; stop and resume; changed, moved and removed files; a rules version change re-reads once; a reader that raises is recorded; memory stays bounded; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – third background step on stored text only, one file per transaction; pause, stop and resume; failed reads noted and still searchable; answers survive offline folders and moves; also run by the index command → D-114
 
 ### Contracts
 

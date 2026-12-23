@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T07 Field pass in the background indexer · v0.56.0
+- What: a third step after scanning and OCR reads document fields from the stored text, one file per transaction, at most 40 pages each. It stops with the indexer or when OCR is paused and resumes without repeats; a failed read is noted by reason and leaves the file searchable. Answers are kept while a removed file's text is kept, and while a folder is offline. The `index` command runs the step too. No reader is registered yet, so nothing changes for users. The brief template now runs the import-rule tests.
+- Files: `src/docsearch/services/field_pass*.py`, `src/docsearch/services/daemon*.py`, `src/docsearch/index/field_pass_queries.py`, `src/docsearch/index/field_answers.py`, `src/docsearch/cli/commands/index_cmd.py`, `docs/architecture.md`, `.claude/skills/docsearch-phase/brief-template.md`, tests.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T06 Tables for records, fields and answers · v0.55.0
 - What: migration 0013 with one record per file, its fields as read, the parties, people's answers kept by content hash together with the value they saw, and a note of which files were read with which rules. Lists, filters and exact totals per currency; a total counts an amount only when the amount and its currency are settled. An amount that cannot be summed exactly keeps its record and stays out of totals.
 - Files: `src/docsearch/index/field_*.py`, `src/docsearch/index/migrations/0013_document_fields.sql`, `src/docsearch/domain/document_lists.py`, `docs/architecture.md`, tests.

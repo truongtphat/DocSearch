@@ -65,6 +65,13 @@ def format_eta(seconds: int, catalog: Catalog) -> str:
     return catalog.t("time.days", count=round(seconds / 86400))
 
 
+# The status line of the steps that run without OCR progress (M15-T07 adds the field step).
+_STEP_KEYS: Mapping[DaemonActivity, str] = {
+    DaemonActivity.SCANNING: "status.scanning",
+    DaemonActivity.FIELDS: "status.fields",
+}
+
+
 def status_line(report: StatusReport, daemon: DaemonState, catalog: Catalog) -> StatusLine:
     """The status bar's line for the current report and daemon state."""
     if not report.indexed:
@@ -74,8 +81,9 @@ def status_line(report: StatusReport, daemon: DaemonState, catalog: Catalog) -> 
         return StatusLine(
             text_key="status.indexer_stopped", can_start=True, can_pause=True, paused=ocr.paused
         )
-    if report.step is DaemonActivity.SCANNING:
-        return StatusLine(text_key="status.scanning", can_pause=True, paused=ocr.paused)
+    step_key = _STEP_KEYS.get(report.step) if report.step is not None else None
+    if step_key is not None:
+        return StatusLine(text_key=step_key, can_pause=True, paused=ocr.paused)
     if ocr.remaining > 0 and ocr.paused:
         return StatusLine(
             text_key="status.paused",
@@ -143,6 +151,8 @@ def activity_now(report: StatusReport, catalog: Catalog) -> str:
         )
     if report.step is DaemonActivity.SCANNING:
         return catalog.t("activity.scanning")
+    if report.step is DaemonActivity.FIELDS:
+        return catalog.t("status.fields")
     return catalog.t("activity.nothing")
 
 

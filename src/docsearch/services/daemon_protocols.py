@@ -31,6 +31,19 @@ class OcrStep(Protocol):
         ...
 
 
+class FieldStep(Protocol):
+    """Pass 3: read the fields of finished files (``FieldPass``, M15-T07)."""
+
+    @property
+    def enabled(self) -> bool:
+        """False when no reader is registered: the step is then skipped without a note."""
+        ...
+
+    def run(self) -> object:
+        """Read every file that needs a read once."""
+        ...
+
+
 class WatchSource(Protocol):
     """Folder watcher (M6-T02): reports the roots that had a quiet burst of changes."""
 

@@ -100,6 +100,9 @@ class StatusReport:
             present when the index exists; zero when absent).
         pages: Rows in ``pages`` (pages, sections and sheets of all files), the same number as
             ``corpus_counts().pages`` in the search queries.
+        fields_waiting: Finished files still waiting for the field pass; 0 with no reader.
+        fields_failed: Files whose last field read failed (not an indexing failure); 0 with no
+            reader.
     """
 
     indexed: bool
@@ -111,6 +114,8 @@ class StatusReport:
     step: DaemonActivity | None = None
     files_by_kind: Mapping[FileKind, int] = field(default_factory=dict)
     pages: int = 0
+    fields_waiting: int = 0
+    fields_failed: int = 0
 
 
 @dataclass(frozen=True, slots=True)

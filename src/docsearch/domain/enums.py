@@ -70,6 +70,7 @@ class DaemonActivity(StrEnum):
 
     SCANNING = "scanning"
     READING = "reading"
+    FIELDS = "fields"
     IDLE = "idle"
 
 

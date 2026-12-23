@@ -120,10 +120,16 @@ class FieldAnswerRepository:
         return tuple(_saved_from_row(tuple(row)) for row in rows)
 
     def prune(self) -> int:
-        """Delete the answers whose content hash no file has any more; returns how many."""
+        """Delete the answers whose content hash no file has any more; returns how many.
+
+        A removed file whose text is still kept (``removed_files``, so that a moved copy can
+        reuse it) keeps its answers too; both go when that text is purged.
+        """
         cursor = self._conn.execute(
             "DELETE FROM field_answers WHERE NOT EXISTS "
-            "(SELECT 1 FROM files f WHERE f.hash = field_answers.content_hash)"
+            "(SELECT 1 FROM files f WHERE f.hash = field_answers.content_hash) "
+            "AND NOT EXISTS "
+            "(SELECT 1 FROM removed_files r WHERE r.hash = field_answers.content_hash)"
         )
         return cursor.rowcount
 

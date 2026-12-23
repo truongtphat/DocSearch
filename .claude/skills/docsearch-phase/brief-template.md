@@ -36,6 +36,7 @@ N. Write tests: list each test function name and what it asserts.
 - Layer rules that apply; helpers to reuse (with path); things Haiku tends to get wrong here.
 
 ## Verify (run all; all must pass)
+- `.venv\Scripts\python -m pytest -q tests/test_bans.py tests/test_architecture.py tests/test_repo_hygiene.py` → pass (import and layer rules; seconds)
 - `command` → expected result
 - `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` → exit 0
 

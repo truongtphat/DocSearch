@@ -21,9 +21,11 @@ from docsearch.common.paths import db_path
 from docsearch.domain.enums import DaemonActivity, FileKind, FileState
 from docsearch.domain.models import RunSummary
 from docsearch.domain.status import FolderStatus, OcrProgress, Problem, StatusReport
+from docsearch.fields.base import RULES_VERSION, DocumentReaderRegistry
 from docsearch.index.codec import from_db_time
 from docsearch.index.control import ACTIVITY_KEY, OCR_UNAVAILABLE_KEY, read_control
 from docsearch.index.db import IndexConnection
+from docsearch.index.field_pass_queries import failed_count, waiting_count
 from docsearch.index.requeue import requeue_all, requeue_file
 from docsearch.index.status_queries import (
     current_activity,
@@ -70,11 +72,13 @@ class StatusService:
         exists: Callable[[], bool] = default_index_exists,
         clock: Clock | None = None,
         online: Callable[[Path], bool] = folder_online,
+        readers: DocumentReaderRegistry | None = None,
     ) -> None:
         self._connect = connect
         self._exists = exists
         self._clock = SystemClock() if clock is None else clock
         self._online = online
+        self._fields_registered = readers is not None and bool(readers.doc_types())
 
     def snapshot(self) -> StatusReport:
         """Return the status of the index; an empty report when no index exists yet."""
@@ -82,7 +86,7 @@ class StatusService:
             return StatusReport(indexed=False)
         conn = self._connect()
         try:
-            return _read_report(conn, self._clock.now())
+            return _read_report(conn, self._clock.now(), self._fields_registered)
         finally:
             conn.close()
 
@@ -161,9 +165,12 @@ class StatusService:
             conn.close()
 
 
-def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
+def _read_report(conn: IndexConnection, now: datetime, fields_registered: bool) -> StatusReport:
+    waiting, failed = _field_counts(conn, fields_registered)
     return StatusReport(
         indexed=True,
+        fields_waiting=waiting,
+        fields_failed=failed,
         files_by_state=_all_states(files_by_state(conn)),
         ocr=_ocr_progress(conn, now),
         last_run=latest_run(conn),
@@ -173,6 +180,13 @@ def _read_report(conn: IndexConnection, now: datetime) -> StatusReport:
         files_by_kind=_all_kinds(files_by_kind(conn)),
         pages=stored_pages(conn),
     )
+
+
+def _field_counts(conn: IndexConnection, registered: bool) -> tuple[int, int]:
+    """Files waiting for the field pass and failed reads (M15-T07); zero with no reader."""
+    if not registered:
+        return 0, 0
+    return waiting_count(conn, RULES_VERSION), failed_count(conn, RULES_VERSION)
 
 
 def _folder_status(conn: IndexConnection, root: Path, online: bool) -> FolderStatus:

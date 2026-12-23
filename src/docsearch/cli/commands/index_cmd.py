@@ -101,6 +101,7 @@ def index(
         print_json(summary_to_dict(summary))
     else:
         _print_summary(summary)
+    _run_fields(container, cli.as_json)
     _print_pause_notice(container)
 
 
@@ -121,6 +122,18 @@ def _run_daemon(container: Container, roots: Sequence[Path]) -> None:
     except DocSearchError as exc:
         print_error(str(exc))
         raise typer.Exit(code=exit_code_for(exc)) from exc
+
+
+def _run_fields(container: Container, as_json: bool) -> None:
+    """Pass 3 after the scan and OCR: one line of counts, and nothing when no reader exists."""
+    if not container.fields.enabled:
+        return
+    counts = call_or_exit(container.fields.run)
+    if not as_json:
+        print_status(
+            f"fields: {counts.read:,} files looked at, {counts.records:,} records,"
+            f" {counts.failed:,} failed"
+        )
 
 
 def _print_pause_notice(container: Container) -> None:

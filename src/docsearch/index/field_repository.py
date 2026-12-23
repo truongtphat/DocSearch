@@ -31,12 +31,12 @@ from docsearch.domain.document_lists import (
     StoredDocument,
     UnreadFile,
 )
-from docsearch.domain.enums import FileState
 from docsearch.index import field_list_queries
 from docsearch.index.codec import inserted_row_id, to_db_time
 from docsearch.index.db import IndexDatabaseError, TransactionError
 from docsearch.index.field_answers import FieldAnswerRepository, SavedAnswer, apply_answer
 from docsearch.index.field_filters import FieldCriteria
+from docsearch.index.field_pass_queries import UNREAD_FROM, unread_params
 from docsearch.index.field_rows import (
     FIELD_COLUMNS,
     ListColumns,
@@ -73,13 +73,7 @@ _SELECT_LIST = f"SELECT {_LIST_COLUMNS} FROM document_records WHERE id = ?"
 _SELECT_PARTIES = (
     "SELECT position, name_key, tax_key FROM document_parties WHERE record_id = ? ORDER BY position"
 )
-_UNREAD = (
-    "SELECT f.id, f.hash FROM files f LEFT JOIN field_reads r ON r.file_id = f.id "
-    "WHERE (f.state = ? OR (f.state = ? AND EXISTS "
-    "(SELECT 1 FROM pages p WHERE p.file_id = f.id))) AND f.hash IS NOT NULL AND f.id > ? "
-    "AND (r.file_id IS NULL OR r.content_hash <> f.hash OR r.rules_version < ?) "
-    "ORDER BY f.id LIMIT ?"
-)
+_UNREAD = f"SELECT f.id, f.hash {UNREAD_FROM} AND f.id > ? ORDER BY f.id LIMIT ?"
 _UPDATE_LIST = (
     "title = ?, number = ?, main_date = ?, end_date = ?, currency = ?, value = ?, "
     "value_minor = ?, value_settled = ?, check_count = ?"
@@ -229,8 +223,7 @@ class FieldRepository:
         if limit < 1:
             raise ValueError("limit must be at least 1")
         rows = self._conn.execute(
-            _UNREAD,
-            (FileState.COMPLETE.value, FileState.FAILED.value, after_id, rules_version, limit),
+            _UNREAD, (*unread_params(rules_version), after_id, limit)
         ).fetchall()
         return tuple(UnreadFile(int(str(row[0])), str(row[1])) for row in rows)
 

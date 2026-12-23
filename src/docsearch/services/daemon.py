@@ -25,15 +25,15 @@ from docsearch.index.control import (
     DAEMON_KEY,
     HEARTBEAT_KEY,
     WAKE_KEY,
-    read_control,
-    write_control,
 )
 from docsearch.index.db import IndexConnection
 from docsearch.platform.instance_lock import InstanceLock
 from docsearch.services.container import Container, build_ocr_pass
 from docsearch.services.copy_store import CopyStore
+from docsearch.services.daemon_control import ControlTable
 from docsearch.services.daemon_parts import build_auto_pause, build_watcher
 from docsearch.services.daemon_protocols import (
+    FieldStep,
     MetricsWatch,
     OcrStep,
     PauseWatch,
@@ -75,6 +75,7 @@ __all__ = [
     "DaemonActivity",
     "DaemonConfig",
     "DaemonState",
+    "FieldStep",
     "IndexerDaemon",
     "MetricsWatch",
     "OcrStep",
@@ -130,6 +131,7 @@ class IndexerDaemon:
         pauser: PauseWatch | None = None,
         metrics: MetricsWatch | None = None,
         instance: SingleInstance | None = None,
+        fields: FieldStep | None = None,
     ) -> None:
         self._indexing = indexing
         self._ocr_pass = ocr_pass
@@ -142,6 +144,8 @@ class IndexerDaemon:
         self._pauser = pauser
         self._metrics = metrics
         self._instance = instance
+        self._fields = fields
+        self._control = ControlTable(connect)
 
     def run(self) -> None:
         """Loop until a stop is requested, then write ``stopped`` to the control table.
@@ -183,17 +187,18 @@ class IndexerDaemon:
             if self._watcher is not None:
                 self._watcher.stop()
             heartbeat.stop()
-        self._write(DAEMON_KEY, STOPPED_VALUE)
+        self._control.write(DAEMON_KEY, STOPPED_VALUE)
         log.info("indexer stopped")
 
     def run_once(self, kind: RunKind = RunKind.MANUAL) -> None:
         """One pass 1 then one pass 2. ``daemon_error`` keeps the cycle's last failure."""
-        self._write(ERROR_KEY, "")
+        self._control.write(ERROR_KEY, "")
         self._step(
             DaemonActivity.SCANNING,
             lambda: self._indexing.run(kind, roots=self._roots),
         )
         self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
+        self._field_step()
         if self._metrics is not None:
             self._metrics.sample("after-pass")
 
@@ -204,23 +209,24 @@ class IndexerDaemon:
         """
         if self._first_kind is None:
             self._idle()
-            if not self._stop_requested():
+            if not self._control.stop_requested():
                 self._step(DaemonActivity.READING, lambda: self._ocr_pass().run())
-        elif not self._stop_requested():
+                self._field_step()
+        elif not self._control.stop_requested():
             self.run_once(self._first_kind)
             self._idle()
-        while not self._stop_requested():
+        while not self._control.stop_requested():
             self.run_once()
             self._idle()
 
     def _step(self, activity: DaemonActivity, action: Callable[[], object]) -> None:
-        self._write(ACTIVITY_KEY, activity)
+        self._control.write(ACTIVITY_KEY, activity)
         try:
             action()
         except DocSearchError as exc:
             name = type(exc).__name__
             log.warning("indexer pass failed: %s: %s", name, exc, exc_info=True)
-            self._write(ERROR_KEY, name)
+            self._control.write(ERROR_KEY, name)
 
     def _idle(self) -> None:
         """Sleep ``idle_seconds`` in one-second slices, leaving early on a stop or a wake request.
@@ -228,19 +234,23 @@ class IndexerDaemon:
         A wake request ("Update now") is consumed here: the next pass starts at once.
         A watcher hit runs a targeted WATCH pass at once, then the idle sleep goes on.
         """
-        self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
+        self._control.write(ACTIVITY_KEY, DaemonActivity.IDLE)
         remaining = self._config.idle_seconds
-        while remaining > 0 and not self._stop_requested() and not self._wake_requested():
+        while (
+            remaining > 0
+            and not self._control.stop_requested()
+            and not self._control.wake_requested()
+        ):
             due = self._take_watch_hits()
             if due:
                 self._watch_pass(due)
-                self._write(ACTIVITY_KEY, DaemonActivity.IDLE)
+                self._control.write(ACTIVITY_KEY, DaemonActivity.IDLE)
                 continue
             step = min(SLICE_SECONDS, remaining)
             self._sleep(step)
             remaining -= step
-        if self._wake_requested():
-            self._write(WAKE_KEY, "")
+        if self._control.wake_requested():
+            self._control.write(WAKE_KEY, "")
 
     def _take_watch_hits(self) -> frozenset[Path]:
         if self._watcher is None:
@@ -252,26 +262,14 @@ class IndexerDaemon:
             DaemonActivity.SCANNING,
             lambda: self._indexing.run(RunKind.WATCH, roots=sorted(due)),
         )
+        self._field_step()
 
-    def _stop_requested(self) -> bool:
-        return self._read(DAEMON_KEY) == STOP_VALUE
-
-    def _wake_requested(self) -> bool:
-        return self._read(WAKE_KEY) == WAKE_VALUE
-
-    def _read(self, key: str) -> str | None:
-        conn = self._connect()
-        try:
-            return read_control(conn, key)
-        finally:
-            conn.close()
-
-    def _write(self, key: str, value: str) -> None:
-        conn = self._connect()
-        try:
-            write_control(conn, key, value)
-        finally:
-            conn.close()
+    def _field_step(self) -> None:
+        """Pass 3: the fields of finished files. Without a reader it does nothing at all."""
+        fields = self._fields
+        if fields is None or not fields.enabled:
+            return
+        self._step(DaemonActivity.FIELDS, fields.run)
 
 
 def build_indexer_daemon(
@@ -291,4 +289,5 @@ def build_indexer_daemon(
         pauser=build_auto_pause(settings),
         metrics=build_metrics_sampler("indexer", include_children=True),
         instance=InstanceLock(app_data_dir() / LOCK_NAME, LOCK_WAIT_SECONDS),
+        fields=container.fields,
     )

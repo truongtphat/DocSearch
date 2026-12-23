@@ -13,6 +13,7 @@ from docsearch.archives import builtin_archive_readers
 from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers
+from docsearch.fields.base import DocumentReaderRegistry
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.availability import unavailable_reason
@@ -24,6 +25,7 @@ from docsearch.scanning.walker import Walker
 from docsearch.services.archives import ArchiveService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
+from docsearch.services.field_pass import FieldPass, stop_or_paused
 from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
@@ -56,6 +58,7 @@ class Container:
     opening: OpenService
     copies: CopyService
     status: StatusService
+    fields: FieldPass
     preview: PreviewService
     archives: ArchiveService
     invoices: InvoiceService
@@ -111,6 +114,7 @@ def build_container(settings: Settings) -> Container:
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
     preview = build_preview_service(settings)
+    fields = build_field_pass()
     return Container(
         settings=settings,
         survey=survey,
@@ -119,7 +123,8 @@ def build_container(settings: Settings) -> Container:
         search=search,
         opening=opening,
         copies=copies,
-        status=StatusService(),
+        status=StatusService(readers=fields.readers),
+        fields=fields,
         preview=preview,
         archives=ArchiveService(
             settings,
@@ -134,6 +139,19 @@ def build_container(settings: Settings) -> Container:
         logs=LogService(app_data_dir() / LOGS_DIR_NAME),
         # Reads the same folder only; nothing is created here (M13-T23).
         log_bundle=LogBundleService(app_data_dir() / LOGS_DIR_NAME),
+    )
+
+
+def build_field_pass() -> FieldPass:
+    """Pass 3 (M15-T07) with its readers, on the real index. M15-T08 registers its reader here.
+
+    The stop test is the daemon's stop request or OCR paused, so the pass leaves the PC alone
+    exactly when OCR does.
+    """
+    return FieldPass(
+        open_default_index,
+        DocumentReaderRegistry(()),
+        should_stop=stop_or_paused(open_default_index),
     )
 
 
