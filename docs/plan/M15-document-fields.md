@@ -57,12 +57,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** unit tests for validation, missing fields and the effective value (corrected over confirmed over read; rejected gives none); `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – frozen domain objects for read fields (value, raw passage, page, span or box, sure/check level with reasons), a person's answer kept beside the read value, and one generic record per file for every document type; error messages never contain document text → D-114
 
-- [ ] **M15-T02 · Synthetic contracts and look-alikes**
+- [x] **M15-T02 · Synthetic contracts and look-alikes**
   - **Files:** `src/docsearch_testkit/field_truth.py`, `src/docsearch_testkit/contract_*.py`, `src/docsearch_testkit/look_alikes.py`, CLI entry, tests
   - **Depends on:** M15-T01
   - **Do:** seeded fictional contracts (PDF, .docx, scans through the existing profiles) with truth JSON, and look-alikes that are not contracts (minutes, quotes, payment requests, letters that mention one). Families are split into **tuning** and **held-out**. Tax codes fail the checksum. (The invoice layouts were split off into M15-T19.)
   - **Done when:** deterministic for a seed; at least 6 contract families, a third of them held out; text and truth agree in every file; a test fails if a rule or a rule test uses a held-out family; hygiene test passes; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – seeded generator of fictional contracts (5 tuning, 3 held-out families) and look-alikes (4 tuning, 2 held-out) as PDF, Word and scans with a fields sidecar each; text and truth checked in every file; guard test keeps held-out families out of rules → D-114
 
 - [ ] **M15-T03 · Field accuracy harness**
   - **Files:** `src/docsearch/accuracy/field_eval.py`, `src/docsearch/accuracy/field_report.py`, tests
@@ -192,5 +192,5 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 ## Inputs from the owner
 
 - [x] D-114 confirmed (2026-12-23).
-- Check the fields of about 15 real contracts on a sheet prepared by M15-T03 – needed for M15-T16.
+- Check the fields of about 15 real contracts on an Excel sheet. M15-T03 builds the sheet tool; the sheet itself is made after M15-T08, when it can be filled in with what DocSearch read, so the owner mostly ticks right or wrong. Needed for M15-T16.
 - Real invoice PDFs with their XML (same request as M13) – without them the invoice targets are proven on synthetic layouts only, and the gate result says so.

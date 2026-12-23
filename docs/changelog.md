@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T02 Synthetic contracts and look-alikes
+- What: `python -m docsearch_testkit contracts` writes fictional contracts (8 families, 3 held out) and look-alikes that are not contracts (6 families, 2 held out) as PDF, Word and scans, each with its expected fields. A guard test fails when a rule or a rule test names a held-out family. One review round made the documents more realistic (party blocks, article headings, full-length look-alikes).
+- Files: `src/docsearch_testkit/contract_*.py`, `look_alikes.py`, `field_truth.py`, tests in `tests/unit/testkit/`; skill `docsearch-test-data`.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T01 Field and record model · v0.52.0
 - What: domain objects for fields read from contracts and from invoices without XML: value, place on the page, level (sure / check), a person's answer kept beside the read value, and one record per file for every document type. Invoice test layouts split off M15-T02 into the new M15-T19.
 - Files: `src/docsearch/domain/document_fields.py`, `tests/unit/domain/test_document_fields.py`.

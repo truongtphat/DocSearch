@@ -44,3 +44,7 @@ Note new profiles, edge cases or query categories in the changelog entry of the 
 - Each XML has `<name>.xml.truth.json` (`EInvoice` JSON, Decimals as strings, expected flags) and a one-page `<name>.pdf`; build and read back with `einvoice_truth.py`.
 - Values: `einvoice_build.assemble` computes totals (a discount line nets its VAT rate's base before VAT; total = subtotal + VAT); tax codes are valid only in the output folder. Amounts in words: `vi_number_speller.spell`.
 - Byte-identical per seed (`pdf_bytes.py` fixes PDF dates and drops the trailer ID). Tests: `tests/unit/testkit/test_einvoice_gen.py` (reader and rules live in `einvoice_probe.py`).
+
+## Contracts and look-alikes (M15-T02)
+- `python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]` writes PDF, Word and scans under `tuning/` and `held_out/`, each with `<name>.fields.json` (`field_truth.py`).
+- **Never read or name the held-out families when writing rules** (`contract_held_out*.py`; guard: `test_held_out_guard.py`). New field names go in `field_truth.FIELD_KINDS` first. Realism rules: `test_contract_realism.py`.

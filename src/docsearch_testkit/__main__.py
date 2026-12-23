@@ -9,6 +9,7 @@ Usage::
     python -m docsearch_testkit c --out DIR [--big-pages 1000] [--seed 4321]
     python -m docsearch_testkit agents --out DIR [--seed 12]
     python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count 0]
+    python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]
 """
 
 from __future__ import annotations
@@ -21,9 +22,12 @@ from pathlib import Path
 from docsearch.accuracy.golden import dump_golden
 from docsearch_testkit.agent_corpus import SEED as AGENT_SEED
 from docsearch_testkit.agent_corpus import generate_agent_corpus
+from docsearch_testkit.contract_gen import DEFAULT_SEED as CONTRACT_SEED
+from docsearch_testkit.contract_gen import ContractSet, generate_contracts
 from docsearch_testkit.edge_cases import BIG_PAGES, SET_C_SEED, generate_set_c
 from docsearch_testkit.einvoice_gen import DEFAULT_SEED as EINVOICE_SEED
 from docsearch_testkit.einvoice_gen import generate_einvoices
+from docsearch_testkit.field_truth import Split
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
 from docsearch_testkit.pdf_gen import generate_set_a
@@ -65,6 +69,11 @@ def build_parser() -> argparse.ArgumentParser:
     einvoices.add_argument("--out", type=Path, required=True, help="output folder")
     einvoices.add_argument("--seed", type=int, default=EINVOICE_SEED, help="random seed")
     einvoices.add_argument("--count", type=int, default=0, help="bulk good invoices")
+    contracts = commands.add_parser("contracts", help="generate the synthetic contracts (M15-T02)")
+    contracts.add_argument("--out", type=Path, required=True, help="output folder")
+    contracts.add_argument("--seed", type=int, default=CONTRACT_SEED, help="random seed")
+    contracts.add_argument("--per-family", type=int, default=3, help="documents per family")
+    contracts.add_argument("--scans", type=int, default=1, help="scanned documents per family")
     return parser
 
 
@@ -130,6 +139,30 @@ def _run_einvoices(args: argparse.Namespace) -> int:
     return 0
 
 
+def _run_contracts(args: argparse.Namespace) -> int:
+    try:
+        result = generate_contracts(
+            args.out, seed=args.seed, per_family=args.per_family, scans_per_family=args.scans
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    tuning, held, look = _contract_tally(result)
+    print(
+        f"generated {len(result.files)} files ({tuning} tuning, {held} held out, "
+        f"{look} look-alikes)"
+    )
+    return 0
+
+
+def _contract_tally(result: ContractSet) -> tuple[int, int, int]:
+    """Files of tuning contracts, of held-out contracts and of look-alikes (they add up)."""
+    contracts = [item for item in result.files if item.doc_type is not None]
+    tuning = sum(1 for item in contracts if item.split is Split.TUNING)
+    look = sum(1 for item in result.files if item.doc_type is None)
+    return tuning, len(contracts) - tuning, look
+
+
 _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "a": _run_set_a,
     "scans": _run_scans,
@@ -138,6 +171,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "c": _run_set_c,
     "agents": _run_agents,
     "einvoices": _run_einvoices,
+    "contracts": _run_contracts,
 }
 
 
