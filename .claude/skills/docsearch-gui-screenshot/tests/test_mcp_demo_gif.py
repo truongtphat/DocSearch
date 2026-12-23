@@ -11,6 +11,7 @@ from PIL import Image, ImageSequence
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import mcp_demo_gif as demo  # noqa: E402 - the harness lives in ../scripts, not in a package
+import showcase_stage  # noqa: E402
 
 pytestmark = pytest.mark.gui
 
@@ -70,6 +71,13 @@ def test_out_is_required() -> None:
     assert exit_info.value.code == 2
 
 
+@pytest.fixture
+def no_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These runs are not marked ``ocr``: the archive is built without its scanned file."""
+    monkeypatch.setattr(showcase_stage, "ocr_ready", lambda: False)
+
+
+@pytest.mark.usefixtures("no_ocr")
 def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:

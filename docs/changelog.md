@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · New README pictures and demo GIFs
+
+- The README and features pictures and both demo GIFs show a small fictional office archive (contracts, reports, a signed scan read by OCR) instead of the test corpus, at a higher resolution.
+- Files: `docs/img/gui/readme-*`, `docsearch-gui-screenshot` (`readme_shots.py`, `showcase_text.py`, `showcase_docs.py`, `showcase_stage.py`, `demo_gif.py`, `mcp_demo_gif.py`, tests), `README.md`, `CLAUDE.md`.
+- Decisions: D-108.
+
 ## 2026-12-23 · M14-T22 Gate: office-first UI
 
 - M14 closed. Every gate criterion was measured and passes, except that some protected tests were edited; the owner accepted those edits.

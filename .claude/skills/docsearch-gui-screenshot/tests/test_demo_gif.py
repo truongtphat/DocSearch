@@ -8,11 +8,10 @@ from pathlib import Path
 import pytest
 from PIL import Image, ImageSequence
 
-from docsearch.config.settings import Settings
-
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import demo_gif  # noqa: E402 - the harness lives in ../scripts, not in an importable package
+import showcase_stage  # noqa: E402
 
 pytestmark = pytest.mark.gui
 
@@ -63,7 +62,7 @@ def test_out_is_required() -> None:
 
 def test_default_arguments() -> None:
     args = demo_gif.build_parser().parse_args(["--out", "d.gif"])
-    assert (args.lang, args.width, args.work_parent) == ("en", 960, Path("C:/Demo"))
+    assert (args.lang, args.width, args.work_parent) == ("en", 1200, Path("C:/Demo"))
 
 
 def test_too_narrow_is_a_usage_error(tmp_path: Path) -> None:
@@ -71,6 +70,13 @@ def test_too_narrow_is_a_usage_error(tmp_path: Path) -> None:
     assert code == demo_gif.EXIT_USAGE
 
 
+@pytest.fixture
+def no_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These runs are not marked ``ocr``: the archive is built without its scanned file."""
+    monkeypatch.setattr(showcase_stage, "ocr_ready", lambda: False)
+
+
+@pytest.mark.usefixtures("no_ocr")
 def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -82,30 +88,19 @@ def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
     assert code == 0, capsys.readouterr().out
     with Image.open(out) as gif:
         assert sum(1 for _ in ImageSequence.Iterator(gif)) >= 5
-        assert gif.width == 960
+        assert gif.width == 1200
     assert list(work_parent.iterdir()) == []
     assert capsys.readouterr().out.startswith("OK demo.gif ")
 
 
-def test_start_app_applies_the_app_theme_with_the_settings(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
-) -> None:
-    """The recording starts the app's fonts and theme, not the base style alone (M14-T21)."""
-    calls: list[tuple[object, object]] = []
+def test_palette_keeps_white_and_a_small_coloured_mark() -> None:
+    """The white cards stay white and the green status dot stays green in a busy picture."""
+    image = Image.effect_noise((200, 200), 90).convert("RGB")
+    image.paste((255, 255, 255), (0, 0, 200, 100))
+    image.paste((22, 128, 61), (10, 150, 14, 154))
 
-    def fake_apply_app_theme(app: object, settings: object) -> None:
-        calls.append((app, settings))
+    result = demo_gif.to_palette(image, demo_gif.shared_palette([image])).convert("RGB")
 
-    monkeypatch.setattr(demo_gif.shots, "apply_app_theme", fake_apply_app_theme)
-    settings = Settings(roots=(tmp_path,), ui_language="en", theme="dark")
-
-    app = demo_gif._start_app(settings)
-
-    assert calls == [(app, settings)]
-
-
-def test_recording_uses_the_light_theme_whatever_windows_is_set_to(tmp_path: Path) -> None:
-    """A dark Windows must not make a dark demo: the recording sets the light theme (M14-T21)."""
-    settings = demo_gif._recording_settings(tmp_path, "en")
-
-    assert (settings.theme, settings.ui_language) == ("light", "en")
+    assert result.getpixel((50, 50)) == (255, 255, 255)
+    red, green, blue = result.getpixel((12, 152))  # type: ignore[misc]
+    assert green > red + 60 and green > blue + 40

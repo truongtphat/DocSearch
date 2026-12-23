@@ -5,7 +5,7 @@ Needs the project venv (it imports ``docsearch``, ``docsearch_testkit`` and Pill
     .venv/Scripts/python .claude/skills/docsearch-gui-screenshot/scripts/mcp_demo_gif.py \
         --out docs/img/gui/readme-mcp-demo.gif
 
-The fictional screenshot corpus is built and indexed, one fictional agent app is approved for file
+The fictional showcase archive is built and indexed, one fictional agent app is approved for file
 details only, and two tool calls (``search_documents``, ``index_status``) go through a real MCP
 session. Every line the server "returns" in the GIF, and the agent's answer, is made from those
 real replies; only the chat window is drawn. The work folder goes under ``--work-parent``
@@ -16,9 +16,7 @@ arguments.
 from __future__ import annotations
 
 import argparse
-import os
 import sys
-import tempfile
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -27,28 +25,24 @@ from typing import Any
 from PIL import Image, ImageDraw, ImageFont
 
 from docsearch.common.errors import DocSearchError
-from docsearch.common.paths import ENV_DATA_DIR
-from docsearch.config.loader import write_settings
-from docsearch.config.settings import Settings
 from docsearch.domain.agent import WARNING_VERSION
-from docsearch.domain.enums import RunKind
 from docsearch.gui.container import config_loader, config_saver
 from docsearch.mcp.server import build_session
 from docsearch.services.agent_access import AgentAccessService
-from docsearch.services.indexing import IndexingService
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gui_shots as shots
 from demo_gif import Frame, write_gif
+from showcase_stage import DEFAULT_WORK_PARENT, indexed_archive
 
 QUERY = "hop dong"
 QUESTION = f'Which of my files are about "{QUERY}"?'
 AGENT_APP = "Example Agent"
 AGENT_VERSION = "1.0"
 MAX_FILES = 5
-DEFAULT_WORK_PARENT = Path("C:/Demo")
-WIDTH, HEIGHT = 960, 520
-MARGIN, LINE_H, FONT_PX = 24, 25, 17
+WIDTH, HEIGHT = 1200, 640
+MARGIN, LINE_H, FONT_PX = 32, 31, 20
+BAR_H = 48
 FONT_FILES = ("CascadiaMono.ttf", "consola.ttf")
 BG, BAR, TEXT, DIM = (24, 26, 33), (40, 43, 54), (220, 223, 228), (128, 134, 150)
 ACCENT, GOOD, YOU = (229, 160, 90), (120, 200, 140), (130, 170, 255)
@@ -93,7 +87,7 @@ def reply_lines(search: Reply, status: Reply) -> tuple[list[Line], list[Line]]:
     files = files_of(search["hits"])
     found = [Line(f"  └ {search['total']} matching pages · file names, folders, pages", DIM)]
     for name, folder, pages in files[:MAX_FILES]:
-        found.append(Line(f"    {name:<26.26} {folder:<20.20} {pages}"))
+        found.append(Line(f"    {name:<38.38} {folder:<24.24} {pages}"))
     states = status["files_by_state"]
     ready = f"{states['complete']} files ready · {states['ocr_pending']} waiting for OCR"
     return found, [Line(f"  └ {ready} · {status['pages']} pages", DIM)]
@@ -142,13 +136,15 @@ class Canvas:
     def frame(self, lines: Sequence[Line], ms: int) -> Frame:
         image = Image.new("RGB", (WIDTH, HEIGHT), BG)
         draw = ImageDraw.Draw(image)
-        draw.rectangle((0, 0, WIDTH, 40), fill=BAR)
+        draw.rectangle((0, 0, WIDTH, BAR_H), fill=BAR)
         for i, colour in enumerate(((237, 106, 94), (245, 191, 79), (98, 197, 84))):
-            draw.ellipse((16 + i * 22, 14, 28 + i * 22, 26), fill=colour)
-        draw.text((90, 10), "AI agent app  ·  DocSearch MCP tool server", font=self.font, fill=DIM)
+            draw.ellipse((20 + i * 24, 17, 34 + i * 24, 31), fill=colour)
+        draw.text((108, 11), "AI agent app  ·  DocSearch MCP tool server", font=self.font, fill=DIM)
         for row, line in enumerate(lines):
-            draw.text((MARGIN, 58 + row * LINE_H), line.text, font=self.font, fill=line.colour)
-        draw.text((MARGIN, HEIGHT - 34), FOOTER, font=self.font, fill=DIM)
+            draw.text(
+                (MARGIN, BAR_H + 20 + row * LINE_H), line.text, font=self.font, fill=line.colour
+            )
+        draw.text((MARGIN, HEIGHT - 42), FOOTER, font=self.font, fill=DIM)
         return Frame(image, ms)
 
 
@@ -180,30 +176,20 @@ def build_frames(search: Reply, status: Reply, canvas: Canvas) -> list[Frame]:
     return frames
 
 
-def call_tools(work: Path) -> tuple[Reply, Reply]:
-    """Build and index the corpus, approve one fictional app, return the two real replies."""
-    os.environ[ENV_DATA_DIR] = str(work / "data")
-    shots._quiet_library_logs()
-    docs = work / "docs"
-    shots.build_corpus(work, docs)
-    settings = Settings(roots=(docs,), ui_language="en")
-    config_file = work / "config.toml"
-    write_settings(settings, config_file)
-    IndexingService(settings).run(RunKind.MANUAL)
-    access = AgentAccessService(load=config_loader(config_file), save=config_saver(config_file))
-    access.enable(WARNING_VERSION)
-    access.seen(AGENT_APP, AGENT_VERSION)
-    access.approve(AGENT_APP, allow_text=False, accepted_version=WARNING_VERSION)
-    session = build_session(config_file)
-    client = {"name": AGENT_APP, "version": AGENT_VERSION}
-    init = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": client}
-    session.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": init})
-    session.handle({"jsonrpc": "2.0", "method": "notifications/initialized"})
-    replies = [
-        _tool(session.handle, 2, "search_documents", {"query": QUERY}),
-        _tool(session.handle, 3, "index_status", {}),
-    ]
-    return replies[0], replies[1]
+def call_tools(parent: Path) -> tuple[Reply, Reply]:
+    """Index the fictional archive, approve one fictional app, return the two real replies."""
+    with indexed_archive(parent, "en") as (_settings, config_file):
+        access = AgentAccessService(load=config_loader(config_file), save=config_saver(config_file))
+        access.enable(WARNING_VERSION)
+        access.seen(AGENT_APP, AGENT_VERSION)
+        access.approve(AGENT_APP, allow_text=False, accepted_version=WARNING_VERSION)
+        session = build_session(config_file)
+        client = {"name": AGENT_APP, "version": AGENT_VERSION}
+        init = {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": client}
+        session.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": init})
+        session.handle({"jsonrpc": "2.0", "method": "notifications/initialized"})
+        search = _tool(session.handle, 2, "search_documents", {"query": QUERY})
+        return search, _tool(session.handle, 3, "index_status", {})
 
 
 def _tool(handle: Any, request_id: int, name: str, arguments: dict[str, object]) -> Reply:
@@ -229,17 +215,11 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the recorder; returns the process exit code."""
     args = build_parser().parse_args(argv)
-    parent: Path = args.work_parent
-    parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=shots.WORK_PREFIX, dir=parent))
     try:
-        search, status = call_tools(work)
+        search, status = call_tools(args.work_parent)
     except DocSearchError as exc:
         sys.stderr.write(f"mcp demo run failed: {exc}\n")
         return shots.EXIT_FAIL
-    finally:
-        if not shots.remove_work(work):
-            sys.stderr.write(f"warning: could not remove the work folder {work.name}\n")
     if not search["hits"]:
         print(f"NO-RESULT {QUERY}")
         return shots.EXIT_FAIL

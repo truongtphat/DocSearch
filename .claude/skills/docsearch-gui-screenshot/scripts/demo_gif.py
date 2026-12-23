@@ -5,47 +5,42 @@ Needs the project venv (it imports ``docsearch``, ``docsearch_testkit`` and Pill
     .venv/Scripts/python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py \
         --out docs/img/gui/readme-demo.gif
 
-Frames: the empty Search tab, a word typed one letter at a time, the results, the first PDF result
-with its preview, the first Word result with its preview. The corpus and the window come from
-``gui_shots.py``. The work folder goes under ``--work-parent`` (default ``C:/Demo``), so result
-rows show a neutral folder and no machine path (D-095); it is removed at the end.
+Frames: the empty Search tab, "hop dong" typed without accents, the results, then the preview of a
+PDF, a Word file and a scanned file read by OCR. The fictional archive, the window and the clean-up
+come from ``showcase_stage.py``; the folder shown is under ``--work-parent`` (default ``C:/Demo``),
+so no machine path is in the picture (D-095).
 Exit codes: 0 written, 1 failed run (no result or preview), 2 bad arguments.
 """
 
 from __future__ import annotations
 
 import argparse
-import os
 import sys
-import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
-from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication
-
-from docsearch.common.errors import DocSearchError
-from docsearch.common.paths import ENV_DATA_DIR
-from docsearch.config.loader import write_settings
-from docsearch.config.settings import Settings
-from docsearch.domain.enums import RunKind
-from docsearch.gui.app import _make_window
-from docsearch.gui.container import build_gui_container, build_indexer
-from docsearch.gui.views.main_window import TAB_SEARCH, MainWindow
-from docsearch.services.indexing import IndexingService
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gui_shots as shots
+from showcase_stage import DEFAULT_WORK_PARENT, Stage, open_stage
+from showcase_text import ACCOUNTING_SERVICE, EQUIPMENT, SIGNED_ANNEX
 
-DEFAULT_WORK_PARENT = Path("C:/Demo")
-DEFAULT_WIDTH = 960
+from docsearch.common.errors import DocSearchError
+from docsearch.gui.views.main_window import TAB_SEARCH
+
+QUERY = "hop dong"
+PREVIEWS = (EQUIPMENT, ACCOUNTING_SERVICE, SIGNED_ANNEX)
+DEFAULT_WIDTH = 1200
 COLOURS = 255
-HOLD_MS = 1800  # the first frame
-TYPE_MS = 250  # each typed letter
-RESULTS_MS = 1500
-PREVIEW_MS = 2600
+CHUNK = 4096  # colours compared at a time
+EXACT_COLOURS = 96  # of COLOURS: kept as they are, so white stays white
+START_MS = 1000  # the first frame
+TYPE_MS = 130  # each typed letter
+RESULTS_MS = 1800
+PREVIEW_MS = 2800
 EXIT_USAGE = 2
 
 
@@ -70,18 +65,60 @@ def scaled(image: Image.Image, width: int) -> Image.Image:
     return image.resize((width, height), Image.Resampling.LANCZOS)
 
 
+def _codes(image: Image.Image) -> np.ndarray:
+    """Each pixel of an RGB image as one number: far faster to sort than rows of three."""
+    rgb = np.asarray(image).reshape(-1, 3).astype(np.uint32)
+    return (rgb[:, 0] << 16) | (rgb[:, 1] << 8) | rgb[:, 2]
+
+
+def _colours(codes: np.ndarray) -> np.ndarray:
+    """The RGB rows of ``_codes`` numbers."""
+    return np.stack([codes >> 16, (codes >> 8) & 255, codes & 255], axis=1).astype(np.uint8)
+
+
+def shared_palette(images: Sequence[Image.Image]) -> np.ndarray:
+    """At most ``COLOURS`` RGB rows for all ``images``.
+
+    First the most used colours, exactly, so the white cards stay white. Then, one by one, the
+    colour farthest from every colour chosen so far, so a small mark such as the green status
+    dot keeps its colour; a median cut would merge it into the greys.
+    """
+    codes, counts = np.unique(np.concatenate([_codes(i) for i in images]), return_counts=True)
+    colours = _colours(codes)
+    order = np.argsort(-counts, kind="stable")
+    chosen = [colours[i] for i in order[:EXACT_COLOURS]]
+    points = colours.astype(np.int32)
+    distance = np.full(len(points), np.iinfo(np.int32).max, dtype=np.int32)
+    for colour in chosen:
+        distance = np.minimum(distance, ((points - colour.astype(np.int32)) ** 2).sum(axis=1))
+    while len(chosen) < COLOURS and distance.max() > 0:
+        farthest = int(distance.argmax())
+        chosen.append(colours[farthest])
+        distance = np.minimum(distance, ((points - points[farthest]) ** 2).sum(axis=1))
+    return np.array(chosen, dtype=np.uint8)
+
+
+def to_palette(image: Image.Image, palette: np.ndarray) -> Image.Image:
+    """``image`` with each pixel set to its nearest colour of ``palette``."""
+    codes, inverse = np.unique(_codes(image), return_inverse=True)
+    colours = _colours(codes)
+    nearest = np.empty(len(colours), dtype=np.uint8)
+    for start in range(0, len(colours), CHUNK):
+        part = colours[start : start + CHUNK, None, :].astype(np.int32)
+        distance = ((part - palette[None, :, :].astype(np.int32)) ** 2).sum(axis=2)
+        nearest[start : start + CHUNK] = distance.argmin(axis=1)
+    result = Image.fromarray(nearest[inverse.reshape(-1)].reshape(image.height, image.width))
+    result.putpalette(palette.tobytes())
+    return result
+
+
 def write_gif(frames: Sequence[Frame], out: Path) -> int:
     """Write ``frames`` as a looping GIF with one shared palette; return its size in bytes."""
     if not frames:
         raise ValueError("no frames")
-    width = max(f.image.width for f in frames)
-    sheet = Image.new("RGB", (width, sum(f.image.height for f in frames)))
-    top = 0
-    for f in frames:  # one palette from every frame, so no colour of any frame is lost
-        sheet.paste(f.image, (0, top))
-        top += f.image.height
-    palette = sheet.quantize(colors=COLOURS, method=Image.Quantize.MEDIANCUT)
-    paletted = [f.image.quantize(palette=palette, dither=Image.Dither.NONE) for f in frames]
+    # One palette from every frame, so no colour of any frame is lost.
+    palette = shared_palette([f.image for f in frames])
+    paletted = [to_palette(f.image, palette) for f in frames]
     out.parent.mkdir(parents=True, exist_ok=True)
     paletted[0].save(
         out,
@@ -103,90 +140,34 @@ def build_parser() -> argparse.ArgumentParser:
         "--work-parent",
         type=Path,
         default=DEFAULT_WORK_PARENT,
-        help="folder for the temp corpus; its path shows in the result rows",
+        help="folder for the temp archive; its path shows in the app",
     )
     parser.add_argument("--width", type=int, default=DEFAULT_WIDTH, help="GIF width in pixels")
     return parser
 
 
-class Recorder:
-    """Drives the screenshot window and collects frames."""
+def play(stage: Stage, width: int) -> list[Frame]:
+    """The demo: the query typed without accents, the results, then three kinds of preview."""
+    frames: list[Frame] = []
 
-    def __init__(self, app: QApplication, window: MainWindow, width: int) -> None:
-        self.app, self.window, self.width = app, window, width
-        self.frames: list[Frame] = []
+    def shoot(ms: int, *, settled: bool = True) -> None:
+        frames.append(Frame(stage.grab(settled=settled), ms))
 
-    def grab(self, ms: int) -> None:
-        shots.settle(self.app)
-        image = self.window.grab().toImage().convertToFormat(QImage.Format.Format_RGB888)
-        size = (image.width(), image.height())
-        pixels = bytes(image.constBits())
-        frame = Image.frombuffer("RGB", size, pixels, "raw", "RGB", image.bytesPerLine(), 1)
-        self.frames.append(Frame(scaled(frame, self.width), ms))
-
-
-def _recording_settings(docs: Path, lang: str) -> Settings:
-    """The settings of the recording: the light theme, as the README pictures are (M14-T21).
-
-    "system" would follow the Windows app mode, so a dark Windows would record a dark demo.
-    """
-    return Settings(roots=(docs,), ui_language=lang, theme="light")
-
-
-def _start_app(settings: Settings) -> QApplication:
-    """The Qt application with the app's fonts and theme, as the app starts it (M14-T21)."""
-    app = shots._application(False)
-    shots.apply_app_theme(app, settings)
-    return app
-
-
-def record(work: Path, lang: str, width: int) -> list[Frame] | None:
-    """Build and index the corpus, play the demo, return the frames (None when a step fails)."""
-    os.environ[ENV_DATA_DIR] = str(work / "data")
-    os.environ[shots.ENV_QT_PLATFORM] = shots.RENDER_PLATFORM
-    shots._quiet_library_logs()
-    docs = work / "docs"
-    words = shots.build_corpus(work, docs)
-    settings = _recording_settings(docs, lang)
-    config_file = work / "config.toml"
-    write_settings(settings, config_file)
-    IndexingService(settings).run(RunKind.MANUAL)
-    shots.queue_scanned_pages()
-    app = _start_app(settings)
-    gui = build_gui_container(settings, config_file=config_file, indexer=build_indexer())
-    gui.catalog.set_language(lang)
-    window = _make_window(gui, on_problems_opened=shots._nothing)
-    shots._prepare(window, shots.DEFAULT_SIZE)
-    window.show()
-    rec = Recorder(app, window, width)
-    try:
-        rec.grab(HOLD_MS)
-        window.show_tab(TAB_SEARCH)
-        for text in typing_steps(words.pdf):
-            gui.search.set_query(text)
-            rec.grab(TYPE_MS)
-        gui.search.run()
-        rec.grab(RESULTS_MS)
-        cases = (
-            (shots.PDF_SUFFIX, shots.PDF_PREVIEW_WAIT_S),
-            (shots.DOCX_SUFFIX, shots.WORD_PREVIEW_WAIT_S),
-        )
-        for suffix, wait_s in cases:
-            view = shots._result_view(window)
-            row = shots._wait_for_row(app, view, suffix, shots.ROW_WAIT_S)
-            if row is None:
-                print(f"NO-RESULT {suffix}")
-                return None
-            view.setCurrentIndex(shots._result_model(view).index(row, 0))
-            reason = shots._wait_for_preview(app, gui.preview, wait_s)
-            if reason is not None:
-                print(f"PREVIEW-FAILED {suffix} {reason}")
-                return None
-            rec.grab(PREVIEW_MS)
-        return rec.frames
-    finally:
-        window.close()
-        app.processEvents()
+    stage.window.show_tab(TAB_SEARCH)
+    shoot(START_MS)
+    for text in typing_steps(QUERY):
+        stage.gui.search.set_query(text)
+        shoot(TYPE_MS, settled=False)  # typed quickly: no search starts in between
+    stage.search(QUERY)
+    shoot(RESULTS_MS)
+    for doc in PREVIEWS:
+        name = Path(doc.path).name
+        if doc.scanned and not stage.has_result(name):
+            continue  # recorded without OCR: open_stage has said so
+        stage.select(name)
+        shoot(PREVIEW_MS)
+    # Scaled at the end: between two letters it would take long enough for a search to start.
+    return [Frame(scaled(f.image, width), f.ms) for f in frames]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -195,18 +176,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.width < 200:
         sys.stderr.write("--width must be at least 200\n")
         return EXIT_USAGE
-    parent: Path = args.work_parent
-    parent.mkdir(parents=True, exist_ok=True)
-    work = Path(tempfile.mkdtemp(prefix=shots.WORK_PREFIX, dir=parent))
     try:
-        frames = record(work, args.lang, args.width)
+        with open_stage(args.work_parent, args.lang) as stage:
+            frames = play(stage, args.width)
     except DocSearchError as exc:
         sys.stderr.write(f"demo run failed: {exc}\n")
-        return shots.EXIT_FAIL
-    finally:
-        if not shots.remove_work(work):
-            sys.stderr.write(f"warning: could not remove the work folder {work.name}\n")
-    if frames is None:
         return shots.EXIT_FAIL
     out: Path = args.out
     size = write_gif(frames, out)

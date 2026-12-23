@@ -33,3 +33,6 @@ Module map of the scripts folder: `gui_shots.py` (command line, `run_shots`, re-
 `shot_corpus.py` (synthetic corpus, index queue, log and archive fixtures), `shot_capture.py` (grabs,
 settle, result and preview waits), `shot_dialogs.py` (Settings sections, wizard, dialogs),
 `shot_matrix.py` (the 12-run matrix). Each module is under 300 lines.
+Public pictures: `showcase_text.py` (what the fictional documents say), `showcase_docs.py` (PDF, scan, Word and
+Excel writers), `showcase_stage.py` (index, indexer process, window), `readme_shots.py`, `demo_gif.py`,
+`mcp_demo_gif.py`.

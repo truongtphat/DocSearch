@@ -871,3 +871,13 @@ Template:
 - **Context:** the M14 gate says no protected test is edited. Some were: the index version 11 → 12 in five test files (the one allowed migration), the read-only snapshot that leaves out the new activity table, one new wording in `test_search_vm.py`, and the M13 config compatibility test, which became less strict. The full list is in the gate result of [M14](plan/M14-office-ui.md).
 - **Decision:** the owner accepts them. The M13 config and an index built by the M13 code were checked by hand and load unchanged.
 - **Consequences:** the compatibility test should get a real M13 config and index (follow-up in the gate result). The exception covers M14 only.
+
+## D-108 · Public pictures use a showcase archive, not the test corpus
+- **Date:** 2026-12-23 · **Status:** Accepted (owner: the demo pictures "look not good to see")
+- **Context:** the README pictures were taken on the test corpus. It is made of edge cases, so visitors saw file names such as `broken_05_vat_rate.pdf`, pages of single accented letters, ten problems and "Reading has stopped".
+- **Decision:**
+  - `readme-*.png`, `readme-demo.gif` and `readme-mcp-demo.gif` are recorded on a small fictional office archive (`showcase_text.py` in `docsearch-gui-screenshot`): contracts, reports, letters and one scan, with no tax codes, phone numbers or real names.
+  - Nothing in the window is drawn or edited: the real OCR pass and the real background indexer run, so status and numbers are the app's own. Only a border and rounded corners are added to the PNGs.
+  - 1280x720 logical pixels at 150 %, so the text stays sharp at README width. The GIF palette keeps white exact and small coloured marks.
+  - The test corpus stays for UI review and for the user-guide pictures. Extends D-095.
+- **Consequences:** new script `readme_shots.py`; `demo_gif.py` and `mcp_demo_gif.py` use the same archive.
