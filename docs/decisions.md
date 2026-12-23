@@ -893,3 +893,9 @@ Template:
 - **Context:** `IndexerProcess.stop` ends the indexer by force after ten seconds, and `daemon=True` children are only stopped on a normal exit. The workers lived on, claimed more pages and marked them done although no one could store the text.
 - **Decision:** a thread in each worker waits for the parent process. When it ends, the worker claims nothing more, drops the result in hand and leaves; after ten seconds it is ended where it stands. A Windows job object would end workers and Tesseract at once, but would leave the temporary page image on disk and needs Win32 code.
 - **Consequences:** an interrupted page is claimable again when its lease passes (two minutes at most) and has used one of its three attempts, as after any crash. A Tesseract process still running after the ten seconds ends with its page.
+
+## D-111 · A lock file lets one indexer at a time work on an index
+- **Date:** 2026-12-23 · **Status:** Accepted (owner: "yes" to looking into the double indexer)
+- **Context:** the app starts an indexer when the heartbeat in the index is missing or old. A new indexer needs some seconds before its first beat, so two windows opened together both started one. The heartbeat also looks old after the computer slept.
+- **Decision:** the daemon locks one byte of `<data>/indexer.lock` for as long as it runs. Windows drops the lock when the process ends in any way. A second daemon waits five seconds (the one before it may still be ending) and then returns with exit code 0, writing nothing to the control table. `stopped` is written before the lock is released.
+- **Consequences:** the lock guards `index --daemon` only; a manual `docsearch index` and the nightly run behave as before. An indexer older than v0.51.4 does not take the lock. Two app windows are still allowed. Quit still leaves the indexer running, and its 30-second check is unchanged (D-051).

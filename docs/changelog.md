@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · Only one background indexer · v0.51.4
+
+- Two app windows opened within a few seconds each started an indexer, and both kept checking the folders until they were stopped; with a new index one of them crashed. An indexer now takes a lock first, and a second one ends at once without touching anything.
+- `services/daemon.py` was too long and is split up; behaviour and imports are the same.
+- Files: `platform/instance_lock.py` (new), `services/daemon.py`, `services/daemon_{state,protocols,parts}.py` (new), `tests/integration/test_one_indexer.py`, `tests/unit/test_daemon_instance.py`.
+- Decisions: D-111.
+
 ## 2026-12-23 · No OCR workers left behind · v0.51.3
 
 - When the background indexer was ended by force (a stop that took over ten seconds, a crash), its OCR workers kept running, used the processor and kept the index file open. They now notice it and exit: at once when idle, after the page in progress otherwise, and after ten seconds at the latest. A page whose text nobody could receive is read again later instead of being marked as done.
