@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T04 Reader plugins and document type · v0.53.0
+- What: new package `fields` with a registry of document readers (two claims on one document give no record) and the decision whether a document is a contract, made from its title and supporting signs, tolerant of lost accents and OCR errors, "no" when in doubt. One review round: the title search now skips scan specks, misread headers and letterheads. On 70 real files 32 are called contracts (5 before that round); whether each is right is not checked by a person yet.
+- Files: `src/docsearch/fields/`, `tests/unit/fields/`, `pyproject.toml` (layer contract), `tests/test_architecture.py`, `docs/architecture.md`.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T03 Field accuracy harness
 - What: precision and recall of read fields and document types per field, level, source and group (tuning, held-out and real results are never merged), a Markdown + JSON report with counts only, and an Excel sheet on which real documents are checked by hand. One review round: control characters in real text no longer stop the sheet, and it has dropdowns and a fixed header row.
 - Files: `src/docsearch/accuracy/field_*.py`, `tests/accuracy/test_field_*.py`, `docs/dev-guide.md`.

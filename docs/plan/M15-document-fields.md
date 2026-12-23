@@ -71,12 +71,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tests with known right, wrong, missing and invented values give the expected numbers; the real-data report shows counts and rates only; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – streaming evaluation of fields, sure fields and document types per group and source, counts-only report, and the owner's Excel check sheet (write and read, text cells, never overwritten); known right, wrong, missing and invented values give exact counts → D-114
 
-- [ ] **M15-T04 · Reader plugins and document type**
+- [x] **M15-T04 · Reader plugins and document type**
   - **Files:** `src/docsearch/fields/__init__.py`, `src/docsearch/fields/base.py`, `src/docsearch/fields/doc_type.py`, `pyproject.toml` (layer contract), `docs/architecture.md`, tests
   - **Depends on:** M15-T02
   - **Do:** a new infrastructure package `fields` (no imports from other infrastructure): the `DocumentReader` protocol and registry, a rules version, and a type decision from the title area and labels, tolerant of missing accents and OCR errors. When in doubt: no type, no record.
   - **Done when:** type precision ≥ 0.98 on the tuning families, look-alikes included; a fake reader can be registered without editing core code; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – package `fields` with the reader registry and the contract decision from title and supporting signs; tuning families precision and recall 1.00, also with letter and page noise; 32 of 70 real files called contracts, correctness to be checked on the owner's sheet → D-114
 
 - [ ] **M15-T05 · Value finders and certainty**
   - **Files:** `src/docsearch/fields/finders/`, `src/docsearch/fields/certainty.py`, `src/docsearch/text/` (shared parsers), tests

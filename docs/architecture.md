@@ -12,7 +12,7 @@ Requirements: [../requirements/DocSearch.md](../requirements/DocSearch.md). Deci
                         |
  Application        services/                              (use cases; the only API for cli/gui)
                  /    |     |     \        \
- Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/ invoices/
+ Infrastructure scanning/ extractors/ ocr/ jobs/ index/ search/ platform/ accuracy/ archives/ invoices/ fields/
                  \    |     |     /        /
  Core            text/   domain/   config/   common/       (pure, no I/O except common/fs)
 ```
@@ -61,6 +61,13 @@ src/docsearch/
                  xml_fields.py (local names, plain numbers, ISO dates), xml_reader.py (XML -> EInvoice as
                  written; not-invoice outcome; is_einvoice_root sniff) – M13-T03, D-085 (stdlib only),
                  render.py (indexed text), extractor.py (EInvoiceExtractor) – M13-T06
+  fields/        base.py (DocumentReader protocol, DocumentReaderRegistry, PageText/DocumentText,
+                 RULES_VERSION): a reader claims a document from its page text and reads its fields;
+                 no claim or two claims give no record – M15-T04, D-114. matching.py (fold, contains_words
+                 with OCR-tolerant word matching), titles.py (title search on page 1: first kind line among
+                 40 non-blank lines, noise skipped, body stops it), doc_type.py (is_contract: title kind,
+                 supporting signs; "no" when in doubt). Readers of contract fields and invoices come in
+                 M15-T05/T08/T13.
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON),
                  field_eval*.py, field_report.py, field_sheet*.py (contract and invoice fields, owner's check sheet; M15-T03)
@@ -226,6 +233,7 @@ Rules:
 | A CLI command | `cli/commands/<name>.py` + service method (skill `docsearch-cli-command`) |
 | A DB change | new migration file + repository method + this doc §4 |
 | A finance pattern | `text/finance.py` rule + unit tests + golden queries |
+| A document type (contract, invoice, ...) | new reader in `fields/` (or the type's own package) implementing `DocumentReader` + one registration. A reader claims a document from its page text; when two readers claim it, no record is made (M15-T04) |
 | A document language | new `text/languages/<code>/` pack + registration + tessdata file + tests (§8) |
 | A UI language | new `gui/i18n/<code>.toml` (key-parity test enforces completeness) |
 
