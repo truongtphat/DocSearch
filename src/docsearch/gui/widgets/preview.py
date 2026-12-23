@@ -114,6 +114,7 @@ class PreviewWidget(QWidget):
         self._note.setWordWrap(True)
         self._note.setProperty("role", "muted")
         self._page = PageView(self._scene, self)
+        self._vm.use_view_width(self._page.device_width)
         self._text = QPlainTextEdit(self)
         self._text.setReadOnly(True)
         self._stack = QStackedWidget(self)

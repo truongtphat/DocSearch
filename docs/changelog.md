@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · Sharp preview on scaled screens · v0.51.2
+
+- The preview page was always rendered 900 pixels wide and then stretched, so its text was uneven at 125 %, 150 % and 200 % scaling. It is now rendered at the size it is shown at.
+- Files: `gui/viewmodels/preview_vm.py`, `gui/widgets/page_view.py`, `gui/widgets/preview.py`, `tests/gui/test_preview_sharpness.py`, `docs/img/gui/readme-*`.
+- Measurements (render of one page, 900 → 1050 → 2400 px): text page 25 → 33 → 154 ms; scanned page 0.25 → 0.34 → 1.1 s.
+- Decisions: D-109.
+
 ## 2026-12-23 · No false "No matches." while typing · v0.51.1
 
 - The Search tab said "No matches." as soon as text was typed, before Enter started a search. The message now shows only after a search that found nothing, and goes away when the text is changed.

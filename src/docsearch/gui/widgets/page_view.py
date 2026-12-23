@@ -10,12 +10,13 @@ from __future__ import annotations
 from typing import Final
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QResizeEvent, QWheelEvent
+from PySide6.QtGui import QPainter, QResizeEvent, QWheelEvent
 from PySide6.QtWidgets import QGraphicsScene, QGraphicsView, QWidget
 
 from docsearch.gui.theme import TOKENS, qcolor
 
 ZOOM_STEP: Final = 1.15
+SNAP: Final = 1.03  # a page this close to its own size is shown at exactly that size
 
 
 class PageView(QGraphicsView):
@@ -26,6 +27,17 @@ class PageView(QGraphicsView):
         self._fit = True
         self._image_width = 0.0
         self.setBackgroundBrush(qcolor(TOKENS.page))
+        # Without it a page that is not shown at its own size loses or doubles rows of pixels.
+        self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+
+    def device_width(self) -> int:
+        """The width for a page in screen pixels: more than its size on a scaled display.
+
+        Room is kept for the scroll bar, which appears only after a long page is shown.
+        """
+        bar = self.verticalScrollBar()
+        width = self.viewport().width() - (0 if bar.isVisible() else bar.sizeHint().width())
+        return round(width * self.devicePixelRatioF())
 
     def show_width(self, width: float) -> None:
         """Remember the page width and fit it to the viewport."""
@@ -55,4 +67,7 @@ class PageView(QGraphicsView):
             return
         self.resetTransform()
         factor = viewport / self._image_width
+        own_size = 1 / self.devicePixelRatioF()
+        if own_size <= factor <= own_size * SNAP:
+            factor = own_size  # pixel for pixel: a tiny stretch would only blur the text
         self.scale(factor, factor)

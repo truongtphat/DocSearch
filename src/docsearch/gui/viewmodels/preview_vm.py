@@ -24,7 +24,8 @@ from docsearch.services.preview import PagePreview, PreviewMissingError
 
 ERROR_PREVIEW = "error.preview"
 ERROR_MISSING = "error.preview_missing"
-PREVIEW_WIDTH_PX = 900
+PREVIEW_WIDTH_PX = 900  # the least width a page is rendered at
+PREVIEW_MAX_WIDTH_PX = 2400  # a 4K screen at 200 %; a scan takes about a second at this width
 
 
 class PreviewBackend(Protocol):
@@ -85,6 +86,7 @@ class PreviewViewModel:
         self._busy = False
         self._preparing = False
         self._error: str | None = None
+        self._view_width: Callable[[], int] = lambda: PREVIEW_WIDTH_PX
         self._changed: Observable[None] = Observable()
 
     # --- state -----------------------------------------------------------------------------
@@ -145,6 +147,10 @@ class PreviewViewModel:
     def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
         """Call ``callback`` after every change of state; returns an unsubscribe."""
         return self._changed.subscribe(lambda _none: callback())
+
+    def use_view_width(self, source: Callable[[], int]) -> None:
+        """Render each page as wide as ``source`` says the view is, in screen pixels."""
+        self._view_width = source
 
     # --- user actions ----------------------------------------------------------------------
     def show(self, hit: SearchHit, query: str) -> None:
@@ -218,20 +224,23 @@ class PreviewViewModel:
         generation = self._generation
         self._unit = unit
         words = _words(self._query)
+        width = min(max(self._view_width(), PREVIEW_WIDTH_PX), PREVIEW_MAX_WIDTH_PX)
         self._busy = True
         self._preparing = self._service.needs_layout(path)
         self._error = None
         self._changed.notify(None)
         self._runner(
-            lambda: self._load(path, unit, words, with_matches),
+            lambda: self._load(path, unit, words, width, with_matches),
             lambda loaded: self._done(generation, unit, plan, loaded),
         )
 
-    def _load(self, path: Path, unit: int, words: Sequence[str], with_matches: bool) -> _Loaded:
+    def _load(
+        self, path: Path, unit: int, words: Sequence[str], width: int, with_matches: bool
+    ) -> _Loaded:
         """Runs on the worker thread; touches no view state."""
         try:
             matches = _matches(self._service, path, words, with_matches)
-            preview = self._service.preview(path, unit, words, width_px=PREVIEW_WIDTH_PX)
+            preview = self._service.preview(path, unit, words, width_px=width)
         except PreviewMissingError:
             return _Loaded(preview=None, error=ERROR_MISSING)
         except DocSearchError:
