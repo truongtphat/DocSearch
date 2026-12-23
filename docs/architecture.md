@@ -91,7 +91,11 @@ src/docsearch/
                  only; M9, D-073) + archive_plan.py (walk + per-archive action), archive_run.py (one
                  extraction run: leftovers, free space, atomic write, nested up to max_depth),
                  archive_errors.py (error → FailureReason)
-  cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes)
+                 contracts.py (ContractService: list, totals, show, export; M15-T09), contract_export.py
+                 (Contracts and Fields sheets), index_reads.py (one read on a fresh connection), sheet_rows.py
+                 (sheet and paging helpers of the Excel exports)
+  cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes),
+                 commands/filter_values.py (option values shared by invoices and contracts, M15-T09)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
                  shell_vm.py, overview_vm.py, search_vm.py, ...), views/ (Qt only: main_window.py = the shell,

@@ -15,6 +15,7 @@ from typing import Annotated
 import typer
 
 from docsearch.cli.commands import invoices_print as view
+from docsearch.cli.commands.filter_values import MAX_ROW, is_id, parse_id
 from docsearch.cli.commands.invoices_filters import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
@@ -55,8 +56,9 @@ def register(app: typer.Typer) -> None:
 
 def _find(service: InvoiceService, ref: str) -> InvoiceDetail | None:
     """An invoice by its ID (digits only) or by the path of its XML file."""
-    if ref.isascii() and ref.isdigit():
-        return service.show(int(ref))
+    if is_id(ref):
+        row_id = parse_id(ref)
+        return None if row_id is None else service.show(row_id)
     return service.show_by_path(Path(ref).absolute())
 
 
@@ -131,7 +133,7 @@ def list_invoices(
         typer.Option("--limit", min=1, max=MAX_LIMIT, help=f"Rows to show (1-{MAX_LIMIT})."),
     ] = DEFAULT_LIMIT,
     offset: Annotated[
-        int, typer.Option("--offset", min=0, help="Rows to skip, for the next page.")
+        int, typer.Option("--offset", min=0, max=MAX_ROW, help="Rows to skip, for the next page.")
     ] = 0,
 ) -> None:
     """List the invoices that match the filters, with totals per currency."""

@@ -2,7 +2,8 @@
 
 This page is the contract for scripts and AI agents that call `docsearch` with `--json`.
 It lists every key that `docsearch search --json`, `docsearch status --json`,
-`docsearch invoices ... --json` and `docsearch logs --json` print, with its type and meaning. The test suite checks the real output against these tables, so the
+`docsearch invoices ... --json`, `docsearch contracts ... --json` and `docsearch logs --json` print,
+with its type and meaning. The test suite checks the real output against these tables, so the
 page and the program agree.
 
 ## Versioning
@@ -19,16 +20,22 @@ accents). Use `--no-snippets` to print none: every `snippet` is then `null` and 
 `highlights` list is empty. File names, folders, dates and OCR confidence are always printed.
 A browse (`search` with no words) never prints document text.
 
+Contract values, party names, titles and the `as_written` passage of a field are text from the
+documents. `docsearch contracts show` prints them (every field of the contract), and
+`docsearch contracts list` prints the row values (number, title, parties, value and dates). A
+contract's text is never logged. Invoice party names and item names are printed the same way by
+`docsearch invoices list` and `show`.
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | OK: the command ran and found something (search) or finished (other commands). |
 | 1 | Failure: for example the index cannot be read, or the Excel file cannot be written (`invoices export`). |
-| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices`: a bad amount or date, an unknown invoice, or an export file that exists without `--overwrite`. For `logs`: a bad `--day`, `--lines` below 1 or an unknown `--level`. |
+| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices` and `contracts`: a bad amount or date, a range whose start is after its end, an amount of 10**15 or more or with more than two decimals, an unknown invoice or contract, or an export file that exists without `--overwrite`. For `logs`: a bad `--day`, `--lines` below 1 or an unknown `--level`. |
 | 3 | Configuration error: the settings file is invalid. |
 | 4 | All source folders are offline. |
-| 5 | Nothing found (search, `invoices list` and `logs`): the search ran, but no page, file, invoice or log entry matched. The JSON on stdout is still complete. |
+| 5 | Nothing found (search, `invoices list`, `contracts list` and `logs`): the search ran, but no page, file, invoice, contract or log entry matched. The JSON on stdout is still complete. |
 
 Exit code 5 is raised after the output is printed, so a script can read the JSON and still
 check the code. A page past the end of the results with matches above 0 still exits 0.
@@ -341,6 +348,123 @@ Printed by `docsearch invoices export FILE.xlsx --json`.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `exported` | integer | Number of invoices written to the Excel file. |
+| `file` | string | Path of the Excel file written. |
+
+## Contracts
+
+Printed by `docsearch contracts list|show|export --json`. Amounts are **strings**, never JSON
+numbers, as for invoices: they are exact decimals (`"1200000.00"`). Dates are `YYYY-MM-DD`. The
+`sort` value is the `--sort` spelling: `date-desc`, `date-asc`, `value-desc`, `value-asc` or
+`end-asc`. Contract values, party names and `as_written` are text taken from the documents.
+
+### Contracts: list
+
+Printed by `docsearch contracts list --json`. `contracts` holds one Contract row per contract of
+this page, `totals` one Contract totals object per currency of all matching contracts.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer | Version of this output (see Versioning). |
+| `query` | object | The filters, sort and paging as used; see Contract query. |
+| `total` | integer | Number of matching contracts over all pages. |
+| `offset` | integer | Rows skipped before this page. |
+| `contracts` | array | Contracts on this page. Each item has the keys of Contract row. |
+| `totals` | array | Count, settled sum and values to check per currency of all matching contracts. Each item has the keys of Contract totals. |
+
+### Contract query
+
+The `query` object of the list. Filters the command did not get are `null` (or `false`).
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `party` | string or null | Part of a party name; accents and case are ignored. |
+| `tax_code` | string or null | Tax code of a party; spaces are ignored. |
+| `value_min` | string or null | Lowest value, inclusive. |
+| `value_max` | string or null | Highest value, inclusive. |
+| `date_from` | string or null | First signing date, inclusive. |
+| `date_to` | string or null | Last signing date, inclusive. |
+| `ends_from` | string or null | First end date, inclusive. |
+| `ends_to` | string or null | Last end date, inclusive. |
+| `currency` | string or null | Currency code, for example `VND`. |
+| `needs_checking` | boolean | Only contracts with a value or a date still to check. |
+| `sort` | string | Order used: `date-desc`, `date-asc`, `value-desc`, `value-asc` or `end-asc`. |
+| `limit` | integer | Rows per page. |
+| `offset` | integer | Rows skipped. |
+
+### Contract row
+
+One contract of a list, as the items of `contracts`. The same keys start the Contract detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | Contract ID; use it with `contracts show`. |
+| `file` | string | Path of the contract's file. |
+| `number` | string or null | Contract number as written. |
+| `title` | string or null | Title as written. |
+| `signing_date` | string or null | Signing date (`YYYY-MM-DD`). |
+| `end_date` | string or null | End date (`YYYY-MM-DD`). |
+| `parties` | array | Party names as written, in document order; rejected names are left out. |
+| `value` | string or null | Contract value (exact decimal). |
+| `currency` | string or null | Currency code, for example `VND`. |
+| `value_settled` | boolean | `true` when the value and its currency are settled and count in the totals. |
+| `to_check` | integer | Number of fields still to check. |
+| `appendix_of` | string or null | Number of the contract this appendix belongs to, as written. |
+
+### Contract totals
+
+One currency of the totals of a list. Only settled values are summed.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `currency` | string | Currency code. |
+| `count` | integer | Number of contracts whose settled value is in `total`. |
+| `total` | string | Sum of the settled values (exact decimal). |
+| `to_check` | integer | Number of contracts with a value in this currency that is not settled yet. |
+
+### Contract detail
+
+Printed by `docsearch contracts show ID_OR_PATH --json`. The keys from `id` to `appendix_of` have
+the meaning of Contract row; the others are listed here too:
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `id` | integer | Contract ID. |
+| `file` | string | Path of the contract's file. |
+| `number` | string or null | Contract number as written. |
+| `title` | string or null | Title as written. |
+| `signing_date` | string or null | Signing date (`YYYY-MM-DD`). |
+| `end_date` | string or null | End date (`YYYY-MM-DD`). |
+| `parties` | array | Party names as written. |
+| `value` | string or null | Contract value (exact decimal). |
+| `currency` | string or null | Currency code. |
+| `value_settled` | boolean | `true` when the value counts in the totals. |
+| `to_check` | integer | Number of fields still to check. |
+| `appendix_of` | string or null | Number of the contract this appendix belongs to. |
+| `source` | string | Where the text came from: `text` (text layer), `word` (Word file) or `scan` (OCR). |
+| `fields` | array | Every field read from the contract. Each item has the keys of Contract field. |
+
+### Contract field
+
+One field read from a contract, as the items of `fields` in Contract detail.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `name` | string | Field name, for example `contract_value` or `party_name`. |
+| `index` | integer | Position of a repeated field: 0 for the first party, 1 for the second. |
+| `value` | string or null | The value in use, with the answers applied, as text; `null` when rejected. |
+| `read_value` | string | The value as DocSearch read it, as text (before any answer). |
+| `as_written` | string | The passage exactly as written in the document. |
+| `page` | integer | Page number (1-based). |
+| `level` | string | `sure` or `check`: how sure DocSearch is of the value it read. |
+| `state` | string | `read`, `confirmed`, `corrected` or `rejected`. |
+
+### Contracts: export
+
+Printed by `docsearch contracts export FILE.xlsx --json`.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `exported` | integer | Number of contracts written to the Excel file. |
 | `file` | string | Path of the Excel file written. |
 
 ## Logs

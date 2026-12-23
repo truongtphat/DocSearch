@@ -7,25 +7,27 @@ is not a real day, is a usage error (exit 2) with a plain message. No rule lives
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
-from datetime import date
-from decimal import Decimal
 from enum import StrEnum
-from typing import NoReturn
 
-import typer
-
-from docsearch.cli.output import ExitCode, print_error
-from docsearch.common.errors import EInvoiceInvalidError
+from docsearch.cli.commands.filter_values import parse_amount, parse_day, usage_error
 from docsearch.domain.invoice import InvoiceSort
 from docsearch.domain.invoice_query import InvoiceQuery
 from docsearch.domain.search_spec import Period
-from docsearch.invoices.xml_fields import parse_decimal
+
+# ``usage_error`` moved to filter_values (M15-T09); it stays importable from here.
+__all__ = [
+    "DEFAULT_LIMIT",
+    "MAX_LIMIT",
+    "SORT_BY_CHOICE",
+    "Filters",
+    "SortChoice",
+    "build_query",
+    "usage_error",
+]
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 1000
-_DAY_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 class SortChoice(StrEnum):
@@ -66,31 +68,6 @@ class Filters:
     offset: int
 
 
-def usage_error(message: str) -> NoReturn:
-    print_error(message)
-    raise typer.Exit(code=ExitCode.USAGE)
-
-
-def _day(text: str | None, option: str) -> date | None:
-    if text is None:
-        return None
-    if _DAY_RE.fullmatch(text) is None:
-        raise ValueError(f"{option} must be a date as YYYY-MM-DD")
-    try:
-        return date.fromisoformat(text)
-    except ValueError as exc:
-        raise ValueError(f"{option} must be a real date as YYYY-MM-DD") from exc
-
-
-def _amount(text: str | None, option: str) -> Decimal | None:
-    if text is None:
-        return None
-    try:
-        return parse_decimal(text, option)
-    except EInvoiceInvalidError as exc:
-        raise ValueError(f"{option} must be a plain number such as 1000 or 1000.50") from exc
-
-
 def build_query(filters: Filters) -> InvoiceQuery:
     """The ``InvoiceQuery`` of the options; a refused value is a usage error (exit 2)."""
     try:
@@ -98,11 +75,11 @@ def build_query(filters: Filters) -> InvoiceQuery:
             seller=filters.seller,
             buyer=filters.buyer,
             tax_code=filters.tax_code,
-            total_min=_amount(filters.minimum, "--min"),
-            total_max=_amount(filters.maximum, "--max"),
+            total_min=parse_amount(filters.minimum, "--min"),
+            total_max=parse_amount(filters.maximum, "--max"),
             period=filters.period,
-            date_from=_day(filters.date_from, "--from"),
-            date_to=_day(filters.date_to, "--to"),
+            date_from=parse_day(filters.date_from, "--from"),
+            date_to=parse_day(filters.date_to, "--to"),
             flagged_only=filters.flagged,
             currency=filters.currency,
             sort=SORT_BY_CHOICE[filters.sort],

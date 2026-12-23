@@ -24,6 +24,7 @@ from docsearch.platform.opener import default_opener
 from docsearch.platform.word_com import WordConverter
 from docsearch.scanning.walker import Walker
 from docsearch.services.archives import ArchiveService
+from docsearch.services.contracts import ContractService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.field_pass import FieldPass, stop_or_paused
@@ -63,6 +64,7 @@ class Container:
     preview: PreviewService
     archives: ArchiveService
     invoices: InvoiceService
+    contracts: ContractService
     logs: LogService
     log_bundle: LogBundleService
 
@@ -136,6 +138,7 @@ def build_container(settings: Settings) -> Container:
         invoices=InvoiceService(
             open_default_index, today=date.today, index_exists=default_index_exists
         ),
+        contracts=ContractService(open_default_index, index_exists=default_index_exists),
         # The folder path only: the log folder is created by the logging setup, not here.
         logs=LogService(app_data_dir() / LOGS_DIR_NAME),
         # Reads the same folder only; nothing is created here (M13-T23).

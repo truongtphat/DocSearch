@@ -23,13 +23,10 @@ from docsearch.domain.document_fields import (
     ReadField,
     TextSpan,
 )
-from docsearch.domain.document_lists import ListFields
+from docsearch.domain.document_lists import MAX_ABS_AMOUNT, ListFields
 from docsearch.domain.preview import Highlight
 from docsearch.index.invoice_rows import strip_tax_code, to_minor
 
-# Largest absolute amount the minor-unit column takes: 10**15 with two decimals fits SQLite's
-# 64-bit integers many times over, so totals never overflow.
-_MAX_ABS_AMOUNT = Decimal(10) ** 15
 _CENT = Decimal("0.01")
 
 # Columns read back for one stored field, in the order ``read_from_row`` expects.
@@ -116,7 +113,7 @@ def to_minor_checked(amount: Decimal) -> int:
     Sums of minor units are exact only when every amount has at most two decimal places, and
     the column is a 64-bit integer, so larger amounts are refused.
     """
-    if abs(amount) >= _MAX_ABS_AMOUNT:
+    if abs(amount) >= MAX_ABS_AMOUNT:
         raise ValueError("amount is out of range")
     if amount != amount.quantize(_CENT):
         raise ValueError("amount has more than two decimal places")

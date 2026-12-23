@@ -31,6 +31,10 @@ PARTY_NAME = "party_name"
 PARTY_TAX_CODE = "party_tax_code"
 PAYMENT_TERMS = "payment_terms"
 
+# Largest absolute amount a list value or a list filter may take (below 10**15). Its minor units
+# fit SQLite's 64-bit integers many times over, so the totals never overflow.
+MAX_ABS_AMOUNT = Decimal(10) ** 15
+
 
 class ListSort(StrEnum):
     """Order of a document list. NULLs come last in every order; the record id breaks ties."""

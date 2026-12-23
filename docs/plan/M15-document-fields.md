@@ -122,12 +122,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** contract targets of the gate met on all tuning families for PDF, scan and Word; look-alikes still refused; the held-out figures are measured once afterwards and reported; the gate set is not measured; the sheet is ready for the owner; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – 11 more contract families and 3 look-alikes with wider rules; tuning families recall 1.00 (text, Word) and 0.94 (scans), no wrong sure value, look-alikes refused; held-out families, measured once afterwards: recall 0.21 (scans 0.10), 3 of 26 sure values wrong, 5 of 9 documents recognised, so the gate target is not in reach on unseen layouts yet; the owner's check sheet with 15 real contracts is made (git-ignored) → D-115
 
-- [ ] **M15-T09 · Contract service and command**
+- [x] **M15-T09 · Contract service and command**
   - **Files:** `src/docsearch/services/contracts.py`, `src/docsearch/services/contract_export.py`, `src/docsearch/cli/commands/contracts_cmd.py`, `docs/cli-json.md`, tests
   - **Depends on:** M15-T07, M15-T08
   - **Do:** list (party, tax code, value range, signing and end date, needs checking), show and Excel export; JSON schema and the D-083 exit codes.
   - **Done when:** service and CLI tests; output matches the schema test; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – 2026-12-24 – contracts list, show and Excel export through one service; totals hold settled values only; JSON documented and schema-tested; exit codes as D-083; impossible IDs and offsets are usage errors, also for invoices
 
 - [ ] **M15-T10 · Confirm, correct, reject, undo**
   - **Files:** `src/docsearch/services/field_answers.py`, `src/docsearch/cli/commands/fields_cmd.py`, tests

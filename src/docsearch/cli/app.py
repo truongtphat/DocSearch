@@ -18,6 +18,7 @@ import typer
 from docsearch.cli.commands import (
     accuracy_cmd,
     config_cmd,
+    contracts_cmd,
     control_cmd,
     extract_archives_cmd,
     index_cmd,
@@ -53,6 +54,7 @@ _COMMANDS: tuple[Callable[[typer.Typer], None], ...] = (
     extract_archives_cmd.register,
     mcp_cmd.register,
     invoices_cmd.register,
+    contracts_cmd.register,
     logs_cmd.register,
 )
 

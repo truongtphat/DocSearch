@@ -19,6 +19,7 @@ from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQu
 from docsearch.index.db import IndexConnection
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.search.periods import period_bounds
+from docsearch.services.index_reads import read_index
 from docsearch.services.invoice_export import write_invoice_workbook
 
 
@@ -136,10 +137,4 @@ class InvoiceService:
 
     def _read[T](self, action: Callable[[UnitOfWork], T], empty: T) -> T:
         """Run ``action`` on a fresh connection; ``empty`` when no index file exists yet."""
-        if not self._index_exists():
-            return empty
-        conn = self._connect()
-        try:
-            return action(UnitOfWork(conn))
-        finally:
-            conn.close()
+        return read_index(self._connect, self._index_exists, action, empty)

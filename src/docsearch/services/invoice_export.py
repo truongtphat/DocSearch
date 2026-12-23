@@ -10,17 +10,18 @@ with ``show``. The temporary-file save is shared with the search export (``write
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator
+from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import Protocol
 
 from openpyxl import Workbook
-from openpyxl.utils import get_column_letter
 
-from docsearch.domain.invoice import InvoiceFlag, InvoiceLine
+from docsearch.domain.invoice import InvoiceFlag, InvoiceLine, InvoiceSummary
 from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQuery
 from docsearch.services.export import cell_text, write_workbook
+from docsearch.services.sheet_rows import add_sheet, stream_pages
+from docsearch.services.sheet_rows import text_cell as _text
 
 EXPORT_PAGE = 500
 INVOICE_SHEET = "Invoices"
@@ -109,9 +110,9 @@ def write_invoice_workbook(
 
 
 def _fill(workbook: Workbook, source: InvoiceSource, query: InvoiceQuery) -> int:
-    invoices = _sheet(workbook, INVOICE_SHEET, INVOICE_HEADERS, INVOICE_WIDTHS)
-    lines = _sheet(workbook, LINE_SHEET, LINE_HEADERS, LINE_WIDTHS)
-    flags = _sheet(workbook, FLAG_SHEET, FLAG_HEADERS, FLAG_WIDTHS)
+    invoices = add_sheet(workbook, INVOICE_SHEET, INVOICE_HEADERS, INVOICE_WIDTHS)
+    lines = add_sheet(workbook, LINE_SHEET, LINE_HEADERS, LINE_WIDTHS)
+    flags = add_sheet(workbook, FLAG_SHEET, FLAG_HEADERS, FLAG_WIDTHS)
     count = 0
     for detail in _iter_details(source, query):
         count += 1
@@ -123,41 +124,19 @@ def _fill(workbook: Workbook, source: InvoiceSource, query: InvoiceQuery) -> int
     return count
 
 
-class SheetRows(Protocol):
-    """The part of a write-only worksheet the export uses."""
-
-    def append(self, row: Iterable[object]) -> None:
-        """Add one row."""
-        ...
-
-
-def _sheet(
-    workbook: Workbook, title: str, headers: tuple[str, ...], widths: tuple[int, ...]
-) -> SheetRows:
-    sheet = workbook.create_sheet(title)
-    for column, width in enumerate(widths, start=1):
-        sheet.column_dimensions[get_column_letter(column)].width = width
-    sheet.append(list(headers))
-    rows: SheetRows = sheet
-    return rows
-
-
 def _iter_details(source: InvoiceSource, query: InvoiceQuery) -> Iterator[InvoiceDetail]:
     """Every invoice of ``query`` in list order, read in full, ``EXPORT_PAGE`` rows per page."""
-    offset = 0
-    while True:
-        page = source.list(replace(query, limit=EXPORT_PAGE, offset=offset))
-        for item in page.items:
-            detail = source.show(item.id)
-            if detail is not None:
-                yield detail
-        offset += len(page.items)
-        if not page.items or offset >= page.total:
-            return
+    for item in stream_pages(lambda offset: _page_of(source, query, offset)):
+        detail = source.show(item.id)
+        if detail is not None:
+            yield detail
 
 
-def _text(value: str | None) -> str | None:
-    return None if value is None else cell_text(value)
+def _page_of(
+    source: InvoiceSource, query: InvoiceQuery, offset: int
+) -> tuple[tuple[InvoiceSummary, ...], int]:
+    page = source.list(replace(query, limit=EXPORT_PAGE, offset=offset))
+    return page.items, page.total
 
 
 def _invoice_row(number: int, detail: InvoiceDetail) -> tuple[object, ...]:

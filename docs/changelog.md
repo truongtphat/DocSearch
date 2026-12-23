@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T09 Contract service and command · v0.59.0
+- What: `docsearch contracts list|show|export` lists the contracts that were read, with filters (party, tax code, value, signing date, end date, currency, needs checking), five orders and totals per currency that hold settled values only; shows every field with its page and level; writes an Excel file with a Contracts and a Fields sheet. JSON output is documented and tested against the page. Helpers shared with the invoice command moved to one place. Found in the review: an impossible ID or `--offset` ended in a raw error, also in `invoices`; both now give a plain usage error.
+- Files: `src/docsearch/services/contracts.py`, `contract_export.py`, `sheet_rows.py`, `index_reads.py`, `src/docsearch/domain/contract_query.py`, `src/docsearch/cli/commands/contracts_*.py`, `filter_values.py`, `invoices_cmd.py`, `docs/cli-json.md`, tests.
+- Decisions: D-114, D-083.
+
 ## 2026-12-24 · M15-T20 Wider contract layouts and rules · v0.58.0
 - What: eleven more fictional contract families and three look-alikes, and wider reading rules: English and bilingual titles, party roles and dates, more labels, lists inside payment terms, amounts with a VAT remark. "Thỏa thuận" counts as a contract only with two parties and one more sign. The review stopped five wrong readings: a slashed date in an English contract with Vietnamese names is no longer sure, a price per month is no contract value, payment terms end before the next numbered clause, English papers about a contract (notices, minutes) are refused, and more English roles are known. The check tool names the failed parts in its last line.
 - Files: `src/docsearch/fields/`, `src/docsearch_testkit/contract_wide_*.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, tests.

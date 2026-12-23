@@ -18,6 +18,7 @@ from typer.testing import CliRunner
 from docsearch.cli.app import app
 from docsearch.cli.output import ExitCode
 from docsearch.services.indexing import open_default_index
+from tests.support.contract_index import index_contracts
 from tests.support.invoice_index import index_dataset
 from tests.unit.cli._support import install_fake_opener, seed_default_index
 
@@ -253,3 +254,32 @@ def test_invoices_json_matches_the_doc(runner: CliRunner, tmp_path: Path) -> Non
     exported = runner.invoke(app, ["--json", "invoices", "export", str(tmp_path / "all.xlsx")])
     assert exported.exit_code == ExitCode.OK
     assert_shape(json.loads(exported.stdout), "Invoices: export")
+
+
+def test_contracts_json_matches_the_doc(runner: CliRunner, tmp_path: Path) -> None:
+    index_contracts(tmp_path / "docs", open_default_index)
+
+    listed = runner.invoke(app, ["--json", "contracts", "list"])
+    assert listed.exit_code == ExitCode.OK
+    payload = json.loads(listed.stdout)
+    assert payload["total"] > 0, "the synthetic set has contracts"
+    assert_shape(payload, "Contracts: list")
+    assert_shape(payload["query"], "Contract query")
+    for row in payload["contracts"]:
+        assert_shape(row, "Contract row")
+    assert payload["totals"]
+    for totals in payload["totals"]:
+        assert_shape(totals, "Contract totals")
+
+    first = payload["contracts"][0]["id"]
+    detail = json.loads(runner.invoke(app, ["--json", "contracts", "show", str(first)]).stdout)
+    assert_shape(detail, "Contract detail")
+    assert detail["fields"], "a contract carries its fields"
+    for field in detail["fields"]:
+        assert_shape(field, "Contract field")
+
+    exported = runner.invoke(
+        app, ["--json", "contracts", "export", str(tmp_path / "contracts.xlsx")]
+    )
+    assert exported.exit_code == ExitCode.OK
+    assert_shape(json.loads(exported.stdout), "Contracts: export")
