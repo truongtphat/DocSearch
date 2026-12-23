@@ -14,7 +14,7 @@ from collections.abc import Iterator
 from typing import Final
 
 from docsearch.text.languages import builtin_packs
-from docsearch.text.normalize import Normalizer
+from docsearch.text.normalize import Normalizer, to_nfc
 
 MIN_LONG_WORD: Final = 4
 
@@ -23,9 +23,24 @@ _WORD_RE: Final = re.compile(r"\w+")
 _OCR_CONFUSIONS: Final = str.maketrans({"0": "o", "1": "l", "i": "l", "5": "s", "8": "b"})
 
 
+class _FoldTable(dict[int, str]):
+    """The folded form of each character, worked out once: the rules fold the same lines often.
+
+    Holds single characters only, never document text.
+    """
+
+    def __missing__(self, code: int) -> str:
+        folded = _NORMALIZER.normalize_for_search(chr(code))
+        self[code] = folded
+        return folded
+
+
+_FOLD_TABLE: Final = _FoldTable()
+
+
 def fold(text: str) -> str:
     """Accents removed, lower case, fold map applied. Same length as the NFC input."""
-    return _NORMALIZER.normalize_for_search(text)
+    return to_nfc(text).translate(_FOLD_TABLE)
 
 
 def tokens(text: str) -> list[str]:

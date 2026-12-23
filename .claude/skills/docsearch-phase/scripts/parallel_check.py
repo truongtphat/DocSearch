@@ -4,8 +4,9 @@
 
 The steps and the pytest markers are read from ``check.ps1``, so both run the same tests. Each
 pytest step is cut by file into chunks. Two steps never share a process: a Qt timer left by a GUI
-test would touch the data folder of a later non-GUI test. The files that start real OCR workers
-(``QUIET_FILES``) run last, with nothing beside them. Prints one line per part, and the end
+test would touch the data folder of a later non-GUI test. The files with time limits
+(``QUIET_FILES``: real OCR workers, a started program) run last, with nothing beside them.
+Prints one line per part, and the end
 of the output of a failed part. Exit codes: 0 all passed, 1 a part failed, 2 bad arguments or
 ``check.ps1`` could not be read. Stdlib only.
 """
@@ -37,7 +38,7 @@ QUIET_FILES = frozenset(
         "pass_two_recovery",
         "pause_survives_index",
     )
-)
+) | {"tests/test_smoke_mcp.py"}  # starts the program and gives it 30 s to exit
 STEP = re.compile(r'^\s*@\("([^"]+)",\s*\$(py|linter),\s*@\(([^)]*)\)\),?\s*$', re.MULTILINE)
 PASSED = re.compile(r"(\d+) passed")
 NOTHING_SELECTED = 5  # pytest: no test of this chunk has the marker

@@ -101,11 +101,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 ### Contracts
 
-- [ ] **M15-T08 · Contract reader**
+- [x] **M15-T08 · Contract reader**
   - **Files:** `src/docsearch/fields/contracts/`, tests
   - **Depends on:** M15-T03, M15-T05
   - **Do:** number and title, signing date, parties (Bên A / Bên B and named roles), value and currency, start and end dates (also "12 tháng kể từ ngày ký", kept as written, not computed), the payment-terms passage; appendices are marked as such.
   - **Done when:** contract targets of the gate met on the tuning families for PDF, scan and Word; held-out numbers are reported but not used to change rules; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-23 – contract fields with page, passage and level; tuning families recall 1.00 (text, Word) and 0.96 (scans), no wrong sure value; held-out families, measured once: recall 0.15 (scans 0.10), 3 of 18 sure values wrong, 2 of 3 families not recognised, so M15-T20 was added → D-114, D-115
+
+- [ ] **M15-T20 · Wider contract layouts and rules**
+  - **Files:** `src/docsearch_testkit/contract_*.py`, `src/docsearch/fields/`, tests
+  - **Depends on:** M15-T08
+  - **Do:** at least 6 more tuning families with varied titles, labels, numbering, party layouts and bilingual text, from general knowledge of Vietnamese contracts; a new gate set of at least 3 families that is guarded like the held-out ones and measured only in M15-T18; wider rules for the type decision and every field. Then the owner's check sheet (D-115).
+  - **Done when:** contract targets of the gate met on all tuning families for PDF, scan and Word; look-alikes still refused; the held-out figures are measured once afterwards and reported; the gate set is not measured; the sheet is ready for the owner; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T09 · Contract service and command**
@@ -170,7 +177,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T16 · Real-document measurement and speed**
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
-  - **Depends on:** M15-T14
+  - **Depends on:** M15-T14, M15-T20
   - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -184,13 +191,13 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19
-  - **Do:** run skill `docsearch-milestone-gate` against the gate above; the held-out layouts are measured here.
+  - **Depends on:** M15-T01 … M15-T17, M15-T19, M15-T20
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T20 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
 
 ## Inputs from the owner
 
 - [x] D-114 confirmed (2026-12-23).
-- Check the fields of about 15 real contracts on an Excel sheet. M15-T03 builds the sheet tool; the sheet itself is made after M15-T08, when it can be filled in with what DocSearch read, so the owner mostly ticks right or wrong. Needed for M15-T16.
+- Check the fields of about 15 real contracts on an Excel sheet. M15-T03 builds the sheet tool; the sheet itself is made after M15-T20, when it can be filled in with what DocSearch read, so the owner mostly ticks right or wrong. Needed for M15-T16.
 - Real invoice PDFs with their XML (same request as M13) – without them the invoice targets are proven on synthetic layouts only, and the gate result says so.

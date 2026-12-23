@@ -185,19 +185,23 @@ def lease(rng: random.Random) -> Draft:
         f"Lập tại Thành phố Ví Dụ, ngày {signed_text.text}.",
         date_field(SIGNING_DATE, signed_text),
     )
+    lessor = corpus.company_name(rng)
     party_block(
         b,
         "BÊN CHO THUÊ",
-        corpus.company_name(rng),
+        lessor,
         corpus.fake_mst(rng),
         corpus.address(rng),
         index=0,
         tax_first=True,
     )
+    lessee = corpus.company_name(rng)
+    while lessee == lessor:  # nobody leases from themselves
+        lessee = corpus.company_name(rng)
     party_block(
         b,
         "BÊN THUÊ",
-        corpus.company_name(rng),
+        lessee,
         corpus.fake_mst(rng),
         corpus.address(rng),
         index=1,

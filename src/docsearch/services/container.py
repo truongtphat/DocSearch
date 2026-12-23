@@ -14,6 +14,7 @@ from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers
 from docsearch.fields.base import DocumentReaderRegistry
+from docsearch.fields.contracts import ContractReader
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.availability import unavailable_reason
@@ -143,14 +144,14 @@ def build_container(settings: Settings) -> Container:
 
 
 def build_field_pass() -> FieldPass:
-    """Pass 3 (M15-T07) with its readers, on the real index. M15-T08 registers its reader here.
+    """Pass 3 (M15-T07) with its readers, on the real index. The contract reader is M15-T08.
 
     The stop test is the daemon's stop request or OCR paused, so the pass leaves the PC alone
     exactly when OCR does.
     """
     return FieldPass(
         open_default_index,
-        DocumentReaderRegistry(()),
+        DocumentReaderRegistry((ContractReader(),)),
         should_stop=stop_or_paused(open_default_index),
     )
 

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T08 Contract reader · v0.57.0
+- What: the first document reader. It reads title, number, signing date, parties with tax codes, value and currency, start and end dates, duration and payment terms of a contract, and the main contract's number of an appendix, each with its page, passage and a level. Tuning layouts: recall 1.00 for text and Word, 0.96 for scans, no wrong sure value. Layouts held out from rule writing: recall 0.15 (scans 0.10) and 3 of 18 sure values wrong, so wider layouts and rules follow in M15-T20. The check tool runs the program-start test without other load.
+- Files: `src/docsearch/fields/contracts/`, `src/docsearch/fields/matching.py`, `src/docsearch/domain/document_lists.py`, `src/docsearch/services/container.py`, `src/docsearch_testkit/contract_tuning.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, tests.
+- Decisions: D-114, D-115.
+
 ## 2026-12-23 · M15-T07 Field pass in the background indexer · v0.56.0
 - What: a third step after scanning and OCR reads document fields from the stored text, one file per transaction, at most 40 pages each. It stops with the indexer or when OCR is paused and resumes without repeats; a failed read is noted by reason and leaves the file searchable. Answers are kept while a removed file's text is kept, and while a folder is offline. The `index` command runs the step too. No reader is registered yet, so nothing changes for users. The brief template now runs the import-rule tests.
 - Files: `src/docsearch/services/field_pass*.py`, `src/docsearch/services/daemon*.py`, `src/docsearch/index/field_pass_queries.py`, `src/docsearch/index/field_answers.py`, `src/docsearch/cli/commands/index_cmd.py`, `docs/architecture.md`, `.claude/skills/docsearch-phase/brief-template.md`, tests.

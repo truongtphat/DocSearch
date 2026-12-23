@@ -19,12 +19,17 @@ from docsearch.domain.document_fields import DocumentRecord, DocumentType
 # Field names of the reader (lower snake case, as in ReadField.name).
 TITLE = "title"
 CONTRACT_NUMBER = "contract_number"
+APPENDIX_OF = "appendix_of"
 SIGNING_DATE = "signing_date"
+START_DATE = "start_date"
 END_DATE = "end_date"
+DURATION = "duration"
 CONTRACT_VALUE = "contract_value"
 CURRENCY = "currency"
+PARTY_ROLE = "party_role"
 PARTY_NAME = "party_name"
 PARTY_TAX_CODE = "party_tax_code"
+PAYMENT_TERMS = "payment_terms"
 
 
 class ListSort(StrEnum):
