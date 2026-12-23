@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · No false "No matches." while typing · v0.51.1
+
+- The Search tab said "No matches." as soon as text was typed, before Enter started a search. The message now shows only after a search that found nothing, and goes away when the text is changed.
+- Files: `gui/views/search_messages.py`, `tests/gui/test_search_messages.py`, `docs/img/gui/readme-demo.gif`.
+
 ## 2026-12-23 · New README pictures and demo GIFs
 
 - The README and features pictures and both demo GIFs show a small fictional office archive (contracts, reports, a signed scan read by OCR) instead of the test corpus, at a higher resolution.

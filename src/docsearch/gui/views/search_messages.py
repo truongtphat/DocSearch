@@ -34,11 +34,12 @@ def message_text(search: SearchViewModel, catalog: Catalog) -> str:
 
 
 def results_message(search: SearchViewModel, catalog: Catalog) -> str:
-    """The count of a typed search, or nothing for a blank query."""
+    """The count of a typed search; nothing for a blank query or a text not searched yet."""
     if not search.query.strip():
         return ""
     if search.total == 0:
-        return catalog.t("results.none")
+        # Before the search runs (Enter), nothing is known about the new text.
+        return "" if search.pending else catalog.t("results.none")
     if search.showing_groups:
         return catalog.t(
             pair_key("search.found_files", search.total, search.total_hits),
