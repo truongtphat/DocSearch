@@ -16,6 +16,8 @@ from typing import Self
 from docsearch.index.agent_repository import AgentActivityRepository, AgentClientRepository
 from docsearch.index.bookkeeping import FailureRepository, RunRepository
 from docsearch.index.db import IndexDatabaseError, TransactionError
+from docsearch.index.field_answers import FieldAnswerRepository
+from docsearch.index.field_repository import FieldRepository
 from docsearch.index.invoice_repository import InvoiceRepository
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
 from docsearch.index.saved_searches import SavedSearchRepository
@@ -48,7 +50,10 @@ class UnitOfWork:
         self.saved = SavedSearchRepository(conn)
         self.agents = AgentClientRepository(conn)
         self.activity = AgentActivityRepository(conn)
-        self.invoices = InvoiceRepository(conn, _default_fold() if fold is None else fold)
+        party_fold = _default_fold() if fold is None else fold
+        self.invoices = InvoiceRepository(conn, party_fold)
+        self.fields = FieldRepository(conn, party_fold)
+        self.field_answers = FieldAnswerRepository(conn)
 
     def __enter__(self) -> Self:
         if self._conn.in_transaction:

@@ -85,12 +85,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tests for each form, for OCR confusions (O/0, l/1, lost accents) that lower the level and never change a value silently, and for competing values; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – finders for dates, amounts, amounts in words, tax codes, numbers and parties with exact positions and doubts, and the sure/check rule; every tuning truth value found, no undoubted wrong value under OCR noise; on 32 real files dates in all, exactly two parties in 14 (weak point, unverified) → D-114
 
-- [ ] **M15-T06 · Tables for records, fields and answers**
+- [x] **M15-T06 · Tables for records, fields and answers**
   - **Files:** `src/docsearch/index/migrations/0013_document_fields.sql`, `src/docsearch/index/field_repository.py`, `docs/architecture.md` §4, tests
   - **Depends on:** M15-T01
   - **Do:** records (one per file, cascade), their fields, and people's answers keyed by content hash and field; sort and range keys as in 0011; filtered paging and totals per currency; a note of which files were read with which rules version. (The combined invoice list moved to M15-T13, where the invoice fields exist.)
   - **Done when:** migration test from version 12 with data kept; round trip exact; answers survive replacing a record with the same hash; EXPLAIN QUERY PLAN uses the indexes; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – migration 0013 with records, fields, parties, answers (kept by content hash with the value seen) and read notes; filtered lists and exact totals of settled values only; upgrade from version 12 keeps all data → D-114
 
 - [ ] **M15-T07 · Field pass in the background indexer**
   - **Files:** `src/docsearch/services/field_pass.py`, `src/docsearch/services/daemon*.py`, `src/docsearch/services/status.py`, tests

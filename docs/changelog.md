@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T06 Tables for records, fields and answers · v0.55.0
+- What: migration 0013 with one record per file, its fields as read, the parties, people's answers kept by content hash together with the value they saw, and a note of which files were read with which rules. Lists, filters and exact totals per currency; a total counts an amount only when the amount and its currency are settled. An amount that cannot be summed exactly keeps its record and stays out of totals.
+- Files: `src/docsearch/index/field_*.py`, `src/docsearch/index/migrations/0013_document_fields.sql`, `src/docsearch/domain/document_lists.py`, `docs/architecture.md`, tests.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T05 Value finders and certainty · v0.54.0
 - What: finders for dates, amounts, amounts in words, tax codes, document numbers and parties, each with its exact position and its doubts, and the rule that decides `sure` or `check` (any doubt, a competing value or an unconfirmed scan gives `check`). Two review rounds after counts on real files: ordinary words with "đồng" are no money, names above address lines and in table layouts are read, very long lines stay fast. The combined XML + PDF invoice list moved from M15-T06 to M15-T13.
 - Files: `src/docsearch/fields/finders/`, `src/docsearch/fields/certainty.py`, `src/docsearch/text/numbers.py` (moved out of `finance.py`), tests.

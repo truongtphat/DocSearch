@@ -1,0 +1,178 @@
+"""Lists, filters and totals of document records (M15-T06): domain values only, no SQL.
+
+Each list is about one document type. The list columns come from the effective field values
+(answers applied); ``LIST_FIELDS`` names the fields of each type that fill them. A type with no
+entry has no list columns yet, so its records show empty cells. An invoice gets its entry in
+M15-T13.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+from decimal import Decimal
+from enum import StrEnum
+from types import MappingProxyType
+
+from docsearch.domain.document_fields import DocumentRecord, DocumentType
+
+# Field names of the reader (lower snake case, as in ReadField.name).
+TITLE = "title"
+CONTRACT_NUMBER = "contract_number"
+SIGNING_DATE = "signing_date"
+END_DATE = "end_date"
+CONTRACT_VALUE = "contract_value"
+CURRENCY = "currency"
+PARTY_NAME = "party_name"
+PARTY_TAX_CODE = "party_tax_code"
+
+
+class ListSort(StrEnum):
+    """Order of a document list. NULLs come last in every order; the record id breaks ties."""
+
+    DATE_DESC = "date_desc"
+    DATE_ASC = "date_asc"
+    VALUE_DESC = "value_desc"
+    VALUE_ASC = "value_asc"
+    END_ASC = "end_asc"
+
+
+class ReadOutcome(StrEnum):
+    """What a read of a file gave. Stored in ``field_reads.outcome``: never rename a value."""
+
+    RECORD = "record"
+    NONE = "none"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True, slots=True)
+class ListFields:
+    """Which reader field fills each list column of a document type.
+
+    Attributes:
+        title, number, main_date, end_date, value, currency: Field names of the reader.
+        party_name, party_tax_code: Field names of the repeated party fields.
+    """
+
+    title: str
+    number: str
+    main_date: str
+    end_date: str
+    value: str
+    currency: str
+    party_name: str
+    party_tax_code: str
+
+
+CONTRACT_LIST_FIELDS = ListFields(
+    title=TITLE,
+    number=CONTRACT_NUMBER,
+    main_date=SIGNING_DATE,
+    end_date=END_DATE,
+    value=CONTRACT_VALUE,
+    currency=CURRENCY,
+    party_name=PARTY_NAME,
+    party_tax_code=PARTY_TAX_CODE,
+)
+
+LIST_FIELDS: MappingProxyType[DocumentType, ListFields] = MappingProxyType(
+    {DocumentType.CONTRACT: CONTRACT_LIST_FIELDS}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentCriteria:
+    """Filters of a document list. Every filter is optional; all given ones must match.
+
+    Attributes:
+        doc_type: The type listed; the lists never mix types.
+        party: Part of a party name, accents and case ignored; the same party must also match
+            ``tax_code`` when both are given.
+        tax_code: Tax code of a party, spaces ignored.
+        date_from, date_to: Main date (signing date) range, both inclusive.
+        end_from, end_to: End date range, both inclusive.
+        value_min, value_max: Value range, both inclusive.
+        currency: Currency code.
+        needs_checking: Only records with a field still to check.
+    """
+
+    doc_type: DocumentType = DocumentType.CONTRACT
+    party: str | None = None
+    tax_code: str | None = None
+    date_from: date | None = None
+    date_to: date | None = None
+    end_from: date | None = None
+    end_to: date | None = None
+    value_min: Decimal | None = None
+    value_max: Decimal | None = None
+    currency: str | None = None
+    needs_checking: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentSummary:
+    """One row of a document list. Values are the effective values (answers applied).
+
+    Attributes:
+        value_settled: True when the value may enter totals.
+        check_count: Fields still to check; 0 when all are read sure or answered.
+    """
+
+    id: int
+    file_id: int
+    doc_type: DocumentType
+    title: str | None
+    number: str | None
+    main_date: date | None
+    end_date: date | None
+    currency: str | None
+    value: Decimal | None
+    value_settled: bool
+    check_count: int
+
+
+@dataclass(frozen=True, slots=True)
+class DocumentTotals:
+    """Totals of one currency. Only settled values are summed.
+
+    Attributes:
+        currency: Currency code.
+        count: Records whose settled value is in ``total``.
+        total: Exact sum of the settled values.
+        to_check: Records with a value in this currency that is not settled yet.
+    """
+
+    currency: str
+    count: int
+    total: Decimal
+    to_check: int
+
+
+@dataclass(frozen=True, slots=True)
+class StoredDocument:
+    """A stored record with its file. ``record`` carries the answers applied to the read values.
+
+    Attributes:
+        id: Record id.
+        file_id: The file the record describes.
+        content_hash: The file's content hash when it was read.
+        record: The record, fields with their answers.
+    """
+
+    id: int
+    file_id: int
+    content_hash: str
+    record: DocumentRecord
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadFile:
+    """A file that has to be read again: new, changed content, or read by older rules.
+
+    Attributes:
+        file_id: The file id.
+        content_hash: The content hash the file has now.
+    """
+
+    file_id: int
+    content_hash: str
