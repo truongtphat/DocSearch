@@ -125,16 +125,31 @@ class ContractPage:
 
 
 @dataclass(frozen=True, slots=True)
+class ContractCopy:
+    """Another file of the same contract (a copy, M15-T22).
+
+    Attributes:
+        id: Contract ID of that file.
+        path: Path of that file.
+    """
+
+    id: int
+    path: Path
+
+
+@dataclass(frozen=True, slots=True)
 class ContractDetail:
-    """One contract in full: its stored record and the row of its list columns.
+    """One contract in full: its stored record, the row of its list columns, its copies.
 
     Attributes:
         stored: The record with its fields and their answers.
         row: The same values a list shows, for this contract.
+        copies: The other files of the same contract, by ID; empty when there are none.
     """
 
     stored: StoredDocument
     row: ContractRow
+    copies: tuple[ContractCopy, ...] = ()
 
     @property
     def path(self) -> Path:

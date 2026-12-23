@@ -20,6 +20,7 @@ import typer
 from docsearch.cli.commands.invoices_print import amount_text
 from docsearch.cli.output import JSON_SCHEMA_VERSION, print_table
 from docsearch.domain.contract_query import (
+    ContractCopy,
     ContractDetail,
     ContractPage,
     ContractQuery,
@@ -38,10 +39,12 @@ LIST_HEADERS: tuple[str, ...] = (
     "Cur",
     "Ends",
     "To check",
+    "Copies",
 )
 NO_CELL = "-"
 UNSETTLED_MARK = " ?"
 UNSETTLED_LINE = "? = not settled yet: the value is left out of the totals until it is checked."
+COPIES_LINE = "Copies of the same contract count once in the totals."
 
 
 def _iso(day: date | None) -> str | None:
@@ -81,6 +84,7 @@ def _list_cells(row: ContractRow) -> list[object]:
         _or_dash(item.currency),
         _or_dash(_iso(item.end_date)),
         item.check_count,
+        _or_dash(str(item.copies) if item.copies else None),
     ]
 
 
@@ -100,8 +104,13 @@ def _has_unsettled(page: ContractPage) -> bool:
     )
 
 
+def _holds_copies(page: ContractPage, totals: tuple[DocumentTotals, ...]) -> bool:
+    """True when a row of the page or the totals has a copy of its contract."""
+    return any(row.summary.copies for row in page.items) or any(line.copies for line in totals)
+
+
 def print_list_text(page: ContractPage, totals: tuple[DocumentTotals, ...]) -> None:
-    """The table of one page, the mark explained when used, the range and the totals."""
+    """The table of one page, the marks explained when used, the range and the totals."""
     if page.total == 0:
         typer.echo("No contracts match the filters.")
         return
@@ -115,6 +124,8 @@ def print_list_text(page: ContractPage, totals: tuple[DocumentTotals, ...]) -> N
         typer.echo(f"Showing {first}\u2013{last} of {page.total} contracts.")
     for line in totals:
         typer.echo(totals_line(line))
+    if _holds_copies(page, totals):
+        typer.echo(COPIES_LINE)
 
 
 def query_dict(query: ContractQuery, sort_name: str) -> dict[str, Any]:
@@ -152,6 +163,7 @@ def contract_row(row: ContractRow) -> dict[str, Any]:
         "value_settled": item.value_settled,
         "to_check": item.check_count,
         "appendix_of": row.appendix_of,
+        "copies": item.copies,
     }
 
 
@@ -202,6 +214,7 @@ def detail_dict(detail: ContractDetail) -> dict[str, Any]:
     record = detail.stored.record
     data = contract_row(detail.row)
     data["source"] = record.source.value
+    data["copy_files"] = [str(copy.path) for copy in detail.copies]
     data["fields"] = [field_dict(field) for field in record.fields]
     return data
 
@@ -219,13 +232,24 @@ def _field_line(field: DocumentField) -> str:
     return f"  {label}: {value}   page {read.page}   {_state_word(field)}"
 
 
+def _print_copies(copies: tuple[ContractCopy, ...]) -> None:
+    """``Copies:`` with one path per line, or ``Copies: -`` when the contract has none."""
+    if not copies:
+        typer.echo(f"Copies: {NO_CELL}")
+        return
+    typer.echo("Copies:")
+    for copy in copies:
+        typer.echo(f"  {copy.path}")
+
+
 def print_detail_text(detail: ContractDetail) -> None:
-    """The number, the title, the file, then one line per field with its page and state."""
+    """The number, the title, the file, the copies, then one line per field with its page."""
     item = detail.row.summary
     typer.echo(f"Contract {item.id}")
     typer.echo(f"Number: {_or_dash(item.number)}")
     typer.echo(f"Title: {_or_dash(item.title)}")
     typer.echo(f"File: {detail.path}")
+    _print_copies(detail.copies)
     typer.echo("Fields:")
     for field in detail.stored.record.fields:
         typer.echo(_field_line(field))

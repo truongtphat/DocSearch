@@ -10,8 +10,8 @@ Nothing here logs: field values are private.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Mapping, Sequence
-from datetime import date, datetime
+from collections.abc import Callable, Mapping
+from datetime import datetime
 
 from docsearch.domain.document_fields import (
     DocumentField,
@@ -33,26 +33,30 @@ from docsearch.domain.document_lists import (
 )
 from docsearch.index import field_list_queries
 from docsearch.index.codec import inserted_row_id, to_db_time
+from docsearch.index.copy_keys import copy_key
+from docsearch.index.copy_queries import copy_pairs
 from docsearch.index.db import IndexDatabaseError, TransactionError
 from docsearch.index.field_answers import FieldAnswerRepository, SavedAnswer, apply_answer
 from docsearch.index.field_filters import FieldCriteria
 from docsearch.index.field_pass_queries import UNREAD_FROM, unread_params
+from docsearch.index.field_record_params import (
+    LIST_COLUMN_COUNT,
+    LIST_COLUMNS,
+    UPDATE_LIST,
+    list_params,
+    party_params,
+)
 from docsearch.index.field_rows import (
     FIELD_COLUMNS,
-    ListColumns,
-    PartyRow,
     columns_of,
     field_params,
     party_rows,
     read_from_row,
 )
 
-_LIST_COLUMNS = (
-    "title, number, main_date, end_date, currency, value, value_minor, value_settled, check_count"
-)
 _INSERT_RECORD = (
     "INSERT INTO document_records (file_id, content_hash, doc_type, source, rules_version, "
-    f"{_LIST_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    f"{LIST_COLUMNS}) VALUES ({', '.join('?' for _ in range(5 + LIST_COLUMN_COUNT))})"
 )
 _INSERT_FIELD = (
     f"INSERT INTO document_fields (record_id, {', '.join(FIELD_COLUMNS)}) "
@@ -69,15 +73,11 @@ _SELECT_FIELDS = (
     f"SELECT {', '.join(FIELD_COLUMNS)} FROM document_fields WHERE record_id = ? "
     "ORDER BY name, position"
 )
-_SELECT_LIST = f"SELECT {_LIST_COLUMNS} FROM document_records WHERE id = ?"
+_SELECT_LIST = f"SELECT {LIST_COLUMNS} FROM document_records WHERE id = ?"
 _SELECT_PARTIES = (
     "SELECT position, name_key, tax_key FROM document_parties WHERE record_id = ? ORDER BY position"
 )
 _UNREAD = f"SELECT f.id, f.hash {UNREAD_FROM} AND f.id > ? ORDER BY f.id LIMIT ?"
-_UPDATE_LIST = (
-    "title = ?, number = ?, main_date = ?, end_date = ?, currency = ?, value = ?, "
-    "value_minor = ?, value_settled = ?, check_count = ?"
-)
 _UPSERT_READ = (
     "INSERT INTO field_reads (file_id, content_hash, rules_version, outcome, reason, read_at) "
     "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(file_id) DO UPDATE SET "
@@ -110,6 +110,7 @@ class FieldRepository:
         fields = LIST_FIELDS.get(record.doc_type)
         columns = columns_of(effective, fields)
         parties = party_rows(effective, fields, self._fold)
+        key = copy_key(effective, columns, parties, self._fold)
         try:
             cursor = self._conn.execute(
                 _INSERT_RECORD,
@@ -119,7 +120,7 @@ class FieldRepository:
                     record.doc_type.value,
                     record.source.value,
                     record.rules_version,
-                    *_list_params(columns),
+                    *list_params(columns, key),
                 ),
             )
             record_id = inserted_row_id(cursor)
@@ -127,7 +128,7 @@ class FieldRepository:
                 _INSERT_FIELD,
                 [field_params(record_id, item.read) for item in record.fields],
             )
-            self._conn.executemany(_INSERT_PARTY, _party_params(record_id, parties))
+            self._conn.executemany(_INSERT_PARTY, party_params(record_id, parties))
         except sqlite3.Error as exc:
             raise IndexDatabaseError("cannot store the document record") from exc
         return record_id
@@ -184,18 +185,19 @@ class FieldRepository:
         fields = LIST_FIELDS.get(record.doc_type)
         columns = columns_of(record, fields)
         parties = party_rows(record, fields, self._fold)
+        key = copy_key(record, columns, parties, self._fold)
         old_columns = self._conn.execute(_SELECT_LIST, (record_id,)).fetchone()
         old_parties = self._conn.execute(_SELECT_PARTIES, (record_id,)).fetchall()
         new_parties = [(item.position, item.name_key, item.tax_key) for item in parties]
         same_parties = [tuple(row) for row in old_parties] == new_parties
-        if tuple(old_columns) == _list_params(columns) and same_parties:
+        if tuple(old_columns) == list_params(columns, key) and same_parties:
             return False
         self._conn.execute(
-            f"UPDATE document_records SET {_UPDATE_LIST} WHERE id = ?",
-            (*_list_params(columns), record_id),
+            f"UPDATE document_records SET {UPDATE_LIST} WHERE id = ?",
+            (*list_params(columns, key), record_id),
         )
         self._conn.execute("DELETE FROM document_parties WHERE record_id = ?", (record_id,))
-        self._conn.executemany(_INSERT_PARTY, _party_params(record_id, parties))
+        self._conn.executemany(_INSERT_PARTY, party_params(record_id, parties))
         return True
 
     def note_read(
@@ -243,6 +245,10 @@ class FieldRepository:
         """Per currency: settled count and exact sum, and how many values wait to be checked."""
         return field_list_queries.totals(self._conn, self._sql(criteria))
 
+    def copies_of(self, record_id: int) -> tuple[tuple[int, int], ...]:
+        """(record id, file id) of the other copies of a record, by record id."""
+        return copy_pairs(self._conn, record_id)
+
     def _sql(self, criteria: DocumentCriteria) -> FieldCriteria:
         return field_list_queries.sql_criteria(criteria, self._fold)
 
@@ -268,26 +274,3 @@ def _answer_for(
     """The answer that applies to ``read`` now, or None."""
     stored = saved.get(read.key)
     return None if stored is None else apply_answer(read, stored)
-
-
-def _list_params(columns: ListColumns) -> tuple[object, ...]:
-    """The list column values in the order of ``_LIST_COLUMNS``."""
-    return (
-        columns.title,
-        columns.number,
-        _day_text(columns.main_date),
-        _day_text(columns.end_date),
-        columns.currency,
-        None if columns.value is None else str(columns.value),
-        columns.value_minor,
-        1 if columns.value_settled else 0,
-        columns.check_count,
-    )
-
-
-def _party_params(record_id: int, parties: Sequence[PartyRow]) -> list[tuple[object, ...]]:
-    return [(record_id, item.position, item.name_key, item.tax_key) for item in parties]
-
-
-def _day_text(day: date | None) -> str | None:
-    return None if day is None else day.isoformat()

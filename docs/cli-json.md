@@ -409,18 +409,21 @@ One contract of a list, as the items of `contracts`. The same keys start the Con
 | `currency` | string or null | Currency code, for example `VND`. |
 | `value_settled` | boolean | `true` when the value and its currency are settled and count in the totals. |
 | `to_check` | integer | Number of fields still to check. |
+| `copies` | integer | Number of other files holding a copy of this contract (the same contract in another file, for example a Word file and a scan); `0` when there is none. Every file stays a row. |
 | `appendix_of` | string or null | Number of the contract this appendix belongs to, as written. |
 
 ### Contract totals
 
-One currency of the totals of a list. Only settled values are summed.
+One currency of the totals of a list. Only settled values are summed. A contract and its copies
+count once: a group of copies counts once when one of its files has a settled value, and waits
+once (in `to_check`) when none has.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `currency` | string | Currency code. |
-| `count` | integer | Number of contracts whose settled value is in `total`. |
-| `total` | string | Sum of the settled values (exact decimal). |
-| `to_check` | integer | Number of contracts with a value in this currency that is not settled yet. |
+| `count` | integer | Number of contracts (copies counted once) whose settled value is in `total`. |
+| `total` | string | Sum of the settled values, each contract once (exact decimal). |
+| `to_check` | integer | Number of contracts (copies counted once) with a value in this currency that is not settled yet. |
 
 ### Contract detail
 
@@ -440,8 +443,10 @@ the meaning of Contract row; the others are listed here too:
 | `currency` | string or null | Currency code. |
 | `value_settled` | boolean | `true` when the value counts in the totals. |
 | `to_check` | integer | Number of fields still to check. |
+| `copies` | integer | Number of other files holding a copy of this contract; `0` when there is none. |
 | `appendix_of` | string or null | Number of the contract this appendix belongs to. |
 | `source` | string | Where the text came from: `text` (text layer), `word` (Word file) or `scan` (OCR). |
+| `copy_files` | array | Paths (strings) of the other files holding a copy of this contract; empty when there are none. |
 | `fields` | array | Every field read from the contract. Each item has the keys of Contract field. |
 
 ### Contract field

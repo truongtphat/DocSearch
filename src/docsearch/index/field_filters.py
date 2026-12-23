@@ -22,11 +22,6 @@ _ORDER: dict[ListSort, str] = {
     ListSort.END_ASC: "(r.end_date IS NULL), r.end_date, r.id",
 }
 
-_TOTALS_ROWS = (
-    "SELECT r.currency, r.value_settled, r.value_minor FROM document_records r "
-    "WHERE {where} AND r.currency IS NOT NULL AND r.value IS NOT NULL"
-)
-
 
 @dataclass(frozen=True, slots=True)
 class FieldCriteria:
@@ -108,8 +103,3 @@ def _add_day(parts: list[str], params: list[object], condition: str, day: date |
 def order_clause(sort: ListSort) -> str:
     """The ``ORDER BY`` terms for ``sort``; NULLs last; the record id breaks ties."""
     return _ORDER[sort]
-
-
-def totals_rows_sql(where: str) -> str:
-    """Statement for the totals: one row per record with a currency and a value."""
-    return _TOTALS_ROWS.format(where=where)

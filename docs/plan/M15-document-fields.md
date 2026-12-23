@@ -136,9 +136,16 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tests: each action and its undo, survival of a re-index, a changed file asks again, originals untouched; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – confirm, correct, reject and undo through one service and the fields command; answers used at once by lists, totals and export, kept through a real re-index and newer rules, dropped when the content changes; party answers apply only to the value seen; the contract reader takes about a third of the time → D-114, D-116
 
+- [x] **M15-T22 · Copies of a contract count once**
+  - **Files:** `src/docsearch/index/`, `src/docsearch/services/contracts.py`, `src/docsearch/services/contract_export.py`, `src/docsearch/cli/commands/contracts_print.py`, `docs/cli-json.md`, tests
+  - **Depends on:** M15-T09, M15-T10
+  - **Do:** mark records with the same number, parties, value and currency, or the same content, as copies; every file stays a row with its number of copies; totals count a contract once (D-117).
+  - **Done when:** copies tested in list, show, totals, export and JSON, also after an answer and its undo; upgrade from version 13 keeps records and answers; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – 2026-12-24 – files with the same number, parties, value and currency, or the same content, are copies; every file stays a row with its number of copies and the totals count the contract once; upgrade tested with the real field pass → D-117
+
 - [ ] **M15-T11 · Contracts in the app**
   - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/i18n/`, tests
-  - **Depends on:** M15-T09, M15-T10
+  - **Depends on:** M15-T09, M15-T10, M15-T22
   - **Do:** the Invoices | Contracts switch, list and filters, detail with levels, jump to the marked passage, Confirm / Correct / Reject / Undo by mouse and keyboard; VI and EN plain words.
   - **Done when:** view-model and page tests; CLI = app parity test; the M14 feature-map test passes with the new entries; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -198,7 +205,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19, M15-T20, M15-T21
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T22
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

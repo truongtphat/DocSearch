@@ -129,6 +129,8 @@ class DocumentSummary:
     Attributes:
         value_settled: True when the value may enter totals.
         check_count: Fields still to check; 0 when all are read sure or answered.
+        copies: How many other records of the whole index are copies of this one (0 = none),
+            also when a filter hides them (M15-T22).
     """
 
     id: int
@@ -142,23 +144,27 @@ class DocumentSummary:
     value: Decimal | None
     value_settled: bool
     check_count: int
+    copies: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class DocumentTotals:
-    """Totals of one currency. Only settled values are summed.
+    """Totals of one currency. Only settled values are summed; a contract counts once.
 
     Attributes:
         currency: Currency code.
-        count: Records whose settled value is in ``total``.
-        total: Exact sum of the settled values.
-        to_check: Records with a value in this currency that is not settled yet.
+        count: Contracts whose settled value is in ``total``.
+        total: Exact sum of the settled values, each contract once.
+        to_check: Contracts with a value in this currency that is not settled yet.
+        copies: Records with a value in this currency left out of the sums because a copy of
+            the same contract counts for them (M15-T22).
     """
 
     currency: str
     count: int
     total: Decimal
     to_check: int
+    copies: int = 0
 
 
 @dataclass(frozen=True, slots=True)

@@ -941,3 +941,10 @@ Template:
 - **Decision:** for party role, name and tax code an answer applies only while the value read is the value the person saw. Otherwise the field is shown for checking again. Single fields keep their behaviour.
   - Rejected: moving the answer to the position that now holds the value (a stored answer would then live under another key than the field it is shown at).
 - **Consequences:** after a rules change a few party answers may have to be given again. A wrong pair of name and tax code cannot arise from an old answer.
+
+## D-117 · Copies of the same contract count once in the totals
+- **Date:** 2026-12-24 · **Status:** Accepted (owner). Extends D-114.
+- **Context:** the same contract often exists twice, as a Word file and as a signed scan. Each file is one record, so the contract totals counted the value twice.
+- **Decision:** two contract records are copies when the contract number, all parties, the value and the currency match (values in use, answers applied; case, accents and spaces in number and names ignored). Files with the same content are copies too, also when no number was read. Every file stays a row and shows how many copies it has; the totals count the contract once, and a sure or confirmed copy settles it.
+  - Rejected: counting every file (totals too high); matching on fewer or on similar values (a different contract could silently vanish from the totals).
+- **Consequences:** a misread letter in a scan keeps two files apart until the value is corrected, so such a pair still counts twice. New task M15-T22 before the contracts screen (M15-T11); migration 0014 makes the next field pass read every file again.

@@ -31,11 +31,13 @@ from tests.support.contract_index import (
     answer_field,
     index_contracts,
     settled_record_ids,
+    truth_copy_counts,
 )
 from tests.support.invoice_index import Connect, migrated_connector
 
 ALL = ContractQuery(limit=1000)
-PATH_COLUMN = 11
+PATH_COLUMN = 12  # the File column: after the Copies column (M15-T22) it moved from 11 to 12
+COPIES_COLUMN = 10
 TITLE_COLUMN = 2
 
 
@@ -147,6 +149,20 @@ def test_amounts_are_numbers_and_dates_are_date_cells(
             assert isinstance(row[3], datetime) and row[3].date() == item.signing_date
         if item.end_date is not None:
             assert isinstance(row[4], datetime) and row[4].date() == item.end_date
+
+
+def test_copies_column_counts_the_other_files_of_the_contract(
+    service: ContractService, known: tuple[KnownContract, ...], tmp_path: Path
+) -> None:
+    target = tmp_path / "copies.xlsx"
+    service.export_xlsx(ALL, target)
+    rows = _contract_rows(target)
+    expected = truth_copy_counts(known)
+
+    assert len(rows) == len(known)
+    for item in known:
+        assert rows[str(item.path)][COPIES_COLUMN] == expected[item.record_id]
+    assert any(count == 1 for count in expected.values())
 
 
 def test_fields_sheet_has_every_field_with_its_typed_value(

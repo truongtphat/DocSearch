@@ -10,9 +10,11 @@ in ``contract_export.py``. Nothing here logs: contract text is private.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
+from dataclasses import replace
 from pathlib import Path
 
 from docsearch.domain.contract_query import (
+    ContractCopy,
     ContractDetail,
     ContractPage,
     ContractQuery,
@@ -111,6 +113,16 @@ def _page(uow: UnitOfWork, query: ContractQuery) -> ContractPage:
     return ContractPage(items=tuple(rows), total=uow.fields.count(criteria), offset=query.offset)
 
 
+def _copies(uow: UnitOfWork, record_id: int) -> tuple[ContractCopy, ...]:
+    """The other files of the same contract, by ID; a copy whose file is gone is left out."""
+    found: list[ContractCopy] = []
+    for copy_id, file_id in uow.fields.copies_of(record_id):
+        file = uow.files.get_by_id(file_id)
+        if file is not None:
+            found.append(ContractCopy(id=copy_id, path=file.path))
+    return tuple(found)
+
+
 def _detail(uow: UnitOfWork, stored: StoredDocument | None) -> ContractDetail | None:
     """The contract in full; None when it is missing, not a contract, or its file is gone."""
     if stored is None or stored.record.doc_type is not DocumentType.CONTRACT:
@@ -118,7 +130,9 @@ def _detail(uow: UnitOfWork, stored: StoredDocument | None) -> ContractDetail | 
     file = uow.files.get_by_id(stored.file_id)
     if file is None:
         return None
-    return ContractDetail(stored=stored, row=_row(stored, summary_of(stored), file.path))
+    copies = _copies(uow, stored.id)
+    summary = replace(summary_of(stored), copies=len(copies))
+    return ContractDetail(stored=stored, row=_row(stored, summary, file.path), copies=copies)
 
 
 def _all_files(uow: UnitOfWork) -> Iterator[FileRecord]:

@@ -10,7 +10,6 @@ index file.
 from __future__ import annotations
 
 import shutil
-import unicodedata
 from collections.abc import Callable, Iterable
 from decimal import Decimal
 from pathlib import Path
@@ -32,7 +31,9 @@ from tests.support.contract_index import (
     index_contracts,
     settled_record_ids,
     stored_settled_totals,
+    truth_copy_groups,
 )
+from tests.support.contract_index import plain_form as _plain
 from tests.support.invoice_index import Connect, migrated_connector
 
 ALL = ContractQuery(limit=1000)
@@ -90,13 +91,6 @@ def scratch(db: Path, known: tuple[KnownContract, ...], tmp_path: Path) -> Conne
     target = tmp_path / "scratch.db"
     shutil.copyfile(db, target)
     return migrated_connector(target)
-
-
-def _plain(text: str) -> str:
-    """Search form for the expectations: no accents, no case, đ as d."""
-    decomposed = unicodedata.normalize("NFD", text)
-    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
-    return stripped.casefold().replace("\u0111", "d")
 
 
 def _has_party(needle: str) -> Callable[[KnownContract], bool]:
@@ -329,33 +323,55 @@ def test_paging_has_no_gap_and_no_repeat(
     assert seen == _order(known, *SORT_KEYS[sort])
 
 
-def test_totals_are_the_sums_of_the_settled_values(
+def _money(item: KnownContract) -> tuple[str, Decimal] | None:
+    """The truth currency and amount of a contract; None when the text has one missing."""
+    currency, amount = item.currency, item.amount
+    return None if currency is None or amount is None else (currency, amount)
+
+
+def _add(
+    expected: dict[str, tuple[int, Decimal, int]],
+    currency: str,
+    counted: int,
+    amount: Decimal,
+    waiting: int,
+) -> None:
+    count, total, to_check = expected.get(currency, (0, Decimal(0), 0))
+    expected[currency] = (count + counted, total + amount, to_check + waiting)
+
+
+def _expected_totals(
+    known: tuple[KnownContract, ...], settled: frozenset[int]
+) -> dict[str, tuple[int, Decimal, int]]:
+    """Per currency from the truth: a contract and its copies count once, at a settled value.
+
+    Which values are settled comes from the stored records (their answers and sure reads); the
+    values and the grouping come from the sidecar truth (D-117). A contract with no settled
+    copy waits once per currency.
+    """
+    expected: dict[str, tuple[int, Decimal, int]] = {}
+    for members in truth_copy_groups(known):
+        money = [(_money(item), item.record_id in settled) for item in members]
+        priced = [(pair, flag) for pair, flag in money if pair is not None]
+        if not priced:
+            continue
+        settled_values = {pair for pair, flag in priced if flag}
+        for currency, amount in settled_values:
+            _add(expected, currency, 1, amount, 0)
+        if not settled_values:
+            for currency in {pair[0] for pair, _ in priced}:
+                _add(expected, currency, 0, Decimal(0), 1)
+    return expected
+
+
+def test_totals_count_each_contract_once_as_the_truth_groups_them(
     service: ContractService, connect: Connect, known: tuple[KnownContract, ...]
 ) -> None:
-    settled = settled_record_ids(connect)
-    sums: dict[str, Decimal] = {}
-    counts: dict[str, int] = {}
-    waiting: dict[str, int] = {}
-    for item in known:
-        if item.currency is None or item.amount is None:
-            continue
-        sums.setdefault(item.currency, Decimal(0))
-        counts.setdefault(item.currency, 0)
-        waiting.setdefault(item.currency, 0)
-        if item.record_id in settled:
-            sums[item.currency] += item.amount
-            counts[item.currency] += 1
-        else:
-            waiting[item.currency] += 1
-
+    expected = _expected_totals(known, settled_record_ids(connect))
     totals = {line.currency: line for line in service.totals(ALL)}
 
-    assert {cur: (t.count, t.total, t.to_check) for cur, t in totals.items()} == {
-        cur: (counts[cur], sums[cur], waiting[cur]) for cur in sums
-    }
-    assert {cur: (c, t, w) for cur, (c, t, w) in stored_settled_totals(connect).items()} == {
-        cur: (t.count, t.total, t.to_check) for cur, t in totals.items()
-    }
+    assert {cur: (t.count, t.total, t.to_check) for cur, t in totals.items()} == expected
+    assert stored_settled_totals(connect) == expected
 
 
 def test_totals_ignore_sort_and_paging(service: ContractService) -> None:
@@ -527,7 +543,10 @@ def test_rejected_currency_takes_the_value_out_of_the_totals(
     service = service_on(scratch)
     item = next(c for c in known if c.amount is not None and c.currency is not None)
     assert item.amount is not None and item.currency is not None
-    was_settled = item.record_id in settled_record_ids(scratch)
+    settled_before = settled_record_ids(scratch)
+    detail = service.show(item.record_id)
+    assert detail is not None
+    copy_ids = {copy.id for copy in detail.copies}
     before = {line.currency: line for line in service.totals(ALL)}[item.currency]
 
     answer_field(scratch, item, "currency", 0, state=FieldState.REJECTED)
@@ -536,8 +555,11 @@ def test_rejected_currency_takes_the_value_out_of_the_totals(
     assert row.summary.value == item.amount
     assert row.summary.currency is None and row.summary.value_settled is False
     assert item.record_id not in settled_record_ids(scratch)
+    # A settled copy of the contract still counts it once, so the total only moves when the
+    # rejected file was the only settled one of its contract (D-117).
+    drops = item.record_id in settled_before and not (copy_ids & settled_before)
     after = {line.currency: line for line in service.totals(ALL)}.get(item.currency)
     after_count = 0 if after is None else after.count
     after_total = Decimal(0) if after is None else after.total
-    assert after_count == before.count - (1 if was_settled else 0)
-    assert after_total == before.total - (item.amount if was_settled else Decimal(0))
+    assert after_count == before.count - (1 if drops else 0)
+    assert after_total == before.total - (item.amount if drops else Decimal(0))

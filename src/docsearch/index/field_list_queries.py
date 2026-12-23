@@ -2,14 +2,15 @@
 
 Criteria come in as domain values and go out in SQL form (folded party name, tax code key,
 minor units, upper-case currency). The statements are built in ``field_filters``; this module
-runs them and maps the rows. Totals are summed here in Python, streamed row by row: exact, and
-without an SQL integer SUM that could overflow. Nothing here logs.
+runs them and maps the rows. The page gets each row's copy count (M15-T22) from ``copy_queries``
+for the rows of the page only. Totals are counted per contract in ``copy_queries``, streamed
+group by group: exact, and without an SQL integer SUM that could overflow. Nothing here logs.
 """
 
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Iterable
+from collections.abc import Callable
 from datetime import date
 from decimal import Decimal
 
@@ -20,13 +21,18 @@ from docsearch.domain.document_lists import (
     DocumentTotals,
     ListSort,
 )
-from docsearch.index.field_filters import FieldCriteria, order_clause, totals_rows_sql, where_clause
+from docsearch.index.copy_queries import COPY_COUNT, group_totals
+from docsearch.index.field_filters import FieldCriteria, order_clause, where_clause
 from docsearch.index.field_rows import to_minor_checked
-from docsearch.index.invoice_rows import from_minor, strip_tax_code
+from docsearch.index.invoice_rows import strip_tax_code
 
-_SUMMARY_COLUMNS = (
-    "r.id, r.file_id, r.doc_type, r.title, r.number, r.main_date, r.end_date, r.currency, "
-    "r.value, r.value_settled, r.check_count"
+# The page is chosen first (inner query, sorted and limited); the copy count is computed for the
+# rows of that page only, then the page is sorted again in the same order.
+_PAGE_SQL = (
+    "SELECT r.id, r.file_id, r.doc_type, r.title, r.number, r.main_date, r.end_date, "
+    f"r.currency, r.value, r.value_settled, r.check_count, {COPY_COUNT} AS copies "
+    "FROM (SELECT * FROM document_records r WHERE {where} ORDER BY {order} LIMIT ? OFFSET ?) r "
+    "ORDER BY {order}"
 )
 
 
@@ -52,11 +58,8 @@ def summaries(
 ) -> tuple[DocumentSummary, ...]:
     """One page of rows, sorted by ``sort`` (NULLs last, id breaks ties)."""
     where, params = where_clause(criteria)
-    rows = conn.execute(
-        f"SELECT {_SUMMARY_COLUMNS} FROM document_records r WHERE {where} "
-        f"ORDER BY {order_clause(sort)} LIMIT ? OFFSET ?",
-        [*params, limit, offset],
-    ).fetchall()
+    sql = _PAGE_SQL.format(where=where, order=order_clause(sort))
+    rows = conn.execute(sql, [*params, limit, offset]).fetchall()
     return tuple(_summary_from_row(tuple(row)) for row in rows)
 
 
@@ -70,32 +73,7 @@ def count(conn: sqlite3.Connection, criteria: FieldCriteria) -> int:
 def totals(conn: sqlite3.Connection, criteria: FieldCriteria) -> tuple[DocumentTotals, ...]:
     """Per currency: settled count and exact sum, and how many values wait to be checked."""
     where, params = where_clause(criteria)
-    rows = conn.execute(totals_rows_sql(where), params)
-    return tuple(
-        DocumentTotals(code, settled, total, to_check)
-        for code, (settled, total, to_check) in sum_settled(rows).items()
-    )
-
-
-def sum_settled(rows: Iterable[tuple[object, ...]]) -> dict[str, tuple[int, Decimal, int]]:
-    """Totals per currency from ``(currency, value_settled, value_minor)`` rows, streamed.
-
-    Returns ``currency -> (settled count, exact settled total, unsettled count)``.
-    """
-    counts: dict[str, int] = {}
-    sums: dict[str, int] = {}
-    unsettled: dict[str, int] = {}
-    for currency, settled, minor in rows:
-        code = str(currency)
-        if int(str(settled)) == 1:
-            counts[code] = counts.get(code, 0) + 1
-            sums[code] = sums.get(code, 0) + int(str(minor))
-        else:
-            unsettled[code] = unsettled.get(code, 0) + 1
-    return {
-        code: (counts.get(code, 0), from_minor(sums.get(code, 0)), unsettled.get(code, 0))
-        for code in sorted(set(counts) | set(unsettled))
-    }
+    return group_totals(conn, where, params)
 
 
 def _folded(text: str | None, fold: Callable[[str], str]) -> str | None:
@@ -135,4 +113,5 @@ def _summary_from_row(row: tuple[object, ...]) -> DocumentSummary:
         value=_amount_of(row[8]),
         value_settled=int(str(row[9])) == 1,
         check_count=int(str(row[10])),
+        copies=int(str(row[11])),
     )

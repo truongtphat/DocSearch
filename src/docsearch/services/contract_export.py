@@ -38,10 +38,11 @@ CONTRACT_HEADERS: tuple[str, ...] = (
     "Currency",
     "Value settled",
     "To check",
+    "Copies",
     "Appendix of",
     "File",
 )
-CONTRACT_WIDTHS: tuple[int, ...] = (8, 20, 50, 14, 14, 60, 18, 10, 14, 10, 24, 70)
+CONTRACT_WIDTHS: tuple[int, ...] = (8, 20, 50, 14, 14, 60, 18, 10, 14, 10, 10, 24, 70)
 FIELD_HEADERS: tuple[str, ...] = (
     "Contract No.",
     "Field",
@@ -125,6 +126,7 @@ def _contract_cells(number: int, row: ContractRow) -> tuple[object, ...]:
         text_cell(item.currency),
         _settled_text(item.value, item.value_settled),
         item.check_count,
+        item.copies,
         text_cell(row.appendix_of),
         text_cell(str(row.path)),
     )

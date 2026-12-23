@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T22 Copies of a contract count once · v0.61.0
+- What: the same contract saved as a Word file and as a signed scan counts once in the totals. Files are copies when the contract number, all parties, the value and the currency match, or when their content is the same. Every file stays in the list with its number of copies; `contracts show`, the JSON output and the Excel export show them too. A corrected value joins or splits copies at once. After the update the fields of every file are read again once; answers are kept.
+- Files: `src/docsearch/index/copy_keys.py`, `copy_queries.py`, `field_record_params.py`, migration `0014_contract_copies.sql`, contract service, export and command, `docs/cli-json.md`, tests.
+- Decisions: D-117.
+
 ## 2026-12-24 · M15-T10 Confirm, correct, reject, undo · v0.60.0
 - What: `docsearch fields confirm|correct|reject|undo` answers a value DocSearch read. The answer is stored beside the read value with its time, checked by the type of the field, used at once by lists, totals and the export, kept through a new index run and newer rules, and dropped when the content of the file changes. An answer about a party applies only to the value the person saw, so it cannot land on the other party. A value DocSearch did not read cannot be added yet. The contract reader splits each line once instead of once per label and takes about a third of the time, with the same matches; its speed test counts computing time (limit unchanged, 2 s for 40 pages).
 - Files: `src/docsearch/services/field_answers.py`, `field_values.py`, `src/docsearch/text/typed_values.py` (moved from `accuracy/`), `src/docsearch/cli/commands/fields_cmd.py`, `src/docsearch/index/field_answers.py`, `docs/cli-json.md`, tests.

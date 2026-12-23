@@ -8,6 +8,8 @@ under test. Nothing here is a fixture: each test module wraps these helpers in i
 
 from __future__ import annotations
 
+import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from decimal import Decimal
@@ -209,27 +211,79 @@ def answer_field(
 
 
 def stored_settled_totals(connect: Connect) -> dict[str, tuple[int, Decimal, int]]:
-    """Per currency: (settled count, exact settled sum, unsettled count with a value).
+    """Per currency: (contracts with a settled value, their exact sum, contracts waiting).
 
-    Computed in the test from the raw rows, not by the repository's totals code.
+    A group of copies counts once: its distinct settled values are summed; a group with no
+    settled value waits once per currency. Groups are the stored copy keys (or content hashes
+    without one). Computed in the test from the raw rows, not by the repository's totals code.
     """
     conn = connect()
     try:
         rows = conn.execute(
-            "SELECT currency, value_settled, value FROM document_records "
-            "WHERE doc_type = 'contract' AND currency IS NOT NULL AND value IS NOT NULL"
+            "SELECT currency, value_settled, value, COALESCE(copy_key, 'hash:' || content_hash) "
+            "FROM document_records WHERE doc_type = 'contract' AND currency IS NOT NULL "
+            "AND value IS NOT NULL"
         ).fetchall()
     finally:
         conn.close()
+    groups: dict[str, list[tuple[str, bool, Decimal]]] = {}
+    for currency, settled, value, group in rows:
+        groups.setdefault(str(group), []).append(
+            (str(currency), int(settled) == 1, Decimal(str(value)))
+        )
     result: dict[str, tuple[int, Decimal, int]] = {}
-    for currency, settled, value in rows:
-        count, total, waiting = result.get(str(currency), (0, Decimal(0), 0))
-        if int(settled) == 1:
-            count, total = count + 1, total + Decimal(str(value))
-        else:
-            waiting += 1
-        result[str(currency)] = (count, total, waiting)
+    for members in groups.values():
+        settled_values = {(cur, value) for cur, flag, value in members if flag}
+        for cur, value in settled_values:
+            count, total, waiting = result.get(cur, (0, Decimal(0), 0))
+            result[cur] = (count + 1, total + value, waiting)
+        if not settled_values:
+            for cur in {cur for cur, _, _ in members}:
+                count, total, waiting = result.get(cur, (0, Decimal(0), 0))
+                result[cur] = (count, total, waiting + 1)
     return result
+
+
+def plain_form(text: str) -> str:
+    """Search form for the expectations: no accents, no case, đ as d."""
+    decomposed = unicodedata.normalize("NFD", text)
+    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
+    return stripped.casefold().replace("\u0111", "d")
+
+
+def truth_copy_key(item: KnownContract) -> tuple[object, ...] | None:
+    """The four values two copies share, from the sidecar truth; None when one is missing.
+
+    The number is folded with no white space; the parties are a set of folded names (at least
+    two); the value is in minor units; the currency is upper case. Tax codes and dates are not
+    part of it (D-117).
+    """
+    number = item.value("contract_number")
+    amount = item.amount
+    currency = item.currency
+    names = frozenset(plain_form(name) for name in item.parties)
+    if not isinstance(number, str) or amount is None or currency is None or len(names) < 2:
+        return None
+    key_number = "".join(plain_form(number).split())
+    return (key_number, names, int(amount * 100), currency)
+
+
+def truth_copy_groups(known: Iterable[KnownContract]) -> tuple[tuple[KnownContract, ...], ...]:
+    """The contracts grouped as copies, from the truth: one group per key, else one per file."""
+    groups: dict[object, list[KnownContract]] = {}
+    for item in known:
+        key = truth_copy_key(item)
+        groups.setdefault(key if key is not None else ("file", item.record_id), []).append(item)
+    return tuple(tuple(members) for members in groups.values())
+
+
+def truth_copy_counts(known: Iterable[KnownContract]) -> dict[int, int]:
+    """Per contract record: how many other files hold a copy of it, from the truth grouping."""
+    counts: dict[int, int] = {}
+    for group in truth_copy_groups(known):
+        for item in group:
+            counts[item.record_id] = len(group) - 1
+    return counts
 
 
 def settled_record_ids(connect: Connect) -> frozenset[int]:

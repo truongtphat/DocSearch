@@ -26,8 +26,8 @@ from tests.compat.make_fixtures import CONFIG_FIXTURE, FICTIONAL_ROOT
 from tests.gui.parity_support import World, index_set
 
 # The schema version after this build opened the index: M13 shipped 0011_invoices.sql, M14 added
-# 0012_agent_activity.sql.
-CURRENT_SCHEMA_VERSION = 13
+# 0012_agent_activity.sql, M15 added 0013_document_fields.sql and 0014_contract_copies.sql.
+CURRENT_SCHEMA_VERSION = 14
 # Settings fields that are not config-file keys: ``archives`` (not settable in the file yet,
 # M9-T06) and ``data_dir`` (written only when it is set). The folder pane's settings (M14-T09)
 # are written only when set too: the names table, the pane state and the card widths. The
