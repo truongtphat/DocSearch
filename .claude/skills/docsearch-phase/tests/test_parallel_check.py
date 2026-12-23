@@ -123,3 +123,15 @@ def test_only_runs_the_named_parts_and_reports_a_failure(
 
 def test_only_refuses_an_unknown_part() -> None:
     assert pc.run_only([pc.Part("good", (sys.executable, "-c", "pass"))], ["other"]) == 2
+
+
+def test_the_last_line_names_the_failed_parts(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    bad = {"mypy", "pytest quiet"}
+    monkeypatch.setattr(pc, "run_part", lambda part: (part.name not in bad, 1))
+
+    assert pc.main([]) == 1
+
+    last = capsys.readouterr().out.splitlines()[-1]
+    assert last == "failed parts: mypy, pytest quiet"

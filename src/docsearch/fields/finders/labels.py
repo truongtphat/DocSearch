@@ -18,6 +18,7 @@ from docsearch.fields.matching import phrase_hits
 
 _LABEL_END: str = ":. "
 _VALUE_START: str = " \t:."
+_BREAKS: str = ":;,."
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,12 +49,18 @@ def _ends_cleanly(line: Line, rel_end: int) -> bool:
     return rel_end == len(line.text) or line.text[rel_end] in _LABEL_END
 
 
+def _is_run(text: str) -> bool:
+    """True when a label's words stand together: no colon or stop between them ("Số: HD" is not
+    the label "Số HĐ" followed by a value)."""
+    return not any(ch in _BREAKS for ch in text)
+
+
 def _candidates(lines: Sequence[Line], labels: Sequence[str]) -> list[_Candidate]:
     found: list[_Candidate] = []
     for index, line in enumerate(lines):
         for label in labels:
             for rel_start, rel_end in phrase_hits(line.text, label):
-                if _ends_cleanly(line, rel_end):
+                if _ends_cleanly(line, rel_end) and _is_run(line.text[rel_start:rel_end]):
                     start = line.start + rel_start
                     found.append(_Candidate(label, start, line.start + rel_end, index))
     return found

@@ -19,7 +19,12 @@ import pytest
 
 from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.tax_code import is_valid_tax_code
-from docsearch_testkit.contract_gen import ContractSet, generate_contracts
+from docsearch_testkit.contract_gen import (
+    WIDE_CONTRACTS,
+    WIDE_LOOK_ALIKES,
+    ContractSet,
+    generate_contracts,
+)
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_parts import NATIONAL_HEADER, Draft, DraftField, Family
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
@@ -39,7 +44,12 @@ PARTY_HEADING_RE = re.compile(r"BÊN [^\n]*:$")
 DATE_RE = re.compile(r"ngày \d{2} tháng \d{1,2} năm \d{4}|\d{2}/\d{2}/\d{4}")
 MIN_LINES = 15
 MAX_LINES = 40
-LOOK_ALIKE_FAMILIES: tuple[Family, ...] = (*TUNING_LOOK_ALIKES, *HELD_OUT_LOOK_ALIKES)
+LOOK_ALIKE_FAMILIES: tuple[Family, ...] = (
+    *TUNING_LOOK_ALIKES,
+    *HELD_OUT_LOOK_ALIKES,
+    *WIDE_LOOK_ALIKES,
+)
+TUNING_FAMILIES: tuple[Family, ...] = (*TUNING_CONTRACTS, *WIDE_CONTRACTS)
 CONTRACT_FAMILIES: dict[str, Family] = {
     family.name: family for family in (*TUNING_CONTRACTS, *HELD_OUT_CONTRACTS)
 }
@@ -213,14 +223,14 @@ def test_look_alike_scans_exist_and_carry_no_fields(scanned_set: ContractSet) ->
 def test_scans_per_family_counts_look_alikes_too(scanned_set: ContractSet) -> None:
     tuning = scanned_set.count(Split.TUNING, RecordSource.SCAN)
     held = scanned_set.count(Split.HELD_OUT, RecordSource.SCAN)
-    assert tuning == len(TUNING_CONTRACTS) + len(TUNING_LOOK_ALIKES)
+    assert tuning == len(TUNING_FAMILIES) + len(TUNING_LOOK_ALIKES) + len(WIDE_LOOK_ALIKES)
     assert held == len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     contract_scans = [
         item
         for item in scanned_set.files
         if item.source is RecordSource.SCAN and item.doc_type is DocumentType.CONTRACT
     ]
-    assert len(contract_scans) == len(TUNING_CONTRACTS) + len(HELD_OUT_CONTRACTS)
+    assert len(contract_scans) == len(TUNING_FAMILIES) + len(HELD_OUT_CONTRACTS)
 
 
 def test_scan_folder_is_next_to_the_split(scanned_set: ContractSet) -> None:

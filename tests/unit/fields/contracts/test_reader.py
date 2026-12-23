@@ -17,7 +17,7 @@ from docsearch.domain.document_lists import (
     SIGNING_DATE,
     TITLE,
 )
-from docsearch.fields.base import DocumentReaderRegistry
+from docsearch.fields.base import RULES_VERSION, DocumentReaderRegistry
 from docsearch.fields.contracts import ContractReader
 from tests.unit.fields.contracts.support import (
     SALE_HEADER,
@@ -40,7 +40,7 @@ def test_a_sale_contract_is_claimed_and_gives_a_contract_record() -> None:
     assert record is not None
     assert record.doc_type is DocumentType.CONTRACT
     assert record.source is RecordSource.TEXT
-    assert record.rules_version == 1
+    assert record.rules_version == RULES_VERSION
     assert record.get(TITLE) is not None
     assert record.get(PARTY_NAME, 1) is not None
 

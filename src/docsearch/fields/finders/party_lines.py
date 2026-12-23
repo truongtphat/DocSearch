@@ -15,7 +15,7 @@ from typing import Final
 from docsearch.fields.base import PageText
 from docsearch.fields.finders.base import Line, strip_span
 from docsearch.fields.matching import fold, starts_with_any
-from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, OTHER_KINDS
+from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, ENGLISH_PARTY, OTHER_KINDS
 
 PARTY_LABEL_LINES: Final[tuple[str, ...]] = (
     "địa chỉ",
@@ -37,11 +37,20 @@ _NUMBERING_RE: Final = re.compile(r"\s*(?:[-•*\u2013]|\d{1,2}[.)]|[IVXivx]{1,4
 _HEADING_RE: Final = re.compile(
     r"(?P<lead>dai dien\s+)?(?P<role>(?:ben|nguoi(?!\s+(?:dai dien|lien he|ky)\b))"
     r"(?:\s+[a-z0-9]+){1,4}"
-    r"(?:\s*\((?:ben|nguoi)\s+[a-z0-9]{1,3}\))?)\s*(?=:|\(|$)"
+    r"(?:\s*\((?:ben|nguoi)[^()]{1,40}\))?)\s*(?=:|\(|$)"
+)
+# English headings of a party: "The Seller:", "Party A:".
+_ENGLISH_HEADING_RE: Final = re.compile(rf"(?P<role>{ENGLISH_PARTY})\s*(?=:|\(|$)")
+# A role heading with a letter and a description: "Bên A (Bên giao thầu)" is "Bên giao thầu".
+_LETTER_THEN_ROLE_RE: Final = re.compile(
+    r"(?:bên|người)\s+[^\s()]{1,3}\s*\(((?:bên|người)[^()]{1,40})\)$", re.IGNORECASE
 )
 _ROLE_WORD_RE: Final = re.compile(r"(?<!\w)(?:ben|nguoi)(?!\w)")
+# The role of "(sau đây gọi là "Bên B")": quotes around the role are not part of it.
+_QUOTES: Final = "\"“”'"
 GIVEN_ROLE_RE: Final = re.compile(
-    r"[(,]?\s*(?:sau day goi la|goi tat la|goi la)\s+(?P<role>(?:ben|nguoi)[^()]{0,30}?)"
+    rf"[(,]?\s*(?:sau day goi la|goi tat la|goi la)\s+[{_QUOTES}]?"
+    rf"(?P<role>(?:ben|nguoi)[^()\"“”]{{0,30}}?)[{_QUOTES}]?"
     r"\s*\)?\s*[.;]?\s*$"
 )
 _NEXT_FIELD_RE: Final = re.compile(
@@ -53,7 +62,7 @@ _ANY_LABEL_RE: Final = re.compile(r"[^\W\d_][^:]{0,40}:")
 _ANY_LABEL_WORDS: Final = 5
 # Labels whose value is the name itself.
 _NAME_LABEL_RE: Final = re.compile(
-    r"(?:ten(?:\s+[a-z]+){0,4}|don vi|ho va ten|ho ten|ong\s*[/(]\s*ba\s*\)?|ong|ba)\s*:\s*"
+    r"(?:ten(?:\s+[a-z]+){0,4}|name|don vi|ho va ten|ho ten|ong\s*[/(]\s*ba\s*\)?|ong|ba)\s*:\s*"
 )
 # A representative after "Đại diện bên A:" is a person, not the party.
 _PERSON_RE: Final = re.compile(r"\s*:?\s*(?:ong|ba)(?!\w)")
@@ -157,15 +166,30 @@ def _after_colon(text: str, pos: int) -> int:
     return j
 
 
+def _heading_match(folded: str) -> re.Match[str] | None:
+    return _HEADING_RE.match(folded) or _ENGLISH_HEADING_RE.match(folded)
+
+
+def _described(role: str) -> str:
+    """The descriptive role of "Bên A (Bên giao thầu)"; any other role is kept as written."""
+    described = _LETTER_THEN_ROLE_RE.match(role)
+    return role if described is None else described.group(1).strip()
+
+
 def role_heading(line: Line) -> Heading | None:
-    """The role heading at the start of a line (numbering removed), or None."""
+    """The role heading at the start of a line (numbering removed), or None.
+
+    The role is the descriptive one: "BÊN A (BÊN GIAO HÀNG)" is "BÊN GIAO HÀNG". A role with a
+    letter only ("Bên A:") stays as written.
+    """
     folded = fold(line.text)
-    match = _HEADING_RE.match(folded)
+    match = _heading_match(folded)
     if match is None:
         return None
-    if match["lead"] is not None and _PERSON_RE.match(folded, match.end("role")) is not None:
+    lead = match.groupdict().get("lead")
+    if lead is not None and _PERSON_RE.match(folded, match.end("role")) is not None:
         return None
-    role = line.text[match.start("role") : match.end("role")].rstrip()
+    role = _described(line.text[match.start("role") : match.end("role")].rstrip())
     if len(_ROLE_WORD_RE.findall(fold(role.split("(")[0]))) > 1:
         return None
     rest = _after_colon(line.text, match.end("role"))

@@ -12,7 +12,9 @@ never a name, a blank form line is never a name, and a role already taken is not
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from typing import Final
 
 from docsearch.domain.document_fields import TextSpan
 from docsearch.fields.base import PageText
@@ -196,18 +198,37 @@ def _block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBlock | 
     return run if run is not None else _parenthesis_block(page, lines[index])
 
 
+# A role letter stands alone before its bracket, colon or line end: "Bên A", "Bên B (Bên ...)".
+_LETTER_RE: Final = re.compile(r"(?:dai dien\s+)?(?:ben|nguoi)\s+([a-z0-9])\s*(?=\(|:|$)")
+
+
+def _letter(block: PartyBlock) -> str:
+    """The letter of a heading such as "Bên B (Bên nhận thầu)" or "Đại diện bên B"; "" if none.
+
+    A role keeps its letter when the heading names the descriptive role: "Bên B" and
+    "Bên nhận thầu" are one party. A representative line ("Đại diện bên B:") is no new party.
+    """
+    match = _LETTER_RE.match(fold(block.raw.strip()))
+    return "" if match is None else match.group(1)
+
+
 def _unique(blocks: list[PartyBlock]) -> tuple[PartyBlock, ...]:
-    """One party per folded name, and per role when it has one: the first mention wins."""
+    """One party per folded name, per role and per role letter: the first mention wins."""
     seen_names: set[str] = set()
     seen_roles: set[str] = set()
+    seen_letters: set[str] = set()
     kept: list[PartyBlock] = []
     for block in blocks:
-        name_key, role_key = fold(block.name), fold(block.role)
+        name_key, role_key, letter = fold(block.name), fold(block.role), _letter(block)
         if name_key in seen_names or (role_key and role_key in seen_roles):
+            continue
+        if letter and letter in seen_letters:
             continue
         seen_names.add(name_key)
         if role_key:
             seen_roles.add(role_key)
+        if letter:
+            seen_letters.add(letter)
         kept.append(block)
     return tuple(sorted(kept, key=lambda item: item.span.start))
 

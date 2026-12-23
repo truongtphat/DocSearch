@@ -28,7 +28,13 @@ BRACKETS: Final = ("(", "[")
 
 # Document kinds, folded. The first word of a title names its kind.
 # Contracts, in Vietnamese and in English (bilingual contracts are in scope).
-CONTRACT_KIND: Final = ("hop dong", "contract", "agreement")
+CONTRACT_KIND: Final = ("hop dong", "contract", "agreement", "thoa thuan")
+# "Thỏa thuận" is a contract only with two parties and one more sign (see ``doc_type``).
+AGREEMENT_KIND: Final = ("thoa thuan",)
+# An English-only title ends with its kind: "DISTRIBUTION CONTRACT", "CONFIDENTIALITY AGREEMENT".
+# With one of these words before the kind it is a paper about one ("TERMINATION OF CONTRACT").
+ENGLISH_ABOUT_RE: Final = re.compile(r"\b(?:of|to|for|on|under|from|with|the|this|draft)\b")
+ENGLISH_KIND_END_RE: Final = re.compile(r"\b(?:contract|agreement)$")
 # An appendix ("phụ lục"): a contract only when its title or the lines after it refer to one.
 APPENDIX_KIND: Final = ("phu luc",)
 # Other common kinds of paper that are about a contract or only mention one. A title that starts
@@ -72,7 +78,15 @@ CONTACT_START: Final = (
 )
 # A party line: a role word at the start ("Bên", "Người").
 PARTY_START: Final = ("ben", "nguoi")
-ARTICLE_RE: Final = re.compile(r"dieu\s*\d")
+# English party headings, as a pattern on folded text: "The Seller", "The Service Provider",
+# "Party A". The usual roles of the common kinds of contract.
+ENGLISH_PARTY: Final = (
+    r"(?:the (?:seller|buyer|purchaser|supplier|customer|client|(?:service )?provider"
+    r"|(?:sub)?contractor|consultant|agent|principal|distributor|manufacturer|lessor|lessee"
+    r"|landlord|tenant|employer|employee|lender|borrower|licensor|licensee|carrier|shipper"
+    r"|insurer|insured|disclosing party|receiving party)|party [a-z0-9]{1,2})"
+)
+ARTICLE_RE: Final = re.compile(r"(?:dieu\s*\d|article\s*\d)")
 NUMBER_LABEL_RE: Final = re.compile(r"^so\b\s*(hop dong|hd\S*)?\s*:?\s*\d")
 DATE_RE: Final = re.compile(r"\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|ngay \d")
 _RULE_RE: Final = re.compile(r"^[\s\-*_=~\u2013\u2014]{3,}$")
@@ -184,6 +198,16 @@ def _classify(raw: str) -> _Line:
     return _Line.TEXT
 
 
+def _english_contract(piece: str, folded: str) -> bool:
+    """An English-only line of at least two words that ends with "contract" or "agreement"."""
+    return (
+        not _is_vietnamese(piece)
+        and len(folded.split()) >= 2
+        and ENGLISH_ABOUT_RE.search(folded) is None
+        and ENGLISH_KIND_END_RE.search(folded) is not None
+    )
+
+
 def _piece_group(piece: str) -> Group | None:
     folded = fold(piece)
     if starts_with_any(folded, CONTRACT_KIND):
@@ -192,7 +216,7 @@ def _piece_group(piece: str) -> Group | None:
         return Group.APPENDIX
     if starts_with_any(folded, OTHER_KINDS):
         return Group.OTHER
-    return None
+    return Group.CONTRACT if _english_contract(piece, folded) else None
 
 
 def _line_group(raw: str) -> Group | None:

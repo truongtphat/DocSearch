@@ -52,6 +52,8 @@ _MONTHS: Final[dict[str, int]] = {
 _ENGLISH_WORDS_RE: Final = re.compile(
     r"(?<!\w)(contract|agreement|party|parties|between|effective|signed|dated|date)(?!\w)"
 )
+# Words of Vietnamese contract text, folded; none of them is part of a name or an address.
+_VIETNAMESE_WORDS_RE: Final = re.compile(r"(?<!\w)(?:ngay|hop dong|dieu \d|can cu|hieu luc)(?!\w)")
 # Numbers may hold OCR letters; they are checked by ``repair_digits`` before use.
 _OCR_DIGIT: Final = "[0-9oil|sb]"
 _WORD_DATE_RE: Final = re.compile(
@@ -99,8 +101,15 @@ def _in_range(year: int, month: int, day: int) -> date | None:
 
 
 def _english_page(page: PageText) -> bool:
-    """True when the page holds English words of a contract or a dated line."""
-    return _ENGLISH_WORDS_RE.search(fold(page.text)) is not None
+    """True when the page holds English words of a contract or a dated line and no Vietnamese ones.
+
+    A bilingual page ("Contract No.:" beside "ngày") writes its dates day first. Accents alone
+    prove nothing: an English contract holds Vietnamese names and addresses.
+    """
+    folded = fold(page.text)
+    return (
+        _ENGLISH_WORDS_RE.search(folded) is not None and _VIETNAMESE_WORDS_RE.search(folded) is None
+    )
 
 
 def _repaired(page: PageText, spans: list[tuple[int, int]]) -> tuple[list[str], list[str]] | None:

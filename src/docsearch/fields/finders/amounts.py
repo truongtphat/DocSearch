@@ -36,7 +36,7 @@ from docsearch.fields.finders.currency import (
     is_real_number,
     money_tail_ok,
 )
-from docsearch.fields.finders.labels import after_label
+from docsearch.fields.finders.labels import LabelHit, after_label
 from docsearch.fields.matching import fold
 from docsearch.text.languages.vi.number_words import parse_vietnamese_number
 
@@ -55,8 +55,11 @@ _SUFFIX_RE: Final = re.compile(
 _PREFIX_RE: Final = re.compile(
     r"(?<!\w)(?P<cur>" + _CURRENCY + r")\s*(?P<num>" + _NUMBER + r")(?![\w]|[./,\-]\d)"
 )
+# Between a value label and its amount: linking words and a remark in brackets ("(đã bao gồm
+# VAT)"), folded. Words of another amount are not linking words, so they stop the match.
+_LABEL_LINK: Final = r"(?:[\s:]*(?:\([^()\n]{0,60}\)|cua hop dong|cua thoa thuan|la|bang)(?!\w))*"
 _LABEL_NUMBER_RE: Final = re.compile(
-    r"\s*(?P<num>" + _NUMBER + r")(?:\s*(?P<cur>" + _CURRENCY + r"))?"
+    r"\s*" + _LABEL_LINK + r"[\s:]*(?P<num>" + _NUMBER + r")(?:\s*(?P<cur>" + _CURRENCY + r"))?"
 )
 _REFERENCE_WINDOW: Final = 16
 _REFERENCE_RE: Final = re.compile(
@@ -194,11 +197,13 @@ def _currency_matches(page: PageText, folded: str) -> dict[int, AmountFound]:
     return found
 
 
-def _label_matches(page: PageText, labels: Sequence[str]) -> dict[int, AmountFound]:
+def _label_matches(
+    page: PageText, labels: Sequence[str], hits: Sequence[LabelHit] | None
+) -> dict[int, AmountFound]:
     """Amounts at the start of the passage after a value label, keyed by their start."""
     found: dict[int, AmountFound] = {}
     folded = fold(page.text)
-    for hit in after_label(page, labels):
+    for hit in after_label(page, labels) if hits is None else hits:
         match = _LABEL_NUMBER_RE.match(folded, hit.span.start, hit.span.end)
         if match is None or _unit_follows(folded, match, hit.span.end):
             continue
@@ -224,12 +229,18 @@ def _label_amount(page: PageText, folded: str, match: re.Match[str]) -> AmountFo
     return _read_item(page, span, "VND", "", (NO_CURRENCY,))
 
 
-def find_amounts(page: PageText, value_labels: Sequence[str] = ()) -> tuple[AmountFound, ...]:
+def find_amounts(
+    page: PageText,
+    value_labels: Sequence[str] = (),
+    *,
+    hits: Sequence[LabelHit] | None = None,
+) -> tuple[AmountFound, ...]:
     """Every amount of the page, in page order. ``value_labels`` introduce amounts with no
-    currency word; such an amount carries the doubt ``no_currency``."""
+    currency word; such an amount carries the doubt ``no_currency``. ``hits`` are the passages
+    after ``value_labels`` when the caller has them already (``after_label`` gives them)."""
     folded = fold(page.text)
     found = _currency_matches(page, folded)
-    for start, item in _label_matches(page, value_labels).items():
+    for start, item in _label_matches(page, value_labels, hits).items():
         found.setdefault(start, item)
     return tuple(found[key] for key in sorted(found))
 

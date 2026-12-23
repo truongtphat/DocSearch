@@ -14,6 +14,10 @@ NUMBER_LABELS: Final[tuple[str, ...]] = (
     "số hợp đồng",
     "hợp đồng số",
     "số HĐLĐ",
+    "số HĐ",
+    "số hiệu",
+    "contract no",
+    "ref",
     "số",
     "No.",
 )
@@ -22,7 +26,15 @@ APPENDIX_REFERENCE_LABELS: Final[tuple[str, ...]] = ("hợp đồng số",)
 
 # Signing date: a date on a line that names the signing (or a place and date line), before the
 # first article. Folded phrases; see ``heading.py``.
-SIGNING_PHRASES: Final[tuple[str, ...]] = ("hôm nay", "lập tại", "lập ngày", "ký ngày", "ký kết")
+SIGNING_PHRASES: Final[tuple[str, ...]] = (
+    "hôm nay",
+    "lập tại",
+    "lập ngày",
+    "ký ngày",
+    "ký kết",
+    "made on",
+    "signed on",
+)
 # Lines of another paper (a law, an ID card, a licence, another contract) carry no signing date.
 NOT_SIGNING_WORDS: Final[tuple[str, ...]] = (
     "căn cứ",
@@ -39,10 +51,17 @@ NOT_SIGNING_WORDS: Final[tuple[str, ...]] = (
 )
 
 # Start and end of a period, in the passage of a period ("từ ngày ... đến ngày ...").
-PERIOD_START_WORDS: Final[tuple[str, ...]] = ("từ ngày", "có hiệu lực từ ngày")
-PERIOD_END_WORDS: Final[tuple[str, ...]] = ("đến ngày", "kết thúc ngày", "đến hết ngày")
+PERIOD_START_WORDS: Final[tuple[str, ...]] = ("từ ngày", "có hiệu lực từ ngày", "from")
+PERIOD_END_WORDS: Final[tuple[str, ...]] = ("đến ngày", "kết thúc ngày", "đến hết ngày", "to")
 # A line is a period passage when it names a term or a validity; a payment or a delivery is not.
-PERIOD_LINE_WORDS: Final[tuple[str, ...]] = ("thời hạn", "hiệu lực", "kết thúc")
+PERIOD_LINE_WORDS: Final[tuple[str, ...]] = (
+    "thời hạn",
+    "hiệu lực",
+    "kết thúc",
+    "agreement",
+    "term",
+    "effective",
+)
 NOT_PERIOD_WORDS: Final[tuple[str, ...]] = (
     "thanh toán",
     "giao hàng",
@@ -54,13 +73,19 @@ NOT_PERIOD_WORDS: Final[tuple[str, ...]] = (
 # Contract value: the labels of the amount and the words that must not stand before it.
 VALUE_LABELS: Final[tuple[str, ...]] = (
     "tổng giá trị hợp đồng",
+    "giá trị hợp đồng tạm tính",
     "giá trị hợp đồng",
     "tổng giá trị",
     "giá hợp đồng",
+    "giá trọn gói",
+    "trị giá hợp đồng",
+    "phí dịch vụ",
     "tổng tiền thuê trong thời hạn",
     "tiền thuê trong thời hạn",
     "tiền thuê",
+    "total contract value",
     "contract value",
+    "contract price",
     "total value",
 )
 # Amounts with these words before them are not the contract value: deposit, advance, penalty,
@@ -85,7 +110,21 @@ NOT_VALUE_WORDS: Final[tuple[str, ...]] = (
     "limit",
 )
 # Words that may stand between a value label and its amount: "là", "bằng", "USD".
-VALUE_LINK_WORDS: Final[tuple[str, ...]] = ("la", "bang", "usd", "eur", "vnd", "us$", "$", "€")
+VALUE_LINK_WORDS: Final[tuple[str, ...]] = (
+    "la",
+    "bang",
+    "usd",
+    "eur",
+    "vnd",
+    "us$",
+    "$",
+    "€",
+    "cua hop dong",
+    "cua thoa thuan",
+    "nay",
+)
+# A remark in brackets after a value label ("(đã bao gồm VAT)") is no word of another amount.
+VALUE_REMARK_RE: Final = r"\([^()]{0,60}\)"
 
 # Payment: the label "Thanh toán:" is matched in payment.py; an article heading that names a payment
 # ("Phương thức thanh toán", "Trả lương") is a heading of the passage below it.

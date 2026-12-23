@@ -26,9 +26,24 @@ AMOUNT_RE = re.compile(r"\d{1,3}(?:\.\d{3})+ (?:đồng|VNĐ)|USD [\d,]+\.\d{2}"
 DATE_RE = re.compile(r"ngày \d{2} tháng \d{1,2} năm \d{4}|\d{2}/\d{2}/\d{4}")
 LONG_DATE_RE = re.compile(r"ngày (\d{2}) tháng (\d{1,2}) năm (\d{4})")
 SHORT_DATE_RE = re.compile(r"(\d{2})/(\d{2})/(\d{4})")
+ENGLISH_DATE_RE = re.compile(r"(\d{1,2}) ([A-Z][a-z]+) (\d{4})")
+_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
 USD_RE = re.compile(r"USD ([\d,]+\.\d{2})")
 VND_RE = re.compile(r"(\d{1,3}(?:\.\d{3})+)")
-CURRENCY_OF = {"đồng": "VND", "VNĐ": "VND", "USD": "USD"}
+CURRENCY_OF = {"đồng": "VND", "VNĐ": "VND", "VND": "VND", "USD": "USD"}
 
 
 def _pdf_pages(path: Path) -> list[str]:
@@ -83,8 +98,12 @@ def _contracts(
 
 def _parse_date(raw: str) -> date:
     found = LONG_DATE_RE.search(raw) or SHORT_DATE_RE.search(raw)
-    assert found is not None, raw
-    return date(int(found.group(3)), int(found.group(2)), int(found.group(1)))
+    if found is not None:
+        return date(int(found.group(3)), int(found.group(2)), int(found.group(1)))
+    english = ENGLISH_DATE_RE.search(raw)
+    assert english is not None and english.group(2) in _MONTHS, raw
+    month = _MONTHS.index(english.group(2)) + 1
+    return date(int(english.group(3)), month, int(english.group(1)))
 
 
 def _parse_amount(raw: str) -> Decimal:

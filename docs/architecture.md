@@ -74,6 +74,12 @@ src/docsearch/
                  each page, computed once), heading.py (title, contract number, appendix reference, signing
                  date), parties.py (role, name, tax code by page order), value.py (value, currency), period.py
                  (start, end, duration as written), payment.py (payment passage), labels.py (all label lists).
+                 M15-T20 (RULES_VERSION 2): body headings carry a level (part, article, numbered clause) so a
+                 passage runs to the next heading of the same or a higher level; numbered lines do not end a
+                 labelled payment passage; the value passages are found once per page (context.py) and shared
+                 by the amount finder and the value rule; a party letter alone is the role, a descriptive role
+                 is read whole. Wider layouts are tested with the testkit families in
+                 `docsearch_testkit/contract_wide_*.py` (tuning only, after the older families).
                  Levels only through judge. Invoices come in M15-T13.
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON),

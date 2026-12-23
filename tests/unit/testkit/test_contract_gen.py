@@ -19,7 +19,12 @@ import pytest
 from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.tax_code import is_valid_tax_code
 from docsearch_testkit.__main__ import main
-from docsearch_testkit.contract_gen import ContractSet, generate_contracts
+from docsearch_testkit.contract_gen import (
+    WIDE_CONTRACTS,
+    WIDE_LOOK_ALIKES,
+    ContractSet,
+    generate_contracts,
+)
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
 from docsearch_testkit.field_truth import (
@@ -105,7 +110,12 @@ def test_families_and_split(contract_set: ContractSet) -> None:
 
 
 def test_counts_by_split_and_source(contract_set: ContractSet) -> None:
-    tuning_documents = len(TUNING_CONTRACTS) + len(TUNING_LOOK_ALIKES)
+    tuning_documents = (
+        len(TUNING_CONTRACTS)
+        + len(TUNING_LOOK_ALIKES)
+        + len(WIDE_CONTRACTS)
+        + len(WIDE_LOOK_ALIKES)
+    )
     held_documents = len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     assert contract_set.count(Split.TUNING, RecordSource.TEXT) == tuning_documents * PER_FAMILY
     assert contract_set.count(Split.HELD_OUT, RecordSource.TEXT) == held_documents * PER_FAMILY
@@ -223,7 +233,7 @@ def test_look_alikes_are_not_contracts(contract_set: ContractSet) -> None:
     root = contract_set.root
     look_alikes = [item for item in contract_set.files if item.doc_type is None]
     assert {item.family for item in look_alikes} == {
-        family.name for family in TUNING_LOOK_ALIKES + HELD_OUT_LOOK_ALIKES
+        family.name for family in (*TUNING_LOOK_ALIKES, *HELD_OUT_LOOK_ALIKES, *WIDE_LOOK_ALIKES)
     }
     for item in look_alikes:
         assert _truth_of(root, item) == ()
@@ -281,8 +291,9 @@ def test_cli_writes_the_set_and_prints_the_count(
 ) -> None:
     code = main(["contracts", "--out", str(tmp_path / "set"), "--per-family", "1", "--scans", "1"])
     assert code == 0
-    # 8 contract and 6 look-alike documents: PDF and Word each, plus one scan per family.
-    assert "generated 42 files (15 tuning, 9 held out, 18 look-alikes)" in capsys.readouterr().out
+    # Tuning: 16 contract and 7 look-alike families; held out: 3 contract and 2 look-alike
+    # families. Each family gives a PDF, a Word file and one scan.
+    assert "generated 84 files (48 tuning, 9 held out, 27 look-alikes)" in capsys.readouterr().out
 
 
 def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -294,5 +305,6 @@ def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixtur
 def test_test_parsers_read_the_written_forms() -> None:
     assert _parse_date("ngày 05 tháng 3 năm 2026") == date(2026, 3, 5)
     assert _parse_date("05/03/2026") == date(2026, 3, 5)
+    assert _parse_date("19 January 2025") == date(2025, 1, 19)
     assert _parse_amount("1.250.000.000 đồng") == Decimal("1250000000")
     assert _parse_amount("USD 12,500.00") == Decimal("12500.00")

@@ -33,6 +33,14 @@ from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_parts import Draft, DraftField, Family, collapse
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_wide_build import WIDE_CONTRACTS as BUILD_CONTRACTS
+from docsearch_testkit.contract_wide_cover import WIDE_CONTRACTS as COVER_CONTRACTS
+from docsearch_testkit.contract_wide_learn import WIDE_CONTRACTS as LEARN_CONTRACTS
+from docsearch_testkit.contract_wide_looks import WIDE_LOOK_ALIKES
+from docsearch_testkit.contract_wide_media import WIDE_CONTRACTS as MEDIA_CONTRACTS
+from docsearch_testkit.contract_wide_tech import WIDE_CONTRACTS as TECH_CONTRACTS
+from docsearch_testkit.contract_wide_trade import WIDE_CONTRACTS as TRADE_CONTRACTS
+from docsearch_testkit.contract_wide_works import WIDE_CONTRACTS as WORKS_CONTRACTS
 from docsearch_testkit.docx_gen import write_simple_docx
 from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, write_fields
 from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
@@ -50,11 +58,23 @@ CONTRACT_FAMILIES: Final[tuple[Family, ...]] = TUNING_CONTRACTS + HELD_OUT_CONTR
 LOOK_ALIKE_FAMILIES: Final[tuple[Family, ...]] = TUNING_LOOK_ALIKES + HELD_OUT_LOOK_ALIKES
 DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
 # Gate families come last, so the numbers of the other families do not move.
+WIDE_CONTRACTS: Final[tuple[Family, ...]] = (
+    *WORKS_CONTRACTS,
+    *MEDIA_CONTRACTS,
+    *TRADE_CONTRACTS,
+    *BUILD_CONTRACTS,
+    *COVER_CONTRACTS,
+    *LEARN_CONTRACTS,
+    *TECH_CONTRACTS,
+)
+# Wide families (M15-T20) come after the gate, so no existing document changes its bytes.
 ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *CONTRACT_FAMILIES,
     *LOOK_ALIKE_FAMILIES,
     *GATE_CONTRACTS,
     *GATE_LOOK_ALIKES,
+    *WIDE_CONTRACTS,
+    *WIDE_LOOK_ALIKES,
 )
 
 

@@ -30,8 +30,9 @@ from docsearch.fields.contracts.labels import (
     NOT_VALUE_WORDS,
     VALUE_LABELS,
     VALUE_LINK_WORDS,
+    VALUE_REMARK_RE,
 )
-from docsearch.fields.finders import AmountFound, Found, after_label
+from docsearch.fields.finders import AmountFound, Found
 from docsearch.fields.finders.base import make_found
 from docsearch.fields.finders.currency import currency_pattern
 from docsearch.fields.matching import fold
@@ -45,27 +46,38 @@ _CURRENCY_AFTER_RE: Final = re.compile(
 )
 _CURRENCY_BEFORE_RE: Final = re.compile(r"(" + currency_pattern() + r")[ \t]*$")
 _BEFORE_WINDOW: Final = 12
+# After the amount and its currency: a price for one unit or one period ("đồng/tháng", "mỗi năm").
+_PER_UNIT_RE: Final = re.compile(
+    r"\s*(?:" + currency_pattern() + r")?\s*(?:/\s*[a-z]|(?:moi|mot|hang|per)\s+[a-z])"
+)
+_REMARK_RE: Final = re.compile(VALUE_REMARK_RE)
+_FOLDED_VALUE_LABELS: Final = tuple(fold(label) for label in VALUE_LABELS)
+_FOLDED_NOT_VALUE_WORDS: Final = tuple(fold(word) for word in NOT_VALUE_WORDS)
 
 
-def _label_hits(pf: PageFinds) -> list[tuple[int, int]]:
-    """``(start, end)`` of the value passage after each value label, on this page."""
-    return [(hit.span.start, hit.span.end) for hit in after_label(pf.page, VALUE_LABELS)]
+def _without_remarks(folded: str) -> str:
+    """The folded text with each bracketed remark removed: "(đã bao gồm VAT)" is no word of an
+    amount, so a VAT note after the label does not stop the total from being the value."""
+    return _REMARK_RE.sub(" ", folded).replace(":", " ")
 
 
 def _linked(pf: PageFinds, amount: AmountFound) -> bool:
-    """True when a value label stands on the amount's line, linked to it by linking words only."""
+    """True when a value label stands on the amount's line, linked to it by linking words only.
+
+    A price for one unit or one period is no contract value, whatever its label.
+    """
     line = line_at(pf.lines, amount.span.start)
-    if line is None:
+    if line is None or _PER_UNIT_RE.match(fold(line.text), amount.span.end - line.start):
         return False
-    prefix = folded_before(pf.page, line, amount.span.start)
-    for label in VALUE_LABELS:
-        prefix = prefix.replace(fold(label), " ")
-    if any(word in prefix for word in (fold(w) for w in NOT_VALUE_WORDS)):
+    prefix = _without_remarks(folded_before(pf.page, line, amount.span.start))
+    for label in _FOLDED_VALUE_LABELS:
+        prefix = prefix.replace(label, " ")
+    if any(word in prefix for word in _FOLDED_NOT_VALUE_WORDS):
         return False
-    for start, _end in _label_hits(pf):
+    for start, _end in pf.value_passages:
         if start > amount.span.start or start < line.start:
             continue
-        between = fold(pf.page.text[start : amount.span.start])
+        between = _without_remarks(fold(pf.page.text[start : amount.span.start]))
         if _LINK_RE.fullmatch(between) is not None:
             return True
     return False

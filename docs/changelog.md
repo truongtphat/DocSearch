@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T20 Wider contract layouts and rules · v0.58.0
+- What: eleven more fictional contract families and three look-alikes, and wider reading rules: English and bilingual titles, party roles and dates, more labels, lists inside payment terms, amounts with a VAT remark. "Thỏa thuận" counts as a contract only with two parties and one more sign. The review stopped five wrong readings: a slashed date in an English contract with Vietnamese names is no longer sure, a price per month is no contract value, payment terms end before the next numbered clause, English papers about a contract (notices, minutes) are refused, and more English roles are known. The check tool names the failed parts in its last line.
+- Files: `src/docsearch/fields/`, `src/docsearch_testkit/contract_wide_*.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, tests.
+- Measurements: tuning layouts: recall 1.00 for text and Word, 0.94 for scans, no wrong sure value. Held-out layouts, measured once after the change: recall 0.21 for text and Word (0.15 before), 0.10 for scans (unchanged); 3 of 26 sure values wrong; 5 of 9 documents recognised. The gate target (0.85) is far from met on them. 32 of 70 real files are called contracts, as before.
+- Decisions: D-115.
+
 ## 2026-12-24 · M15-T21 Gate set of contract layouts
 - What: five new fictional contract families and two look-alikes, written without knowledge of the reading rules and left out of the normal set (`contracts --gate`). They are measured only at the milestone gate; the guard test keeps them out of rules, rule tests and accuracy tests. The check tool can run single parts again (`--only`).
 - Files: `src/docsearch_testkit/contract_gate*.py`, `src/docsearch_testkit/contract_gen.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, `docs/dev-guide.md`, tests.

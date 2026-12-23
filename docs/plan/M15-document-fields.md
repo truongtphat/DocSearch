@@ -115,12 +115,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** deterministic; text and truth agree in every file; the normal set is unchanged; the guard covers the set; nobody has measured it; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 5 contract families and 2 look-alikes, left out of the normal set (which is byte-identical), guarded, never measured; the orchestrator did not read them either → D-115
 
-- [ ] **M15-T20 · Wider contract layouts and rules**
+- [x] **M15-T20 · Wider contract layouts and rules**
   - **Files:** `src/docsearch_testkit/contract_*.py`, `src/docsearch/fields/`, tests
   - **Depends on:** M15-T08, M15-T21
   - **Do:** at least 6 more tuning families with varied titles, labels, numbering, party layouts and bilingual text, from general knowledge of Vietnamese contracts; wider rules for the type decision and every field. Then the owner's check sheet (D-115).
   - **Done when:** contract targets of the gate met on all tuning families for PDF, scan and Word; look-alikes still refused; the held-out figures are measured once afterwards and reported; the gate set is not measured; the sheet is ready for the owner; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – 2026-12-24 – 11 more contract families and 3 look-alikes with wider rules; tuning families recall 1.00 (text, Word) and 0.94 (scans), no wrong sure value, look-alikes refused; held-out families, measured once afterwards: recall 0.21 (scans 0.10), 3 of 26 sure values wrong, 5 of 9 documents recognised, so the gate target is not in reach on unseen layouts yet; the owner's check sheet with 15 real contracts is made (git-ignored) → D-115
 
 - [ ] **M15-T09 · Contract service and command**
   - **Files:** `src/docsearch/services/contracts.py`, `src/docsearch/services/contract_export.py`, `src/docsearch/cli/commands/contracts_cmd.py`, `docs/cli-json.md`, tests

@@ -39,17 +39,22 @@ _END_RE: Final = re.compile(
     + r")\s*$"
 )
 # Folded text (see ``fields.matching.fold``): accents are gone.
-_DURATION_LABEL_RE: Final = re.compile(r"thoi han(?:\s+(?:thuc hien|hop dong|thue|hieu luc))?\s*:")
-_DURATION_VALUE_RE: Final = re.compile(
-    r"\d{1,3}\s+(?:thang|nam)(?:\s+ke tu ngay\s+(?:ky|co hieu luc))?"
+# "Thời hạn:", "Thời hạn hợp đồng:", "Thời hạn bảo hiểm:" (not a payment term), "Thời gian ...:".
+_DURATION_LABEL_RE: Final = re.compile(
+    r"(?:thoi han(?:\s+(?!thanh toan)[a-z]+){0,2}|thoi gian thuc hien)\s*:"
 )
-# A term in a sentence: "Hợp đồng có hiệu lực trong 12 tháng", "Thời hạn hợp đồng là 02 năm".
+_DURATION_VALUE_RE: Final = re.compile(
+    r"\d{1,3}\s+(?:thang|nam|ngay)(?:\s+ke tu ngay\s+(?:ky|co hieu luc))?"
+)
+# A term in a sentence: "Hợp đồng có hiệu lực trong 12 tháng", "Thời hạn hợp đồng là 02 năm",
+# "The term of this agreement is 12 months".
 _TERM_RE: Final = re.compile(
     r"(?:(?<!het )hieu luc trong(?: vong| thoi han)?|thoi han(?: thuc hien| thue)?"
-    r"(?: cua)?(?: hop dong)?(?: nay)?\s*(?:la|:))\s*"
-    r"(\d{1,3}\s*(?:\([^()]{1,30}\)\s*)?(?:ngay|thang|nam))(?!\w)"
+    r"(?: cua)?(?: hop dong)?(?: nay)?\s*(?:la|:)|the term of this agreement is)\s*"
+    r"(\d{1,3}\s*(?:\([^()]{1,30}\)\s*)?(?:ngay|thang|nam|months?|years?|days?))(?!\w)"
 )
 _WS_RE: Final = re.compile(r"\s+")
+_SENTENCE_END_RE: Final = re.compile(r"([.;])(?=\s|$)")
 
 
 def _period_line(folded: str) -> bool:
@@ -77,6 +82,15 @@ def _read_date(ctx: ContractContext, name: str, candidates: Sequence[Found]) -> 
     return to_field(name, main, level, reasons)
 
 
+def _sentence_end(text: str, begin: int, stop: int) -> int:
+    """The end of the first sentence of ``text[begin:stop]``: a full stop or ";" then white space.
+
+    A labelled line holds the term and then a sentence of another matter, which is not the term.
+    """
+    match = _SENTENCE_END_RE.search(text, begin, stop)
+    return stop if match is None else match.start(1)
+
+
 def _duration_found(ctx: ContractContext) -> Found | None:
     """The first "Thời hạn: 12 tháng ..." line whose value is only the term, as written."""
     for pf in ctx.pages:
@@ -87,6 +101,7 @@ def _duration_found(ctx: ContractContext) -> Found | None:
             if match is None:
                 continue
             begin, stop = strip_span(pf.page.text, line.start + lead + match.end(), line.end)
+            stop = _sentence_end(pf.page.text, begin, stop)
             while stop > begin and pf.page.text[stop - 1] == ".":
                 stop -= 1
             begin, stop = strip_span(pf.page.text, begin, stop)

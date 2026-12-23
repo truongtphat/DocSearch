@@ -16,9 +16,11 @@ from enum import Enum
 from typing import Final
 
 from docsearch.fields.base import DocumentText, PageText
-from docsearch.fields.matching import contains_words, fold
+from docsearch.fields.matching import contains_words, fold, starts_with_any
 from docsearch.fields.titles import (
+    AGREEMENT_KIND,
     ARTICLE_RE,
+    ENGLISH_PARTY,
     NUMBER_LABEL_RE,
     Group,
     find_title,
@@ -30,10 +32,18 @@ from docsearch.fields.titles import (
 REFERENCE_PHRASES: Final = ("cua hop dong", "hop dong so")
 # The title and the ten lines after it are searched for a reference.
 APPENDIX_WINDOW: Final = 11
-# Signing phrases: "today", "signed", "made at" (Vietnamese, without accents).
-SIGNING_PHRASES: Final = ("hom nay", "ky ket", "lap tai")
-# A party line: a role at the start, the name before a colon or a bracket (folded).
-PARTY_LABEL_RE: Final = re.compile(r"^(ben|nguoi)\b[^:(]{0,60}[:(]")
+# Signing phrases: "today", "signed", "made at", "made on" (Vietnamese, without accents).
+SIGNING_PHRASES: Final = ("hom nay", "ky ket", "lap tai", "made on", "signed on")
+# A party line: an optional number, a role at the start, the name before a colon or a bracket
+# (folded). English party headings: see ``ENGLISH_PARTY``.
+PARTY_LABEL_RE: Final = re.compile(
+    r"^(?:\d{1,2}[.)]\s*|[ivx]{1,4}[.)]\s*)?"
+    rf"(?:(?:ben|nguoi)\b[^:(]{{0,60}}|{ENGLISH_PARTY}\s*)[:(]"
+)
+# A capitals line that is only a role heading, with no colon: "I. BÊN THUÊ DỊCH VỤ".
+PARTY_HEADING_ONLY_RE: Final = re.compile(
+    r"^(?:\d{1,2}[.)]\s*|[ivx]{1,4}[.)]\s*)?(?:ben|nguoi)\b[^:(]{0,60}$"
+)
 # The letter labels "Bên A" and "Bên B" of a two-party contract.
 BEN_A_RE: Final = re.compile(r"\bben a\b")
 BEN_B_RE: Final = re.compile(r"\bben b\b")
@@ -41,6 +51,7 @@ BEN_B_RE: Final = re.compile(r"\bben b\b")
 SIGN_PAGES: Final = 2
 CONTRACT_SIGNS_NEEDED: Final = 2
 APPENDIX_SIGNS_NEEDED: Final = 1
+PARTY_SIGN: Final = "party"
 _DIGIT_RE: Final = re.compile(r"\d")
 
 
@@ -66,9 +77,15 @@ def _title_kind(page: PageText) -> _Title | None:
     return _Title.CONTRACT
 
 
-def _party_label(folded: str) -> str | None:
+def _party_label(raw: str, folded: str) -> str | None:
+    """The label of a party line: a role with a colon or bracket, or a line in capitals that is
+    only the role heading ("I. BÊN THUÊ DỊCH VỤ")."""
     match = PARTY_LABEL_RE.match(folded)
-    return None if match is None else match.group(0).rstrip("(: ")
+    if match is not None:
+        return match.group(0).rstrip("(: ")
+    if raw == raw.upper() and PARTY_HEADING_ONLY_RE.match(folded) is not None:
+        return folded
+    return None
 
 
 def _line_signs(raw: str, folded: str) -> set[str]:
@@ -93,25 +110,40 @@ def _document_signs(pages: Sequence[PageText]) -> set[str]:
         for raw in page_lines(page):
             folded = fold(raw)
             signs |= _line_signs(raw, folded)
-            label = _party_label(folded)
+            label = _party_label(raw, folded)
             if label is not None:
                 labels.add(label)
             text_parts.append(folded)
     joined = "\n".join(text_parts)
     if len(labels) >= 2 or (BEN_A_RE.search(joined) and BEN_B_RE.search(joined)):
-        signs.add("party")
+        signs.add(PARTY_SIGN)
     return signs
+
+
+def _is_agreement(page: PageText) -> bool:
+    """True when the title on the page is "Thỏa thuận ...": a contract only with two parties."""
+    head = find_title(page)
+    return head is not None and starts_with_any(head.folded, AGREEMENT_KIND)
+
+
+def _enough_signs(page: PageText, kind: _Title, signs: set[str]) -> bool:
+    if kind is _Title.APPENDIX:
+        return len(signs) >= APPENDIX_SIGNS_NEEDED
+    if _is_agreement(page):
+        return PARTY_SIGN in signs and len(signs) >= CONTRACT_SIGNS_NEEDED
+    return len(signs) >= CONTRACT_SIGNS_NEEDED
 
 
 def is_contract(doc: DocumentText) -> bool:
     """True when the title names a contract and the first pages carry enough signs.
 
-    A document without pages, or without a title, is not a contract.
+    A document without pages, or without a title, is not a contract. A "Thỏa thuận" title needs
+    the two parties as well as one more sign.
     """
     if not doc.pages:
         return False
     kind = _title_kind(doc.pages[0])
     if kind is None:
         return False
-    needed = APPENDIX_SIGNS_NEEDED if kind is _Title.APPENDIX else CONTRACT_SIGNS_NEEDED
-    return len(_document_signs(doc.pages[:SIGN_PAGES])) >= needed
+    signs = _document_signs(doc.pages[:SIGN_PAGES])
+    return _enough_signs(doc.pages[0], kind, signs)

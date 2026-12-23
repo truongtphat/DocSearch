@@ -38,7 +38,10 @@ QUIET_FILES = frozenset(
         "pass_two_recovery",
         "pause_survives_index",
     )
-) | {"tests/test_smoke_mcp.py"}  # starts the program and gives it 30 s to exit
+) | {
+    "tests/test_smoke_mcp.py",  # starts the program and gives it 30 s to exit
+    "tests/unit/fields/contracts/test_reading_speed.py",  # a 2 s limit, about 1 s without load
+}
 STEP = re.compile(r'^\s*@\("([^"]+)",\s*\$(py|linter),\s*@\(([^)]*)\)\),?\s*$', re.MULTILINE)
 PASSED = re.compile(r"(\d+) passed")
 NOTHING_SELECTED = 5  # pytest: no test of this chunk has the marker
@@ -189,15 +192,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.only:
         return run_only([*static, *chunks, *quiet], args.only)
     start = time.monotonic()
+    parts = [*static, *chunks, *quiet]  # the order of ``results``
     results = [run_part(part) for part in static]
     with ThreadPoolExecutor(args.workers) as pool:
         results.extend(pool.map(run_part, chunks))
     results.extend(run_part(part) for part in quiet)
-    good = all(ok for ok, _count in results)
+    failed = [part.name for part, (ok, _count) in zip(parts, results, strict=True) if not ok]
+    good = not failed
     tests = sum(count for _ok, count in results)
     print(
         f"{'CHECK OK' if good else 'CHECK FAILED'}: {tests} tests, {time.monotonic() - start:.0f}s"
     )
+    if failed:  # the last line, so that a cut-off log still names them
+        print(f"failed parts: {', '.join(failed)}")
     return 0 if good else 1
 
 

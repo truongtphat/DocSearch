@@ -83,8 +83,12 @@ def _phrase_hits(line: str, phrase: str) -> Iterator[tuple[int, int]]:
     runs = [(m.start(), m.end()) for m in _WORD_RE.finditer(folded)]
     words = [folded[s:e] for s, e in runs]
     target = tokens(phrase)
-    for start in range(len(words)):
-        if _matches_at(words, target, start):
+    if not target:
+        return
+    head = len(target[0])
+    for start, word in enumerate(words):
+        # A word can match only when its length is within one of the phrase word (see same_word).
+        if abs(len(word) - head) <= 1 and _matches_at(words, target, start):
             yield runs[start][0], runs[start + len(target) - 1][1]
 
 

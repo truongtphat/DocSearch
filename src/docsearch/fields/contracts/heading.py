@@ -47,6 +47,8 @@ from docsearch.fields.titles import (
 # with at most one space at a slash or a hyphen. It holds a digit, a letter and a separator.
 _NUMBER_RUN_RE: Final = re.compile(r"[^\s/\-]*(?:\s?[/\-]\s?[^\s/\-]+)*")
 _SEPARATOR_RE: Final = re.compile(r"[/.\-]")
+# A number of digits only ("2026-0098") is a contract number; a date with separators is not.
+_DATE_RE: Final = re.compile(r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}")
 _BLANK_RE: Final = re.compile(r"\.{2,}|[\u2026_]")  # a form that is not filled in
 TRAILING_TEXT: Final = "trailing_text"  # doubt: more words follow the number on its line
 _PLACE_DATE_RE: Final = re.compile(r"^[^,]{1,80},\s*ngay\b")  # on folded text
@@ -163,7 +165,7 @@ def _number_run(found: Found, page: PageText) -> Found | None:
         or _BLANK_RE.search(run) is not None
         or _SEPARATOR_RE.search(run) is None
         or not any(ch.isdigit() for ch in run)
-        or not any(ch.isalpha() for ch in run)
+        or (not any(ch.isalpha() for ch in run) and _DATE_RE.fullmatch(run) is not None)
     ):
         return None
     if len(run) == len(found.raw):

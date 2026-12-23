@@ -20,6 +20,7 @@ from docsearch.fields.finders import (
     Found,
     Line,
     PartyBlock,
+    after_label,
     find_amount_in_words,
     find_amounts,
     find_dates,
@@ -44,6 +45,7 @@ class PageFinds:
         words: Amounts written in words ("Bằng chữ").
         tax_codes: Tax codes written after a tax-code label.
         parties: Parties of the page, in order.
+        value_passages: ``(start, end)`` of the passage after each value label, in page order.
     """
 
     page: PageText
@@ -54,6 +56,7 @@ class PageFinds:
     words: tuple[AmountFound, ...]
     tax_codes: tuple[Found, ...]
     parties: tuple[PartyBlock, ...]
+    value_passages: tuple[tuple[int, int], ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,15 +80,17 @@ def _first_article(lines: Sequence[Line]) -> int | None:
 
 def _page_finds(page: PageText) -> PageFinds:
     lines = page_lines_at(page)
+    hits = tuple(after_label(page, VALUE_LABELS))  # once: the amounts and the value rule use it
     return PageFinds(
         page=page,
         lines=lines,
         first_article=_first_article(lines),
         dates=find_dates(page),
-        amounts=find_amounts(page, VALUE_LABELS),
+        amounts=find_amounts(page, VALUE_LABELS, hits=hits),
         words=find_amount_in_words(page),
         tax_codes=find_tax_codes(page),
         parties=find_parties(page),
+        value_passages=tuple((hit.span.start, hit.span.end) for hit in hits),
     )
 
 

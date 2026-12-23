@@ -28,7 +28,14 @@ from docsearch.fields.finders.labels import after_label
 from docsearch.fields.matching import fold
 from docsearch.text.tax_code import TaxCodeForm, parse_tax_code
 
-TAX_LABELS: Final[tuple[str, ...]] = ("mã số thuế", "MST", "tax code")
+TAX_LABELS: Final[tuple[str, ...]] = (
+    "mã số thuế",
+    "mã số doanh nghiệp",
+    "mã số DN",
+    "MST",
+    "tax code",
+    "tax id",
+)
 _CANDIDATE_RE: Final = re.compile(r"[0-9oil|sb](?:[0-9oil|sb .\-\u2013]*[0-9oil|sb])?")
 # Characters a tax code may end or start with: digits and the OCR letters that stand for them.
 _EDGE_CHARS: Final = frozenset("0123456789OoIl|SB")

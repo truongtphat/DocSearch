@@ -24,7 +24,8 @@ from docsearch.domain.document_fields import (
 )
 
 # Raise this when any rule changes what is read, so stored records can be told apart.
-RULES_VERSION: Final = 1
+# 2: the contract reader reads wider layouts (M15-T20).
+RULES_VERSION: Final = 2
 
 
 class FieldReaderError(DocSearchError):
