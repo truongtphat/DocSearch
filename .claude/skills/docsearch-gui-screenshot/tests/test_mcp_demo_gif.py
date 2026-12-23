@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,6 @@ from PIL import Image, ImageSequence
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import mcp_demo_gif as demo  # noqa: E402 - the harness lives in ../scripts, not in a package
-import showcase_stage  # noqa: E402
 
 pytestmark = pytest.mark.gui
 
@@ -71,24 +72,17 @@ def test_out_is_required() -> None:
     assert exit_info.value.code == 2
 
 
-@pytest.fixture
-def no_ocr(monkeypatch: pytest.MonkeyPatch) -> None:
-    """These runs are not marked ``ocr``: the archive is built without its scanned file."""
-    monkeypatch.setattr(showcase_stage, "ocr_ready", lambda: False)
-
-
-@pytest.mark.usefixtures("no_ocr")
 def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, run_tool: Callable[..., subprocess.CompletedProcess[str]]
 ) -> None:
     out = tmp_path / "mcp.gif"
     work_parent = tmp_path / "work"
 
-    code = demo.main(["--out", str(out), "--work-parent", str(work_parent)])
+    done = run_tool("mcp_demo_gif.py", "--out", str(out), "--work-parent", str(work_parent))
 
-    assert code == 0, capsys.readouterr().out
+    assert done.returncode == 0, done.stderr
     with Image.open(out) as gif:
         assert sum(1 for _ in ImageSequence.Iterator(gif)) >= 10
         assert gif.size == (demo.WIDTH, demo.HEIGHT)
     assert list(work_parent.iterdir()) == []
-    assert capsys.readouterr().out.startswith("OK mcp.gif ")
+    assert done.stdout.startswith("OK mcp.gif ")

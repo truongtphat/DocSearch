@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -10,7 +12,6 @@ import pytest
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import guide_shots  # noqa: E402 - the harness lives in ../scripts, not in a package
-import showcase_stage  # noqa: E402 - the harness lives in ../scripts, not in a package
 
 pytestmark = pytest.mark.gui
 
@@ -34,14 +35,14 @@ def test_the_extra_files_are_invoices_with_a_pdf_copy_and_one_damaged_file(tmp_p
 
 
 def test_end_to_end_writes_the_four_pictures_and_cleans_up(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, run_tool: Callable[..., subprocess.CompletedProcess[str]]
 ) -> None:
-    monkeypatch.setattr(showcase_stage, "ocr_ready", lambda: False)  # not marked ``ocr``
     out, work = tmp_path / "out", tmp_path / "work"
 
-    code = guide_shots.main(["--out", str(out), "--lang", "en", "--work-parent", str(work)])
+    args = ("--out", str(out), "--lang", "en", "--work-parent", str(work))
+    done = run_tool("guide_shots.py", *args)
 
-    assert code == 0, capsys.readouterr().err
+    assert done.returncode == 0, done.stderr
     assert {p.name for p in out.iterdir()} == {
         f"guide-{screen}-en.png" for screen in ("search", "overview", "invoices", "log")
     }

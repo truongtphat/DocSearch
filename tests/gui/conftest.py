@@ -16,6 +16,7 @@ from pytestqt.qtbot import QtBot
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.gui.theme import DARK_TOKENS, LIGHT_TOKENS, ThemeController
 from docsearch.gui.theme.tokens import Tokens, active_tokens, set_active_tokens
+from tests.gui.leftover_timers import stop_leftover_timers
 
 # Must be set before the first QApplication is created (pytest-qt creates it lazily).
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
@@ -100,6 +101,7 @@ def drained_thread_pool() -> Iterator[None]:
     while pytest-qt processed events in a later test's teardown; Qt then aborted the process.
     """
     yield
+    stop_leftover_timers()  # or a window still alive would queue new work during later tests
     QThreadPool.globalInstance().waitForDone(10_000)
     if QCoreApplication.instance() is not None:
         QCoreApplication.processEvents()

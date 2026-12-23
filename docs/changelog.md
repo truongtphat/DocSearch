@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · Tests no longer disturb each other in any order
+
+- The four picture-tool tests that open the real app run it in a process of its own, `test_shot_app` puts fonts and style back, and the timers of windows a GUI test leaves behind are stopped. Before, a leftover window could open the index of a later test, and its fonts broke pixel tests. No app code changed.
+- Files: `tests/gui/leftover_timers.py`, `tests/gui/conftest.py`, `docsearch-gui-screenshot/tests`.
+
 ## 2026-12-23 · Sharp preview in a narrow pane · v0.51.5
 
 - At 100 % scaling the preview pane is often narrower than 900 pixels; the page was still drawn 900 wide and squeezed, so letters were uneven. It is now drawn at twice the width of the pane and shown at half, which is even and also sharper when zoomed in.

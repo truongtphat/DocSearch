@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from PySide6.QtGui import QFontDatabase
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -34,7 +35,8 @@ def test_application_is_the_one_qt_application() -> None:
 
 def test_apply_app_theme_follows_the_theme_setting(tmp_path: Path) -> None:
     app = shot_app._application(False)
-    sheet = app.styleSheet()
+    sheet, font, palette = app.styleSheet(), app.font(), app.palette()
+    style = app.style().objectName()
     settings = Settings(roots=(tmp_path,), ui_language="en", theme="dark")
     controller = shot_app.apply_app_theme(app, settings)
     try:
@@ -43,3 +45,8 @@ def test_apply_app_theme_follows_the_theme_setting(tmp_path: Path) -> None:
         controller.deleteLater()
         set_active_tokens(LIGHT_TOKENS)
         app.setStyleSheet(sheet)
+        app.setStyle(style)
+        app.setPalette(palette)
+        app.setFont(font)
+        # Later window tests measure texts: a bundled font left registered changes the widths.
+        QFontDatabase.removeAllApplicationFonts()
