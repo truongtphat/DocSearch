@@ -48,8 +48,9 @@ Where each milestone stands. This table must match the build plan ([plan/README.
 | M10 | The installer built automatically on GitHub from pinned, hash-checked inputs | Done |
 | M11 | More ways to search (any word, exact phrase, starts with, contains; quarters and other quick periods; browse and sort by date) in a folded Advanced panel; a ready-made command so your own AI agent can search DocSearch read-only | Done |
 | M12 | A local MCP tool server so your own AI agent apps (Claude Desktop, Claude Code, …) can search DocSearch read-only: off until you accept a clear warning about cloud AI, each agent app approved by you, no document text unless you allow it | Done |
-| M13 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | Not started |
+| M13 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | In progress |
 | M14 | A calmer, office-first app: four tabs (Search, Invoices, Overview, Settings), one language at a time, light and dark themes, a line that shows what DocSearch searched for, page buttons in each result, a clearer AI-apps section and a three-step first run | Done (2026-12-23) |
+| M15 | Contract details (parties, value, dates, payment terms) and invoice details from PDFs, scans and Word files, each with its place on the page and how sure DocSearch is | In progress |
 
 ## 1.0 – Accurate offline search (M0–M6)
 
@@ -108,11 +109,11 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **One place for status:** an Overview with folders, scanned-PDF progress, problems, history and the log; a slim status line on every tab.
 - **Every feature kept:** rarely used options are folded away, not removed.
 
-**M15 · Invoice and contract fields from PDFs and scans**
-- **Invoices first:** invoice number, date, seller/buyer and tax code, totals, VAT from PDFs and scans without XML. Rule- and template-based, with each field showing where it was found on the page; the same checks as M13.
-- **Measured against exact data:** invoices that also have XML (M13) give the ground truth on real documents, without hand-labelling.
-- **Contracts next:** parties, value, start/end dates, payment terms.
-- **Accuracy gate:** per-field precision/recall on synthetic and owner-provided test sets; a low-confidence field is shown for confirmation, never stored as certain.
+**M15 · Contract and invoice fields from PDFs, scans and Word files** – planned in detail: [plan/M15-document-fields.md](plan/M15-document-fields.md) (D-114)
+- **Contracts first:** number, parties and tax codes, value, signing, start and end dates, payment terms.
+- **Then invoices without XML:** number, date, seller and buyer, tax codes, totals and VAT. Rule-based, with the same checks as M13. An invoice that has XML keeps its exact data and is never counted twice.
+- **Says how sure it is:** each field shows where it was found on the page; an uncertain one is shown for a person to confirm, never counted as certain.
+- **Accuracy gate:** precision and recall per field on test layouts not used while writing the rules, and on hand-checked real contracts.
 
 **M16 · Everyday finance checks**
 - **Duplicate invoices:** same seller tax code + invoice number, or same amount/date/vendor.

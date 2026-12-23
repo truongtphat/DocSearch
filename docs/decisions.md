@@ -911,3 +911,16 @@ Template:
 - **Context:** D-109 kept a least width of 900 px, so in a narrower pane the page was scaled by an uneven factor. Drawing it at the pane's own width would be exact, but blurrier than before when the user zooms in.
 - **Decision:** under 900 px the page is drawn at twice the pane's width (never under 900) and shown at exactly half. A page is snapped to its own or half size when only the room kept for the scroll bar is left over; this replaces the 3 % rule of D-109.
 - **Consequences:** a page in a narrow pane takes longer to draw than at 900 px (up to 1800 px wide), on the worker thread.
+
+## D-114 · M15 reads contract fields first, then invoices without XML, by rules and with a stated certainty
+- **Date:** 2026-12-23 · **Status:** Accepted (owner)
+- **Context:** the roadmap put invoices before contracts. A count on the owner's sample folder (first pages, simple keyword test) found about 36 contract-like PDFs, most of them scans, and 4 invoice-like ones; no e-invoice XML has been supplied, so real invoice accuracy cannot be measured yet.
+- **Decision:**
+  - Milestone **M15** is planned in `docs/plan/M15-document-fields.md`: shared parts, then contracts, then invoices.
+  - A separate field pass runs after text and OCR, on the stored text. Word boxes are read again only for invoice candidates and are not stored.
+  - Values from PDFs live in their own tables, apart from the exact XML data. A PDF linked to an XML gets no record.
+  - Every value is `sure` or `check`. Only XML, sure and person-confirmed values enter totals; the rest is counted beside them.
+  - Contracts appear behind a switch in the Invoices tab, so the four tabs of D-103 stay.
+  - Accuracy is judged on synthetic layouts held out from rule writing, and on hand-checked real contracts.
+  - Rejected: storing the word boxes of every page (size, privacy, BL-01 declined); reading invoice line items from scans (too unreliable); filling missing amounts by computing them.
+- **Consequences:** scanned invoice candidates are read by OCR a second time (at most three pages each). `invoices list --json` gets a new schema version.

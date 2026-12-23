@@ -1,0 +1,189 @@
+# M15 – Contract and invoice fields from PDFs, scans and Word files
+
+**Goal:** read the important fields of contracts and of invoices that have no XML (number, dates, parties, tax codes, amounts, payment terms), show where on the page each one was found, and say honestly how sure DocSearch is. Rules and label patterns only: no AI, no network, no new dependency. A field that is not certain is shown for a person to confirm and is never counted as certain.
+**Gate:** on synthetic layouts **held out** from rule writing: contract fields marked sure have precision ≥ 0.98 and all read fields recall ≥ 0.85; invoice header and total fields from text PDFs have precision ≥ 0.99 and recall ≥ 0.97, from scans precision of sure fields ≥ 0.98 and recall ≥ 0.90; document type precision ≥ 0.98; on the owner's hand-checked real contracts (outside the repo) sure fields have precision ≥ 0.95, with aggregate counts only in committed docs; every shown value has a page and a source passage; a confirmed or corrected value survives a re-index of an unchanged file; an invoice that has XML is never listed or summed twice; the M13 results for XML invoices are unchanged; contract and invoice filters, sorts and totals are identical in the CLI and the app (parity test); JSON output matches its documented schema; an agent app without text access gets no field values (canary leak test); a list query on 50,000 records has p95 < 0.2 s; indexing stays < 1.5 GB RAM; search recall does not drop; screenshots (VI + EN, light and dark); `scripts/check.ps1` passes.
+**Status:** In progress
+
+## Design (D-114)
+
+**Why contracts first.** A count on the owner's sample folder (2026-12-23, first pages, simple keyword test) found about 36 contract-like PDFs, most of them scans, and 4 invoice-like ones. Contracts can be measured on real documents now. The real invoice measurement needs PDFs that also have XML, which the owner has not supplied yet (same input as M13-T15). The shared tasks come first, so the two tracks can also be swapped.
+
+**Fields**
+
+| Document | Fields |
+| --- | --- |
+| Contract (PDF, scan, .docx, .doc) | number, title, signing date, start date, end date, parties (role, name, tax code), value, currency, payment terms (the passage as written) |
+| Invoice without XML (PDF, scan) | form, serial, number, issue date, seller and buyer (name, tax code), subtotal, VAT, total, currency, amount in words |
+
+Invoice **line items are out of scope**: tables in scans are too unreliable to meet the targets. A missing field stays empty; nothing is computed to fill it.
+
+**One pass after text and OCR.** A field pass reads the stored page text, decides the document type, and runs the field rules. It works on an existing index without indexing or OCR of everything again.
+- Contracts are prose: the stored text is enough.
+- Invoices need the layout (two columns, label left of value), so word boxes are read again for the pages of invoice candidates only: from the text layer, or by `ocr_words` for a scan. At most the first two pages and the last page. Boxes are used and dropped; word boxes of a page are not stored (BL-01 stays declined).
+- The pass runs in the background indexer after OCR, can be paused, resumes after a stop, and re-runs for a file when its content or the rules version changes.
+
+**Rules are plugins.** A `DocumentReader` protocol and registry (`fields/`), one reader per document type, built from small field finders. A new document type is added without editing core code.
+
+**Certainty.** Each value has a level and a state:
+
+| | Meaning |
+| --- | --- |
+| level `sure` | a labelled value in a valid format, good OCR on its words, no competing value, and any available check agrees (tax code check digit, subtotal + VAT = total, amount in words = total) |
+| level `check` | everything else that was read |
+| state `read` / `confirmed` / `corrected` / `rejected` | what a person did with it |
+
+- The limits between the levels are chosen on the tuning layouts only and recorded as a decision.
+- A person's answer is stored next to the read value, never over it, and can be undone. It is kept while the file's content hash is the same. If the content changes, it is shown again for checking.
+- The M13 rule checks run on whatever fields exist. A rule whose inputs are missing gives no flag.
+
+**Exact data wins.** An invoice PDF linked to an XML (M13-T07) gets no record of its own. If the XML arrives later, the PDF's record is hidden. The XML tables are not changed.
+
+**Totals.** A total sums XML values, `sure` values and confirmed or corrected values. Records whose total still needs checking are counted beside it ("3 more need checking") and never added silently.
+
+**App and CLI.** The Invoices tab gets a switch **Invoices | Contracts**; the four tabs of D-103 stay. PDF invoices appear in the same list with a source mark (XML / PDF / scan) and a "needs checking" filter. The detail pane lists each field with its level; choosing one opens the page with the passage marked; Confirm, Correct and Reject are there. CLI: `docsearch contracts list|show|export`, a `--source` filter for `invoices`, and `docsearch fields confirm|correct|reject|undo`. `invoices list --json` gets new keys, and `issue_date` and `total` may be null for PDF records, so its schema version goes up.
+
+**Privacy.** Field values are document text: never logged, removed with their file and with **Delete index**, given to agent apps only with text access. Agent apps cannot confirm or correct.
+
+**Not in M15:** line items, handwriting, stamps and signatures, foreign-language contracts (Vietnamese and Vietnamese–English only), linking contracts to invoices and reminders for end dates (M16).
+
+## Tasks
+
+### Shared
+
+- [ ] **M15-T01 · Field and record model**
+  - **Files:** `src/docsearch/domain/document_fields.py`, tests
+  - **Depends on:** M14-T22
+  - **Do:** frozen dataclasses for a read field (name, value as written, typed value, page, character span, optional box as page fractions, level, reasons), a person's answer, and one record per file that serves every document type (so a new type needs no new class); enums for document type, level, state and source. Amounts `Decimal`; every field may be missing.
+  - **Done when:** unit tests for validation, missing fields and the effective value (corrected over confirmed over read; rejected gives none); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T02 · Synthetic contracts and invoice layouts**
+  - **Files:** `src/docsearch_testkit/contract_gen.py`, `src/docsearch_testkit/invoice_layouts.py`, CLI entry, tests
+  - **Depends on:** M15-T01
+  - **Do:** seeded fictional contracts (sale, service, lease, labour, appendix; PDF and .docx) and invoices in several real-world layouts (two columns, boxed, bilingual labels), each with truth JSON; scan versions through the existing scan profiles; look-alikes that are neither (minutes, quotes, payment requests, letters that mention a contract). Layouts are split by family into **tuning** and **held-out**. Tax codes fail the checksum unless built at runtime.
+  - **Done when:** deterministic for a seed; at least 6 contract and 6 invoice families, a third of each held out; a test fails if a rule test uses a held-out family; hygiene test passes; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T03 · Field accuracy harness**
+  - **Files:** `src/docsearch/accuracy/field_eval.py`, `src/docsearch/accuracy/field_report.py`, tests
+  - **Depends on:** M15-T02
+  - **Do:** precision and recall per field, level, document type and source (text, scan, Word), reusing the scoring of `einvoice_fields.py`; held-out results reported separately; a real-data mode that reads hand-checked truth from `DOCSEARCH_REAL_DATA` and writes to `reports/real/`; a tool that prepares the check sheet for the owner.
+  - **Done when:** tests with known right, wrong, missing and invented values give the expected numbers; the real-data report shows counts and rates only; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T04 · Reader plugins and document type**
+  - **Files:** `src/docsearch/fields/__init__.py`, `src/docsearch/fields/base.py`, `src/docsearch/fields/doc_type.py`, `pyproject.toml` (layer contract), `docs/architecture.md`, tests
+  - **Depends on:** M15-T02
+  - **Do:** a new infrastructure package `fields` (no imports from other infrastructure): the `DocumentReader` protocol and registry, a rules version, and a type decision from the title area and labels, tolerant of missing accents and OCR errors. When in doubt: no type, no record.
+  - **Done when:** type precision ≥ 0.98 on the tuning families, look-alikes included; a fake reader can be registered without editing core code; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T05 · Value finders and certainty**
+  - **Files:** `src/docsearch/fields/finders/`, `src/docsearch/fields/certainty.py`, `src/docsearch/text/` (shared parsers), tests
+  - **Depends on:** M15-T04
+  - **Do:** finders for labelled numbers, dates ("ngày 05 tháng 3 năm 2026", 05/03/2026), amounts with currency and Vietnamese separators, tax codes and party names; the level rules with reasons. Reuse `text/finance.py`, `text/tax_code.py` and the number-words reader; move shared parts down, never copy.
+  - **Done when:** tests for each form, for OCR confusions (O/0, l/1, lost accents) that lower the level and never change a value silently, and for competing values; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T06 · Tables for records, fields and answers**
+  - **Files:** `src/docsearch/index/migrations/0013_document_fields.sql`, `src/docsearch/index/field_repository.py`, `docs/architecture.md` §4, tests
+  - **Depends on:** M15-T01
+  - **Do:** records (one per file, cascade), their fields, and people's answers keyed by content hash and field; sort and range keys as in 0011; filtered paging and totals per currency; a combined invoice list over XML and PDF records that hides PDFs linked to an XML.
+  - **Done when:** migration test from version 12 with data kept; round trip exact; answers survive replacing a record with the same hash; EXPLAIN QUERY PLAN uses the indexes; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T07 · Field pass in the background indexer**
+  - **Files:** `src/docsearch/services/field_pass.py`, `src/docsearch/services/daemon*.py`, `src/docsearch/services/status.py`, tests
+  - **Depends on:** M15-T05, M15-T06
+  - **Do:** the pass described above, one file per transaction, streaming; queue by content hash and rules version; pause, stop and restart; a failure is recorded with a reason and never makes the file unsearchable; progress in the status; the manual `index` command runs it too.
+  - **Done when:** tests: an existing index is filled without new OCR of contracts; stop and resume; changed, moved and removed files; a rules version change re-reads once; a reader that raises is recorded; memory stays bounded; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+### Contracts
+
+- [ ] **M15-T08 · Contract reader**
+  - **Files:** `src/docsearch/fields/contracts/`, tests
+  - **Depends on:** M15-T03, M15-T05
+  - **Do:** number and title, signing date, parties (Bên A / Bên B and named roles), value and currency, start and end dates (also "12 tháng kể từ ngày ký", kept as written, not computed), the payment-terms passage; appendices are marked as such.
+  - **Done when:** contract targets of the gate met on the tuning families for PDF, scan and Word; held-out numbers are reported but not used to change rules; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T09 · Contract service and command**
+  - **Files:** `src/docsearch/services/contracts.py`, `src/docsearch/services/contract_export.py`, `src/docsearch/cli/commands/contracts_cmd.py`, `docs/cli-json.md`, tests
+  - **Depends on:** M15-T07, M15-T08
+  - **Do:** list (party, tax code, value range, signing and end date, needs checking), show and Excel export; JSON schema and the D-083 exit codes.
+  - **Done when:** service and CLI tests; output matches the schema test; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T10 · Confirm, correct, reject, undo**
+  - **Files:** `src/docsearch/services/field_answers.py`, `src/docsearch/cli/commands/fields_cmd.py`, tests
+  - **Depends on:** M15-T06
+  - **Do:** store a person's answer with its time; validate a corrected value by its type; undo; effective values used by lists, totals and exports.
+  - **Done when:** tests: each action and its undo, survival of a re-index, a changed file asks again, originals untouched; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T11 · Contracts in the app**
+  - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/i18n/`, tests
+  - **Depends on:** M15-T09, M15-T10
+  - **Do:** the Invoices | Contracts switch, list and filters, detail with levels, jump to the marked passage, Confirm / Correct / Reject / Undo by mouse and keyboard; VI and EN plain words.
+  - **Done when:** view-model and page tests; CLI = app parity test; the M14 feature-map test passes with the new entries; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+### Invoices without XML
+
+- [ ] **M15-T12 · Word boxes with confidence**
+  - **Files:** `src/docsearch/domain/preview.py`, `src/docsearch/ocr/tesseract_engine.py`, `src/docsearch/fields/layout.py`, tests
+  - **Depends on:** M15-T05
+  - **Do:** an optional confidence on a word box, filled from the TSV that is already read; a layout helper that groups boxes into lines and columns and finds the value beside or below a label.
+  - **Done when:** the preview behaves as before; layout tests on one- and two-column pages and on a skewed scan; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T13 · Invoice reader and checks**
+  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/services/field_pass.py`, tests
+  - **Depends on:** M15-T03, M15-T07, M15-T12
+  - **Do:** the invoice fields of the table; the M13 checks on the fields that exist; no record for a PDF linked to an XML, also when the XML arrives later.
+  - **Done when:** invoice targets of the gate met on the tuning families for text and scan; no-double-count tests in both arrival orders; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
+  - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
+  - **Depends on:** M15-T10, M15-T11, M15-T13
+  - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
+  - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+### Finish
+
+- [ ] **M15-T15 · Agent tools**
+  - **Files:** `src/docsearch/agent_tools/`, `docs/agent-tools.md`, tests
+  - **Depends on:** M15-T09, M15-T14
+  - **Do:** a read-only `get_contracts` tool and the source and level in `get_invoices`, behind the M12 access rules; without text access only file details, document type and counts of fields to check.
+  - **Done when:** tool results equal the CLI JSON; the canary leak test covers every new field; no tool can confirm or correct; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T16 · Real-document measurement and speed**
+  - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
+  - **Depends on:** M15-T14
+  - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
+  - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T17 · Guides, README and pictures**
+  - **Files:** `docs/user-guide*.md`, `docs/features.md`, `README.md`, `docs/img/gui/`, `requirements/DocSearch.md`
+  - **Depends on:** M15-T15
+  - **Do:** explain levels, confirming and what totals include (VI + EN); re-record the demo pictures on the showcase archive.
+  - **Done when:** frames looked at; hygiene and docs tests pass; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T18 · Gate: document fields**
+  - **Files:** `docs/plan/M15-document-fields.md` (gate result)
+  - **Depends on:** M15-T01 … M15-T17
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above; the held-out layouts are measured here.
+  - **Done when:** every gate criterion is measured and passes; results recorded below.
+  - **Result:** _–_
+
+## Inputs from the owner
+
+- [x] D-114 confirmed (2026-12-23).
+- Check the fields of about 15 real contracts on a sheet prepared by M15-T03 – needed for M15-T16.
+- Real invoice PDFs with their XML (same request as M13) – without them the invoice targets are proven on synthetic layouts only, and the gate result says so.

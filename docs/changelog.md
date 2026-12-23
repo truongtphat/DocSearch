@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15 planned: contract and invoice fields
+- What: detailed plan with 18 tasks and a gate; contracts before invoices, because the real samples are mostly contracts. M13 is now shown as in progress in the status tables.
+- Files: `docs/plan/M15-document-fields.md`, `docs/plan/README.md`, `docs/roadmap.md`, `docs/decisions.md`.
+- Decisions: D-114.
+
 ## 2026-12-23 · Tests no longer disturb each other in any order
 
 - The four picture-tool tests that open the real app run it in a process of its own, `test_shot_app` puts fonts and style back, and the timers of windows a GUI test leaves behind are stopped. Before, a leftover window could open the index of a later test, and its fonts broke pixel tests. No app code changed.
