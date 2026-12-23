@@ -62,7 +62,8 @@ src/docsearch/
                  written; not-invoice outcome; is_einvoice_root sniff) – M13-T03, D-085 (stdlib only),
                  render.py (indexed text), extractor.py (EInvoiceExtractor) – M13-T06
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
-                 loader), runner.py, report.py (Markdown + JSON)
+                 loader), runner.py, report.py (Markdown + JSON),
+                 field_eval*.py, field_report.py, field_sheet*.py (contract and invoice fields, owner's check sheet; M15-T03)
   services/      survey.py, indexing.py (pass 1 + pass 2 orchestration), indexing_invoices.py (e-invoice indexing hook, M13-T06), search.py, status.py,
                  copies.py (searchable copies), daemon.py (indexer loop, M5-T01) with daemon_state.py (control keys, state, heartbeat), daemon_protocols.py and daemon_parts.py,
                  accuracy.py, maintenance.py (rebuild, purge, delete index), folder_removal.py (a removed folder leaves the index, M14-T24),

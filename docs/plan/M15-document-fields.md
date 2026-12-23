@@ -64,12 +64,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** deterministic for a seed; at least 6 contract families, a third of them held out; text and truth agree in every file; a test fails if a rule or a rule test uses a held-out family; hygiene test passes; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – seeded generator of fictional contracts (5 tuning, 3 held-out families) and look-alikes (4 tuning, 2 held-out) as PDF, Word and scans with a fields sidecar each; text and truth checked in every file; guard test keeps held-out families out of rules → D-114
 
-- [ ] **M15-T03 · Field accuracy harness**
+- [x] **M15-T03 · Field accuracy harness**
   - **Files:** `src/docsearch/accuracy/field_eval.py`, `src/docsearch/accuracy/field_report.py`, tests
   - **Depends on:** M15-T02
   - **Do:** precision and recall per field, level, document type and source (text, scan, Word), reusing the scoring of `einvoice_fields.py`; held-out results reported separately; a real-data mode that reads hand-checked truth from `DOCSEARCH_REAL_DATA` and writes to `reports/real/`; a tool that prepares the check sheet for the owner.
   - **Done when:** tests with known right, wrong, missing and invented values give the expected numbers; the real-data report shows counts and rates only; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – streaming evaluation of fields, sure fields and document types per group and source, counts-only report, and the owner's Excel check sheet (write and read, text cells, never overwritten); known right, wrong, missing and invented values give exact counts → D-114
 
 - [ ] **M15-T04 · Reader plugins and document type**
   - **Files:** `src/docsearch/fields/__init__.py`, `src/docsearch/fields/base.py`, `src/docsearch/fields/doc_type.py`, `pyproject.toml` (layer contract), `docs/architecture.md`, tests

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T03 Field accuracy harness
+- What: precision and recall of read fields and document types per field, level, source and group (tuning, held-out and real results are never merged), a Markdown + JSON report with counts only, and an Excel sheet on which real documents are checked by hand. One review round: control characters in real text no longer stop the sheet, and it has dropdowns and a fixed header row.
+- Files: `src/docsearch/accuracy/field_*.py`, `tests/accuracy/test_field_*.py`, `docs/dev-guide.md`.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T02 Synthetic contracts and look-alikes
 - What: `python -m docsearch_testkit contracts` writes fictional contracts (8 families, 3 held out) and look-alikes that are not contracts (6 families, 2 held out) as PDF, Word and scans, each with its expected fields. A guard test fails when a rule or a rule test names a held-out family. One review round made the documents more realistic (party blocks, article headings, full-length look-alikes).
 - Files: `src/docsearch_testkit/contract_*.py`, `look_alikes.py`, `field_truth.py`, tests in `tests/unit/testkit/`; skill `docsearch-test-data`.
