@@ -58,7 +58,7 @@ Bấm **Lưu** để giữ thay đổi, hoặc **Hoàn tác** để bỏ thay đ
 Bên dưới ô tìm kiếm, tab Tìm kiếm có các phần sau:
 
 - Nút **▾** bên cạnh nút **Tìm** mở **Tìm kiếm gần đây và đã lưu**: các tìm kiếm gần đây, các tìm kiếm đã lưu, và lệnh xóa một tìm kiếm gần đây hoặc đổi tên, xóa một tìm kiếm đã lưu (xem mục 6). Chọn một mục để chạy lại tìm kiếm đó.
-- Các nút loại tệp **Tất cả**, **PDF**, **Word** và **Excel**. Mỗi nút ghi trong ngoặc số tệp khớp thuộc loại đó, ví dụ PDF (31). Bấm một loại để chỉ tìm trong loại đó.
+- Các nút loại tệp **Tất cả**, **PDF**, **Word** và **Excel**. Mỗi nút ghi trong ngoặc số tệp khớp thuộc loại đó, ví dụ PDF (5). Bấm một loại để chỉ tìm trong loại đó.
 - Nút **Thêm tùy chọn ▾** ở đầu bên phải dòng này mở các tùy chọn khác (xem bên dưới).
 - Dòng **Đang tìm:** cho biết DocSearch đang tìm gì. Dòng này cũng ghi các từ không dấu, và các dạng khác của số tiền, ngày và mã số mà DocSearch thử tìm.
 - Kết quả và khung **Xem trước**.
@@ -181,7 +181,7 @@ Nếu Word không mở được tệp, khung chỉ hiện chữ của tệp, kè
 
 <!-- owner review: M14 -->
 - Bốn thẻ số ở đầu trang: **Tài liệu**, **Trang**, **Trang quét đang chờ đọc** và **Lỗi cần xem**. Bấm thẻ **Lỗi cần xem** để đến mục **Cần xử lý**.
-- Một dòng cho biết số tài liệu theo từng trạng thái, ví dụ "Theo trạng thái: Đã sẵn sàng để tìm: 60 · Chưa đọc xong toàn bộ: 1".
+- Một dòng cho biết số tài liệu theo từng trạng thái, ví dụ "Theo trạng thái: Đã sẵn sàng để tìm: 36".
 - **Thư mục theo dõi**: các thư mục DocSearch đang theo dõi, kèm số tài liệu và lần quét cuối. **Thêm thư mục…** để thêm, **Quét lại** để kiểm tra ngay mọi thư mục, **Mở** để xem thư mục trong Explorer. **Xóa** (bấm hai lần) ngừng theo dõi thư mục, và tài liệu của thư mục đó không còn trong kết quả tìm kiếm. Tệp trên ổ đĩa không bị động đến. Nếu thêm lại thư mục, DocSearch sẽ đọc lại. Ổ đĩa chỉ bị ngắt kết nối thì tài liệu vẫn còn trong tìm kiếm. Nút `⋯` trên thẻ này có **Giải nén tệp nén…** (mục 9).
 - **Đọc bản quét**: số trang quét đã đọc. Bạn có thể tạm dừng và tiếp tục việc đọc tại đây.
 - **Cần xử lý** liệt kê các tệp không đọc được. **Lỗi theo nguyên nhân** đếm số tệp theo từng lý do. Bảng bên dưới có các cột **Lý do**, **Tệp**, **Thao tác** và **Thư mục**. Di chuột vào tệp để xem đường dẫn đầy đủ. Bấm **Thử lại** cho một tệp, **Mở thư mục** để xem tệp trong Explorer, hoặc **Thử lại tất cả**. Dùng **Trước** và **Sau** để xem các trang danh sách. Trong cửa sổ dòng lệnh, `docsearch-cli retry "đường dẫn đầy đủ của tệp"` thử lại một tệp, còn `docsearch-cli retry --all` thử lại mọi tệp lỗi.
@@ -196,7 +196,7 @@ Dòng dưới cùng của cửa sổ giống nhau ở mọi tab:
 - Một chấm và một câu về việc đọc, ví dụ **Việc đọc tệp đã dừng. Nhấn Tiếp tục để chạy lại.**, **Đã cập nhật. Không có tài liệu nào đang chờ đọc.** hoặc Đang đọc tài liệu scan: 3 / 10 trang, còn 5 phút. Bấm vào câu để mở tab **Tổng quan**.
 - **Tạm dừng** ngừng việc đọc và **Tiếp tục** đọc tiếp, kể cả khi việc đọc tệp đã dừng hẳn.
 - Menu **⋯** có **Cập nhật ngay**, để kiểm tra tệp mới ngay.
-- Bên phải: gợi ý Nhấn Ctrl+Alt+F để tìm nhanh và số tệp, số trang có thể tìm, ví dụ "Đã tìm trong 61 tệp, 89 trang".
+- Bên phải: gợi ý Nhấn Ctrl+Alt+F để tìm nhanh và số tệp, số trang có thể tìm, ví dụ "Đã tìm trong 36 tệp, 37 trang".
 
 <!-- owner review: logs -->
 Bấm **Xem nhật ký** trong phần **Lịch sử** để mở cửa sổ **Nhật ký**. Cửa sổ này hiện các mục trong tệp nhật ký của một ngày, mục cũ nhất ở trên và mục mới nhất ở dưới:

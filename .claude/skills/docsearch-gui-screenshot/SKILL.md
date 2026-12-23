@@ -28,17 +28,20 @@ Requires venv: the project venv (`.venv`; the `windows` Qt platform, so fonts re
    `*-search-preview-*.png`; for the Advanced panel `*-search.png` and `*-search-advanced.png`.
 
 Never share the PNGs outside the project: result rows show the path of the temp folder
-(`reports/screens/work-...`). For a user-guide picture (D-095) use `--out C:/Demo`. These pictures
-are never committed as they are. Work folders are deleted at the end unless `--keep`; an interrupted run leaves
+(`reports/screens/work-...`). These pictures
+are never committed. Work folders are deleted at the end unless `--keep`; an interrupted run leaves
 `work-*` folders to delete by hand.
 
-## Public README pictures and demo GIFs (D-095, D-108)
+## Public README and user-guide pictures, demo GIFs (D-095, D-108, D-112)
 Recorded on a fictional office archive made to be read (`showcase_text.py`), not on the test corpus. Real OCR and
 the real background indexer run, so set `TESSDATA_PREFIX`; without it the scanned file is left out (a note says so).
 - `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/readme_shots.py --out docs/img/gui`
   (`readme-search`, `readme-word-preview`, `readme-overview`; 1920x1080)
 - `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py --out docs/img/gui/readme-demo.gif`
   ("hop dong" typed, results, then a PDF, a Word and a scanned preview; `--lang`, `--width 1200`)
+- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/guide_shots.py --out docs/img/gui --lang en`
+  and again with `--lang vi` (`guide-search`, `-overview`, `-invoices`, `-log`). Never select an invoice there: its
+  details show tax codes. Then compare the example numbers in both user guides with the pictures.
 
 To run them at the same time give each its own `--work-parent` (default `C:/Demo`). Look at the pictures before
 committing. A new document: add a `Doc` to `showcase_text.py`; no tax codes, phone numbers or real names.

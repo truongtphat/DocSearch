@@ -899,3 +899,9 @@ Template:
 - **Context:** the app starts an indexer when the heartbeat in the index is missing or old. A new indexer needs some seconds before its first beat, so two windows opened together both started one. The heartbeat also looks old after the computer slept.
 - **Decision:** the daemon locks one byte of `<data>/indexer.lock` for as long as it runs. Windows drops the lock when the process ends in any way. A second daemon waits five seconds (the one before it may still be ending) and then returns with exit code 0, writing nothing to the control table. `stopped` is written before the lock is released.
 - **Consequences:** the lock guards `index --daemon` only; a manual `docsearch index` and the nightly run behave as before. An indexer older than v0.51.4 does not take the lock. Two app windows are still allowed. Quit still leaves the indexer running, and its 30-second check is unchanged (D-051).
+
+## D-112 · The user-guide pictures use the showcase archive too
+- **Date:** 2026-12-23 · **Status:** Accepted (owner: "yes" to retaking them with the README's files). Replaces the last point of D-108 for the guide pictures.
+- **Context:** the guide showed the test corpus: files named `bad_01_doctype.xml`, ten problems and "Reading has stopped".
+- **Decision:** `guide_shots.py` takes them on the showcase archive, with two additions the guide explains: generated e-invoices with their PDF copies (one has a problem mark) and one damaged file. The invoices hold tax codes with a correct check digit, so no invoice is selected and the tool stops when one is among the search results. The log picture shows a written sample, because a real log names the computer's folders. Pictures stay 1366 px wide: the app's help window shows them at their own size.
+- **Consequences:** the test corpus is for UI review only.

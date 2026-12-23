@@ -55,7 +55,7 @@ Click **Save** to keep your changes, or **Revert** to drop them.
 Below the box, the Search tab shows these parts:
 
 - The **▾** button beside the **Search** button opens **Recent and saved searches**: your recent searches, your saved searches, and the commands to delete a recent search, or to rename or delete a saved one (see section 6). Pick a search to run it again.
-- The type buttons **All**, **PDF**, **Word** and **Excel**. Each one shows in brackets how many matching files it holds, for example PDF (31). Click a type to search only that type.
+- The type buttons **All**, **PDF**, **Word** and **Excel**. Each one shows in brackets how many matching files it holds, for example PDF (5). Click a type to search only that type.
 - The **Advanced ▾** button at the right end of this row opens the other options (see below).
 - The line **Searching for:** shows what DocSearch looks for. It also shows the words without accents, and the other forms of amounts, dates and codes that it tries.
 - The results and the **Preview**.
@@ -171,7 +171,7 @@ If Word cannot open the file, the pane shows only the text of the file, with the
 ![Overview tab](img/gui/guide-overview-en.png)
 
 - Four number cards at the top: **Files**, **Pages**, **Scanned pages waiting** and **Problems to check**. Click the **Problems to check** card to go to **Needs attention**.
-- One line with the number of files in each state, for example "By state: Ready to search: 60 · Not fully read yet: 1".
+- One line with the number of files in each state, for example "By state: Ready to search: 36".
 - **Watched folders**: every folder DocSearch watches, with its number of files and the time of the last check. **Add folder…** adds one, **Scan again** checks all folders now and **Open** shows the folder in Explorer. **Remove** (click twice) stops watching the folder, and its documents no longer appear in search. The files on your disk are not touched. If you add the folder again, DocSearch reads it again. A drive that is only disconnected keeps its documents in search. The **⋯** button on this card holds **Extract archives…** (section 9).
 - **Scanned pages**: how many scanned pages have been read. You can pause and resume the reading here.
 - **Needs attention** lists the files that could not be read. **Problems by reason** counts them, and the table has the columns **Reason**, **File**, **Action** and **Folder**. Point at a file to see its full path. Click **Retry** for one file, **Open folder** to see it in Explorer, or **Retry all**. Use **Previous** and **Next** to move through the pages of the list. On the command line, `docsearch-cli retry "full path of the file"` retries one file and `docsearch-cli retry --all` retries every failed file.
@@ -185,7 +185,7 @@ The bottom line of the window is the same on every tab:
 - A dot and a sentence about the reading, for example **Reading has stopped. Press Resume to continue.**, **Up to date. Nothing is waiting to be read.** or Reading scanned documents: 3 of 10 pages, 5 minutes left. Click the sentence to open the **Overview** tab.
 - **Pause** stops reading and **Resume** continues it, also when reading has stopped completely.
 - The **⋯** menu has **Update now**, which checks for new files at once.
-- On the right: the hint Press Ctrl+Alt+F to search from anywhere and how many files and pages you can search, for example "61 files searched, 89 pages".
+- On the right: the hint Press Ctrl+Alt+F to search from anywhere and how many files and pages you can search, for example "36 files searched, 37 pages".
 
 <!-- owner review: logs -->
 Click **View log** in **History** to open the **Log** window. It shows the entries of one day's log file, the oldest first and the newest at the bottom:

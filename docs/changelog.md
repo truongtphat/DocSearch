@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · New user-guide pictures
+
+- The four pictures of each user guide (Search, Overview, Invoices, Log) show the fictional office archive of the README instead of the test corpus, and the example numbers in the text match them.
+- Files: `docs/img/gui/guide-*`, `docs/user-guide.md`, `docs/user-guide.vi.md`, `docsearch-gui-screenshot` (`guide_shots.py` new, `showcase_stage.py`, test).
+- Decisions: D-112.
+
 ## 2026-12-23 · Only one background indexer · v0.51.4
 
 - Two app windows opened within a few seconds each started an indexer, and both kept checking the folders until they were stopped; with a new index one of them crashed. An indexer now takes a lock first, and a second one ends at once without touching anything.

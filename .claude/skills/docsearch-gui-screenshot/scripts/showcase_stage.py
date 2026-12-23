@@ -12,7 +12,7 @@ import os
 import sys
 import tempfile
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -105,8 +105,13 @@ def ocr_ready() -> bool:
 
 
 @contextmanager
-def indexed_archive(parent: Path, lang: str) -> Iterator[tuple[Settings, Path]]:
-    """The archive under ``parent``, indexed; yields the settings and the config file."""
+def indexed_archive(
+    parent: Path, lang: str, extras: Callable[[Path], None] | None = None
+) -> Iterator[tuple[Settings, Path]]:
+    """The archive under ``parent``, indexed; yields the settings and the config file.
+
+    ``extras`` may add files to the archive folder before it is indexed.
+    """
     parent.mkdir(parents=True, exist_ok=True)
     docs = parent / ARCHIVE_FOLDER
     if docs.exists():
@@ -119,6 +124,8 @@ def indexed_archive(parent: Path, lang: str) -> Iterator[tuple[Settings, Path]]:
         if not with_scans:
             sys.stderr.write("note: no OCR here, so the scanned document is left out\n")
         build_archive(docs, with_scans=with_scans)
+        if extras is not None:
+            extras(docs)
         # The light theme: "system" would follow a dark Windows and make dark pictures.
         settings = Settings(roots=(docs,), ui_language=lang, theme="light")
         config_file = work / "data" / CONFIG_FILE_NAME  # where the indexer process looks
@@ -133,12 +140,22 @@ def indexed_archive(parent: Path, lang: str) -> Iterator[tuple[Settings, Path]]:
 
 
 @contextmanager
-def open_stage(parent: Path, lang: str) -> Iterator[Stage]:
-    """The main window on the indexed archive, with the background indexer running and idle."""
+def open_stage(
+    parent: Path,
+    lang: str,
+    *,
+    size: tuple[int, int] = WINDOW_SIZE,
+    scale: int = SCALE,
+    extras: Callable[[Path], None] | None = None,
+) -> Iterator[Stage]:
+    """The main window on the indexed archive, with the background indexer running and idle.
+
+    ``size`` is in logical pixels, ``scale`` in percent; ``extras`` adds files to the archive.
+    """
     os.environ[shots.ENV_QT_PLATFORM] = shots.RENDER_PLATFORM
     # Read when the QApplication is created.
-    os.environ[ENV_QT_SCALE] = scale_factor_text(SCALE)
-    with indexed_archive(parent, lang) as (settings, config_file):
+    os.environ[ENV_QT_SCALE] = scale_factor_text(scale)
+    with indexed_archive(parent, lang, extras) as (settings, config_file):
         indexer = build_indexer()
         try:
             indexer.start()
@@ -148,7 +165,7 @@ def open_stage(parent: Path, lang: str) -> Iterator[Stage]:
             gui = build_gui_container(settings, config_file=config_file, indexer=indexer)
             gui.catalog.set_language(lang)
             window = _make_window(gui, on_problems_opened=shots._nothing)
-            shots._prepare(window, WINDOW_SIZE)
+            shots._prepare(window, size)
             window.show()
             try:
                 yield Stage(app, window, gui)
