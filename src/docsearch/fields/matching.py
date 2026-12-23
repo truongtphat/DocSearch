@@ -9,8 +9,9 @@ character in a word of 4+ letters; for shorter words only the OCR confusions (0/
 
 from __future__ import annotations
 
+import functools
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Final
 
 from docsearch.text.languages import builtin_packs
@@ -71,56 +72,79 @@ def same_word(phrase_word: str, line_word: str) -> bool:
     return phrase_word.translate(_OCR_CONFUSIONS) == line_word.translate(_OCR_CONFUSIONS)
 
 
-def _matches_at(words: list[str], phrase: list[str], start: int) -> bool:
+def _matches_at(words: Sequence[str], phrase: Sequence[str], start: int) -> bool:
     if not phrase or start + len(phrase) > len(words):
         return False
     return all(same_word(p, words[start + k]) for k, p in enumerate(phrase))
 
 
-def _phrase_hits(line: str, phrase: str) -> Iterator[tuple[int, int]]:
-    """Each place where ``phrase`` matches ``line``, as ``(start, end)`` offsets in the line."""
-    folded = fold(line)
-    runs = [(m.start(), m.end()) for m in _WORD_RE.finditer(folded)]
-    words = [folded[s:e] for s, e in runs]
-    target = tokens(phrase)
-    if not target:
-        return
-    head = len(target[0])
-    for start, word in enumerate(words):
-        # A word can match only when its length is within one of the phrase word (see same_word).
-        if abs(len(word) - head) <= 1 and _matches_at(words, target, start):
-            yield runs[start][0], runs[start + len(target) - 1][1]
+@functools.lru_cache(maxsize=1024)
+def _phrase_words(phrase: str) -> tuple[str, ...]:
+    """The words of a phrase. Phrases are the fixed wordings of the rules, never document text."""
+    return tuple(tokens(phrase))
 
 
-def find_words(line: str, phrase: str) -> tuple[int, int] | None:
-    """Offsets ``(start, end)`` of the first place ``phrase`` matches ``line``, or None.
+class _LineWords:
+    """The words of one line, split and folded once however many phrases are looked for."""
+
+    def __init__(self, line: str) -> None:
+        folded = fold(line)
+        self._runs = [match.span() for match in _WORD_RE.finditer(folded)]
+        self._words = [folded[start:end] for start, end in self._runs]
+        self._places: dict[str, list[int]] = {}
+        for index, word in enumerate(self._words):
+            self._places.setdefault(word.translate(_OCR_CONFUSIONS), []).append(index)
+
+    def _starts(self, first: str) -> Sequence[int]:
+        """The places where a phrase that begins with ``first`` may begin."""
+        if len(first) < MIN_LONG_WORD:
+            return self._places.get(first.translate(_OCR_CONFUSIONS), ())
+        # A long word matches only a word whose length differs by at most one (see same_word).
+        length = len(first)
+        return [i for i, word in enumerate(self._words) if -1 <= len(word) - length <= 1]
+
+    def hits(self, phrase: str) -> Iterator[tuple[int, int]]:
+        """Each place where ``phrase`` matches, as ``(start, end)`` offsets in the line."""
+        target = _phrase_words(phrase)
+        if not target:
+            return
+        for start in self._starts(target[0]):
+            if _matches_at(self._words, target, start):
+                yield self._runs[start][0], self._runs[start + len(target) - 1][1]
+
+
+def phrase_hits(line: str, phrases: Sequence[str]) -> Iterator[tuple[str, int, int]]:
+    """``(phrase, start, end)`` of every match in ``line``, phrase by phrase, in line order.
 
     The offsets are the same in the NFC original, because ``fold`` keeps the length.
     """
-    return next(_phrase_hits(line, phrase), None)
-
-
-def phrase_hits(line: str, phrase: str) -> tuple[tuple[int, int], ...]:
-    """Offsets of every place where ``phrase`` matches ``line``, in order."""
-    return tuple(_phrase_hits(line, phrase))
+    words = _LineWords(line)
+    for phrase in phrases:
+        for start, end in words.hits(phrase):
+            yield phrase, start, end
 
 
 def contains_words(line: str, phrase: str) -> bool:
     """True when the words of ``phrase`` appear in ``line`` in order and next to each other."""
-    return find_words(line, phrase) is not None
+    return next(_LineWords(line).hits(phrase), None) is not None
 
 
 def starts_with_words(line: str, phrase: str) -> bool:
     """As ``contains_words``, but the phrase must be the first words of the line."""
-    return _matches_at(tokens(line), tokens(phrase), 0)
+    return _starts_with(tokens(line), phrase)
 
 
 def starts_with_any(line: str, phrases: tuple[str, ...]) -> bool:
     """True when the line starts with one of ``phrases``."""
-    return any(starts_with_words(line, phrase) for phrase in phrases)
+    words = tokens(line)
+    return any(_starts_with(words, phrase) for phrase in phrases)
+
+
+def _starts_with(words: Sequence[str], phrase: str) -> bool:
+    return _matches_at(words, _phrase_words(phrase), 0)
 
 
 def word_hits(line: str, phrase: str) -> int:
     """How many words of ``phrase`` occur somewhere in ``line`` (each word counted once)."""
     line_words = tokens(line)
-    return sum(1 for word in tokens(phrase) if any(same_word(word, w) for w in line_words))
+    return sum(1 for word in _phrase_words(phrase) if any(same_word(word, w) for w in line_words))

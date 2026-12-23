@@ -283,3 +283,29 @@ def test_contracts_json_matches_the_doc(runner: CliRunner, tmp_path: Path) -> No
     )
     assert exported.exit_code == ExitCode.OK
     assert_shape(json.loads(exported.stdout), "Contracts: export")
+
+
+def test_fields_json_matches_the_doc(runner: CliRunner, tmp_path: Path) -> None:
+    index_contracts(tmp_path / "docs", open_default_index)
+    first = json.loads(runner.invoke(app, ["--json", "contracts", "list"]).stdout)["contracts"][0]
+    detail = json.loads(
+        runner.invoke(app, ["--json", "contracts", "show", str(first["id"])]).stdout
+    )
+    field = detail["fields"][0]
+    answered = runner.invoke(
+        app,
+        [
+            "--json",
+            "fields",
+            "confirm",
+            str(first["id"]),
+            field["name"],
+            "--position",
+            str(field["index"] + 1),
+        ],
+    )
+    assert answered.exit_code == ExitCode.OK
+    payload = json.loads(answered.stdout)
+    assert_shape(payload, "Fields: answer")
+    assert_shape(payload["field"], "Contract field")
+    assert payload["field"]["state"] == "confirmed"

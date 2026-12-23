@@ -24,7 +24,8 @@ Contract values, party names, titles and the `as_written` passage of a field are
 documents. `docsearch contracts show` prints them (every field of the contract), and
 `docsearch contracts list` prints the row values (number, title, parties, value and dates). A
 contract's text is never logged. Invoice party names and item names are printed the same way by
-`docsearch invoices list` and `show`.
+`docsearch invoices list` and `show`. `docsearch fields` prints the value in use after an answer:
+the corrected text, or the value as read when the answer is confirmed or undone.
 
 ## Exit codes
 
@@ -32,7 +33,7 @@ contract's text is never logged. Invoice party names and item names are printed 
 | --- | --- |
 | 0 | OK: the command ran and found something (search) or finished (other commands). |
 | 1 | Failure: for example the index cannot be read, or the Excel file cannot be written (`invoices export`). |
-| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices` and `contracts`: a bad amount or date, a range whose start is after its end, an amount of 10**15 or more or with more than two decimals, an unknown invoice or contract, or an export file that exists without `--overwrite`. For `logs`: a bad `--day`, `--lines` below 1 or an unknown `--level`. |
+| 2 | Bad query or option: for example an unknown `--match` value, an empty query with no filter, or `--exact` with `--fuzzy`. For `invoices` and `contracts`: a bad amount or date, a range whose start is after its end, an amount of 10**15 or more or with more than two decimals, an unknown invoice or contract, an export file that exists without `--overwrite`, or a refused `fields` answer (a bad value, a value read again, nothing to undo, an unknown contract or field). A refused answer prints nothing on stdout and one plain line on stderr. For `logs`: a bad `--day`, `--lines` below 1 or an unknown `--level`. |
 | 3 | Configuration error: the settings file is invalid. |
 | 4 | All source folders are offline. |
 | 5 | Nothing found (search, `invoices list`, `contracts list` and `logs`): the search ran, but no page, file, invoice, contract or log entry matched. The JSON on stdout is still complete. |
@@ -466,6 +467,19 @@ Printed by `docsearch contracts export FILE.xlsx --json`.
 | --- | --- | --- |
 | `exported` | integer | Number of contracts written to the Excel file. |
 | `file` | string | Path of the Excel file written. |
+
+### Fields: answer
+
+Printed by `docsearch fields confirm|correct|reject|undo ID_OR_PATH FIELD --json`. `--position N`
+(1-based, default 1) picks one of a repeated field. The `field` object is the field after the
+answer, with its `value` in use; the Contracts lists and totals use the same value at once.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `schema_version` | integer | Version of this output: 1. |
+| `id` | integer | Contract ID. |
+| `file` | string | Path of the contract's file. |
+| `field` | object | The field after the answer. Each item has the keys of Contract field. |
 
 ## Logs
 

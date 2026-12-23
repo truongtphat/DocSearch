@@ -934,3 +934,10 @@ Template:
   - The owner's check sheet is made after M15-T20, so that the owner checks the better rules once.
   - Rejected: lowering the gate; tuning on the held-out families.
 - **Consequences:** two more tasks before the real-document measurement. Until then contract records can be missing or incomplete for unfamiliar layouts.
+
+## D-116 · An answer about a party applies only to the value the person saw
+- **Date:** 2026-12-24 · **Status:** Accepted (orchestrator). Extends D-114.
+- **Context:** a person's answer is stored by content hash, field name and position. For a single field, a confirmed value stays in use when newer rules read something else. Party fields repeat: newer rules may read the parties in another order, and the answer for "party 1" would then land on the other party, beside the other party's tax code.
+- **Decision:** for party role, name and tax code an answer applies only while the value read is the value the person saw. Otherwise the field is shown for checking again. Single fields keep their behaviour.
+  - Rejected: moving the answer to the position that now holds the value (a stored answer would then live under another key than the field it is shown at).
+- **Consequences:** after a rules change a few party answers may have to be given again. A wrong pair of name and tax code cannot arise from an old answer.

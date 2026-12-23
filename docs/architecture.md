@@ -35,7 +35,7 @@ src/docsearch/
                  saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06),
                  document_fields.py (ReadField, FieldAnswer, DocumentField, DocumentRecord: contract and invoice fields, M15-T01, D-114)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
-  text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
+  text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving), typed_values.py (parse_date, parse_amount for dates and amounts read from text; moved from accuracy/ in M15-T10),
                  finance.py (amounts, dates, codes → canonical tokens, using language rules),
                  numbers.py (split_number, calendar_date: shared by finance and the field finders; M15-T05),
                  snippet.py (highlight helpers on original text)
@@ -91,11 +91,11 @@ src/docsearch/
                  only; M9, D-073) + archive_plan.py (walk + per-archive action), archive_run.py (one
                  extraction run: leftovers, free space, atomic write, nested up to max_depth),
                  archive_errors.py (error → FailureReason)
-                 contracts.py (ContractService: list, totals, show, export; M15-T09), contract_export.py
+                 contracts.py (ContractService: list, totals, show, export; M15-T09), contract_export.py, field_answers.py (FieldAnswerService: confirm, correct, reject, undo; one write transaction per call; M15-T10), field_values.py (corrected_value: the typed value of a correction, by the type of the read value; M15-T10)
                  (Contracts and Fields sheets), index_reads.py (one read on a fresh connection), sheet_rows.py
                  (sheet and paging helpers of the Excel exports)
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes),
-                 commands/filter_values.py (option values shared by invoices and contracts, M15-T09)
+                 commands/filter_values.py (option values shared by invoices and contracts, M15-T09), commands/fields_cmd.py (`fields` confirm, correct, reject, undo; exit 2 for a refused answer; M15-T10)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
                  shell_vm.py, overview_vm.py, search_vm.py, ...), views/ (Qt only: main_window.py = the shell,
@@ -182,7 +182,7 @@ Pragmas: `journal_mode=WAL`, `synchronous=NORMAL`, `busy_timeout=5000`, `foreign
 | `document_records` | `id, file_id (unique, FK files, cascade), content_hash, doc_type (contract/invoice), source (text/scan/word), rules_version, title, number, main_date, end_date, currency, value (decimal text), value_minor (integer minor units, sort/range/sum key), value_settled (0/1), check_count`. `value_settled` = 1 only when the amount **and** its currency are settled; an amount minor units cannot hold keeps its text, has no `value_minor` and enters no total. The list columns hold the **effective** values (answers applied); one record per file. Indexes `(doc_type, main_date, id)`, `(doc_type, end_date, id)`, `(doc_type, value_minor, id)` and their NULLs-last ascending forms (expression indexes). Migration 0013 (M15-T06, D-114); SQL in `index/field_repository.py`, row mapping and list columns in `index/field_rows.py`, filters and sorts in `index/field_filters.py`, list queries and totals in `index/field_list_queries.py`, list types in `domain/document_lists.py` |
 | `document_fields` | `record_id (FK document_records, cascade), name, position, raw, value_kind (text/date/decimal), value, page, level (sure/check), reasons (JSON list), span_start, span_end, box_x0, box_y0, box_x1, box_y1`; PK `(record_id, name, position)`. The values as read: an answer never changes them. Span and box are all NULL or all set. Migration 0013 (M15-T06) |
 | `document_parties` | `record_id (FK document_records, cascade), position, name_key (folded), tax_key (spaces removed)`; PK `(record_id, position)`, index `(tax_key, record_id)`: the party filters, from the effective values. Migration 0013 (M15-T06) |
-| `field_answers` | `content_hash, doc_type, name, position, state (confirmed/corrected/rejected), answered_at, read_kind, read_value (the value the person saw), value_kind, value (corrected only)`; PK `(content_hash, doc_type, name, position)`. No foreign key: kept by content hash, so every file with the same content shares it; removed by `prune()` once no file has the hash. Joined to a read value by `index/field_answers.py` `apply_answer` (an answer never applies to a value the person did not see). Migration 0013 (M15-T06) |
+| `field_answers` | `content_hash, doc_type, name, position, state (confirmed/corrected/rejected), answered_at, read_kind, read_value (the value the person saw), value_kind, value (corrected only)`; PK `(content_hash, doc_type, name, position)`. No foreign key: kept by content hash, so every file with the same content shares it; removed by `prune()` once no file has the hash. Joined to a read value by `index/field_answers.py` `apply_answer` (an answer never applies to a value the person did not see). For a repeated field (`REPEATED_FIELDS` in `domain/document_lists.py`) an answer applies only while the read value equals the value seen, so an answer keyed by position never lands on another party (M15-T10). Migration 0013 (M15-T06) |
 | `field_reads` | `file_id (PK, FK files, cascade), content_hash, rules_version, outcome (record/none/failed), reason, read_at`: the note that a file was looked at, also when it is no contract. Migration 0013 (M15-T06) |
 
 Migration 0006 (`saved_searches`, M5-T06) is additive: an index at version 5 upgrades in place and keeps its files and pages.

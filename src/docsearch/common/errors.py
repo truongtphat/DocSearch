@@ -100,3 +100,11 @@ class EInvoiceInvalidError(DocSearchError):
     The message is a code (``not_well_formed``, ``missing:<Element>``, ``bad_number:<Element>``,
     ``bad_date:<Element>``, ``invalid:fields``); never file content.
     """
+
+
+class FieldAnswerError(DocSearchError):
+    """An answer to a read field is refused: a bad value, a stale view, or nothing to undo.
+
+    The message is plain words and an example of the right form; it never repeats the value
+    the person typed (M15-T10).
+    """

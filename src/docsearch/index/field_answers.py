@@ -19,6 +19,7 @@ from docsearch.domain.document_fields import (
     FieldValue,
     ReadField,
 )
+from docsearch.domain.document_lists import REPEATED_FIELDS
 from docsearch.index.codec import from_db_time, to_db_time
 from docsearch.index.field_rows import value_from_row, value_kind, value_to_text
 
@@ -60,6 +61,8 @@ def apply_answer(read: ReadField, stored: SavedAnswer) -> FieldAnswer | None:
     if type(read.value) is not type(stored.read_value):
         return None
     same = read.value == stored.read_value
+    if read.name in REPEATED_FIELDS and not same:
+        return None
     state = stored.answer.state
     if state is FieldState.CORRECTED:
         return stored.answer

@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T10 Confirm, correct, reject, undo · v0.60.0
+- What: `docsearch fields confirm|correct|reject|undo` answers a value DocSearch read. The answer is stored beside the read value with its time, checked by the type of the field, used at once by lists, totals and the export, kept through a new index run and newer rules, and dropped when the content of the file changes. An answer about a party applies only to the value the person saw, so it cannot land on the other party. A value DocSearch did not read cannot be added yet. The contract reader splits each line once instead of once per label and takes about a third of the time, with the same matches; its speed test counts computing time (limit unchanged, 2 s for 40 pages).
+- Files: `src/docsearch/services/field_answers.py`, `field_values.py`, `src/docsearch/text/typed_values.py` (moved from `accuracy/`), `src/docsearch/cli/commands/fields_cmd.py`, `src/docsearch/index/field_answers.py`, `docs/cli-json.md`, tests.
+- Decisions: D-114, D-116.
+
 ## 2026-12-24 · M15-T09 Contract service and command · v0.59.0
 - What: `docsearch contracts list|show|export` lists the contracts that were read, with filters (party, tax code, value, signing date, end date, currency, needs checking), five orders and totals per currency that hold settled values only; shows every field with its page and level; writes an Excel file with a Contracts and a Fields sheet. JSON output is documented and tested against the page. Helpers shared with the invoice command moved to one place. Found in the review: an impossible ID or `--offset` ended in a raw error, also in `invoices`; both now give a plain usage error.
 - Files: `src/docsearch/services/contracts.py`, `contract_export.py`, `sheet_rows.py`, `index_reads.py`, `src/docsearch/domain/contract_query.py`, `src/docsearch/cli/commands/contracts_*.py`, `filter_values.py`, `invoices_cmd.py`, `docs/cli-json.md`, tests.

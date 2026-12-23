@@ -129,12 +129,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** service and CLI tests; output matches the schema test; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – contracts list, show and Excel export through one service; totals hold settled values only; JSON documented and schema-tested; exit codes as D-083; impossible IDs and offsets are usage errors, also for invoices
 
-- [ ] **M15-T10 · Confirm, correct, reject, undo**
+- [x] **M15-T10 · Confirm, correct, reject, undo**
   - **Files:** `src/docsearch/services/field_answers.py`, `src/docsearch/cli/commands/fields_cmd.py`, tests
   - **Depends on:** M15-T06
   - **Do:** store a person's answer with its time; validate a corrected value by its type; undo; effective values used by lists, totals and exports.
   - **Done when:** tests: each action and its undo, survival of a re-index, a changed file asks again, originals untouched; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – 2026-12-24 – confirm, correct, reject and undo through one service and the fields command; answers used at once by lists, totals and export, kept through a real re-index and newer rules, dropped when the content changes; party answers apply only to the value seen; the contract reader takes about a third of the time → D-114, D-116
 
 - [ ] **M15-T11 · Contracts in the app**
   - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/i18n/`, tests

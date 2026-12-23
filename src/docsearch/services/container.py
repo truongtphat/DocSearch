@@ -27,6 +27,7 @@ from docsearch.services.archives import ArchiveService
 from docsearch.services.contracts import ContractService
 from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
+from docsearch.services.field_answers import FieldAnswerService
 from docsearch.services.field_pass import FieldPass, stop_or_paused
 from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
@@ -65,6 +66,7 @@ class Container:
     archives: ArchiveService
     invoices: InvoiceService
     contracts: ContractService
+    field_answers: FieldAnswerService
     logs: LogService
     log_bundle: LogBundleService
 
@@ -139,6 +141,9 @@ def build_container(settings: Settings) -> Container:
             open_default_index, today=date.today, index_exists=default_index_exists
         ),
         contracts=ContractService(open_default_index, index_exists=default_index_exists),
+        field_answers=FieldAnswerService(
+            open_default_index, index_exists=default_index_exists, now=utc_now
+        ),
         # The folder path only: the log folder is created by the logging setup, not here.
         logs=LogService(app_data_dir() / LOGS_DIR_NAME),
         # Reads the same folder only; nothing is created here (M13-T23).

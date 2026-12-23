@@ -51,8 +51,8 @@ def register(app: typer.Typer) -> None:
     app.add_typer(contracts_app, name="contracts")
 
 
-def _find(service: ContractService, ref: str) -> ContractDetail | None:
-    """A contract by its ID (digits only) or by the path of its file."""
+def find_contract(service: ContractService, ref: str) -> ContractDetail | None:
+    """A contract by its ID (digits only) or by the path of its file; shared with ``fields``."""
     if is_id(ref):
         row_id = parse_id(ref)
         return None if row_id is None else service.show(row_id)
@@ -155,7 +155,7 @@ def show_contract(
     """Show one contract: its number, title, file and every field with its page and state."""
     cli = get_context(ctx)
     service = load_container(ctx).contracts
-    detail = call_or_exit(lambda: _find(service, ref))
+    detail = call_or_exit(lambda: find_contract(service, ref))
     if detail is None:
         usage_error(f"No contract with that ID or file. Run: {cli_command()} contracts list")
     if cli.as_json:

@@ -58,11 +58,10 @@ def _is_run(text: str) -> bool:
 def _candidates(lines: Sequence[Line], labels: Sequence[str]) -> list[_Candidate]:
     found: list[_Candidate] = []
     for index, line in enumerate(lines):
-        for label in labels:
-            for rel_start, rel_end in phrase_hits(line.text, label):
-                if _ends_cleanly(line, rel_end) and _is_run(line.text[rel_start:rel_end]):
-                    start = line.start + rel_start
-                    found.append(_Candidate(label, start, line.start + rel_end, index))
+        for label, rel_start, rel_end in phrase_hits(line.text, labels):
+            if _ends_cleanly(line, rel_end) and _is_run(line.text[rel_start:rel_end]):
+                start = line.start + rel_start
+                found.append(_Candidate(label, start, line.start + rel_end, index))
     return found
 
 
