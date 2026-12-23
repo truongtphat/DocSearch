@@ -138,6 +138,17 @@ def run_part(part: Part) -> tuple[bool, int]:
     return good, passed_count(output) if part.is_pytest else 0
 
 
+def run_only(parts: Sequence[Part], names: Sequence[str]) -> int:
+    """Run the parts called ``names`` again, one after another; never prints ``CHECK OK``."""
+    chosen = [part for part in parts if part.name in names]
+    if len(chosen) != len(set(names)):
+        sys.stderr.write("unknown part: see --dry-run\n")
+        return 2
+    good = all([run_part(part)[0] for part in chosen])
+    print(f"{'PARTS OK' if good else 'PARTS FAILED'}: {len(chosen)} of {len(parts)} parts")
+    return 0 if good else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     """The command line."""
     parser = argparse.ArgumentParser(description=(__doc__ or "").split("\n\n")[0])
@@ -145,6 +156,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--workers", type=int, choices=range(1, 9), default=DEFAULT_WORKERS, help="processes"
     )
     parser.add_argument("--dry-run", action="store_true", help="list the parts, run nothing")
+    parser.add_argument(
+        "--only",
+        action="append",
+        metavar="PART",
+        help='run only this part, one after another, e.g. "pytest 17/28" (repeatable)',
+    )
     return parser
 
 
@@ -169,6 +186,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         for part in (*static, *chunks, *quiet):
             print(part.name)
         return 0
+    if args.only:
+        return run_only([*static, *chunks, *quiet], args.only)
     start = time.monotonic()
     results = [run_part(part) for part in static]
     with ThreadPoolExecutor(args.workers) as pool:

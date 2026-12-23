@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T21 Gate set of contract layouts
+- What: five new fictional contract families and two look-alikes, written without knowledge of the reading rules and left out of the normal set (`contracts --gate`). They are measured only at the milestone gate; the guard test keeps them out of rules, rule tests and accuracy tests. The check tool can run single parts again (`--only`).
+- Files: `src/docsearch_testkit/contract_gate*.py`, `src/docsearch_testkit/contract_gen.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, `docs/dev-guide.md`, tests.
+- Decisions: D-115.
+
 ## 2026-12-23 · M15-T08 Contract reader · v0.57.0
 - What: the first document reader. It reads title, number, signing date, parties with tax codes, value and currency, start and end dates, duration and payment terms of a contract, and the main contract's number of an appendix, each with its page, passage and a level. Tuning layouts: recall 1.00 for text and Word, 0.96 for scans, no wrong sure value. Layouts held out from rule writing: recall 0.15 (scans 0.10) and 3 of 18 sure values wrong, so wider layouts and rules follow in M15-T20. The check tool runs the program-start test without other load.
 - Files: `src/docsearch/fields/contracts/`, `src/docsearch/fields/matching.py`, `src/docsearch/domain/document_lists.py`, `src/docsearch/services/container.py`, `src/docsearch_testkit/contract_tuning.py`, `.claude/skills/docsearch-phase/scripts/parallel_check.py`, tests.

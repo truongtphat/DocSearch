@@ -5,6 +5,7 @@ Goal: catch "done for done". Verify facts yourself; the report is only a claim.
 ## 1. Run, don't read
 - [ ] `py -3 .claude/skills/docsearch-commit/scripts/commit_tool.py check <ID>` – git changes match the task manifest (no unexpected files, nothing missing); then compare the manifest with the brief's Files list. Unexpected files need a good reason. (Before M0-T13: `git status --short` against the manifest.)
 - [ ] `.venv\Scripts\python .claude/skills/docsearch-phase/scripts/parallel_check.py` → `CHECK OK` (run it yourself, in the background, with no other tests running). Same steps as `scripts/check.ps1`, about 8 minutes.
+- [ ] A failed part that is only a time limit on a busy PC may be run again with `--only "<part>"` on the same code; say so in STATE.
 - [ ] Run every **Verify** command from the brief; compare to the expected outputs.
 
 ## 2. Done-when, one by one

@@ -6,7 +6,8 @@ and document number ``NN``: ``<split>/<family>_NN.pdf`` (text layer, about 40 li
 copy ``<split>/scans/<family>_NN__<profile>.pdf``. Look-alikes get a PDF and a Word file too, and
 the first ``scans_per_family`` of them are scanned too.
 Every document has a ``.fields.json`` sidecar (``field_truth``); ``contract_set.json`` at the
-root lists every file. Each draft has its own ``random.Random("seed:family:NN")``, so adding a
+root lists every file. The gate set (M15-T21) is left out unless ``splits`` names
+``Split.GATE``. Each draft has its own ``random.Random("seed:family:NN")``, so adding a
 family does not change the others. Same seed, same bytes. Content is never logged.
 """
 
@@ -28,6 +29,7 @@ import pymupdf
 
 from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.normalize import to_nfc
+from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_parts import Draft, DraftField, Family, collapse
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
@@ -46,6 +48,14 @@ SET_FILE: Final = "contract_set.json"
 SCAN_FOLDER: Final = "scans"
 CONTRACT_FAMILIES: Final[tuple[Family, ...]] = TUNING_CONTRACTS + HELD_OUT_CONTRACTS
 LOOK_ALIKE_FAMILIES: Final[tuple[Family, ...]] = TUNING_LOOK_ALIKES + HELD_OUT_LOOK_ALIKES
+DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
+# Gate families come last, so the numbers of the other families do not move.
+ALL_FAMILIES: Final[tuple[Family, ...]] = (
+    *CONTRACT_FAMILIES,
+    *LOOK_ALIKE_FAMILIES,
+    *GATE_CONTRACTS,
+    *GATE_LOOK_ALIKES,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,19 +99,22 @@ def generate_contracts(
     per_family: int = 3,
     scan_profiles: Sequence[str] = DEFAULT_PROFILES,
     scans_per_family: int = 1,
+    splits: Sequence[Split] = DEFAULT_SPLITS,
 ) -> ContractSet:
     """Write the set under ``out_dir`` and return what was written.
 
     ``scans_per_family`` documents of each family, contracts and look-alikes alike, are
-    scanned, cycling through ``scan_profiles``. Negative counts, unknown profiles and an empty
-    profile list raise
+    scanned, cycling through ``scan_profiles``. Only the families of ``splits`` are written.
+    Negative counts, unknown profiles and an empty profile list or split list raise
     ``ValueError``.
     """
-    _check_args(per_family, scans_per_family, scan_profiles)
+    _check_args(per_family, scans_per_family, scan_profiles, splits)
     profiles = _profiles(scan_profiles)
     out_dir.mkdir(parents=True, exist_ok=True)
     entries: list[ContractFile] = []
-    for number, family in enumerate((*CONTRACT_FAMILIES, *LOOK_ALIKE_FAMILIES)):
+    for number, family in enumerate(ALL_FAMILIES):
+        if family.split not in splits:
+            continue
         for n in range(per_family):
             profile = profiles[(number + n) % len(profiles)] if n < scans_per_family else None
             entries += _write_one(out_dir, family, seed, n, profile)
@@ -110,13 +123,20 @@ def generate_contracts(
     return ContractSet(root=out_dir, seed=seed, files=files)
 
 
-def _check_args(per_family: int, scans_per_family: int, profiles: Sequence[str]) -> None:
+def _check_args(
+    per_family: int,
+    scans_per_family: int,
+    profiles: Sequence[str],
+    splits: Sequence[Split],
+) -> None:
     if per_family < 0:
         raise ValueError("per family must not be negative")
     if scans_per_family < 0 or scans_per_family > per_family:
         raise ValueError("scans per family must be from 0 to the number per family")
     if not profiles:
         raise ValueError("at least one scan profile is needed")
+    if not splits:
+        raise ValueError("at least one split is needed")
 
 
 def _profiles(names: Sequence[str]) -> list[Profile]:

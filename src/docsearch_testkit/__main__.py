@@ -10,6 +10,7 @@ Usage::
     python -m docsearch_testkit agents --out DIR [--seed 12]
     python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count 0]
     python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]
+    python -m docsearch_testkit contracts --out DIR --gate [--seed 15] [--per-family 3]
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from docsearch.accuracy.golden import dump_golden
 from docsearch_testkit.agent_corpus import SEED as AGENT_SEED
 from docsearch_testkit.agent_corpus import generate_agent_corpus
 from docsearch_testkit.contract_gen import DEFAULT_SEED as CONTRACT_SEED
-from docsearch_testkit.contract_gen import ContractSet, generate_contracts
+from docsearch_testkit.contract_gen import DEFAULT_SPLITS, ContractSet, generate_contracts
 from docsearch_testkit.edge_cases import BIG_PAGES, SET_C_SEED, generate_set_c
 from docsearch_testkit.einvoice_gen import DEFAULT_SEED as EINVOICE_SEED
 from docsearch_testkit.einvoice_gen import generate_einvoices
@@ -74,6 +75,9 @@ def build_parser() -> argparse.ArgumentParser:
     contracts.add_argument("--seed", type=int, default=CONTRACT_SEED, help="random seed")
     contracts.add_argument("--per-family", type=int, default=3, help="documents per family")
     contracts.add_argument("--scans", type=int, default=1, help="scanned documents per family")
+    contracts.add_argument(
+        "--gate", action="store_true", help="write the gate set only (M15-T21), not the others"
+    )
     return parser
 
 
@@ -140,13 +144,21 @@ def _run_einvoices(args: argparse.Namespace) -> int:
 
 
 def _run_contracts(args: argparse.Namespace) -> int:
+    splits = (Split.GATE,) if args.gate else DEFAULT_SPLITS
     try:
         result = generate_contracts(
-            args.out, seed=args.seed, per_family=args.per_family, scans_per_family=args.scans
+            args.out,
+            seed=args.seed,
+            per_family=args.per_family,
+            scans_per_family=args.scans,
+            splits=splits,
         )
     except ValueError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    if args.gate:
+        print(f"generated {len(result.files)} gate files")
+        return 0
     tuning, held, look = _contract_tally(result)
     print(
         f"generated {len(result.files)} files ({tuning} tuning, {held} held out, "

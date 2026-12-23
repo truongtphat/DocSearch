@@ -13,6 +13,7 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
+from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES
 
@@ -21,13 +22,33 @@ GUARDED_FOLDERS: tuple[Path, ...] = (
     REPO_ROOT / "src" / "docsearch",
     REPO_ROOT / "tests" / "unit" / "fields",
 )
+ACCURACY_FOLDER = REPO_ROOT / "tests" / "accuracy"
 HELD_OUT_IDS: tuple[str, ...] = tuple(
     family.name for family in (*HELD_OUT_CONTRACTS, *HELD_OUT_LOOK_ALIKES)
 )
+GATE_IDS: tuple[str, ...] = tuple(family.name for family in (*GATE_CONTRACTS, *GATE_LOOK_ALIKES))
 FORBIDDEN = re.compile(
     r"contract_held_out\w*|Split\.HELD_OUT|"
     r"[\"'](?:" + "|".join(re.escape(name) for name in HELD_OUT_IDS) + r")[\"']"
 )
+# The gate (M15-T21) is also kept out of the accuracy tests: it is measured through its own
+# command. The held-out rule above does not apply to ``tests/accuracy``.
+GATE_FORBIDDEN = re.compile(
+    r"contract_gate\w*|Split\.GATE|"
+    r"[\"'](?:" + "|".join(re.escape(name) for name in GATE_IDS) + r")[\"']"
+)
+
+
+def _find(folders: Sequence[Path], pattern: re.Pattern[str]) -> list[str]:
+    """Return the Python files under ``folders`` whose text matches ``pattern``, sorted."""
+    hits: list[str] = []
+    for folder in folders:
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.rglob("*.py")):
+            if pattern.search(path.read_text(encoding="utf-8")):
+                hits.append(str(path))
+    return hits
 
 
 def find_held_out_mentions(folders: Sequence[Path]) -> list[str]:
@@ -35,18 +56,20 @@ def find_held_out_mentions(folders: Sequence[Path]) -> list[str]:
 
     A folder that does not exist (``tests/unit/fields`` before it is written) is skipped.
     """
-    hits: list[str] = []
-    for folder in folders:
-        if not folder.is_dir():
-            continue
-        for path in sorted(folder.rglob("*.py")):
-            if FORBIDDEN.search(path.read_text(encoding="utf-8")):
-                hits.append(str(path))
-    return hits
+    return _find(folders, FORBIDDEN)
+
+
+def find_gate_mentions(folders: Sequence[Path]) -> list[str]:
+    """Return the Python files under ``folders`` that name a gate module, split or family."""
+    return _find(folders, GATE_FORBIDDEN)
 
 
 def test_product_code_and_rule_tests_do_not_use_held_out_families() -> None:
     assert find_held_out_mentions(GUARDED_FOLDERS) == []
+
+
+def test_product_code_rule_tests_and_accuracy_tests_do_not_use_the_gate() -> None:
+    assert find_gate_mentions((*GUARDED_FOLDERS, ACCURACY_FOLDER)) == []
 
 
 def test_guard_catches_a_rule_that_uses_a_held_out_family(tmp_path: Path) -> None:
@@ -83,3 +106,31 @@ def test_guard_allows_tuning_names_and_skips_missing_folders(tmp_path: Path) -> 
     clean = tmp_path / "clean.py"
     clean.write_text('FAMILY = "sale"\nSPLIT = "tuning"\n', encoding="utf-8")
     assert find_held_out_mentions([tmp_path, tmp_path / "missing"]) == []
+
+
+def test_gate_guard_catches_the_gate_module_split_and_family(tmp_path: Path) -> None:
+    by_module = tmp_path / "uses_gate_module.py"
+    by_module.write_text(
+        "from docsearch_testkit.contract_gate_look import quotation\n", encoding="utf-8"
+    )
+    by_split = tmp_path / "uses_gate_split.py"
+    by_split.write_text("from x import Split\nSPLIT = Split.GATE\n", encoding="utf-8")
+    by_family = tmp_path / "uses_gate_family.py"
+    by_family.write_text('FAMILY = "gt_debt_minutes"\n', encoding="utf-8")
+    assert set(find_gate_mentions([tmp_path])) == {
+        str(by_module),
+        str(by_split),
+        str(by_family),
+    }
+
+
+def test_gate_guard_allows_other_names_and_held_out_names(tmp_path: Path) -> None:
+    clean = tmp_path / "clean.py"
+    clean.write_text('FAMILY = "sale"\nSPLIT = "held_out"\n', encoding="utf-8")
+    assert find_gate_mentions([tmp_path]) == []
+
+
+def test_gate_guard_does_not_flag_held_out_split_names(tmp_path: Path) -> None:
+    other = tmp_path / "held_out_only.py"
+    other.write_text("from x import Split\nSPLIT = Split.HELD_OUT\n", encoding="utf-8")
+    assert find_gate_mentions([tmp_path]) == []

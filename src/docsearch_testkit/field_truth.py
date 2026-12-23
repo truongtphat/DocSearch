@@ -59,10 +59,15 @@ FIELD_KINDS: Final[Mapping[str, str]] = MappingProxyType(
 
 
 class Split(StrEnum):
-    """Tuning families may be used to write rules; held-out families only measure."""
+    """Tuning families may be used to write rules; held-out families only measure.
+
+    Gate families (M15-T21) are measured once, at the milestone gate, and are written only
+    when asked for.
+    """
 
     TUNING = "tuning"
     HELD_OUT = "held_out"
+    GATE = "gate"
 
 
 def value_kind(value: object) -> str:

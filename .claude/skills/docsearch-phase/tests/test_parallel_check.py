@@ -108,3 +108,18 @@ def test_the_worker_files_run_apart_and_no_file_is_lost() -> None:
     assert not pc.QUIET_FILES & set(paths(chunks))
     assert sorted(paths(chunks) + paths(quiet)) == sorted(path for path, _size in files)
     assert all("not gui" in part.command for part in (*chunks, *quiet))
+
+
+def test_only_runs_the_named_parts_and_reports_a_failure(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    good = pc.Part("good", (sys.executable, "-c", "pass"))
+    bad = pc.Part("bad", (sys.executable, "-c", "raise SystemExit(1)"))
+    assert pc.run_only([good, bad], ["good"]) == 0
+    assert "PARTS OK: 1 of 2 parts" in capsys.readouterr().out
+    assert pc.run_only([good, bad], ["good", "bad"]) == 1
+    assert "PARTS FAILED" in capsys.readouterr().out
+
+
+def test_only_refuses_an_unknown_part() -> None:
+    assert pc.run_only([pc.Part("good", (sys.executable, "-c", "pass"))], ["other"]) == 2

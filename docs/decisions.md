@@ -930,7 +930,7 @@ Template:
 - **Context:** the contract reader (M15-T08) reads the tuning families almost completely (recall 1.00 for text and Word, 0.96 for scans, no wrong sure value). On the held-out families, measured once with the rules fixed, recall is 0.15 (0.10 on scans), 3 of 18 sure values are wrong, and two of the three families are not recognised as contracts. The rules fit the wording of five families too closely.
 - **Decision:**
   - The rules are not changed from the held-out documents. New task **M15-T20** adds tuning families with much more varied wording and layout, written from general knowledge of Vietnamese contracts, and widens the rules against those.
-  - The present held-out families stay unseen by rule writers and are measured again after M15-T20 as a progress figure. Because their figures have then been seen more than once, M15-T20 also adds a **gate set** of new families, which is measured only at the gate (M15-T18).
+  - The present held-out families stay unseen by rule writers and are measured again after M15-T20 as a progress figure. Because their figures have then been seen more than once, a **gate set** of new families is added first (M15-T21), by an agent that has not seen the rules, and is measured only at the gate (M15-T18).
   - The owner's check sheet is made after M15-T20, so that the owner checks the better rules once.
   - Rejected: lowering the gate; tuning on the held-out families.
-- **Consequences:** one more task before the real-document measurement. Until then contract records can be missing or incomplete for unfamiliar layouts.
+- **Consequences:** two more tasks before the real-document measurement. Until then contract records can be missing or incomplete for unfamiliar layouts.

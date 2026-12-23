@@ -108,10 +108,17 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** contract targets of the gate met on the tuning families for PDF, scan and Word; held-out numbers are reported but not used to change rules; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – contract fields with page, passage and level; tuning families recall 1.00 (text, Word) and 0.96 (scans), no wrong sure value; held-out families, measured once: recall 0.15 (scans 0.10), 3 of 18 sure values wrong, 2 of 3 families not recognised, so M15-T20 was added → D-114, D-115
 
+- [x] **M15-T21 · Gate set of contract layouts**
+  - **Files:** `src/docsearch_testkit/contract_gate*.py`, `src/docsearch_testkit/contract_gen.py`, `tests/unit/testkit/`
+  - **Depends on:** M15-T02
+  - **Do:** at least 4 new contract families and 2 look-alikes, written by an agent that has not seen the reading rules, left out of the normal set, guarded like the held-out ones, and measured only in M15-T18 (D-115).
+  - **Done when:** deterministic; text and truth agree in every file; the normal set is unchanged; the guard covers the set; nobody has measured it; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – 5 contract families and 2 look-alikes, left out of the normal set (which is byte-identical), guarded, never measured; the orchestrator did not read them either → D-115
+
 - [ ] **M15-T20 · Wider contract layouts and rules**
   - **Files:** `src/docsearch_testkit/contract_*.py`, `src/docsearch/fields/`, tests
-  - **Depends on:** M15-T08
-  - **Do:** at least 6 more tuning families with varied titles, labels, numbering, party layouts and bilingual text, from general knowledge of Vietnamese contracts; a new gate set of at least 3 families that is guarded like the held-out ones and measured only in M15-T18; wider rules for the type decision and every field. Then the owner's check sheet (D-115).
+  - **Depends on:** M15-T08, M15-T21
+  - **Do:** at least 6 more tuning families with varied titles, labels, numbering, party layouts and bilingual text, from general knowledge of Vietnamese contracts; wider rules for the type decision and every field. Then the owner's check sheet (D-115).
   - **Done when:** contract targets of the gate met on all tuning families for PDF, scan and Word; look-alikes still refused; the held-out figures are measured once afterwards and reported; the gate set is not measured; the sheet is ready for the owner; `scripts/check.ps1` passes.
   - **Result:** _–_
 
@@ -191,8 +198,8 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19, M15-T20
-  - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T20 and the held-out layouts are measured here.
+  - **Depends on:** M15-T01 … M15-T17, M15-T19, M15-T20, M15-T21
+  - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
 
