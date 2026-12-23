@@ -905,3 +905,9 @@ Template:
 - **Context:** the guide showed the test corpus: files named `bad_01_doctype.xml`, ten problems and "Reading has stopped".
 - **Decision:** `guide_shots.py` takes them on the showcase archive, with two additions the guide explains: generated e-invoices with their PDF copies (one has a problem mark) and one damaged file. The invoices hold tax codes with a correct check digit, so no invoice is selected and the tool stops when one is among the search results. The log picture shows a written sample, because a real log names the computer's folders. Pictures stay 1366 px wide: the app's help window shows them at their own size.
 - **Consequences:** the test corpus is for UI review only.
+
+## D-113 · A narrow preview is drawn at twice its size
+- **Date:** 2026-12-23 · **Status:** Accepted (owner: "yes" to fixing the preview at 100 %). Extends D-109.
+- **Context:** D-109 kept a least width of 900 px, so in a narrower pane the page was scaled by an uneven factor. Drawing it at the pane's own width would be exact, but blurrier than before when the user zooms in.
+- **Decision:** under 900 px the page is drawn at twice the pane's width (never under 900) and shown at exactly half. A page is snapped to its own or half size when only the room kept for the scroll bar is left over; this replaces the 3 % rule of D-109.
+- **Consequences:** a page in a narrow pane takes longer to draw than at 900 px (up to 1800 px wide), on the worker thread.

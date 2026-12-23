@@ -62,7 +62,12 @@ def _hit() -> SearchHit:
 
 @pytest.mark.parametrize(
     ("view", "rendered"),
-    [(1045, 1045), (300, PREVIEW_WIDTH_PX), (5000, PREVIEW_MAX_WIDTH_PX)],
+    [
+        (1045, 1045),
+        (700, 1400),  # a narrow view: twice its size, shown at half
+        (300, PREVIEW_WIDTH_PX),  # not laid out yet
+        (5000, PREVIEW_MAX_WIDTH_PX),
+    ],
 )
 def test_a_page_is_rendered_at_the_width_of_the_view_within_limits(
     view: int, rendered: int
@@ -97,11 +102,15 @@ def test_the_page_is_scaled_smoothly(qtbot: QtBot) -> None:
 
 
 class StripeService(WidthService):
-    """A page of one-pixel black and white rows: scaling greys, drops or doubles some."""
+    """A page of one-pixel black and white rows: scaling greys, drops or doubles some.
 
-    def __init__(self, shape: float) -> None:
+    ``stripe`` is the height of a row: 2 for a page that is shown at half its size.
+    """
+
+    def __init__(self, shape: float, stripe: int = 1) -> None:
         super().__init__()
         self._shape = shape
+        self._stripe = stripe
 
     def preview(
         self, file_path: Path, unit_number: int, words: Sequence[str], *, width_px: int = 0
@@ -110,8 +119,8 @@ class StripeService(WidthService):
         image = QImage(width_px, round(width_px * self._shape), QImage.Format.Format_RGB32)
         image.fill(Qt.GlobalColor.white)
         painter = QPainter(image)
-        for row in range(0, image.height(), 2):
-            painter.fillRect(0, row, width_px, 1, Qt.GlobalColor.black)
+        for row in range(0, image.height(), 2 * self._stripe):
+            painter.fillRect(0, row, width_px, self._stripe, Qt.GlobalColor.black)
         painter.end()
         buffer = QBuffer()
         buffer.open(QBuffer.OpenModeFlag.WriteOnly)
@@ -126,12 +135,18 @@ class StripeService(WidthService):
 
 
 @pytest.mark.parametrize("shape", [1.41, 0.3], ids=["with a scroll bar", "without one"])
-def test_every_page_is_drawn_pixel_for_pixel(qtbot: QtBot, shape: float) -> None:
-    """The first page too: its scroll bar appears only after it was rendered."""
-    vm = PreviewViewModel(service=StripeService(shape), runner=sync_runner)
+@pytest.mark.parametrize(("pixels", "stripe"), [(1100, 1), (700, 2)], ids=["wide", "narrow"])
+def test_every_page_is_drawn_pixel_for_pixel(
+    qtbot: QtBot, shape: float, pixels: int, stripe: int
+) -> None:
+    """The first page too: its scroll bar appears only after it was rendered.
+
+    The narrow case is for 100 % scaling: the toolbar keeps the window wider at more than that.
+    """
+    vm = PreviewViewModel(service=StripeService(shape, stripe), runner=sync_runner)
     widget = PreviewWidget(vm, english_catalog())
     qtbot.addWidget(widget)
-    widget.resize(1100, 700)
+    widget.resize(round(pixels / widget.devicePixelRatioF()), 700)
     widget.show()
     for _page in range(2):
         vm.show(_hit(), "hop")
@@ -140,7 +155,7 @@ def test_every_page_is_drawn_pixel_for_pixel(qtbot: QtBot, shape: float) -> None
         shot = view.grab().toImage()
         rows = range(shot.height() // 10, shot.height() * 9 // 10)
         if shape < 1:  # the short page sits in the middle of the view
-            rows = range(shot.height() // 2 - 60, shot.height() // 2 + 60)
+            rows = range(shot.height() // 2 - 40, shot.height() // 2 + 40)
         shades = [shot.pixelColor(shot.width() // 2, row).lightness() for row in rows]
         assert set(shades) == {0, 255}
         assert all(above != below for above, below in pairwise(shades)), "a row was lost"

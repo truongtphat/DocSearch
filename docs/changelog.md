@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · Sharp preview in a narrow pane · v0.51.5
+
+- At 100 % scaling the preview pane is often narrower than 900 pixels; the page was still drawn 900 wide and squeezed, so letters were uneven. It is now drawn at twice the width of the pane and shown at half, which is even and also sharper when zoomed in.
+- Files: `gui/viewmodels/preview_vm.py`, `gui/widgets/page_view.py`, `tests/gui/test_preview_sharpness.py`, `docs/img/gui/guide-search*.png`.
+- Decisions: D-113.
+
 ## 2026-12-23 · New user-guide pictures
 
 - The four pictures of each user guide (Search, Overview, Invoices, Log) show the fictional office archive of the README instead of the test corpus, and the example numbers in the text match them.

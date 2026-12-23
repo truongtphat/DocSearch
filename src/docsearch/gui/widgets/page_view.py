@@ -16,7 +16,6 @@ from PySide6.QtWidgets import QGraphicsScene, QGraphicsView, QWidget
 from docsearch.gui.theme import TOKENS, qcolor
 
 ZOOM_STEP: Final = 1.15
-SNAP: Final = 1.03  # a page this close to its own size is shown at exactly that size
 
 
 class PageView(QGraphicsView):
@@ -67,7 +66,9 @@ class PageView(QGraphicsView):
             return
         self.resetTransform()
         factor = viewport / self._image_width
+        room = self.verticalScrollBar().sizeHint().width() + 1  # kept free by device_width()
         own_size = 1 / self.devicePixelRatioF()
-        if own_size <= factor <= own_size * SNAP:
-            factor = own_size  # pixel for pixel: a tiny stretch would only blur the text
+        for even in (own_size, own_size / 2):
+            if 0 <= viewport - self._image_width * even <= room:
+                factor = even  # whole pixels: a tiny stretch would only blur the text
         self.scale(factor, factor)
