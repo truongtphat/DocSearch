@@ -887,3 +887,9 @@ Template:
 - **Context:** pages were rendered 900 px wide whatever the screen, then stretched without smoothing. At 150 % scaling rows and columns of pixels were doubled or lost.
 - **Decision:** the view model asks the page view for its width in screen pixels before each load, and keeps it between 900 and 2400 px. Room is kept for the scroll bar, a page within 3 % of its own size is shown pixel for pixel, and other sizes (zoom, a resized window) are scaled smoothly. A page is not rendered again when the window is resized or zoomed; the next page is.
 - **Consequences:** larger renders take longer (a scan about 1.1 s at 2400 px, 0.25 s before), on the worker thread.
+
+## D-110 · An OCR worker watches the process that started it
+- **Date:** 2026-12-23 · **Status:** Accepted (owner: "yes" to fixing the leftover workers)
+- **Context:** `IndexerProcess.stop` ends the indexer by force after ten seconds, and `daemon=True` children are only stopped on a normal exit. The workers lived on, claimed more pages and marked them done although no one could store the text.
+- **Decision:** a thread in each worker waits for the parent process. When it ends, the worker claims nothing more, drops the result in hand and leaves; after ten seconds it is ended where it stands. A Windows job object would end workers and Tesseract at once, but would leave the temporary page image on disk and needs Win32 code.
+- **Consequences:** an interrupted page is claimable again when its lease passes (two minutes at most) and has used one of its three attempts, as after any crash. A Tesseract process still running after the ten seconds ends with its page.

@@ -30,7 +30,13 @@ GUI_FOLDER = "tests/gui/"
 # Real OCR workers run below normal priority: on a full CPU they starve and miss time limits.
 QUIET_FILES = frozenset(
     f"tests/integration/test_{name}.py"
-    for name in ("workers", "worker_crash_log", "pass_two_recovery", "pause_survives_index")
+    for name in (
+        "workers",
+        "worker_crash_log",
+        "worker_orphans",
+        "pass_two_recovery",
+        "pause_survives_index",
+    )
 )
 STEP = re.compile(r'^\s*@\("([^"]+)",\s*\$(py|linter),\s*@\(([^)]*)\)\),?\s*$', re.MULTILINE)
 PASSED = re.compile(r"(\d+) passed")

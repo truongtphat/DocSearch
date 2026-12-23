@@ -3,7 +3,8 @@
 :func:`worker_main` runs in a spawned process. It lowers its priority, claims jobs from
 ``OcrJobQueue`` (fenced by ``attempts``), OCRs each page with an ``OcrEngine``, puts an
 :class:`OcrPageResult` on the shared result queue and completes the job. A heartbeat thread
-keeps the lease alive. The parent side lives in ``jobs/workers.py``.
+keeps the lease alive. When the parent is gone (``jobs/parent_watch.py``) the worker stops
+claiming and exits. The parent side lives in ``jobs/workers.py``.
 
 Spawned processes import this module again, so nothing here runs at import time and only
 picklable values cross the process boundary.
@@ -27,6 +28,7 @@ from docsearch.common.errors import DocSearchError
 from docsearch.domain.models import OcrJob
 from docsearch.index.db import IndexConnection, connect
 from docsearch.jobs.control import OcrControl, OcrRunState
+from docsearch.jobs.parent_watch import ParentWatch
 from docsearch.jobs.queue import LeaseLostError, OcrJobQueue, SystemClock
 from docsearch.ocr.base import OcrEngine, OcrEngineRegistry, OcrSettings
 from docsearch.platform.priority import set_below_normal
@@ -147,12 +149,13 @@ def _make_queue(conn: IndexConnection, spec: WorkerSpec) -> OcrJobQueue:
 
 @dataclass(frozen=True)
 class _Tools:
-    """What one page needs: the spec, the engine, the queue and the result queue."""
+    """What one page needs: the spec, the engine, the queues and the watch on the parent."""
 
     spec: WorkerSpec
     engine: OcrEngine
     queue: OcrJobQueue
     results: ResultQueue[OcrPageResult]
+    parent: ParentWatch
 
 
 def _ocr_one(tools: _Tools, job: OcrJob, lost: threading.Event) -> None:
@@ -166,7 +169,8 @@ def _ocr_one(tools: _Tools, job: OcrJob, lost: threading.Event) -> None:
         # Only the exception class name is stored: never its message, which may hold text.
         fail_quietly(tools.queue, job, type(exc).__name__)
         return
-    if lost.is_set():
+    if lost.is_set() or tools.parent.gone:
+        # Nobody can take the result. The lease runs out and the page is read again.
         return
     tools.results.put(
         OcrPageResult(
@@ -211,6 +215,7 @@ def _work(
     conn: IndexConnection,
     results: ResultQueue[OcrPageResult],
     slot: SynchronizedArray[c_double],
+    parent: ParentWatch,
 ) -> None:
     registry = OcrEngineRegistry(load_engines(spec.engine_source))
     tools = _Tools(
@@ -218,10 +223,11 @@ def _work(
         engine=registry.get(spec.engine_name),
         queue=_make_queue(conn, spec),
         results=results,
+        parent=parent,
     )
     control = OcrControl(conn)
     pages = 0
-    while pages < spec.max_pages:
+    while pages < spec.max_pages and not parent.gone:
         state = control.get_state()
         if state is OcrRunState.STOPPED:
             return
@@ -242,9 +248,11 @@ def worker_main(
     slot: SynchronizedArray[c_double],
 ) -> None:
     """Process entry point: lower priority, then claim and OCR pages until stopped or recycled."""
+    parent = ParentWatch()
+    parent.start()
     set_below_normal(os.getpid())
     conn = connect(Path(spec.db_path))
     try:
-        _work(spec, conn, results, slot)
+        _work(spec, conn, results, slot, parent)
     finally:
         conn.close()

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · No OCR workers left behind · v0.51.3
+
+- When the background indexer was ended by force (a stop that took over ten seconds, a crash), its OCR workers kept running, used the processor and kept the index file open. They now notice it and exit: at once when idle, after the page in progress otherwise, and after ten seconds at the latest. A page whose text nobody could receive is read again later instead of being marked as done.
+- Files: `jobs/parent_watch.py` (new), `jobs/worker_proc.py`, `tests/integration/test_worker_orphans.py`, `parallel_check.py`.
+- Decisions: D-110.
+
 ## 2026-12-23 · Sharp preview on scaled screens · v0.51.2
 
 - The preview page was always rendered 900 pixels wide and then stretched, so its text was uneven at 125 %, 150 % and 200 % scaling. It is now rendered at the size it is shown at.
