@@ -143,11 +143,25 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** copies tested in list, show, totals, export and JSON, also after an answer and its undo; upgrade from version 13 keeps records and answers; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – files with the same number, parties, value and currency, or the same content, are copies; every file stays a row with its number of copies and the totals count the contract once; upgrade tested with the real field pass → D-117
 
-- [ ] **M15-T11 · Contracts in the app**
-  - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/i18n/`, tests
+- [x] **M15-T11 · Contracts view models**
+  - **Files:** `src/docsearch/gui/viewmodels/contract*.py`, `src/docsearch/gui/view_model_builders.py`, `src/docsearch/gui/i18n/`, tests
   - **Depends on:** M15-T09, M15-T10, M15-T22
-  - **Do:** the Invoices | Contracts switch, list and filters, detail with levels, jump to the marked passage, Confirm / Correct / Reject / Undo by mouse and keyboard; VI and EN plain words.
-  - **Done when:** view-model and page tests; CLI = app parity test; the M14 feature-map test passes with the new entries; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Do:** filters, list page, totals, copies, detail with the level and state of each field, Confirm / Correct / Reject / Undo, open and export, without Qt; VI and EN plain words. The page and the jump to the passage were split off into M15-T23 and M15-T24.
+  - **Done when:** view-model tests; CLI = app parity test; every field, state, reason and error has a text in both languages; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – 2026-12-24 – contracts view models without Qt: filters, list, totals, copies, detail with the state of each field, answers one at a time, open and export; rows, order, totals and export equal the command in a parity test; every text in VI and EN → D-114, D-117
+
+- [ ] **M15-T23 · Contracts page**
+  - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/object_names.py`, tests
+  - **Depends on:** M15-T11
+  - **Do:** the Invoices | Contracts switch in the Invoices tab; list, filters, totals and detail; answers by mouse and keyboard.
+  - **Done when:** page tests; the M14 feature-map test passes with the new entries; screenshots (VI + EN, light and dark) reviewed; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T24 · Jump to the marked passage**
+  - **Files:** `src/docsearch/services/preview*.py`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, tests
+  - **Depends on:** M15-T23
+  - **Do:** choosing a field opens its page beside the detail with the passage marked, for text PDFs, scans and Word files, reusing the page preview; originals stay read-only.
+  - **Done when:** the marked place is right on the synthetic contracts of each source; a passage that cannot be found shows the page without a mark and says so; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 ### Invoices without XML
@@ -175,7 +189,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
   - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
-  - **Depends on:** M15-T10, M15-T11, M15-T13
+  - **Depends on:** M15-T10, M15-T13, M15-T24
   - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -205,7 +219,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T22
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T24
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

@@ -11,8 +11,9 @@ from decimal import Decimal
 
 import pytest
 
-from docsearch.common.errors import FieldAnswerError
+from docsearch.common.errors import FieldAnswerCode, FieldAnswerError
 from docsearch.domain.document_fields import DocumentField
+from docsearch.services import field_values
 from docsearch.services.field_values import clean_text, corrected_value
 from tests.unit.index.field_support import amount_read, date_read, text_read
 
@@ -154,3 +155,42 @@ def _assert_refused(field: DocumentField, text: str, currency: str | None) -> No
     assert message
     if text.strip():
         assert text.strip() not in message
+
+
+@pytest.mark.parametrize(
+    ("field", "text", "currency", "code"),
+    [
+        (_text_field(), "   ", None, FieldAnswerCode.EMPTY),
+        (_text_field(), "a" * 1001, None, FieldAnswerCode.TEXT_TOO_LONG),
+        (_date_field(), "soon", None, FieldAnswerCode.DATE_FORM),
+        (_date_field(), "04/03/1980", None, FieldAnswerCode.YEAR_RANGE),
+        (_amount_field(), "abc", "USD", FieldAnswerCode.AMOUNT_FORM),
+        (_amount_field(), "-5", "USD", FieldAnswerCode.AMOUNT_NEGATIVE),
+        (_amount_field(), "1000000000000000", "USD", FieldAnswerCode.AMOUNT_TOO_LARGE),
+        (DocumentField(text_read("currency", "VND")), "VNDD", None, FieldAnswerCode.CURRENCY_FORM),
+        (
+            DocumentField(text_read("party_tax_code", "5555555555")),
+            "12",
+            None,
+            FieldAnswerCode.TAX_CODE_FORM,
+        ),
+    ],
+)
+def test_each_refused_value_carries_its_code(
+    field: DocumentField, text: str, currency: str | None, code: FieldAnswerCode
+) -> None:
+    with pytest.raises(FieldAnswerError) as caught:
+        corrected_value(field, text, currency)
+    assert caught.value.code is code
+
+
+def test_an_amount_with_three_decimals_is_refused_as_cents(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The parser refuses such text first; this check holds if the parser ever lets one through."""
+    monkeypatch.setattr(field_values, "parse_amount", lambda text, currency: Decimal("12.345"))
+    with pytest.raises(FieldAnswerError) as caught:
+        corrected_value(_amount_field(), "12.345", "USD")
+    assert caught.value.code is FieldAnswerCode.AMOUNT_CENTS
+
+
+def test_an_accepted_value_raises_nothing() -> None:
+    assert corrected_value(_amount_field(), "1250000", "VND") == Decimal("1250000.00")

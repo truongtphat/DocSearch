@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T11 Contracts view models · v0.62.0
+- What: everything the contracts screen needs, without the screen itself: filters, one page of the list, totals, copies, one contract with the state of every field, confirm / correct / reject / undo, open and export. Rows, order, totals and export are compared with the command line in a test. A refused answer has a stable code, so the app can show its own Vietnamese or English text; the command prints the same messages as before.
+- Files: `src/docsearch/gui/viewmodels/contract*.py`, `typed_filters.py`, `src/docsearch/common/errors.py`, `src/docsearch/services/field_answers.py`, `field_values.py`, both text catalogs, tests.
+- Decisions: D-114, D-116, D-117.
+
 ## 2026-12-24 · M15-T22 Copies of a contract count once · v0.61.0
 - What: the same contract saved as a Word file and as a signed scan counts once in the totals. Files are copies when the contract number, all parties, the value and the currency match, or when their content is the same. Every file stays in the list with its number of copies; `contracts show`, the JSON output and the Excel export show them too. A corrected value joins or splits copies at once. After the update the fields of every file are read again once; answers are kept.
 - Files: `src/docsearch/index/copy_keys.py`, `copy_queries.py`, `field_record_params.py`, migration `0014_contract_copies.sql`, contract service, export and command, `docs/cli-json.md`, tests.

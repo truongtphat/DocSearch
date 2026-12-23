@@ -13,6 +13,7 @@ from docsearch.gui.actions import ActionsViewModel, QtClipboard
 from docsearch.gui.config_io import config_loader, config_saver
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
@@ -34,6 +35,20 @@ def build_invoices_view_model(container: Container, catalog: Catalog) -> Invoice
     """
     return InvoicesViewModel(
         source=container.invoices,
+        opener=container.opening,
+        catalog=catalog,
+        runner=PoolRunner(),
+    )
+
+
+def build_contracts_view_model(container: Container, catalog: Catalog) -> ContractsViewModel:
+    """The Contracts screen's view model (M15-T11): the contract and answer services, the opener.
+
+    Like the invoices, it reads the index only when the screen is first shown (``refresh``).
+    """
+    return ContractsViewModel(
+        source=container.contracts,
+        answers=container.field_answers,
         opener=container.opening,
         catalog=catalog,
         runner=PoolRunner(),

@@ -31,6 +31,7 @@ from docsearch.gui.indexer_process import IndexerProcess, launch_daemon
 from docsearch.gui.view_model_builders import (
     build_actions_view_model,
     build_agents_view_model,
+    build_contracts_view_model,
     build_invoices_view_model,
     build_saved_searches_view_model,
     build_search_view_model,
@@ -38,6 +39,7 @@ from docsearch.gui.view_model_builders import (
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.archives_vm import ArchivesViewModel
+from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
@@ -89,6 +91,8 @@ class GuiContainer:
     overview: OverviewViewModel
     agents: AgentsViewModel
     invoices: InvoicesViewModel
+    # The Contracts screen (M15-T11): its view model, built without reading the index.
+    contracts: ContractsViewModel
     log: LogViewModel
     log_bundle: LogBundleViewModel
     alerts: AlertService
@@ -157,6 +161,7 @@ def build_gui_container(
     overview = OverviewViewModel(shell)
     agents = build_agents_view_model(config_file)
     invoices = build_invoices_view_model(container, catalog)
+    contracts = build_contracts_view_model(container, catalog)
     log = LogViewModel(
         container.logs,
         catalog,
@@ -180,6 +185,7 @@ def build_gui_container(
         overview=overview,
         agents=agents,
         invoices=invoices,
+        contracts=contracts,
         log=log,
         log_bundle=log_bundle,
         alerts=AlertService(),

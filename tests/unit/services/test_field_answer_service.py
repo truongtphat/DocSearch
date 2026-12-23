@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 from openpyxl import load_workbook
 
-from docsearch.common.errors import FieldAnswerError
+from docsearch.common.errors import FieldAnswerCode, FieldAnswerError
 from docsearch.domain.contract_query import ContractQuery
 from docsearch.domain.document_fields import DocumentField, FieldState
 from docsearch.index.field_repository import FieldRepository
@@ -242,3 +242,24 @@ def test_the_original_file_keeps_its_bytes_and_modification_time(env: Env) -> No
     assert env.original.read_bytes() == content
     assert after.st_mtime_ns == before.st_mtime_ns
     assert after.st_size == before.st_size
+
+
+def test_each_refusal_of_an_answer_carries_its_code(env: Env) -> None:
+    with pytest.raises(FieldAnswerError) as read_again:
+        env.service.confirm(env.record_id, VALUE_KEY, seen=Decimal("1"))
+    assert read_again.value.code is FieldAnswerCode.READ_AGAIN
+    with pytest.raises(FieldAnswerError) as nothing:
+        env.service.undo(env.record_id, VALUE_KEY)
+    assert nothing.value.code is FieldAnswerCode.NOTHING_TO_UNDO
+    with pytest.raises(FieldAnswerError) as unknown_record:
+        env.service.confirm(999_999, VALUE_KEY)
+    assert unknown_record.value.code is FieldAnswerCode.UNKNOWN_RECORD
+    with pytest.raises(FieldAnswerError) as unknown_field:
+        env.service.confirm(env.record_id, MISSING_KEY)
+    assert unknown_field.value.code is FieldAnswerCode.UNKNOWN_FIELD
+    no_index = FieldAnswerService(
+        lambda: open_migrated_index(env.db_path), index_exists=lambda: False, now=lambda: T1
+    )
+    with pytest.raises(FieldAnswerError) as missing:
+        no_index.confirm(env.record_id, VALUE_KEY)
+    assert missing.value.code is FieldAnswerCode.NO_INDEX

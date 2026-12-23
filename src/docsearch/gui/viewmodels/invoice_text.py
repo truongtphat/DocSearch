@@ -69,8 +69,13 @@ def pdf_note(catalog: Catalog, pdf_link: str) -> str:
     return catalog.t(_PDF_KEYS.get(pdf_link, "invoices.pdf_none"))
 
 
-def amount_text(catalog: Catalog, value: Decimal | None, currency: str) -> str:
-    """An amount for the view: money text, or the word "none" when the invoice does not write it."""
+def amount_text(
+    catalog: Catalog, value: Decimal | None, currency: str, *, none_key: str = "invoices.none"
+) -> str:
+    """An amount for the view: money text, or the word "none" when the document does not write it.
+
+    ``none_key`` is the catalog key of that word; the contracts view passes its own (M15-T11).
+    """
     if value is None:
-        return catalog.t("invoices.none")
+        return catalog.t(none_key)
     return format_amount(value, currency)

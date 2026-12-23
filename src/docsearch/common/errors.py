@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 
 
@@ -102,9 +103,37 @@ class EInvoiceInvalidError(DocSearchError):
     """
 
 
+class FieldAnswerCode(StrEnum):
+    """Why an answer to a read field was refused. The app shows a text chosen by this code.
+
+    Stored nowhere; the values are stable so that catalogs and tests can name them.
+    """
+
+    NO_INDEX = "no_index"
+    UNKNOWN_RECORD = "unknown_record"
+    UNKNOWN_FIELD = "unknown_field"
+    READ_AGAIN = "read_again"
+    NOTHING_TO_UNDO = "nothing_to_undo"
+    EMPTY = "empty"
+    DATE_FORM = "date_form"
+    YEAR_RANGE = "year_range"
+    AMOUNT_FORM = "amount_form"
+    AMOUNT_NEGATIVE = "amount_negative"
+    AMOUNT_TOO_LARGE = "amount_too_large"
+    AMOUNT_CENTS = "amount_cents"
+    TEXT_TOO_LONG = "text_too_long"
+    CURRENCY_FORM = "currency_form"
+    TAX_CODE_FORM = "tax_code_form"
+
+
 class FieldAnswerError(DocSearchError):
     """An answer to a read field is refused: a bad value, a stale view, or nothing to undo.
 
     The message is plain words and an example of the right form; it never repeats the value
-    the person typed (M15-T10).
+    the person typed (M15-T10). ``code`` says which refusal it is (M15-T11); the message is
+    what the CLI prints.
     """
+
+    def __init__(self, message: str, code: FieldAnswerCode) -> None:
+        super().__init__(message)
+        self.code = code

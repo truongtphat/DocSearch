@@ -13,7 +13,7 @@ import unicodedata
 from datetime import date
 from decimal import Decimal
 
-from docsearch.common.errors import FieldAnswerError
+from docsearch.common.errors import FieldAnswerCode, FieldAnswerError
 from docsearch.domain.document_fields import DocumentField, FieldValue
 from docsearch.domain.document_lists import CURRENCY, MAX_ABS_AMOUNT, PARTY_TAX_CODE
 from docsearch.text.typed_values import parse_amount, parse_date
@@ -59,7 +59,7 @@ def corrected_value(field: DocumentField, text: str, currency: str | None) -> Fi
     """
     cleaned = clean_text(text)
     if not cleaned:
-        raise FieldAnswerError(EMPTY)
+        raise FieldAnswerError(EMPTY, FieldAnswerCode.EMPTY)
     name = field.read.name
     if name == CURRENCY:
         return _currency(cleaned)
@@ -75,7 +75,7 @@ def corrected_value(field: DocumentField, text: str, currency: str | None) -> Fi
 
 def _text(cleaned: str) -> str:
     if len(cleaned) > MAX_TEXT_CHARS:
-        raise FieldAnswerError(TEXT_TOO_LONG)
+        raise FieldAnswerError(TEXT_TOO_LONG, FieldAnswerCode.TEXT_TOO_LONG)
     return cleaned
 
 
@@ -83,9 +83,9 @@ def _day(cleaned: str) -> date:
     try:
         day = parse_date(cleaned)
     except ValueError:
-        raise FieldAnswerError(DATE_FORM) from None
+        raise FieldAnswerError(DATE_FORM, FieldAnswerCode.DATE_FORM) from None
     if not MIN_YEAR <= day.year <= MAX_YEAR:
-        raise FieldAnswerError(YEAR_RANGE)
+        raise FieldAnswerError(YEAR_RANGE, FieldAnswerCode.YEAR_RANGE)
     return day
 
 
@@ -93,32 +93,32 @@ def _amount(cleaned: str, currency: str | None) -> Decimal:
     try:
         value = parse_amount(cleaned, currency)
     except ValueError:
-        raise FieldAnswerError(AMOUNT_FORM) from None
+        raise FieldAnswerError(AMOUNT_FORM, FieldAnswerCode.AMOUNT_FORM) from None
     return _checked_amount(value)
 
 
 def _checked_amount(value: Decimal) -> Decimal:
     if not value.is_finite():
-        raise FieldAnswerError(AMOUNT_FORM)
+        raise FieldAnswerError(AMOUNT_FORM, FieldAnswerCode.AMOUNT_FORM)
     if value < 0:
-        raise FieldAnswerError(AMOUNT_NEGATIVE)
+        raise FieldAnswerError(AMOUNT_NEGATIVE, FieldAnswerCode.AMOUNT_NEGATIVE)
     if value >= MAX_ABS_AMOUNT:
-        raise FieldAnswerError(AMOUNT_TOO_LARGE)
+        raise FieldAnswerError(AMOUNT_TOO_LARGE, FieldAnswerCode.AMOUNT_TOO_LARGE)
     if value != value.quantize(_CENT):
-        raise FieldAnswerError(AMOUNT_CENTS)
+        raise FieldAnswerError(AMOUNT_CENTS, FieldAnswerCode.AMOUNT_CENTS)
     return value.quantize(_CENT)
 
 
 def _currency(cleaned: str) -> str:
     if _CURRENCY.fullmatch(cleaned) is None:
-        raise FieldAnswerError(CURRENCY_FORM)
+        raise FieldAnswerError(CURRENCY_FORM, FieldAnswerCode.CURRENCY_FORM)
     return cleaned.upper()
 
 
 def _tax_code(cleaned: str) -> str:
     if _TAX_CODE.fullmatch(cleaned) is None:
-        raise FieldAnswerError(TAX_CODE_FORM)
+        raise FieldAnswerError(TAX_CODE_FORM, FieldAnswerCode.TAX_CODE_FORM)
     digits = len(_NOT_DIGIT.sub("", cleaned))
     if digits not in TAX_CODE_LENGTHS:
-        raise FieldAnswerError(TAX_CODE_FORM)
+        raise FieldAnswerError(TAX_CODE_FORM, FieldAnswerCode.TAX_CODE_FORM)
     return cleaned

@@ -12,7 +12,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from datetime import datetime
 
-from docsearch.common.errors import FieldAnswerError
+from docsearch.common.errors import FieldAnswerCode, FieldAnswerError
 from docsearch.domain.document_fields import (
     DocumentField,
     DocumentRecord,
@@ -75,7 +75,7 @@ class FieldAnswerService:
         self, record_id: int, key: FieldKey, seen: FieldValue | None, change: Change
     ) -> DocumentField:
         if not self._index_exists():
-            raise FieldAnswerError(NO_INDEX)
+            raise FieldAnswerError(NO_INDEX, FieldAnswerCode.NO_INDEX)
         conn = self._connect()
         try:
             return self._write(conn, record_id, key, seen, change)
@@ -101,14 +101,14 @@ class FieldAnswerService:
 def _stored_record(uow: UnitOfWork, record_id: int) -> StoredDocument:
     stored = uow.fields.get(record_id)
     if stored is None:
-        raise FieldAnswerError(UNKNOWN_RECORD)
+        raise FieldAnswerError(UNKNOWN_RECORD, FieldAnswerCode.UNKNOWN_RECORD)
     return stored
 
 
 def _field_of(record: DocumentRecord, key: FieldKey) -> DocumentField:
     field = record.get(key[0], key[1])
     if field is None:
-        raise FieldAnswerError(UNKNOWN_FIELD)
+        raise FieldAnswerError(UNKNOWN_FIELD, FieldAnswerCode.UNKNOWN_FIELD)
     return field
 
 
@@ -118,7 +118,7 @@ def _check_seen(seen: FieldValue | None, field: DocumentField) -> None:
         return
     current = field.read.value
     if type(seen) is not type(current) or seen != current:
-        raise FieldAnswerError(READ_AGAIN)
+        raise FieldAnswerError(READ_AGAIN, FieldAnswerCode.READ_AGAIN)
 
 
 def _put(
@@ -155,7 +155,7 @@ def _correct(text: str) -> Change:
 
 def _undo(uow: UnitOfWork, stored: StoredDocument, field: DocumentField, now: datetime) -> None:
     if field.answer is None:  # also when a stored answer no longer applies (D-116)
-        raise FieldAnswerError(NOTHING_TO_UNDO)
+        raise FieldAnswerError(NOTHING_TO_UNDO, FieldAnswerCode.NOTHING_TO_UNDO)
     uow.field_answers.remove(stored.content_hash, stored.record.doc_type, field.read.key)
 
 

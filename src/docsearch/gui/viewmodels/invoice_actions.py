@@ -9,13 +9,15 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import Final
+from typing import TYPE_CHECKING, Final, Protocol
 
 from docsearch.common.errors import DocSearchError
-from docsearch.domain.invoice_query import InvoiceQuery
-from docsearch.gui.viewmodels.invoice_ports import InvoiceOpener, InvoiceSource
+from docsearch.gui.viewmodels.invoice_ports import InvoiceOpener
 from docsearch.services.export import TargetExistsError
 from docsearch.services.opening import FileMovedError
+
+if TYPE_CHECKING:
+    from _typeshed import DataclassInstance
 
 ERROR_MOVED: Final = "error.moved"
 ERROR_ACTION: Final = "error.action"
@@ -53,10 +55,31 @@ def open_error(opener: InvoiceOpener, path: Path, *, in_folder: bool) -> str | N
     return None
 
 
-def export_outcome(
-    source: InvoiceSource, query: InvoiceQuery, target: Path, *, overwrite: bool
+class _Counted(Protocol):
+    """A page of a list: only its total is needed here."""
+
+    @property
+    def total(self) -> int:
+        """How many rows match, not only the page."""
+        ...
+
+
+class ListingSource[Q: DataclassInstance](Protocol):
+    """The part of a list service that the export needs (invoices and contracts, M15-T11)."""
+
+    def list(self, query: Q) -> _Counted:
+        """One page of the rows matching ``query``."""
+        ...
+
+    def export_xlsx(self, query: Q, target: Path, *, overwrite: bool = False) -> int:
+        """Write every row matching ``query`` to ``target``; return how many."""
+        ...
+
+
+def export_outcome[Q: DataclassInstance](
+    source: ListingSource[Q], query: Q, target: Path, *, overwrite: bool
 ) -> ExportOutcome:
-    """Write every invoice of ``query`` to ``target``; nothing is written when none matches."""
+    """Write every row of ``query`` to ``target``; nothing is written when none matches."""
     try:
         if source.list(replace(query, limit=_PROBE_LIMIT)).total == 0:
             return ExportOutcome(error=ERROR_EXPORT_EMPTY)
