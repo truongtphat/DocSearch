@@ -50,18 +50,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 ### Shared
 
-- [ ] **M15-T01 · Field and record model**
+- [x] **M15-T01 · Field and record model**
   - **Files:** `src/docsearch/domain/document_fields.py`, tests
   - **Depends on:** M14-T22
   - **Do:** frozen dataclasses for a read field (name, value as written, typed value, page, character span, optional box as page fractions, level, reasons), a person's answer, and one record per file that serves every document type (so a new type needs no new class); enums for document type, level, state and source. Amounts `Decimal`; every field may be missing.
   - **Done when:** unit tests for validation, missing fields and the effective value (corrected over confirmed over read; rejected gives none); `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – frozen domain objects for read fields (value, raw passage, page, span or box, sure/check level with reasons), a person's answer kept beside the read value, and one generic record per file for every document type; error messages never contain document text → D-114
 
-- [ ] **M15-T02 · Synthetic contracts and invoice layouts**
-  - **Files:** `src/docsearch_testkit/contract_gen.py`, `src/docsearch_testkit/invoice_layouts.py`, CLI entry, tests
+- [ ] **M15-T02 · Synthetic contracts and look-alikes**
+  - **Files:** `src/docsearch_testkit/field_truth.py`, `src/docsearch_testkit/contract_*.py`, `src/docsearch_testkit/look_alikes.py`, CLI entry, tests
   - **Depends on:** M15-T01
-  - **Do:** seeded fictional contracts (sale, service, lease, labour, appendix; PDF and .docx) and invoices in several real-world layouts (two columns, boxed, bilingual labels), each with truth JSON; scan versions through the existing scan profiles; look-alikes that are neither (minutes, quotes, payment requests, letters that mention a contract). Layouts are split by family into **tuning** and **held-out**. Tax codes fail the checksum unless built at runtime.
-  - **Done when:** deterministic for a seed; at least 6 contract and 6 invoice families, a third of each held out; a test fails if a rule test uses a held-out family; hygiene test passes; `scripts/check.ps1` passes.
+  - **Do:** seeded fictional contracts (PDF, .docx, scans through the existing profiles) with truth JSON, and look-alikes that are not contracts (minutes, quotes, payment requests, letters that mention one). Families are split into **tuning** and **held-out**. Tax codes fail the checksum. (The invoice layouts were split off into M15-T19.)
+  - **Done when:** deterministic for a seed; at least 6 contract families, a third of them held out; text and truth agree in every file; a test fails if a rule or a rule test uses a held-out family; hygiene test passes; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T03 · Field accuracy harness**
@@ -138,9 +138,16 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the preview behaves as before; layout tests on one- and two-column pages and on a skewed scan; `scripts/check.ps1` passes.
   - **Result:** _–_
 
+- [ ] **M15-T19 · Synthetic invoice layouts**
+  - **Files:** `src/docsearch_testkit/invoice_layouts*.py`, CLI entry, tests
+  - **Depends on:** M15-T02
+  - **Do:** invoice PDFs and scans in real-world layouts (two columns, boxed, bilingual labels, label above value) from the M13 synthetic invoices, with the truth format of M15-T02 and the same tuning / held-out split; look-alikes (receipts, delivery notes, quotes). Split off M15-T02.
+  - **Done when:** deterministic for a seed; at least 6 layout families, a third held out; text and truth agree in every PDF; the held-out guard covers them; hygiene test passes; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T13 · Invoice reader and checks**
   - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/services/field_pass.py`, tests
-  - **Depends on:** M15-T03, M15-T07, M15-T12
+  - **Depends on:** M15-T03, M15-T07, M15-T12, M15-T19
   - **Do:** the invoice fields of the table; the M13 checks on the fields that exist; no record for a PDF linked to an XML, also when the XML arrives later.
   - **Done when:** invoice targets of the gate met on the tuning families for text and scan; no-double-count tests in both arrival orders; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -177,7 +184,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17
+  - **Depends on:** M15-T01 … M15-T17, M15-T19
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

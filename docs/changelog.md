@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T01 Field and record model · v0.52.0
+- What: domain objects for fields read from contracts and from invoices without XML: value, place on the page, level (sure / check), a person's answer kept beside the read value, and one record per file for every document type. Invoice test layouts split off M15-T02 into the new M15-T19.
+- Files: `src/docsearch/domain/document_fields.py`, `tests/unit/domain/test_document_fields.py`.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15 planned: contract and invoice fields
 - What: detailed plan with 18 tasks and a gate; contracts before invoices, because the real samples are mostly contracts. M13 is now shown as in progress in the status tables.
 - Files: `docs/plan/M15-document-fields.md`, `docs/plan/README.md`, `docs/roadmap.md`, `docs/decisions.md`.

@@ -32,7 +32,8 @@ src/docsearch/
   domain/        models.py (FileRecord, PageText, ExtractedPage, SearchHit, RunSummary…),
                  enums.py (FileKind, TextSource, FileState, JobState, FailureReason, OcrMode),
                  search_spec.py (SearchMode, MatchType, Period, FilterSpec; M5-T06, M11; re-exported by search/query.py),
-                 saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06)
+                 saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06),
+                 document_fields.py (ReadField, FieldAnswer, DocumentField, DocumentRecord: contract and invoice fields, M15-T01, D-114)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
   text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
                  finance.py (amounts, dates, codes → canonical tokens, using language rules),
