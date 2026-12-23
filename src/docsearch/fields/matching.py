@@ -10,6 +10,7 @@ character in a word of 4+ letters; for shorter words only the OCR confusions (0/
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Final
 
 from docsearch.text.languages import builtin_packs
@@ -61,10 +62,33 @@ def _matches_at(words: list[str], phrase: list[str], start: int) -> bool:
     return all(same_word(p, words[start + k]) for k, p in enumerate(phrase))
 
 
+def _phrase_hits(line: str, phrase: str) -> Iterator[tuple[int, int]]:
+    """Each place where ``phrase`` matches ``line``, as ``(start, end)`` offsets in the line."""
+    folded = fold(line)
+    runs = [(m.start(), m.end()) for m in _WORD_RE.finditer(folded)]
+    words = [folded[s:e] for s, e in runs]
+    target = tokens(phrase)
+    for start in range(len(words)):
+        if _matches_at(words, target, start):
+            yield runs[start][0], runs[start + len(target) - 1][1]
+
+
+def find_words(line: str, phrase: str) -> tuple[int, int] | None:
+    """Offsets ``(start, end)`` of the first place ``phrase`` matches ``line``, or None.
+
+    The offsets are the same in the NFC original, because ``fold`` keeps the length.
+    """
+    return next(_phrase_hits(line, phrase), None)
+
+
+def phrase_hits(line: str, phrase: str) -> tuple[tuple[int, int], ...]:
+    """Offsets of every place where ``phrase`` matches ``line``, in order."""
+    return tuple(_phrase_hits(line, phrase))
+
+
 def contains_words(line: str, phrase: str) -> bool:
     """True when the words of ``phrase`` appear in ``line`` in order and next to each other."""
-    words, target = tokens(line), tokens(phrase)
-    return any(_matches_at(words, target, start) for start in range(len(words)))
+    return find_words(line, phrase) is not None
 
 
 def starts_with_words(line: str, phrase: str) -> bool:

@@ -37,6 +37,7 @@ src/docsearch/
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
   text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving),
                  finance.py (amounts, dates, codes → canonical tokens, using language rules),
+                 numbers.py (split_number, calendar_date: shared by finance and the field finders; M15-T05),
                  snippet.py (highlight helpers on original text)
     languages/   base.py (LanguagePack protocol + registry), vi/ (đ fold, VNI/TCVN3 legacy fonts,
                  Vietnamese amount/date words), en/ — one sub-package per language (see §8)
@@ -66,8 +67,10 @@ src/docsearch/
                  no claim or two claims give no record – M15-T04, D-114. matching.py (fold, contains_words
                  with OCR-tolerant word matching), titles.py (title search on page 1: first kind line among
                  40 non-blank lines, noise skipped, body stops it), doc_type.py (is_contract: title kind,
-                 supporting signs; "no" when in doubt). Readers of contract fields and invoices come in
-                 M15-T05/T08/T13.
+                 supporting signs; "no" when in doubt). finders/ (M15-T05: after_label, find_dates,
+                 find_amounts, find_amount_in_words, find_tax_codes, find_numbers, find_parties; each find
+                 has raw = its span and doubts), certainty.py (judge: sure or check with reasons; to_field).
+                 Readers of contract fields and invoices come in M15-T08/T13.
   accuracy/      metrics.py (CER, recall, precision, page accuracy, completeness), golden.py (format +
                  loader), runner.py, report.py (Markdown + JSON),
                  field_eval*.py, field_report.py, field_sheet*.py (contract and invoice fields, owner's check sheet; M15-T03)

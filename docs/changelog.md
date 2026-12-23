@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-23 · M15-T05 Value finders and certainty · v0.54.0
+- What: finders for dates, amounts, amounts in words, tax codes, document numbers and parties, each with its exact position and its doubts, and the rule that decides `sure` or `check` (any doubt, a competing value or an unconfirmed scan gives `check`). Two review rounds after counts on real files: ordinary words with "đồng" are no money, names above address lines and in table layouts are read, very long lines stay fast. The combined XML + PDF invoice list moved from M15-T06 to M15-T13.
+- Files: `src/docsearch/fields/finders/`, `src/docsearch/fields/certainty.py`, `src/docsearch/text/numbers.py` (moved out of `finance.py`), tests.
+- Decisions: D-114.
+
 ## 2026-12-23 · M15-T04 Reader plugins and document type · v0.53.0
 - What: new package `fields` with a registry of document readers (two claims on one document give no record) and the decision whether a document is a contract, made from its title and supporting signs, tolerant of lost accents and OCR errors, "no" when in doubt. One review round: the title search now skips scan specks, misread headers and letterheads. On 70 real files 32 are called contracts (5 before that round); whether each is right is not checked by a person yet.
 - Files: `src/docsearch/fields/`, `tests/unit/fields/`, `pyproject.toml` (layer contract), `tests/test_architecture.py`, `docs/architecture.md`.

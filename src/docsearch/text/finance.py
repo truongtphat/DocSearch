@@ -14,10 +14,10 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable, Sequence
-from datetime import date
 
 from docsearch.text.languages.base import DateOrder, FinanceRules, LanguagePack, LanguagePackError
 from docsearch.text.normalize import to_nfc
+from docsearch.text.numbers import calendar_date, split_number
 
 # Plain digit runs shorter than this are not amounts unless a currency word follows.
 MIN_PLAIN_AMOUNT_DIGITS = 4
@@ -85,56 +85,10 @@ def _word_date_pattern(triples: Sequence[Sequence[str]]) -> re.Pattern[str] | No
     )
 
 
-def _valid_groups(groups: Sequence[str]) -> bool:
-    """Thousands groups: the first has 1 to 3 digits, each later one exactly 3."""
-    return 1 <= len(groups[0]) <= 3 and all(len(group) == 3 for group in groups[1:])
-
-
-def _split_number(number: str, rules: FinanceRules) -> tuple[str, str] | None:
-    """Integer and fraction digits of a number, read with one pack's separators.
-
-    None when the number does not fit the pack. A repeated separator must be the thousands
-    separator. With both separators the rightmost must be the decimal mark. A single
-    thousands separator followed by exactly three digits is read as thousands when the
-    integer part has at most three digits (`1.500` in vi); any other single separator is the
-    decimal mark (`1.500` in en is 1.5).
-    """
-    dec, thou = rules.decimal_sep, rules.thousands_sep
-    if any(not ch.isdigit() and ch not in (dec, thou) for ch in number):
-        return None
-    last = max(number.rfind(dec), number.rfind(thou))
-    if last < 0:
-        return number, ""
-    sep = number[last]
-    whole, frac = number[:last], number[last + 1 :]
-    if sep in whole:
-        return _thousands_only(number, thou) if sep == thou else None
-    other = thou if sep == dec else dec
-    if other in whole:
-        return _mixed_reading(whole, other, frac) if sep == dec else None
-    if sep == thou and len(frac) == 3 and len(whole) <= 3:
-        return whole + frac, ""
-    return whole, frac
-
-
-def _thousands_only(number: str, thou: str) -> tuple[str, str] | None:
-    """A number grouped by thousands separators alone, with no fraction."""
-    if not _valid_groups(number.split(thou)):
-        return None
-    return number.replace(thou, ""), ""
-
-
-def _mixed_reading(whole: str, other: str, frac: str) -> tuple[str, str] | None:
-    """Integer part grouped by the other separator, the decimal mark already split off."""
-    if not _valid_groups(whole.split(other)):
-        return None
-    return whole.replace(other, ""), frac
-
-
 def _first_reading(number: str, rules_list: Sequence[FinanceRules]) -> tuple[str, str] | None:
     """The reading of the first enabled pack under which the number fits."""
     for rules in rules_list:
-        parts = _split_number(number, rules)
+        parts = split_number(number, rules)
         if parts is not None:
             return parts
     return None
@@ -163,9 +117,8 @@ def _date_candidates(order: DateOrder) -> tuple[DateOrder, ...]:
 
 
 def _calendar_token(year: int, month: int, day: int) -> str | None:
-    try:
-        valid = date(year, month, day)
-    except ValueError:
+    valid = calendar_date(year, month, day)
+    if valid is None:
         return None
     return f"d{valid.year:04d}{valid.month:02d}{valid.day:02d}"
 

@@ -78,17 +78,17 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** type precision ≥ 0.98 on the tuning families, look-alikes included; a fake reader can be registered without editing core code; `scripts/check.ps1` passes.
   - **Result:** 2026-12-23 – package `fields` with the reader registry and the contract decision from title and supporting signs; tuning families precision and recall 1.00, also with letter and page noise; 32 of 70 real files called contracts, correctness to be checked on the owner's sheet → D-114
 
-- [ ] **M15-T05 · Value finders and certainty**
+- [x] **M15-T05 · Value finders and certainty**
   - **Files:** `src/docsearch/fields/finders/`, `src/docsearch/fields/certainty.py`, `src/docsearch/text/` (shared parsers), tests
   - **Depends on:** M15-T04
   - **Do:** finders for labelled numbers, dates ("ngày 05 tháng 3 năm 2026", 05/03/2026), amounts with currency and Vietnamese separators, tax codes and party names; the level rules with reasons. Reuse `text/finance.py`, `text/tax_code.py` and the number-words reader; move shared parts down, never copy.
   - **Done when:** tests for each form, for OCR confusions (O/0, l/1, lost accents) that lower the level and never change a value silently, and for competing values; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-23 – finders for dates, amounts, amounts in words, tax codes, numbers and parties with exact positions and doubts, and the sure/check rule; every tuning truth value found, no undoubted wrong value under OCR noise; on 32 real files dates in all, exactly two parties in 14 (weak point, unverified) → D-114
 
 - [ ] **M15-T06 · Tables for records, fields and answers**
   - **Files:** `src/docsearch/index/migrations/0013_document_fields.sql`, `src/docsearch/index/field_repository.py`, `docs/architecture.md` §4, tests
   - **Depends on:** M15-T01
-  - **Do:** records (one per file, cascade), their fields, and people's answers keyed by content hash and field; sort and range keys as in 0011; filtered paging and totals per currency; a combined invoice list over XML and PDF records that hides PDFs linked to an XML.
+  - **Do:** records (one per file, cascade), their fields, and people's answers keyed by content hash and field; sort and range keys as in 0011; filtered paging and totals per currency; a note of which files were read with which rules version. (The combined invoice list moved to M15-T13, where the invoice fields exist.)
   - **Done when:** migration test from version 12 with data kept; round trip exact; answers survive replacing a record with the same hash; EXPLAIN QUERY PLAN uses the indexes; `scripts/check.ps1` passes.
   - **Result:** _–_
 
@@ -148,7 +148,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 - [ ] **M15-T13 · Invoice reader and checks**
   - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/services/field_pass.py`, tests
   - **Depends on:** M15-T03, M15-T07, M15-T12, M15-T19
-  - **Do:** the invoice fields of the table; the M13 checks on the fields that exist; no record for a PDF linked to an XML, also when the XML arrives later.
+  - **Do:** the invoice fields of the table; the M13 checks on the fields that exist; a combined invoice list over XML and PDF records that hides PDFs linked to an XML; no record for a PDF linked to an XML, also when the XML arrives later.
   - **Done when:** invoice targets of the gate met on the tuning families for text and scan; no-double-count tests in both arrival orders; `scripts/check.ps1` passes.
   - **Result:** _–_
 

@@ -1,0 +1,161 @@
+"""Party finder: roles, names on the role line or the next line, label lines (M15-T05)."""
+
+from __future__ import annotations
+
+from docsearch.fields.base import PageText
+from docsearch.fields.finders import PartyBlock, find_parties
+
+
+def _parties(text: str) -> tuple[PartyBlock, ...]:
+    items = find_parties(PageText(1, text))
+    for item in items:
+        assert text[item.span.start : item.span.end] == item.raw
+    return items
+
+
+def _pairs(text: str) -> list[tuple[str, str]]:
+    return [(item.role, item.name) for item in _parties(text)]
+
+
+def test_name_on_the_next_line_after_the_role_heading() -> None:
+    text = "BÊN BÁN:\nCÔNG TY TNHH THƯƠNG MẠI ABC\nMã số thuế: 0101234567\n"
+    assert _pairs(text) == [("BÊN BÁN", "CÔNG TY TNHH THƯƠNG MẠI ABC")]
+
+
+def test_name_after_the_colon_on_the_role_line() -> None:
+    text = "Người lao động: Nguyễn Văn Mẫu.\n"
+    assert _pairs(text) == [("Người lao động", "Nguyễn Văn Mẫu")]
+
+
+def test_trailing_role_text_is_not_part_of_the_name() -> None:
+    text = "Bên A: Công ty Demo Một (sau đây gọi là Bên A)\n"
+    assert _pairs(text) == [("Bên A", "Công ty Demo Một")]
+
+
+def test_role_given_only_by_the_parenthesis_after_the_name() -> None:
+    text = "Công ty Demo Hai (sau đây gọi là Bên B)\n"
+    assert _pairs(text) == [("Bên B", "Công ty Demo Hai")]
+
+
+def test_capitals_name_wrapped_onto_a_second_line() -> None:
+    text = "Bên mua:\nCÔNG TY XYZ VÀ\nDỊCH VỤ KHÁC\nĐịa chỉ: 12 Phố Ví Dụ\n"
+    assert _pairs(text) == [("Bên mua", "CÔNG TY XYZ VÀ DỊCH VỤ KHÁC")]
+
+
+def test_label_line_is_never_a_name() -> None:
+    assert _pairs("Bên B:\nĐịa chỉ: 12 Phố Ví Dụ\n") == []
+    assert _pairs("Bên B:\nMã số thuế: 0101234567\n") == []
+
+
+def test_later_mention_in_an_article_is_not_a_new_party() -> None:
+    text = (
+        "Bên A: Công ty Demo Một\nĐiều 2. Bên A có trách nhiệm giao hàng.\nBên A: Công ty Demo Ba\n"
+    )
+    assert _pairs(text) == [("Bên A", "Công ty Demo Một")]
+
+
+def test_span_covers_the_role_line_to_the_last_name_line() -> None:
+    text = "Bên A:\nCÔNG TY ABC\nMã số thuế: 0101234567\n"
+    (party,) = _parties(text)
+    assert party.raw == "Bên A:\nCÔNG TY ABC"
+    assert party.page == 1
+
+
+def test_two_parties_come_in_page_order() -> None:
+    text = "Bên A: Công ty Demo Một\nMã số thuế: 0101234567\nBên B: Công ty Demo Hai\n"
+    assert _pairs(text) == [("Bên A", "Công ty Demo Một"), ("Bên B", "Công ty Demo Hai")]
+
+
+def test_name_alone_above_a_label_run_is_a_party_with_layout_doubts() -> None:
+    text = "CÔNG TY TNHH ABC\nĐịa chỉ: 12 Phố Ví Dụ\nMã số thuế: 0101234567\nĐiện thoại: 0900\n"
+    (party,) = _parties(text)
+    assert (party.role, party.name) == ("", "CÔNG TY TNHH ABC")
+    assert party.doubts == ("layout_name", "no_role")
+
+
+def test_role_from_a_goi_la_line_after_the_label_run() -> None:
+    text = "Công ty Demo Một\nĐịa chỉ: 12 Phố\nMã số thuế: 0101234567\nGọi tắt là Bên A\n"
+    (party,) = _parties(text)
+    assert (party.role, party.name, party.doubts) == ("Bên A", "Công ty Demo Một", ("layout_name",))
+
+
+def test_numbering_and_bullets_are_not_part_of_the_name() -> None:
+    assert _pairs("1. Công ty Demo\nTrụ sở: 12 Phố\nMã số thuế: 0101234567\n") == [
+        ("", "Công ty Demo")
+    ]
+    assert _pairs("1. Bên bán:\nCÔNG TY ABC\nĐịa chỉ: 12 Phố\n") == [("Bên bán", "CÔNG TY ABC")]
+    assert _pairs("- BÊN A\nCÔNG TY X\nĐịa chỉ: 1\nMã số thuế: 2\n") == [("BÊN A", "CÔNG TY X")]
+
+
+def test_capitals_name_wrapped_above_a_label_run() -> None:
+    text = "CÔNG TY XYZ VÀ\nDỊCH VỤ KHÁC\nĐịa chỉ: 12\nMã số thuế: 0101234567\n"
+    (party,) = _parties(text)
+    assert party.name == "CÔNG TY XYZ VÀ DỊCH VỤ KHÁC"
+
+
+def test_one_label_alone_or_a_run_without_a_key_label_is_no_party() -> None:
+    assert _parties("CÔNG TY ABC\nMã số thuế: 0101234567\n") == ()
+    assert _parties("CÔNG TY ABC\nĐiện thoại: 0900\nFax: 0901\n") == ()
+
+
+def test_signature_block_and_blank_form_lines_are_no_party() -> None:
+    assert _parties("Hợp đồng được lập.\nĐẠI DIỆN BÊN A   ĐẠI DIỆN BÊN B\n") == ()
+    dots = "Bên A: ..................\nĐịa chỉ: ..........\nMã số thuế: ..........\n"
+    assert _parties(dots) == ()
+
+
+def test_representative_line_is_a_label_never_a_name() -> None:
+    assert _pairs("CÔNG TY Q\nĐại diện: Ông X\nChức vụ: Giám đốc\n") == [("", "CÔNG TY Q")]
+
+
+def test_name_span_points_at_the_name_apart_from_line_breaks() -> None:
+    text = "Bên mua:\nCÔNG TY XYZ VÀ\nDỊCH VỤ KHÁC\nĐịa chỉ: 12\n"
+    (party,) = _parties(text)
+    covered = text[party.name_span.start : party.name_span.end]
+    assert " ".join(covered.split()) == party.name
+    assert party.name_span.start > party.span.start
+
+
+def test_same_name_twice_is_one_party() -> None:
+    text = "Bên A: Công ty Demo\nMã số thuế: 1\nCông ty DEMO\nĐịa chỉ: 2\nMã số thuế: 3\n"
+    assert len(_parties(text)) == 1
+
+
+def test_representative_and_unknown_labels_are_no_party() -> None:
+    text = (
+        "CÔNG TY Q\nSố đăng ký: 12\nĐịa chỉ: 1 Phố\n"
+        "Người đại diện: Ông X\nĐại diện bên A: Ông X\nChức vụ: Giám đốc\n"
+    )
+    assert _pairs(text) == [("", "CÔNG TY Q")]
+
+
+def test_a_sentence_above_a_label_run_is_no_name() -> None:
+    text = "Hôm nay, tại văn phòng, chúng tôi gồm có:\nĐịa chỉ: 1 Phố\nĐại diện: Ông X\n"
+    assert _parties(text) == ()
+
+
+def test_role_heading_with_dai_dien_gives_the_role_of_the_name_below() -> None:
+    text = "ĐẠI DIỆN BÊN A\nCông ty Sao Mai\nĐịa chỉ: 1 Phố\nĐại diện: Ông X\n"
+    assert _pairs(text) == [("BÊN A", "Công ty Sao Mai")]
+
+
+def test_name_after_a_name_label() -> None:
+    text = "Bên A:\nTên đơn vị: Công ty Sao Mai\nĐịa chỉ: 1 Phố\n"
+    assert _pairs(text) == [("Bên A", "Công ty Sao Mai")]
+
+
+def test_duties_of_a_party_are_no_name() -> None:
+    assert _parties("Bên A:\n- Giao hàng đúng hạn\nBên B: thanh toán đủ\n") == ()
+
+
+def test_person_after_ong_ba_is_the_name() -> None:
+    text = "Bên A:\nÔng (Bà): Nguyễn Văn Mẫu\nĐịa chỉ: 1 Phố\nBên B: Ông/Bà: Trần Thị Mẫu\n"
+    assert _pairs(text) == [("Bên A", "Nguyễn Văn Mẫu"), ("Bên B", "Trần Thị Mẫu")]
+
+
+def test_table_layout_with_the_colon_on_the_value_line() -> None:
+    text = (
+        "Bên bán\n: CÔNG TY SAO MAI\nĐịa chỉ\n: 1 Phố\n"
+        "Bên mua\n: CÔNG TY HOA LAM\nĐịa chỉ\n: 2 Phố\n"
+    )
+    assert _pairs(text) == [("Bên bán", "CÔNG TY SAO MAI"), ("Bên mua", "CÔNG TY HOA LAM")]
