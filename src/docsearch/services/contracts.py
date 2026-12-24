@@ -24,6 +24,7 @@ from docsearch.domain.document_fields import DocumentRecord, DocumentType, Field
 from docsearch.domain.document_lists import (
     APPENDIX_OF,
     CONTRACT_LIST_FIELDS,
+    PARTY_NAME,
     DocumentCriteria,
     DocumentSummary,
     DocumentTotals,
@@ -61,7 +62,7 @@ def _text_or_none(value: FieldValue | None) -> str | None:
 
 def _party_names(record: DocumentRecord) -> tuple[str, ...]:
     """The effective party names in index order; a rejected or blank one is left out."""
-    names = (item.effective for item in record.all_of(CONTRACT_LIST_FIELDS.party_name))
+    names = (item.effective for item in record.all_of(PARTY_NAME))
     return tuple(name for name in (_text_or_none(value) for value in names) if name is not None)
 
 

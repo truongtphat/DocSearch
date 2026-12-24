@@ -50,9 +50,9 @@ from docsearch.index.field_rows import (
     FIELD_COLUMNS,
     columns_of,
     field_params,
-    party_rows,
     read_from_row,
 )
+from docsearch.index.pdf_invoice_rows import invoice_side_of, record_parties, sync_side
 
 _INSERT_RECORD = (
     "INSERT INTO document_records (file_id, content_hash, doc_type, source, rules_version, "
@@ -109,8 +109,9 @@ class FieldRepository:
         effective = self._apply_answers(record, content_hash)
         fields = LIST_FIELDS.get(record.doc_type)
         columns = columns_of(effective, fields)
-        parties = party_rows(effective, fields, self._fold)
-        key = copy_key(effective, columns, parties, self._fold)
+        side = invoice_side_of(effective, columns, self._fold)
+        parties = record_parties(effective, fields, side, self._fold)
+        key = copy_key(effective, columns, parties, self._fold, side)
         try:
             cursor = self._conn.execute(
                 _INSERT_RECORD,
@@ -129,6 +130,7 @@ class FieldRepository:
                 [field_params(record_id, item.read) for item in record.fields],
             )
             self._conn.executemany(_INSERT_PARTY, party_params(record_id, parties))
+            sync_side(self._conn, record_id, side)
         except sqlite3.Error as exc:
             raise IndexDatabaseError("cannot store the document record") from exc
         return record_id
@@ -184,14 +186,16 @@ class FieldRepository:
         record = stored.record
         fields = LIST_FIELDS.get(record.doc_type)
         columns = columns_of(record, fields)
-        parties = party_rows(record, fields, self._fold)
-        key = copy_key(record, columns, parties, self._fold)
+        side = invoice_side_of(record, columns, self._fold)
+        parties = record_parties(record, fields, side, self._fold)
+        key = copy_key(record, columns, parties, self._fold, side)
+        side_changed = sync_side(self._conn, record_id, side)
         old_columns = self._conn.execute(_SELECT_LIST, (record_id,)).fetchone()
         old_parties = self._conn.execute(_SELECT_PARTIES, (record_id,)).fetchall()
         new_parties = [(item.position, item.name_key, item.tax_key) for item in parties]
         same_parties = [tuple(row) for row in old_parties] == new_parties
         if tuple(old_columns) == list_params(columns, key) and same_parties:
-            return False
+            return side_changed
         self._conn.execute(
             f"UPDATE document_records SET {UPDATE_LIST} WHERE id = ?",
             (*list_params(columns, key), record_id),

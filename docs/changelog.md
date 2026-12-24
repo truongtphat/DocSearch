@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T28 One invoice list over XML and PDF · v0.70.0
+- What: one service gives the page, the count and the totals of all invoices, from XML and read from PDFs and scans. A PDF that is the same invoice as an XML is hidden, copies count once, and an amount that is not certain is "to check" instead of being added. Nothing visible changes yet (M15-T14). After the update the invoice and contract fields are read once more from the stored text; answers are kept.
+- Files: migration 0015, `src/docsearch/index/invoice_list_*.py`, `pdf_invoice_rows.py`, `invoice_keys.py`, `domain/invoice_list.py`, `services/invoice_list.py`, tests. `invoice_repository.py` and `invoice_rows.py` split into smaller modules.
+- Measurements: 25,000 XML and 25,000 PDF records: 95 % of the list requests (page and count) under 0.08 s, limit 0.2 s; totals under 0.2 s.
+- Decisions: D-119.
+
 ## 2026-12-24 · M15-T27 Invoices without XML are read in the background · v0.69.0
 - What: the background field pass now also reads invoices that have no XML. It opens such a file (read-only) for the word positions of at most three pages, with OCR for a scan; no database write waits for that, and a pause or stop takes effect after the current page. A PDF linked to an XML is not read. After the update the fields of all files are read once more from the stored text; answers are kept. The values are not in any list yet (M15-T28, M15-T14).
 - Files: `src/docsearch/services/field_words.py`, `field_pass.py`, `field_pass_file.py`, `container.py`, `passage.py` (a value with a stored place is marked there), `index/field_pass_queries.py`, tests.

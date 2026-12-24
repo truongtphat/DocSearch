@@ -26,7 +26,12 @@ from docsearch.domain.invoice import (
 from docsearch.index import invoice_link_queries
 from docsearch.index.codec import inserted_row_id
 from docsearch.index.db import IndexDatabaseError, TransactionError
-from docsearch.index.invoice_filters import InvoiceCriteria, order_clause, where_clause
+from docsearch.index.invoice_filters import (
+    InvoiceCriteria,
+    invoice_criteria,
+    order_clause,
+    where_clause,
+)
 from docsearch.index.invoice_rows import (
     INVOICE_COLUMNS,
     SUMMARY_COLUMNS,
@@ -37,56 +42,19 @@ from docsearch.index.invoice_rows import (
     line_params,
     rate_params,
     stored_from_parts,
-    strip_tax_code,
     sum_or_zero,
     summary_from_row,
-    to_minor,
 )
-
-_INSERT_INVOICE = """
-INSERT INTO invoices (
-    file_id, form, serial, number, issue_date, signing_date, currency, exchange_rate,
-    seller_name, seller_tax_code, seller_tax_key, seller_address, seller_key,
-    buyer_name, buyer_tax_code, buyer_tax_key, buyer_address, buyer_person, buyer_key,
-    subtotal, vat_total, discount_total, total, subtotal_minor, vat_minor, total_minor,
-    total_in_words, tax_authority_code, signature_present, kind, related_invoice, flag_count
-) VALUES (
-    :file_id, :form, :serial, :number, :issue_date, :signing_date, :currency, :exchange_rate,
-    :seller_name, :seller_tax_code, :seller_tax_key, :seller_address, :seller_key,
-    :buyer_name, :buyer_tax_code, :buyer_tax_key, :buyer_address, :buyer_person, :buyer_key,
-    :subtotal, :vat_total, :discount_total, :total, :subtotal_minor, :vat_minor, :total_minor,
-    :total_in_words, :tax_authority_code, :signature_present, :kind, :related_invoice,
-    :flag_count
-)
-"""
-_INSERT_LINE = (
-    "INSERT INTO invoice_lines (invoice_id, position, number, name, unit, quantity, unit_price, "
-    "discount, amount, vat_rate, is_discount_line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-)
-_INSERT_RATE = (
-    "INSERT INTO invoice_rates (invoice_id, position, vat_rate, taxable_amount, vat_amount) "
-    "VALUES (?, ?, ?, ?, ?)"
-)
-_INSERT_FLAG = (
-    "INSERT INTO invoice_flags (invoice_id, position, code, message_key, values_json) "
-    "VALUES (?, ?, ?, ?, ?)"
-)
-_SELECT_INVOICE = f"SELECT {', '.join(INVOICE_COLUMNS)} FROM invoices WHERE id = ?"
-_SELECT_LINES = (
-    "SELECT number, name, unit, quantity, unit_price, discount, amount, vat_rate, "
-    "is_discount_line FROM invoice_lines WHERE invoice_id = ? ORDER BY position"
-)
-_SELECT_RATES = (
-    "SELECT vat_rate, taxable_amount, vat_amount FROM invoice_rates "
-    "WHERE invoice_id = ? ORDER BY position"
-)
-_SELECT_FLAGS = (
-    "SELECT code, message_key, values_json FROM invoice_flags "
-    "WHERE invoice_id = ? ORDER BY position"
-)
-_TOTALS_SQL = (
-    "SELECT i.currency, COUNT(*), SUM(i.subtotal_minor), SUM(i.vat_minor), SUM(i.total_minor) "
-    "FROM invoices i WHERE {where} GROUP BY i.currency ORDER BY i.currency"
+from docsearch.index.invoice_statements import (
+    INSERT_FLAG,
+    INSERT_INVOICE,
+    INSERT_LINE,
+    INSERT_RATE,
+    SELECT_FLAGS,
+    SELECT_INVOICE,
+    SELECT_LINES,
+    SELECT_RATES,
+    TOTALS_SQL,
 )
 
 
@@ -110,22 +78,22 @@ class InvoiceRepository:
         self.delete_for_file(file_id)
         try:
             cursor = self._conn.execute(
-                _INSERT_INVOICE, invoice_params(invoice, self._fold, file_id, len(flags))
+                INSERT_INVOICE, invoice_params(invoice, self._fold, file_id, len(flags))
             )
             invoice_id = inserted_row_id(cursor)
             self._conn.executemany(
-                _INSERT_LINE,
+                INSERT_LINE,
                 [line_params(invoice_id, pos, line) for pos, line in enumerate(invoice.lines)],
             )
             self._conn.executemany(
-                _INSERT_RATE,
+                INSERT_RATE,
                 [
                     rate_params(invoice_id, pos, rate)
                     for pos, rate in enumerate(invoice.rate_summaries)
                 ],
             )
             self._conn.executemany(
-                _INSERT_FLAG,
+                INSERT_FLAG,
                 [flag_params(invoice_id, pos, flag) for pos, flag in enumerate(flags)],
             )
         except sqlite3.Error as exc:
@@ -139,13 +107,13 @@ class InvoiceRepository:
 
     def get(self, invoice_id: int) -> StoredInvoice | None:
         """The stored invoice with this id, or None."""
-        row = self._conn.execute(_SELECT_INVOICE, (invoice_id,)).fetchone()
+        row = self._conn.execute(SELECT_INVOICE, (invoice_id,)).fetchone()
         if row is None:
             return None
         record = dict(zip(INVOICE_COLUMNS, tuple(row), strict=True))
-        lines = self._conn.execute(_SELECT_LINES, (invoice_id,)).fetchall()
-        rates = self._conn.execute(_SELECT_RATES, (invoice_id,)).fetchall()
-        flag_rows = self._conn.execute(_SELECT_FLAGS, (invoice_id,)).fetchall()
+        lines = self._conn.execute(SELECT_LINES, (invoice_id,)).fetchall()
+        rates = self._conn.execute(SELECT_RATES, (invoice_id,)).fetchall()
+        flag_rows = self._conn.execute(SELECT_FLAGS, (invoice_id,)).fetchall()
         invoice = invoice_from_row(record, [tuple(r) for r in lines], [tuple(r) for r in rates])
         return stored_from_parts(record, invoice, flags_from_rows([tuple(r) for r in flag_rows]))
 
@@ -259,7 +227,7 @@ class InvoiceRepository:
             flagged_only=flagged_only,
         )
         where, params = where_clause(criteria)
-        rows = self._conn.execute(_TOTALS_SQL.format(where=where), params).fetchall()
+        rows = self._conn.execute(TOTALS_SQL.format(where=where), params).fetchall()
         return tuple(
             CurrencyTotals(
                 currency=str(row[0]),
@@ -300,20 +268,15 @@ class InvoiceRepository:
         flagged_only: bool,
     ) -> InvoiceCriteria:
         """Filters in SQL form: folded names, tax code and currency normalised, minor totals."""
-        return InvoiceCriteria(
-            seller_key=self._folded(seller),
-            buyer_key=self._folded(buyer),
-            tax_code=strip_tax_code(tax_code),
+        return invoice_criteria(
+            self._fold,
+            seller=seller,
+            buyer=buyer,
+            tax_code=tax_code,
             date_from=date_from,
             date_to=date_to,
-            total_min=None if total_min is None else to_minor(total_min),
-            total_max=None if total_max is None else to_minor(total_max),
-            currency=None if currency is None or not currency.strip() else currency.strip().upper(),
+            total_min=total_min,
+            total_max=total_max,
+            currency=currency,
             flagged_only=flagged_only,
         )
-
-    def _folded(self, text: str | None) -> str | None:
-        """Search form of a name filter; blank filters mean no filter."""
-        if text is None or not text.strip():
-            return None
-        return self._fold(text.strip())

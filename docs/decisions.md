@@ -957,3 +957,14 @@ Template:
   - A name ends where another field starts on its line (a tax code, a phone, an address). A name that was cut, or that holds a comma, a slash or a dash between words, is always "check".
   - Rejected: cutting a name at every comma or dash ("Sản xuất, Thương mại" is one name).
 - **Consequences:** some right names with a comma need a click. The last rule was found by looking at the shape of the held-out errors (counts, never text), so the held-out invoices are no longer fully unseen; the gate layouts are, and they decide at the gate (M15-T18).
+
+## D-119 · When an invoice PDF is the same invoice as an XML, and when its amount counts
+- **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-114, D-116, D-117.
+- **Context:** one list and one total over XML invoices and invoices read from PDFs. An invoice counted twice is the worst outcome; a real invoice that silently disappears is the second worst.
+- **Decision:**
+  - A PDF is hidden while an XML invoice exists that (a) is linked to it, (b) has the same serial and number and the same seller tax code, or, when a code is missing on either side or uncertain on the PDF, the same total and date, or (c) is linked to a PDF with the same content. Serial and number are compared without spaces, case and leading zeros. Nothing is deleted: without the XML the PDF is listed again.
+  - Two PDFs are copies when serial, number and seller tax code match (not the total: two readings may differ in it), or when the content is the same. Each stays a row; a group counts once.
+  - An amount enters a total only when serial, number, seller tax code, total and currency are sure or confirmed. Copies that disagree on an amount are one "to check" and nothing is summed; a missing subtotal or VAT is no disagreement.
+  - The rule is worked out at each query, not stored as a mark: a stored mark could be out of date and count an invoice twice. One pass over 50,000 records is fast enough.
+  - Rejected: same serial and number alone (two sellers may use the same ones).
+- **Consequences:** fewer PDF amounts are summed until someone confirms them. A serial, number or tax code that is wrong but marked sure can still count twice, unless the PDF is linked to its XML or has the same content as a linked PDF.

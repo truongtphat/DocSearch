@@ -7,6 +7,7 @@ back to version 13, upgraded, and read again by the real field pass.
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
@@ -41,11 +42,21 @@ def _read(connector: Connect) -> int:
     return FieldPass(connector, DocumentReaderRegistry((ContractReader(),))).run().read
 
 
+def _undo_version_15(conn: sqlite3.Connection) -> None:
+    """Remove what migration 0015 added: the side table, its indexes and the two key columns."""
+    conn.execute("DROP TABLE invoice_records")
+    conn.execute("DROP INDEX invoices_serial_number")
+    conn.execute("DROP INDEX invoices_seller_key")
+    conn.execute("ALTER TABLE invoices DROP COLUMN serial_key")
+    conn.execute("ALTER TABLE invoices DROP COLUMN number_key")
+
+
 def _back_to_version_13(db: Path) -> None:
     conn = connect(db)
     try:
         conn.execute("DROP INDEX document_records_copy")
         conn.execute("ALTER TABLE document_records DROP COLUMN copy_key")
+        _undo_version_15(conn)
         conn.execute("PRAGMA user_version = 13")
         conn.commit()
     finally:

@@ -18,6 +18,7 @@ from docsearch.index.bookkeeping import FailureRepository, RunRepository
 from docsearch.index.db import IndexDatabaseError, TransactionError
 from docsearch.index.field_answers import FieldAnswerRepository
 from docsearch.index.field_repository import FieldRepository
+from docsearch.index.invoice_list_repository import InvoiceListRepository
 from docsearch.index.invoice_repository import InvoiceRepository
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
 from docsearch.index.saved_searches import SavedSearchRepository
@@ -52,6 +53,7 @@ class UnitOfWork:
         self.activity = AgentActivityRepository(conn)
         party_fold = _default_fold() if fold is None else fold
         self.invoices = InvoiceRepository(conn, party_fold)
+        self.invoice_lists = InvoiceListRepository(conn, party_fold)
         self.fields = FieldRepository(conn, party_fold)
         self.field_answers = FieldAnswerRepository(conn)
 

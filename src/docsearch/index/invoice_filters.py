@@ -7,10 +7,13 @@ search form: party keys are folded and tax codes are given as their spaces-remov
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
+from decimal import Decimal
 
 from docsearch.domain.invoice import InvoiceSort
+from docsearch.index.invoice_keys import strip_tax_code, to_minor
 
 _ALWAYS_TRUE = "1 = 1"
 _LIKE_ESCAPE_CHARS = str.maketrans({"\\": "\\\\", "%": "\\%", "_": "\\_"})
@@ -56,6 +59,11 @@ def like_contains(text: str) -> str:
     return "%" + text.translate(_LIKE_ESCAPE_CHARS) + "%"
 
 
+def has_filter(criteria: InvoiceCriteria) -> bool:
+    """True when some filter narrows the rows; without one the WHERE clause is always true."""
+    return where_clause(criteria)[0] != _ALWAYS_TRUE
+
+
 def where_clause(criteria: InvoiceCriteria) -> tuple[str, list[object]]:
     """The ``WHERE`` condition (without the keyword) and its parameters, in order."""
     parts: list[str] = []
@@ -94,3 +102,38 @@ def where_clause(criteria: InvoiceCriteria) -> tuple[str, list[object]]:
 def order_clause(sort: InvoiceSort) -> str:
     """The ``ORDER BY`` terms for ``sort``; the invoice id always breaks ties."""
     return _ORDER[sort]
+
+
+def invoice_criteria(
+    fold: Callable[[str], str],
+    *,
+    seller: str | None,
+    buyer: str | None,
+    tax_code: str | None,
+    date_from: date | None,
+    date_to: date | None,
+    total_min: Decimal | None,
+    total_max: Decimal | None,
+    currency: str | None,
+    flagged_only: bool,
+) -> InvoiceCriteria:
+    """Filters in SQL form (M13-T05, reused by the combined list): names folded with ``fold``,
+    tax code and currency normalised, totals in minor units. Blank filters mean no filter."""
+    return InvoiceCriteria(
+        seller_key=_folded(seller, fold),
+        buyer_key=_folded(buyer, fold),
+        tax_code=strip_tax_code(tax_code),
+        date_from=date_from,
+        date_to=date_to,
+        total_min=None if total_min is None else to_minor(total_min),
+        total_max=None if total_max is None else to_minor(total_max),
+        currency=None if currency is None or not currency.strip() else currency.strip().upper(),
+        flagged_only=flagged_only,
+    )
+
+
+def _folded(text: str | None, fold: Callable[[str], str]) -> str | None:
+    """Search form of a name filter; blank filters mean no filter."""
+    if text is None or not text.strip():
+        return None
+    return fold(text.strip())

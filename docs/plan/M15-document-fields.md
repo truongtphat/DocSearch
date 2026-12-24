@@ -208,16 +208,30 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tests: a text and a scanned invoice get a record with boxes; a linked PDF gets none; the pass stops between OCR pages and resumes; a changed or missing file is left for later; contract results are unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – invoices without XML are read by the background pass: word boxes of at most three pages (text layer or OCR), no transaction open meanwhile, stop after one page; PDFs linked to an XML are left out and read once the link is gone; a stored box is marked on the page; rules version 4; no fix round, small fixes by the orchestrator; the list went to M15-T28
 
-- [ ] **M15-T28 · One invoice list over XML and PDF, never counted twice**
-  - **Files:** `src/docsearch/index/`, `src/docsearch/domain/`, `src/docsearch/services/invoices.py`, `src/docsearch/invoices/checks/`, tests
+- [x] **M15-T28 · One invoice list over XML and PDF, never counted twice**
+  - **Files:** `src/docsearch/index/`, `src/docsearch/domain/`, `src/docsearch/services/invoice_list.py`, tests
   - **Depends on:** M15-T06, M15-T27
-  - **Do:** list columns and parties for invoice records; the M13 checks on the fields that exist; a combined invoice list, count and totals over XML and PDF records that hides a PDF linked to an XML in either arrival order, a PDF with the same serial, number and seller tax code as an XML in any folder, and all but one of several copies; scans whose text came after the last linking are linked too. Split off M15-T27.
-  - **Done when:** no-double-count tests in both arrival orders, for a PDF in another folder, for several matching PDFs and for a scan next to its text PDF; totals hold settled values only; the M13 results are unchanged; a list query on 50,000 records stays below 0.2 s (p95); `scripts/check.ps1` passes.
+  - **Do:** list columns and parties for invoice records; a combined list, count and totals over XML and PDF records. A PDF is hidden when it is linked to an XML (in either arrival order) or is the same invoice as an XML in any folder. Copies among PDFs stay rows and count once (as D-117). Totals hold only invoices whose identity and amounts are settled. Nothing visible changes yet (M15-T14). Split off M15-T27; the checks went to M15-T29.
+  - **Done when:** no-double-count tests in both arrival orders, for a PDF in another folder, for several matching PDFs and for a scan next to its text PDF; the XML rows and totals equal the M13 results; a list query on 50,000 records stays below 0.2 s (p95); `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – 2026-12-25 – one list, count and totals over XML and PDF invoices; a PDF that is the same invoice as an XML is hidden, copies count once, uncertain amounts are only "to check"; 25,000 + 25,000 records: p95 0.07 s; XML rows and totals equal M13; 1 fix round and a last fix by the orchestrator; checks and late scans went to M15-T29 → D-119
+
+- [ ] **M15-T29 · Invoice checks on read fields, and links for late scans**
+  - **Files:** `src/docsearch/invoices/checks/`, `src/docsearch/index/`, `src/docsearch/services/`, tests
+  - **Depends on:** M15-T28
+  - **Do:** the M13 checks on the fields that exist (a rule with a missing input gives no flag), stored with the record and renewed after an answer; the flag filter covers PDF records; invoices of a folder are linked again when a scan there got its text after the last linking. Split off M15-T28.
+  - **Done when:** tests per check with missing inputs; flags follow an answer; a scan read after its XML is linked and hidden; the M13 flags are unchanged; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T30 · Wider invoice layouts**
+  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/layout_labels.py`, `src/docsearch_testkit/invoice_layouts_*.py`, tests
+  - **Depends on:** M15-T13, M15-T19
+  - **Do:** the reader recognises only 8 of 16 held-out invoices, so the gate would fail. Add at least 12 tuning layouts that vary what real invoices vary (place and wording of the title, labels in one or two languages, tables or loose lines for the parties, totals blocks, several pages), then widen the recognition and the labels against the tuning set only. Real invoice PDFs with their XML in the real-data folder, if the owner gives some, are measured by the orchestrator as counts. The held-out set was looked at once by shape (D-118); a fresh held-out set is drawn before the measurement, by someone who does not write the rules.
+  - **Done when:** the gate targets hold on the tuning set and the fresh held-out set (counts only), no wrong sure value, look-alikes refused; contract results unchanged; the gate layouts are not opened; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
   - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
-  - **Depends on:** M15-T10, M15-T26, M15-T28
+  - **Depends on:** M15-T10, M15-T26, M15-T29
   - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -247,7 +261,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T28
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T30
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

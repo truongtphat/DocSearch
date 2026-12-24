@@ -120,7 +120,7 @@ def to_minor_checked(amount: Decimal) -> int:
     return to_minor(amount)
 
 
-def _minor_of(amount: Decimal | None) -> int | None:
+def minor_of(amount: Decimal | None) -> int | None:
     """Minor units of a read amount, or None when they cannot hold it: the record is kept."""
     if amount is None:
         return None
@@ -130,7 +130,8 @@ def _minor_of(amount: Decimal | None) -> int | None:
         return None
 
 
-def _is_settled(record: DocumentRecord, name: str) -> bool:
+def is_settled_field(record: DocumentRecord, name: str) -> bool:
+    """True when the field called ``name`` (index 0) exists and is settled."""
     field = record.get(name)
     return field is not None and field.is_settled
 
@@ -180,7 +181,7 @@ def read_from_row(row: tuple[object, ...]) -> ReadField:
     )
 
 
-def _text_of(value: FieldValue | None, name: str) -> str | None:
+def _text_of(value: FieldValue | None, name: str | None) -> str | None:
     if value is None:
         return None
     if not isinstance(value, str):
@@ -188,7 +189,7 @@ def _text_of(value: FieldValue | None, name: str) -> str | None:
     return value
 
 
-def _day_of(value: FieldValue | None, name: str) -> date | None:
+def _day_of(value: FieldValue | None, name: str | None) -> date | None:
     if value is None:
         return None
     if not isinstance(value, date):
@@ -211,8 +212,10 @@ def _currency_of(value: FieldValue | None, name: str) -> str | None:
     return text.strip().upper()
 
 
-def _effective(record: DocumentRecord, name: str) -> FieldValue | None:
+def effective_of(record: DocumentRecord, name: str | None) -> FieldValue | None:
     """The effective value of the first field called ``name``; None when missing or rejected."""
+    if name is None:
+        return None
     field = record.get(name)
     return None if field is None else field.effective
 
@@ -230,20 +233,20 @@ def columns_of(record: DocumentRecord, fields: ListFields | None) -> ListColumns
     check_count = _check_count(record)
     if fields is None:
         return ListColumns(None, None, None, None, None, None, None, False, check_count)
-    amount = _amount_of(_effective(record, fields.value), fields.value)
-    minor = _minor_of(amount)
-    currency = _currency_of(_effective(record, fields.currency), fields.currency)
+    amount = _amount_of(effective_of(record, fields.value), fields.value)
+    minor = minor_of(amount)
+    currency = _currency_of(effective_of(record, fields.currency), fields.currency)
     settled = (
         minor is not None
         and currency is not None
-        and _is_settled(record, fields.value)
-        and _is_settled(record, fields.currency)
+        and is_settled_field(record, fields.value)
+        and is_settled_field(record, fields.currency)
     )
     return ListColumns(
-        title=_text_of(_effective(record, fields.title), fields.title),
-        number=_text_of(_effective(record, fields.number), fields.number),
-        main_date=_day_of(_effective(record, fields.main_date), fields.main_date),
-        end_date=_day_of(_effective(record, fields.end_date), fields.end_date),
+        title=_text_of(effective_of(record, fields.title), fields.title),
+        number=_text_of(effective_of(record, fields.number), fields.number),
+        main_date=_day_of(effective_of(record, fields.main_date), fields.main_date),
+        end_date=_day_of(effective_of(record, fields.end_date), fields.end_date),
         currency=currency,
         value=amount,
         value_minor=minor,
@@ -256,15 +259,13 @@ def party_rows(
     record: DocumentRecord, fields: ListFields | None, fold: Callable[[str], str]
 ) -> tuple[PartyRow, ...]:
     """One row per party position with a name or a tax code, in position order."""
-    if fields is None:
+    if fields is None or fields.party_name is None or fields.party_tax_code is None:
         return ()
-    positions = _party_positions(record, fields)
+    name_field, tax_field = fields.party_name, fields.party_tax_code
     rows: list[PartyRow] = []
-    for position in positions:
-        name = _text_of(_party_value(record, fields.party_name, position), fields.party_name)
-        code = _text_of(
-            _party_value(record, fields.party_tax_code, position), fields.party_tax_code
-        )
+    for position in _party_positions(record, name_field, tax_field):
+        name = _text_of(_party_value(record, name_field, position), name_field)
+        code = _text_of(_party_value(record, tax_field, position), tax_field)
         name_key = None if name is None or not name.strip() else fold(name.strip())
         tax_key = strip_tax_code(code)
         if name_key is not None or tax_key is not None:
@@ -272,10 +273,10 @@ def party_rows(
     return tuple(rows)
 
 
-def _party_positions(record: DocumentRecord, fields: ListFields) -> tuple[int, ...]:
+def _party_positions(record: DocumentRecord, name: str, tax: str) -> tuple[int, ...]:
     found: set[int] = set()
-    for name in (fields.party_name, fields.party_tax_code):
-        found.update(item.read.index for item in record.all_of(name))
+    for field_name in (name, tax):
+        found.update(item.read.index for item in record.all_of(field_name))
     return tuple(sorted(found))
 
 

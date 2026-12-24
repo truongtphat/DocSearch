@@ -3,7 +3,8 @@
 Each list is about one document type. The list columns come from the effective field values
 (answers applied); ``LIST_FIELDS`` names the fields of each type that fill them. A type with no
 entry has no list columns yet, so its records show empty cells. An invoice gets its entry in
-M15-T13.
+M15-T13. An invoice's list (number, issue date, total, currency) is in M15-T28; its seller and
+buyer rows are written by ``index/pdf_invoice_rows.py``.
 """
 
 from __future__ import annotations
@@ -76,18 +77,20 @@ class ListFields:
     """Which reader field fills each list column of a document type.
 
     Attributes:
-        title, number, main_date, end_date, value, currency: Field names of the reader.
-        party_name, party_tax_code: Field names of the repeated party fields.
+        title, number, main_date, end_date, value, currency: Field names of the reader; None
+            leaves the column empty (invoices have no title or end date).
+        party_name, party_tax_code: Field names of the repeated party fields; None when the
+            type has no repeated parties (an invoice's parties are its seller and buyer fields).
     """
 
-    title: str
+    title: str | None
     number: str
     main_date: str
-    end_date: str
+    end_date: str | None
     value: str
     currency: str
-    party_name: str
-    party_tax_code: str
+    party_name: str | None
+    party_tax_code: str | None
 
 
 CONTRACT_LIST_FIELDS = ListFields(
@@ -101,8 +104,19 @@ CONTRACT_LIST_FIELDS = ListFields(
     party_tax_code=PARTY_TAX_CODE,
 )
 
+INVOICE_LIST_FIELDS = ListFields(
+    title=None,
+    number=INVOICE_NUMBER,
+    main_date=ISSUE_DATE,
+    end_date=None,
+    value=TOTAL,
+    currency=CURRENCY,
+    party_name=None,
+    party_tax_code=None,
+)
+
 LIST_FIELDS: MappingProxyType[DocumentType, ListFields] = MappingProxyType(
-    {DocumentType.CONTRACT: CONTRACT_LIST_FIELDS}
+    {DocumentType.CONTRACT: CONTRACT_LIST_FIELDS, DocumentType.INVOICE: INVOICE_LIST_FIELDS}
 )
 
 

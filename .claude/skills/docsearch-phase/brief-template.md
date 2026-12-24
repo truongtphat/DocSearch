@@ -51,6 +51,7 @@ N. Write tests: list each test function name and what it asserts.
 - Give **signatures and data shapes**; leave function bodies to the implementer unless the logic is subtle (then give pseudocode).
 - Give **expected outputs** for verification commands (exit code, counts, a key line).
 - When a public signature changes, list its callers from the **whole repo** (`git grep -n <name>`): the scripts in `.claude/skills/` import product code too.
+- A new migration changes the newest schema version: find every pinned number in the tests with `git grep -nE "(version|VERSION)[^=]*==? *<old>" -- tests` (also `tests/compat`, `tests/unit/jobs`) and extend the helpers that step an index back (`_back_to_version_*`). Name them all in the brief.
 - Name **pitfalls** specific to the task (Windows paths, NFC/NFD, PyMuPDF quirks, transaction scope, memory).
 - Keep it under ~250 lines; split the task if it needs more (add tasks with next free IDs and record the change).
 - Windows commands use `.venv\Scripts\python -m ...` so they work in PowerShell and Bash.

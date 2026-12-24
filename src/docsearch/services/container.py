@@ -36,6 +36,7 @@ from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.invoices import InvoiceService
 from docsearch.services.log_bundle import LogBundleService
 from docsearch.services.logs import LogService
@@ -71,6 +72,7 @@ class Container:
     passages: PassageService
     archives: ArchiveService
     invoices: InvoiceService
+    invoice_list: InvoiceListService
     contracts: ContractService
     field_answers: FieldAnswerService
     logs: LogService
@@ -149,6 +151,9 @@ def build_container(settings: Settings) -> Container:
             open_default_index, today=date.today, index_exists=default_index_exists
         ),
         contracts=ContractService(open_default_index, index_exists=default_index_exists),
+        invoice_list=InvoiceListService(
+            open_default_index, today=date.today, index_exists=default_index_exists
+        ),
         field_answers=FieldAnswerService(
             open_default_index, index_exists=default_index_exists, now=utc_now
         ),

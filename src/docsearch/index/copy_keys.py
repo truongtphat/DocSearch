@@ -16,6 +16,7 @@ from collections.abc import Callable, Sequence
 
 from docsearch.domain.document_fields import DocumentRecord, DocumentType
 from docsearch.index.field_rows import ListColumns, PartyRow
+from docsearch.index.pdf_invoice_rows import InvoiceSide, invoice_copy_key, invoice_side
 
 MIN_PARTY_NAMES = 2
 
@@ -25,14 +26,16 @@ def copy_key(
     columns: ListColumns,
     parties: Sequence[PartyRow],
     fold: Callable[[str], str],
+    side: InvoiceSide | None = None,
 ) -> str | None:
     """The copy key of ``record`` from its effective list columns and parties; None if none.
 
-    ``parties`` must carry the folded names (as :func:`party_rows` gives them). Only contracts
-    have keys: every other type returns None.
+    ``parties`` must carry the folded names (as :func:`party_rows` gives them). Contracts and
+    invoices have keys (M15-T28 gives invoices theirs); the other types return None. ``side`` is
+    the invoice side when the caller has computed it; it is computed here otherwise.
     """
-    if record.doc_type is not DocumentType.CONTRACT:
-        return None
+    if record.doc_type is DocumentType.INVOICE:
+        return invoice_copy_key(invoice_side(record, columns, fold) if side is None else side)
     number = _number_key(columns.number, fold)
     names = sorted({item.name_key for item in parties if item.name_key is not None})
     if number is None or len(names) < MIN_PARTY_NAMES:
