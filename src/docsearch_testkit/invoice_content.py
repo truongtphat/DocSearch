@@ -37,7 +37,7 @@ from docsearch_testkit.einvoice_build import (
 from docsearch_testkit.field_truth import Split, TruthField
 from docsearch_testkit.invoice_page import PageDraft
 
-MIN_ROWS: Final = 3
+MIN_ROWS: Final = 1
 MAX_ROWS: Final = 12
 ISSUE_FIRST: Final = date(2026, 1, 1)
 ISSUE_SPAN_DAYS: Final = 365
@@ -232,7 +232,7 @@ def _head(rng: random.Random, issue: date, spec: Spec) -> Head:
 def draw_invoice(rng: random.Random, spec: Spec = Spec()) -> EInvoice:
     """Draw one good invoice: values, lines and totals from ``einvoice_build``."""
     if not MIN_ROWS <= spec.rows <= MAX_ROWS:
-        raise ValueError("an item table has 3 to 12 rows")
+        raise ValueError("an item table has 1 to 12 rows")
     if not spec.rates:
         raise ValueError("an invoice needs at least one VAT rate")
     issue = _issue_day(rng, spec.year)

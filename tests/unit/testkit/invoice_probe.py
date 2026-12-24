@@ -21,8 +21,10 @@ from docsearch.domain.document_fields import RecordSource
 from docsearch.text.tax_code import check_digit
 from docsearch_testkit.field_truth import (
     AMOUNT_IN_WORDS,
+    BUYER_NAME,
     BUYER_TAX_CODE,
     CURRENCY,
+    SELLER_NAME,
     SELLER_TAX_CODE,
     FieldTruth,
     TruthField,
@@ -32,6 +34,7 @@ from docsearch_testkit.invoice_look import CURRENCY_OF_MARKER
 from docsearch_testkit.invoice_page import pages_pdf
 
 TAX_FIELDS: frozenset[str] = frozenset({SELLER_TAX_CODE, BUYER_TAX_CODE})
+NAME_FIELDS: frozenset[str] = frozenset({SELLER_NAME, BUYER_NAME})
 OVERLAP_PT = 0.5
 SEED = "19"
 
@@ -92,6 +95,8 @@ def _typed_problem(item: TruthField) -> str | None:
         return None if date_of(item.raw) == expected else "a date differs from its value"
     if item.name in TAX_FIELDS:
         return _tax_problem_of(item.raw, value)
+    if item.name in NAME_FIELDS and collapse(value).startswith(f"{collapse(item.raw)} "):
+        return None  # a name that wraps: its passage is the first line
     return None if collapse(item.raw) == collapse(value) else "text differs from its value"
 
 

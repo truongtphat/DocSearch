@@ -13,8 +13,16 @@ from typing import Final
 from tests.unit.testkit import invoice_features_parts as parts
 from tests.unit.testkit import invoice_features_totals as totals
 from tests.unit.testkit.invoice_feature_base import Check
+from tests.unit.testkit.invoice_features_real import LABEL_CHECKS
+from tests.unit.testkit.invoice_features_real_blocks import BLOCK_CHECKS
+from tests.unit.testkit.invoice_features_real_parties import PARTY_CHECKS
+from tests.unit.testkit.invoice_features_real_table import TABLE_CHECKS
 
 CHECKS: Final[dict[str, Check]] = {
+    **LABEL_CHECKS,
+    **PARTY_CHECKS,
+    **BLOCK_CHECKS,
+    **TABLE_CHECKS,
     "letterhead": parts.letterhead,
     "seller_above": parts.seller_above,
     "seller_beside": parts.seller_beside,

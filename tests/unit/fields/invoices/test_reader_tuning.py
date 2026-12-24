@@ -18,7 +18,7 @@ from docsearch.fields.invoices import InvoiceReader
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.contract_gen import generate_contracts
 from docsearch_testkit.field_truth import FieldTruth, Split, iter_fields
-from docsearch_testkit.invoice_gen import NOT_LEARNED_YET, generate_invoices
+from docsearch_testkit.invoice_gen import NOT_COUNTED, generate_invoices
 
 SEED = 23
 TUNING = Split.TUNING.value
@@ -37,7 +37,7 @@ def _tuning_truths(root: Path) -> list[tuple[Path, FieldTruth]]:
     return [
         (path, truth)
         for path, truth in iter_fields(root / TUNING)
-        if truth.source is not RecordSource.SCAN and truth.family not in NOT_LEARNED_YET
+        if truth.source is not RecordSource.SCAN and truth.family not in NOT_COUNTED
     ]
 
 

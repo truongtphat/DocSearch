@@ -154,6 +154,10 @@ class PageBuilder:
         """Draw a horizontal line from ``x0`` to ``x1`` at height ``y``."""
         self._add_rule(Rule(x0, y, x1, y, boxed=False))
 
+    def vertical(self, x: float, top: float, bottom: float) -> None:
+        """Draw a vertical line at ``x`` from ``top`` down to ``bottom``."""
+        self._add_rule(Rule(x, top, x, bottom, boxed=False))
+
     def _add_rule(self, rule: Rule) -> None:
         if rule.x0 > rule.x1 or rule.y0 > rule.y1:
             raise ValueError("a rule must run from its first corner to its second")

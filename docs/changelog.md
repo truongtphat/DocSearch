@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T32 Realistic tuning layouts for invoices
+- What: 12 new fictional invoice layouts modelled on how Vietnamese invoice programs print (labels without a colon or above the value, bilingual labels, a summary by VAT rate, amounts with spaces, long names, two pages, signature blocks), and 3 papers that only look like invoices. Every layout prints the contents each invoice must have, and never a value before its label. Three families of the first unseen set that no real invoice looks like no longer count for any target. The reader has not learned the new layouts yet (M15-T30).
+- Files: `src/docsearch_testkit/invoice_layouts_real*.py`, `invoice_real_*.py`, `invoice_look_alikes_real.py`, `invoice_gen.py`, tests, skill `docsearch-test-data`.
+- Measurements: the 232 other files compared are byte-identical.
+- Decisions: D-114, D-115.
+
 ## 2026-12-25 · M15-T31 Fresh unseen invoice layouts
 - What: 8 new fictional invoice layouts and look-alikes that no rule writer has seen, for an honest measurement of the invoice reader. They were drawn by an agent that had not read the reading rules. The first unseen set, whose errors had been looked at, is now tuning material; the reader has not learned it yet (M15-T30).
 - Files: `src/docsearch_testkit/invoice_held_out*.py`, `invoice_layouts_third.py`, `invoice_layouts_fourth.py`, `invoice_gen.py`, tests, skill `docsearch-test-data`.

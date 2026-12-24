@@ -28,7 +28,7 @@ All generators live in `src/docsearch_testkit/` (dev-only package, never shipped
 - Generated set: produced by `python -m docsearch_testkit golden` next to set A (not committed); hand-written synthetic examples go in `tests/fixtures/golden/example.toml`. Owner's real queries: `$DOCSEARCH_REAL_DATA/golden.toml` only – **never** in the repo.
 - Each entry: unique `id`, `query`, `options`, `expect = [{file, page}]`, optional `must_not`, `tags` from the categories in requirements, `author`.
 - Run the loader test to validate.
-- Options list (M11-T09): `src/docsearch_testkit/golden_options.py`, a second generator for set A. `spread_mtimes(root, start=, step_days=)` sets each generated document's modified time (file i gets `start + i*step_days` at 12:00 local, with `os.utime`, only under the root) and returns `{relative path: day}`; `build_option_golden(root, days, seed=11)` writes ids `opt-<kind>-NNN` for kinds `any`, `phrase`, `prefix`, `contains` (`options.match`), `date` (a whole word plus `date:YYYY-MM-DD..YYYY-MM-DD`) and `browse` (`type:pdf date:<range>` and `date:<YYYY-MM>`, file-level locations). It reuses `golden_gen` helpers (`load_pages`, `search_pages`, `body_lines`, `phrase_lines`, `fold`); expectations come from the truth sidecars. It is called from code, not from the `golden` CLI command, and its output is not committed. Tests: `tests/accuracy/test_golden_options.py`, speed `tests/performance/test_match_speed.py`.
+- Options list (M11-T09): `golden_options.py` (`spread_mtimes`, `build_option_golden`; ids `opt-<kind>-NNN`), called from code; its output is not committed. Tests: `tests/accuracy/test_golden_options.py`, `tests/performance/test_match_speed.py`.
 
 ## Docs
 Note new profiles, edge cases or query categories in the changelog entry of the task.
@@ -51,5 +51,13 @@ Note new profiles, edge cases or query categories in the changelog entry of the 
 ## Invoices (M15-T19)
 - `python -m docsearch_testkit invoice-pdfs --out DIR [--seed 19] [--per-family 3] [--scans 1]` writes text PDFs and scans under `tuning/`, `held_out/` (`--gate`: `gate/` only), each with `<name>.fields.json`, and `invoice_set.json`.
 - Values come from `einvoice_build` (names, items, `assemble`, words); company tax codes fail the checksum on purpose (`invoice_content.failing_tax_code`).
-- Layouts: `invoice_page.PageBuilder` refuses a field whose passage is not in its text, text outside the margins and overlapping texts; `invoice_layouts_draw.Look` configures the tuning looks (feature tags in `invoice_layouts.py`). Held-out and gate layouts are written by hand in `invoice_held_out*.py` and `invoice_gate*.py`: never read them when writing rules (guard: `test_held_out_guard.py`). M15-T31: the first held-out set is tuning now (`invoice_layouts_third/fourth.py`); `invoice_gen.NOT_LEARNED_YET` lists it until M15-T30 empties it.
+- `invoice_page.PageBuilder` refuses a field whose passage is not in its text, text outside the margins and overlapping texts. Held-out and gate layouts (`invoice_held_out*.py`, `invoice_gate*.py`) are never read when writing rules (guard: `test_held_out_guard.py`).
+- `invoice_gen.NOT_LEARNED_YET` lists the families the reader has not learned yet (M15-T30 empties it); `NOT_LIKE_REAL` the unrealistic ones; `NOT_COUNTED` both, which the target tests use.
 - Checks of a drawn document: `tests/unit/testkit/invoice_probe.py`; feature predicates: `invoice_features.py`. Scans are made with `scan_copy.make_scan`, shared with the contract set.
+
+## Realistic tuning invoices (M15-T32)
+- Twelve `real_*` families (`invoice_layouts_real*.py`) and three look-alikes (`invoice_look_alikes_real.py`), listed in `invoice_real_families.py` with feature tags (`REAL_TAGS`).
+- Shared blocks: `invoice_real_blocks.py`, `invoice_real_tables.py` (item table, totals), `invoice_real_parts.py` (grid, labels, dates).
+- Predicates: `invoice_features_real*.py`; contents and label order: `invoice_real_checks.py`; tests: `test_invoice_real_layouts.py`.
+- Each tag is in two or more families and shown on every draw; no value stands before its label; texts on one line keep a 3 pt gap.
+- Only names that do not fit wrap (no field on the second line). Field keys are unique per document.

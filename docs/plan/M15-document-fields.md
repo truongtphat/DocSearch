@@ -229,12 +229,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** deterministic for a seed; text and truth agree in every file; the guard covers the new files; the other files of the set are byte-identical; no reading result of the new set is looked at; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – 6 new unseen invoice layouts and 2 look-alikes, drawn by an agent that had not read the rules; the first unseen set is tuning material now, left out of the target until M15-T30; 78 other files byte-identical; no fix round → D-115
 
-- [ ] **M15-T32 · Realistic tuning layouts for invoices**
+- [x] **M15-T32 · Realistic tuning layouts for invoices**
   - **Files:** `src/docsearch_testkit/invoice_*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
   - **Depends on:** M15-T31
   - **Do:** at least 12 tuning layouts and 3 look-alikes modelled on how common Vietnamese invoice programs print, covering what the present ones lack: labels without a colon, a label above its value, labels in a column, title and serial block side by side, bilingual labels on two lines, tables by rate, amounts with spaces, long names. Families of the first held-out set that no real invoice looks like are marked as such and stay out of the tuning target.
   - **Done when:** every feature of the brief's list is shown by at least two layouts; text and truth agree in every file; the other files are byte-identical; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-25 – 2026-12-25 – 12 realistic tuning layouts and 3 look-alikes; every layout shows the contents an invoice must have, no value before its label, no table line on a text; 3 unrealistic families of the first unseen set count for no target; 232 other files byte-identical; 1 fix round → D-115
 
 - [ ] **M15-T30 · Wider invoice reading rules**
   - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/layout_labels.py`, tests

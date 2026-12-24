@@ -41,7 +41,7 @@ from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.services.field_pass import MAX_PAGES
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.field_truth import Split, iter_fields
-from docsearch_testkit.invoice_gen import NOT_LEARNED_YET, generate_invoices
+from docsearch_testkit.invoice_gen import NOT_COUNTED, generate_invoices
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from tests.accuracy.field_support import to_expected
@@ -194,7 +194,7 @@ def reads(generated: Path) -> tuple[Read, ...]:
     entries = [
         (truth.family, to_expected(truth), ScanJob(path, truth.source, _page_count(path)))
         for path, truth in iter_fields(generated / TUNING)
-        if truth.family not in NOT_LEARNED_YET
+        if truth.family not in NOT_COUNTED
     ]
     pages_of = _read_all([job for _family, _expected, job in entries])
     registry = DocumentReaderRegistry((InvoiceReader(),))

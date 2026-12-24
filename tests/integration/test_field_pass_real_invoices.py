@@ -38,7 +38,7 @@ from docsearch.services.field_pass import FieldPass
 from docsearch.services.field_words import FieldWords
 from docsearch.services.preview_boxes import PageBoxes
 from docsearch_testkit.field_truth import FieldTruth, Split, iter_fields
-from docsearch_testkit.invoice_gen import NOT_LEARNED_YET, generate_invoices
+from docsearch_testkit.invoice_gen import NOT_COUNTED, generate_invoices
 from tests.integration.indexing_support import T0
 from tests.integration.ocr_support import FakeClock, skip_without_tesseract
 from tests.integration.pass_two_support import index_once, ocr_pass_with, settings_for
@@ -59,7 +59,7 @@ def _generate(folder: Path, *, scans: int) -> list[tuple[Path, FieldTruth]]:
     return [
         (path, truth)
         for path, truth in iter_fields(folder / Split.TUNING.value)
-        if truth.doc_type is DocumentType.INVOICE and truth.family not in NOT_LEARNED_YET
+        if truth.doc_type is DocumentType.INVOICE and truth.family not in NOT_COUNTED
     ]
 
 

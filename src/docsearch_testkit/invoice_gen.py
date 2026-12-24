@@ -37,6 +37,7 @@ from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
 from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
+from docsearch_testkit.invoice_real_families import REAL_FAMILIES, real_names
 from docsearch_testkit.scan_copy import make_scan
 from docsearch_testkit.scan_gen import Profile
 
@@ -44,8 +45,9 @@ DEFAULT_SEED: Final = 19
 INVOICE_SET_FILE: Final = "invoice_set.json"
 DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
 # Tuning, then the families moved from held out (same place as before), then the gate, then the
-# newest held-out families: a family's documents never depend on the others, and the scan profile
-# of each family follows its place in this list, so the order must not change.
+# newest held-out families, then the realistic tuning families of M15-T32: a family's documents
+# never depend on the others, and the scan profile of each family follows its place in this list,
+# so the order must not change.
 ALL_INVOICE_FAMILIES: Final[tuple[InvoiceFamily, ...]] = (
     *TUNING_INVOICES,
     *MORE_INVOICES,
@@ -53,10 +55,23 @@ ALL_INVOICE_FAMILIES: Final[tuple[InvoiceFamily, ...]] = (
     *MOVED_INVOICES,
     *GATE_INVOICES,
     *HELD_OUT_INVOICES,
+    *REAL_FAMILIES,
 )
-# The families moved from held out to tuning in M15-T31: the reader has not learned them yet
-# (M15-T30). Every test that reads all tuning invoices leaves these names out. M15-T30 empties it.
-NOT_LEARNED_YET: Final[tuple[str, ...]] = tuple(family.name for family in MOVED_INVOICES)
+# Families of the first held-out set that print a value before its label or carry the title of
+# another paper: they stay in the set, but no target counts them (M15-T32).
+# - ho_value_first: each value is printed before its label, after a bar (value first, label last).
+# - ho_ledger_column: carries the title of another paper, "BẢNG KÊ HÓA ĐƠN" (a list of invoices).
+# - ho_grid_two_pages: carries the title of another paper, "CHỨNG TỪ BÁN HÀNG" (a sales voucher).
+NOT_LIKE_REAL: Final[tuple[str, ...]] = ("ho_value_first", "ho_ledger_column", "ho_grid_two_pages")
+# The families moved from held out to tuning in M15-T31 (but NOT_LIKE_REAL) and the realistic
+# families of M15-T32: the reader has not learned them yet (M15-T30). Every test that reads all
+# tuning invoices leaves these names out, and NOT_LIKE_REAL too. M15-T30 empties it.
+NOT_LEARNED_YET: Final[tuple[str, ...]] = (
+    *(family.name for family in MOVED_INVOICES if family.name not in NOT_LIKE_REAL),
+    *real_names(),
+)
+# What the target tests leave out: the families not learned yet and the unrealistic ones.
+NOT_COUNTED: Final[tuple[str, ...]] = (*NOT_LEARNED_YET, *NOT_LIKE_REAL)
 
 
 def generate_invoices(
