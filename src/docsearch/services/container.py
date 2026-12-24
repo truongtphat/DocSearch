@@ -38,7 +38,9 @@ from docsearch.services.log_bundle import LogBundleService
 from docsearch.services.logs import LogService
 from docsearch.services.ocr_pass import OcrPass
 from docsearch.services.opening import OpenService
+from docsearch.services.passage import PassageService
 from docsearch.services.preview import PreviewService
+from docsearch.services.preview_boxes import PageBoxes
 from docsearch.services.preview_cache import CACHE_FOLDER, PreviewCache
 from docsearch.services.preview_layout import WordLayout
 from docsearch.services.privacy import secure_data_dir
@@ -63,6 +65,7 @@ class Container:
     status: StatusService
     fields: FieldPass
     preview: PreviewService
+    passages: PassageService
     archives: ArchiveService
     invoices: InvoiceService
     contracts: ContractService
@@ -118,7 +121,8 @@ def build_container(settings: Settings) -> Container:
     )
     search = SearchService(settings)
     opening = OpenService(opener=default_opener())
-    preview = build_preview_service(settings)
+    parts = preview_parts(settings)
+    preview = build_preview_service(settings, parts)
     fields = build_field_pass()
     return Container(
         settings=settings,
@@ -131,6 +135,7 @@ def build_container(settings: Settings) -> Container:
         status=StatusService(readers=fields.readers),
         fields=fields,
         preview=preview,
+        passages=build_passage_service(parts),
         archives=ArchiveService(
             settings,
             registry=builtin_archive_readers(),
@@ -169,21 +174,57 @@ def preview_cache() -> PreviewCache:
     return PreviewCache(app_data_dir() / CACHE_FOLDER)
 
 
-def build_preview_service(settings: Settings) -> PreviewService:
-    """The page preview wired to the index and the enabled languages (M5-T04).
+@dataclass(frozen=True, slots=True)
+class PreviewParts:
+    """What the page previews share: one normaliser, OCR settings, OCR box cache and layout."""
+
+    normalizer: Normalizer
+    ocr_settings: OcrSettings
+    boxes: PageBoxes
+    word_layout: WordLayout
+
+
+def preview_parts(settings: Settings) -> PreviewParts:
+    """The parts of the page previews, wired to the enabled languages (M5-T04, M15-T24).
 
     Scanned pages are OCR'd on demand with the same Tesseract engine and DPI as pass 2.
     """
     packs = languages.builtin_registry().enabled(settings.languages)
+    ocr_settings = OcrSettings(
+        languages=language_string(packs),
+        dpi=settings.ocr_dpi,
+        tessdata_dir=default_tessdata_dir(settings.tessdata_model),
+    )
+    return PreviewParts(
+        normalizer=Normalizer(packs),
+        ocr_settings=ocr_settings,
+        boxes=PageBoxes(TesseractEngine(), ocr_settings),
+        word_layout=WordLayout(preview_cache(), WordConverter()),
+    )
+
+
+def build_preview_service(settings: Settings, parts: PreviewParts | None = None) -> PreviewService:
+    """The page preview wired to the index and the enabled languages (M5-T04).
+
+    ``parts`` is shared with the passage service when given; otherwise it is made here.
+    """
+    shared = preview_parts(settings) if parts is None else parts
     return PreviewService(
         extractors=full_registry(),
         previewers=builtin_previewers(),
-        normalizer=Normalizer(packs),
-        engine=TesseractEngine(),
-        ocr_settings=OcrSettings(
-            languages=language_string(packs),
-            dpi=settings.ocr_dpi,
-            tessdata_dir=default_tessdata_dir(settings.tessdata_model),
-        ),
-        word_layout=WordLayout(preview_cache(), WordConverter()),
+        normalizer=shared.normalizer,
+        ocr_settings=shared.ocr_settings,
+        boxes=shared.boxes,
+        word_layout=shared.word_layout,
+    )
+
+
+def build_passage_service(parts: PreviewParts) -> PassageService:
+    """The passage of a read field on its page (M15-T24), sharing the page preview's parts."""
+    return PassageService(
+        extractors=full_registry(),
+        previewers=builtin_previewers(),
+        normalizer=parts.normalizer,
+        boxes=parts.boxes,
+        word_layout=parts.word_layout,
     )

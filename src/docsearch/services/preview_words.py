@@ -60,16 +60,24 @@ def classify_word(box_text: str, typed: frozenset[str]) -> MatchKind:
     return MatchKind.EXACT if exact else MatchKind.NORMALIZED
 
 
-def _sequence_owners(
-    boxes: Sequence[WordBox], sequences: frozenset[tuple[str, ...]], normalizer: Normalizer
-) -> list[list[int]]:
-    """For each run of a sequence on the page, the indexes of the boxes its words come from."""
+def box_token_owners(
+    boxes: Sequence[WordBox], normalizer: Normalizer
+) -> tuple[list[str], list[int]]:
+    """The words of the boxes in search form, and the index of the box each word comes from."""
     tokens: list[str] = []
     owner: list[int] = []
     for index, box in enumerate(boxes):
         for token in split_words(normalizer.normalize_for_search(box.text)):
             tokens.append(token)
             owner.append(index)
+    return tokens, owner
+
+
+def _sequence_owners(
+    boxes: Sequence[WordBox], sequences: frozenset[tuple[str, ...]], normalizer: Normalizer
+) -> list[list[int]]:
+    """For each run of a sequence on the page, the indexes of the boxes its words come from."""
+    tokens, owner = box_token_owners(boxes, normalizer)
     runs: list[list[int]] = []
     for sequence in sequences:
         size = len(sequence)
@@ -96,12 +104,7 @@ def marked_boxes(boxes: Sequence[WordBox], wanted: Wanted, normalizer: Normalize
     """Indexes of the boxes to highlight. A phrase or code is marked only where its words
     follow each other, even across boxes (D-061). ``normalizer`` gives the search form of
     each box text, as the index does."""
-    tokens: list[str] = []
-    owner: list[int] = []
-    for index, box in enumerate(boxes):
-        for token in split_words(normalizer.normalize_for_search(box.text)):
-            tokens.append(token)
-            owner.append(index)
+    tokens, owner = box_token_owners(boxes, normalizer)
     marked = marked_indexes(tokens, wanted.words, wanted.sequences)
     return {owner[position] for position in marked}
 

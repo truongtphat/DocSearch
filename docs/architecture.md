@@ -129,6 +129,10 @@ ExtractorRegistry(extractors).resolve(path, sniffed) -> Extractor   # injectable
 #   PDF only (preview_pdf.py, listed in builtin_previewers()). Word previews come from the extractor as text.
 # services/preview.py: PreviewService.preview(file, unit, words) -> PagePreview; matches_in_file(file, words) -> unit numbers
 #   (stored search forms, index/preview_queries.py); scanned pages OCR'd on demand, boxes in common/lru.py (20 pages)
+# services/preview_render.py (M15-T24): the steps the preview services share (sniffed kind, file and unit checks,
+#   stored forms, one text unit). services/passage_words.py (pure) + services/passage.py: PassageService.show(file,
+#   field) -> PagePreview of the page of a read field with its passage marked (one token run, D-061; match_count 1
+#   or 0; a Word file on the layout page that holds the run; shares the OCR box cache and layout with the preview)
 
 # ocr/base.py
 class OcrEngine(Protocol):

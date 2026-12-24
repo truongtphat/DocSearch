@@ -164,11 +164,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** an address with a number below a 10- or 13-digit code changes nothing; a code cut at the line end is still read; tuning recall unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – a tax code complete on its line is no longer joined with a number on the next line; a code cut at the line end is still read; rules version 3, stored fields are read again once → D-114, D-116
 
-- [ ] **M15-T24 · Jump to the marked passage**
-  - **Files:** `src/docsearch/services/preview*.py`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, tests
+- [x] **M15-T24 · Find the passage on the page**
+  - **Files:** `src/docsearch/services/preview*.py`, `src/docsearch/services/passage*.py`, `src/docsearch/services/container.py`, tests
   - **Depends on:** M15-T23
-  - **Do:** choosing a field opens its page beside the detail with the passage marked, for text PDFs, scans and Word files, reusing the page preview; originals stay read-only.
-  - **Done when:** the marked place is right on the synthetic contracts of each source; a passage that cannot be found shows the page without a mark and says so; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Do:** a service that renders the page of a read field with its passage marked, for text PDFs, scans and Word files, reusing the page preview; the stored position of the passage decides which one is meant when the same text stands on the page more than once; originals stay read-only. The page pane was split off into M15-T26.
+  - **Done when:** the marked place is right on the synthetic contracts of each source; a passage that cannot be found, or cannot be told apart, gives the page without a mark; the search preview behaves as before; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – a service shows the page of a read value with its passage marked, for text PDFs, scans and Word files; 390 of 390 passages of the tuning contracts marked, none wrong; no mark when the page cannot say which one is meant; real OCR and the layout with Word itself still to be looked at in M15-T26 → D-061, D-067, D-114
+
+- [ ] **M15-T26 · Page pane beside the contract**
+  - **Files:** `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, `src/docsearch/gui/widgets/`, tests
+  - **Depends on:** M15-T24
+  - **Do:** choosing a field opens its page beside the detail with the passage marked; the drawing of a page is shared with the Search tab's preview.
+  - **Done when:** page tests; a page without a mark says so in VI and EN; the Search preview looks and behaves as before; screenshots (VI + EN, light and dark) reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 ### Invoices without XML
@@ -196,7 +203,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
   - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
-  - **Depends on:** M15-T10, M15-T13, M15-T24
+  - **Depends on:** M15-T10, M15-T13, M15-T26
   - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -226,7 +233,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T25
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T26
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

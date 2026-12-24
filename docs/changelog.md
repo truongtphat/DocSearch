@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T24 Find the passage on the page · v0.64.0
+- What: a service shows the page a read value came from with exactly that passage marked, for text PDFs, scans (word boxes from OCR on demand) and Word files (in the original layout, or as text without Word). When the same text stands more than once, the stored position decides which one; when the page cannot say which one is meant, nothing is marked. No screen yet (M15-T26). The search preview and the new service share their OCR box cache and Word layout.
+- Files: `src/docsearch/services/passage.py`, `passage_words.py`, `preview_render.py`, `preview.py`, `preview_words.py`, `container.py`, tests.
+- Measurements: 390 of 390 passages of the synthetic tuning contracts marked (PDF, Word as text), none with other text under the mark. Not measured: real OCR, and the original layout with Word itself.
+- Decisions: D-061, D-067, D-114.
+
 ## 2026-12-24 · M15-T25 Tax code joined with the next line · v0.63.1
 - What: a tax code that is complete on its line is read from that line alone. Before, an address starting with a number on the next line was joined to it: the result was a false branch code, a false personal ID or no tax code. A code cut at the line end is still read. Known limit: a branch code cut exactly after its tenth digit is read as the ten-digit code. The rules version is now 3, so the fields of every file are read again once; answers are kept unless the value they were about changed.
 - Files: `src/docsearch/fields/finders/codes.py`, `src/docsearch/fields/base.py`, tests.

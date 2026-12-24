@@ -18,18 +18,24 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from pathlib import Path
 
-from docsearch.common.errors import DocSearchError, UnsupportedFileError
+from docsearch.common.errors import DocSearchError
 from docsearch.domain.enums import FileKind
 from docsearch.extractors import ExtractorRegistry, PagePreviewer
 from docsearch.index.db import IndexConnection
-from docsearch.index.preview_queries import page_search_forms
 from docsearch.ocr.base import OcrSettings, WordBoxEngine
-from docsearch.scanning.sniff import sniff
 from docsearch.services.indexing import open_default_index
 from docsearch.services.preview_boxes import PageBoxes
 from docsearch.services.preview_errors import PreviewError as PreviewError  # noqa: PLC0414 - re-export
 from docsearch.services.preview_errors import PreviewMissingError as PreviewMissingError  # noqa: PLC0414 - re-export
 from docsearch.services.preview_layout import WordLayout, locate_layout_page
+from docsearch.services.preview_render import (
+    WORD_KINDS,
+    check_present,
+    check_unit,
+    read_text_unit,
+    sniffed_kind,
+    stored_forms,
+)
 from docsearch.services.preview_result import PagePreview
 from docsearch.services.preview_words import (
     Wanted,
@@ -39,15 +45,15 @@ from docsearch.services.preview_words import (
     marked_boxes,
     wanted_from_query,
 )
-from docsearch.text.normalize import Normalizer, to_nfc
+from docsearch.text.normalize import Normalizer
 from docsearch.text.snippet import find_spans
 
 PREVIEW_WIDTH_PX = 900
-WORD_KINDS = frozenset({FileKind.DOCX, FileKind.DOC})
 _LOG = logging.getLogger(__name__)
 # PagePreview moved to preview_result (M8-T14); it stays importable from here.
 __all__ = [
     "PREVIEW_WIDTH_PX",
+    "WORD_KINDS",
     "PagePreview",
     "PreviewError",
     "PreviewMissingError",
@@ -55,16 +61,12 @@ __all__ = [
 ]
 
 
-def _sniffed_kind(path: Path) -> FileKind:
-    """The real kind of the file from its content; raises ``PreviewError`` when unsupported."""
-    kind = sniff(path).kind
-    if kind is FileKind.UNKNOWN:
-        raise PreviewError("file type cannot be previewed", path=path)
-    return kind
-
-
 class PreviewService:
-    """Previews and match lists. Constructor injection: every dependency can be faked in tests."""
+    """Previews and match lists. Constructor injection: every dependency can be faked in tests.
+
+    ``boxes`` is the OCR box cache; pass the one of the passage service to share it. When it is
+    None the cache is made from ``engine`` and ``ocr_settings``.
+    """
 
     def __init__(
         self,
@@ -75,15 +77,16 @@ class PreviewService:
         connect: Callable[[], IndexConnection] = open_default_index,
         engine: WordBoxEngine | None = None,
         ocr_settings: OcrSettings | None = None,
-        sniffer: Callable[[Path], FileKind] = _sniffed_kind,
+        sniffer: Callable[[Path], FileKind] = sniffed_kind,
         word_layout: WordLayout | None = None,
+        boxes: PageBoxes | None = None,
     ) -> None:
         self._extractors = extractors
         self._previewers: dict[FileKind, PagePreviewer] = {p.kind: p for p in previewers}
         self._normalizer = normalizer
         self._connect = connect
         self._ocr_settings = OcrSettings() if ocr_settings is None else ocr_settings
-        self._boxes = PageBoxes(engine, self._ocr_settings)
+        self._boxes = PageBoxes(engine, self._ocr_settings) if boxes is None else boxes
         self._sniffer = sniffer
         self._word_layout = word_layout
 
@@ -102,7 +105,7 @@ class PreviewService:
         when the file is gone, and :class:`PreviewError` (or the ``DocSearchError`` of the
         reader) when the unit cannot be shown.
         """
-        _check_present(file_path)
+        check_present(file_path)
         wanted = wanted_from_query(words, self._normalizer)
         try:
             kind = self._sniffer(file_path)
@@ -151,11 +154,7 @@ class PreviewService:
             return False
 
     def _stored_forms(self, file_path: Path) -> tuple[tuple[int, str], ...]:
-        conn = self._connect()
-        try:
-            return page_search_forms(conn, file_path)
-        finally:
-            conn.close()
+        return stored_forms(self._connect, file_path)
 
     # --- page images --------------------------------------------------------------------------
     def _page_preview(
@@ -167,7 +166,7 @@ class PreviewService:
         width_px: int,
     ) -> PagePreview:
         count = previewer.page_count(path)
-        _check_unit(unit_number, count, path)
+        check_unit(unit_number, count, path)
         preview = self._render_page(
             previewer, path, page_number=unit_number, wanted=wanted, width_px=width_px
         )
@@ -244,7 +243,7 @@ class PreviewService:
             wanted=wanted,
             normalizer=self._normalizer,
         )
-        _check_unit(page, count, path)
+        check_unit(page, count, path)
         preview = self._render_page(
             previewer, pdf, page_number=page, wanted=wanted, width_px=width_px
         )
@@ -259,19 +258,7 @@ class PreviewService:
     def _text_preview(
         self, kind: FileKind, path: Path, unit_number: int, wanted: Wanted
     ) -> PagePreview:
-        try:
-            extractor = self._extractors.resolve(path, kind)
-        except UnsupportedFileError as exc:
-            raise PreviewError("file type cannot be previewed", path=path) from exc
-        count = 0
-        found: str | None = None
-        for unit in extractor.iter_pages(path):
-            count += 1
-            if unit.number == unit_number:
-                found = unit.text or ""
-        if found is None:
-            raise PreviewError("no such unit in the file", path=path)
-        text = to_nfc(found)
+        count, text = read_text_unit(self._extractors, kind, path, unit_number)
         spans = find_spans(
             self._normalizer.normalize_for_search(text), wanted.words, wanted.sequences
         )
@@ -284,13 +271,3 @@ class PreviewService:
             text_spans=tuple(spans),
             span_kinds=tuple(classify_word(text[start:end], wanted.typed) for start, end in spans),
         )
-
-
-def _check_present(path: Path) -> None:
-    if not path.is_file():
-        raise PreviewMissingError("file is no longer at this path", path=path)
-
-
-def _check_unit(unit_number: int, count: int, path: Path) -> None:
-    if not 1 <= unit_number <= count:
-        raise PreviewError("no such page in the file", path=path)
