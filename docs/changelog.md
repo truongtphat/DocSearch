@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T13 Invoice reader · v0.68.0
+- What: DocSearch can recognise an invoice that has no XML (text PDF or scan) and read its form, serial, number, date, seller, buyer, tax codes, subtotal, VAT, total, currency and amount in words, each with its page, place and certainty. Not switched on in the product yet (M15-T27). Labels are built from parts instead of short lists; four more tuning layouts.
+- Files: `src/docsearch/fields/invoices/`, `fields/base.py` (word boxes for a reader), `fields/layout_labels.py`, `fields/matching.py` (faster, same answers), `src/docsearch_testkit/invoice_layouts_more.py`, tests.
+- Measurements: 12 tuning layouts: text precision and recall 1.00; scans recall 0.92, no wrong sure value; look-alikes refused. Held-out layouts, seen by no rule writer: 8 of 16 invoices recognised, recall 0.16 (text) and 0.12 (scans), no wrong sure value.
+- Decisions: D-114, D-115, D-118.
+
 ## 2026-12-24 · M15-T19 Synthetic invoices · v0.67.0
 - What: a seeded set of fictional invoices without XML, drawn as real pages (text PDF and scans), each with its true values beside it: 8 tuning layouts with 5 wordings, 4 held-out and 4 gate layouts, and papers that are not invoices (receipt, delivery note, quotation, payment request). The invoice reader (M15-T13) is written against the tuning layouts only; the guard test catches any use of the others. Command: `python -m docsearch_testkit invoice-pdfs`.
 - Files: `src/docsearch_testkit/invoice_*.py`, `scan_copy.py` (shared with the contract set, same bytes), `field_truth.py`, `__main__.py`, skill `docsearch-test-data`, tests.

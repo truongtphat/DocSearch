@@ -14,7 +14,7 @@ from datetime import date
 from typing import Final
 
 from docsearch_testkit.invoice_content import Style
-from docsearch_testkit.invoice_wordings import Words
+from docsearch_testkit.invoice_wordings import HEAD, Words
 
 CURRENCY_OF_MARKER: Final[dict[str, str]] = {"đ": "VND", "VNĐ": "VND", "VND": "VND", "USD": "USD"}
 
@@ -54,6 +54,8 @@ class Look:
         person_line: The buyer's person line: "name" (a person), "empty" (no person) or "".
         words_capital: The amount in words starts with a capital letter.
         words_period: A full stop follows the amount in words (outside its passage).
+        head: The column names of the item table (the Vietnamese heading unless a look says
+            otherwise).
     """
 
     words: Words
@@ -84,6 +86,7 @@ class Look:
     person_line: str = ""
     words_capital: bool = False
     words_period: bool = False
+    head: tuple[str, ...] = HEAD
 
 
 @dataclass(frozen=True, slots=True)

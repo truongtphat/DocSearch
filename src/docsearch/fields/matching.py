@@ -95,6 +95,11 @@ class _LineWords:
         for index, word in enumerate(self._words):
             self._places.setdefault(word.translate(_OCR_CONFUSIONS), []).append(index)
 
+    @property
+    def words(self) -> list[str]:
+        """The folded words of the line, in order."""
+        return self._words
+
     def _starts(self, first: str) -> Sequence[int]:
         """The places where a phrase that begins with ``first`` may begin."""
         if len(first) < MIN_LONG_WORD:
@@ -113,13 +118,76 @@ class _LineWords:
                 yield self._runs[start][0], self._runs[start + len(target) - 1][1]
 
 
+def _deletions(word: str) -> set[str]:
+    """The word and every word made by deleting one of its letters: two words are one edit apart
+    only when they share one of these, so the index below finds the candidates of a long word."""
+    return {word, *(word[:i] + word[i + 1 :] for i in range(len(word)))}
+
+
+_WordIndex = tuple[dict[str, tuple[int, ...]], dict[str, tuple[int, ...]]]
+
+
+def _add_word(
+    short: dict[str, list[int]], long_: dict[str, list[int]], word: str, pos: int
+) -> None:
+    """Files a phrase's edge word under its spelling (short) or its deletions (long)."""
+    if len(word) < MIN_LONG_WORD:
+        short.setdefault(word.translate(_OCR_CONFUSIONS), []).append(pos)
+    else:
+        for variant in _deletions(word):
+            long_.setdefault(variant, []).append(pos)
+
+
+@functools.lru_cache(maxsize=64)
+def _edge_index(phrases: tuple[str, ...]) -> tuple[_WordIndex, _WordIndex]:
+    """The phrases by their first word and by their last word (see ``_add_word``). A phrase can
+    only match a line that holds both; the candidates are checked by ``hits``."""
+    first: tuple[dict[str, list[int]], dict[str, list[int]]] = ({}, {})
+    last: tuple[dict[str, list[int]], dict[str, list[int]]] = ({}, {})
+    for position, phrase in enumerate(phrases):
+        target = _phrase_words(phrase)
+        if target:
+            _add_word(*first, target[0], position)
+            _add_word(*last, target[-1], position)
+    return _frozen(first), _frozen(last)
+
+
+def _frozen(index: tuple[dict[str, list[int]], dict[str, list[int]]]) -> _WordIndex:
+    return {k: tuple(v) for k, v in index[0].items()}, {k: tuple(v) for k, v in index[1].items()}
+
+
+def _lookup(index: _WordIndex, word: str) -> set[int]:
+    """The phrases whose edge word may be ``word`` (same rule as ``same_word``)."""
+    short, long_ = index
+    found = set(short.get(word.translate(_OCR_CONFUSIONS), ()))
+    for variant in _deletions(word):
+        found.update(long_.get(variant, ()))
+    return found
+
+
+def _possible_phrases(words: _LineWords, phrases: tuple[str, ...]) -> set[int]:
+    """The indices of the phrases whose first word and last word may both match a word of the
+    line."""
+    first, last = _edge_index(phrases)
+    starts: set[int] = set()
+    ends: set[int] = set()
+    for word in set(words.words):
+        starts |= _lookup(first, word)
+        ends |= _lookup(last, word)
+    return starts & ends
+
+
 def phrase_hits(line: str, phrases: Sequence[str]) -> Iterator[tuple[str, int, int]]:
     """``(phrase, start, end)`` of every match in ``line``, phrase by phrase, in line order.
 
-    The offsets are the same in the NFC original, because ``fold`` keeps the length.
+    The offsets are the same in the NFC original, because ``fold`` keeps the length. Only the
+    phrases whose first word can match a word of the line are tried (the same answers, faster).
     """
     words = _LineWords(line)
-    for phrase in phrases:
+    key = tuple(phrases)
+    possible = _possible_phrases(words, key)
+    for index in sorted(possible):
+        phrase = key[index]
         for start, end in words.hits(phrase):
             yield phrase, start, end
 

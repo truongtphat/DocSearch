@@ -20,7 +20,7 @@ from docsearch.domain.preview import WordBox
 from docsearch.fields.finders.base import Line
 from docsearch.fields.finders.labels import LabelPlace, ends_cleanly, is_run, one_per_place
 from docsearch.fields.layout import LayoutCell, LayoutLine, group_lines, line_unit, split_cells
-from docsearch.fields.matching import phrase_hits, starts_with_any
+from docsearch.fields.matching import phrase_hits, starts_with_any, tokens
 from docsearch.text.normalize import to_nfc
 
 BELOW_MAX: float = 3.0
@@ -47,54 +47,103 @@ class LabelledValue:
     below: bool
 
 
+@dataclass(frozen=True, slots=True)
+class LabelOnPage:
+    """A label found on the page with the cell that holds it and the value it introduces.
+
+    Attributes:
+        label: The label as the caller wrote it.
+        cell: The cell that holds the label (the label may share it with other words).
+        value: The value of the label (see ``LabelledValue``), or None when it has none.
+    """
+
+    label: str
+    cell: LayoutCell
+    value: LabelledValue | None
+
+
+def labels_on_page(
+    words: Sequence[WordBox], labels: Sequence[str], *, exact: bool = False
+) -> tuple[LabelOnPage, ...]:
+    """Every label found on the page, line by line, cell by cell, with its value (if any).
+
+    The same search as ``values_of``; a caller that needs where a label stands uses this. With
+    ``exact`` a label must be spelt as printed (its words stand in the cell one after another): a
+    text layer has no OCR damage, so "Cộng" is no label in "Tổng tiền hàng".
+    """
+    if not labels:
+        return ()
+    lines = group_lines(words)
+    found: list[LabelOnPage] = []
+    for index in range(len(lines)):
+        found.extend(_line_labels(lines, index, labels, exact=exact))
+    return tuple(found)
+
+
 def values_of(words: Sequence[WordBox], labels: Sequence[str]) -> tuple[LabelledValue, ...]:
     """The value of each label found on the page, line by line, cell by cell.
 
     A short label also matches at the start of a longer one: ``Số`` in ``Số tài khoản: …``. So a
     caller passes the longer label as well; where two labels overlap, the longer one wins.
     """
-    if not labels:
-        return ()
-    lines = group_lines(words)
-    values: list[LabelledValue] = []
-    for index in range(len(lines)):
-        values.extend(_line_values(lines, index, labels))
-    return tuple(values)
+    return tuple(item.value for item in labels_on_page(words, labels) if item.value is not None)
 
 
-def _line_values(
-    lines: Sequence[LayoutLine], index: int, labels: Sequence[str]
-) -> list[LabelledValue]:
+def _line_labels(
+    lines: Sequence[LayoutLine], index: int, labels: Sequence[str], *, exact: bool
+) -> list[LabelOnPage]:
     cells = split_cells(lines[index])
-    values: list[LabelledValue] = []
+    found: list[LabelOnPage] = []
     for cell_index, cell in enumerate(cells):
-        places = _label_places(cell_index, cell.text, labels)
+        places = _label_places(cell_index, cell.text, labels, exact=exact)
         for place_no, place in enumerate(places):
             following = places[place_no + 1].start if place_no + 1 < len(places) else None
             value = _value_of(lines, index, cells, place, labels, following=following)
-            if value is not None:
-                values.append(value)
-    return values
+            found.append(LabelOnPage(place.label, cell, value))
+    return found
 
 
-def _label_places(cell_index: int, text: str, labels: Sequence[str]) -> list[LabelPlace]:
+def _label_places(
+    cell_index: int, text: str, labels: Sequence[str], *, exact: bool = False
+) -> list[LabelPlace]:
     """The labels of one cell, longest first where they overlap, in order of their place."""
     line = Line(start=0, text=text)
-    found = [
-        LabelPlace(label, start, _bracket_end(text, end), cell_index)
-        for label, start, end in phrase_hits(text, labels)
-        if ends_cleanly(line, end) and is_run(text[start:end])
-    ]
+    have = tokens(text) if exact else []
+    found: list[LabelPlace] = []
+    for label, start, end in phrase_hits(text, labels):
+        closed = _closed_end(text, start, end)
+        if not (ends_cleanly(line, closed) and is_run(text[start:end])):
+            continue
+        if exact and not _spelt_as_printed(tokens(label), have):
+            continue
+        found.append(LabelPlace(label, start, _bracket_end(text, closed), cell_index))
     return one_per_place(found)
 
 
+def _spelt_as_printed(want: list[str], have: list[str]) -> bool:
+    """True when the label's words stand in the cell one after another, as printed."""
+    return any(have[i : i + len(want)] == want for i in range(len(have) - len(want) + 1))
+
+
+def _closed_end(text: str, start: int, end: int) -> int:
+    """The end of a label that opens a bracket it does not close ("Số (No" of "Số (No.):"): the
+    rest of the bracket belongs to the label, unless a colon or a figure stands in it."""
+    inside = text[start:end]
+    if inside.count("(") <= inside.count(")"):
+        return end
+    close = text.find(")", end)
+    rest = text[end:close] if close != -1 else ":"
+    return end if any(ch == ":" or ch.isdigit() for ch in rest) else close + 1
+
+
 def _bracket_end(text: str, end: int) -> int:
-    """The end of a bracketed part right after a label, as in "Mã số thuế (Tax code):"."""
+    """The end of the bracketed parts right after a label, as in "Mã số thuế (Tax code):" or
+    "Ký hiệu mẫu số (hóa đơn) (Form No):"."""
     pos = _skip(text, end, BRACKET_SPACE)
     if pos < len(text) and text[pos] == "(":
         close = text.find(")", pos)
         if close != -1:
-            return close + 1
+            return _bracket_end(text, close + 1)
     return end
 
 

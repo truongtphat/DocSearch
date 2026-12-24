@@ -39,7 +39,7 @@ from docsearch_testkit.invoice_parts import (
     table_header,
 )
 from docsearch_testkit.invoice_totals import closing, draw_extras, totals
-from docsearch_testkit.invoice_wordings import COLUMN_NUMBERS, HEAD, Words
+from docsearch_testkit.invoice_wordings import COLUMN_NUMBERS, Words
 from docsearch_testkit.pdf_bytes import MARGIN, PAGE_RECT
 
 IdPieces = tuple[FieldPiece, FieldPiece, FieldPiece]
@@ -173,7 +173,7 @@ def _table(page: PageBuilder, look: Look, words: Words, inv: EInvoice, top: floa
     """Heading, an optional row of column numbers and the item rows; returns the baseline
     below the last row."""
     cols: Columns = DEFAULT_COLUMNS if look.unit_column else NO_UNIT_COLUMNS
-    head = HEAD if look.unit_column else tuple(h for i, h in enumerate(HEAD) if i != 2)
+    head = look.head if look.unit_column else tuple(h for i, h in enumerate(look.head) if i != 2)
     below = table_header(page, top, cols, head, right=look.numbers_right)
     if look.column_numbers:
         page.text(cols.no, below, COLUMN_NUMBERS, size=TABLE_PT)

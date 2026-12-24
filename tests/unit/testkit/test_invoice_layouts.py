@@ -19,6 +19,7 @@ from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
 from docsearch_testkit.invoice_gen import generate_invoices
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES, TUNING_LOOKS
+from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
 from tests.unit.testkit.invoice_features import CHECKS
@@ -80,6 +81,8 @@ REQUIRED_FEATURES: frozenset[str] = frozenset(
         "wrapped_address",
     }
 )
+# Every tuning family: the eight of ``invoice_layouts`` and the four of ``invoice_layouts_more``.
+ALL_TUNING: tuple[InvoiceFamily, ...] = (*TUNING_INVOICES, *MORE_INVOICES)
 TUNING_LOOK_ALIKE_FAMILIES: tuple[InvoiceFamily, ...] = TUNING_INVOICE_LOOK_ALIKES
 HELD_OUT_LOOK_ALIKES: tuple[InvoiceFamily, ...] = tuple(
     family for family in HELD_OUT_INVOICES if family.doc_type is None
@@ -91,7 +94,7 @@ def _draw(family: InvoiceFamily, n: int) -> InvoiceDraft:
 
 
 def _all_tuning_tags() -> frozenset[str]:
-    return frozenset(tag for family in TUNING_INVOICES for tag in family.tags)
+    return frozenset(tag for family in ALL_TUNING for tag in family.tags)
 
 
 def test_every_required_feature_is_a_tag_of_a_tuning_family() -> None:
@@ -102,7 +105,7 @@ def test_every_tuning_tag_has_a_feature_check() -> None:
     assert _all_tuning_tags() <= frozenset(CHECKS)
 
 
-@pytest.mark.parametrize("family", TUNING_INVOICES, ids=lambda item: item.name)
+@pytest.mark.parametrize("family", ALL_TUNING, ids=lambda item: item.name)
 def test_every_draw_shows_each_tag_of_its_family(family: InvoiceFamily) -> None:
     for n in range(DRAWS):
         draft = _draw(family, n)
@@ -126,17 +129,17 @@ def test_the_tuning_families_use_at_least_five_wordings() -> None:
 
 def test_the_generator_writes_the_real_family_list(tmp_path: Path) -> None:
     result = generate_invoices(tmp_path / "all", per_family=1, scans_per_family=0)
-    expected = len(TUNING_INVOICES) + len(TUNING_INVOICE_LOOK_ALIKES) + len(HELD_OUT_INVOICES)
+    expected = len(ALL_TUNING) + len(TUNING_INVOICE_LOOK_ALIKES) + len(HELD_OUT_INVOICES)
     assert len(result.files) == expected
     assert {item.split for item in result.files} == {Split.TUNING, Split.HELD_OUT}
 
 
 def test_tuning_families_are_tuning_invoices() -> None:
-    assert all(family.split is Split.TUNING for family in TUNING_INVOICES)
-    assert all(family.doc_type is DocumentType.INVOICE for family in TUNING_INVOICES)
+    assert all(family.split is Split.TUNING for family in ALL_TUNING)
+    assert all(family.doc_type is DocumentType.INVOICE for family in ALL_TUNING)
 
 
-@pytest.mark.parametrize("family", TUNING_INVOICES, ids=lambda item: item.name)
+@pytest.mark.parametrize("family", ALL_TUNING, ids=lambda item: item.name)
 def test_a_tuning_invoice_is_reproducible_and_passes_its_checks(
     family: InvoiceFamily, tmp_path: Path
 ) -> None:

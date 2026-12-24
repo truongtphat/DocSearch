@@ -112,6 +112,23 @@ tests/
   unit/ extractors/ ocr/ integration/ update/ robustness/ accuracy/ performance/ gui/ fixtures/
 ```
 
+**Invoice reader (M15-T13, not registered yet).** `fields/invoices/` holds `InvoiceReader`
+(`needs_words = True`). `recognise.py` claims a document from the page 1 text alone: an invoice title
+above the item table (on its own line, after a company name, or before a sign) and two other signs
+(without a title word: five of six strict signs with their values).
+`read` lays out the word boxes of the pages the registry gives it (`reader_pages`: the first two and
+the last page; `read_document(doc, words)` asks a word source once, only after exactly one reader
+claims the document). `context.py` lays out each page once (lines, cells, labels, table top);
+`heading.py` (form, serial, number, issue date per cell), `parties.py` with `party_columns.py` (names
+and tax codes by column), `totals.py` with `amounts.py` (labels, table total rows, rate lines),
+`wording.py`, `currency.py` and `totals_votes.py` (the sum and words checks) read the groups;
+`name_cut.py` ends a name where another field follows it on the line; `wrap.py` joins wrapped names and amounts in words; `lines.py` holds the shared text rules and
+`labels.py` names the label lists, built from parts by `label_grammar.py` and `label_amounts.py`.
+Levels come only from `judge`, through `judging.py`. On a scan a value
+is `sure` only when it agrees with a second reading or when a name, number, serial or form has every
+word at or above `OCR_CONFIDENCE_LIMIT` (70, chosen on the tuning scans); a scanned amount in words is
+never `sure`. `layout_labels.labels_on_page` gives the label positions the readers use.
+
 ## 3. Key interfaces (contracts)
 
 ```python

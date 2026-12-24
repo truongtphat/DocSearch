@@ -948,3 +948,12 @@ Template:
 - **Decision:** two contract records are copies when the contract number, all parties, the value and the currency match (values in use, answers applied; case, accents and spaces in number and names ignored). Files with the same content are copies too, also when no number was read. Every file stays a row and shows how many copies it has; the totals count the contract once, and a sure or confirmed copy settles it.
   - Rejected: counting every file (totals too high); matching on fewer or on similar values (a different contract could silently vanish from the totals).
 - **Consequences:** a misread letter in a scan keeps two files apart until the value is corrected, so such a pair still counts twice. New task M15-T22 before the contracts screen (M15-T11); migration 0014 makes the next field pass read every file again.
+
+## D-118 · When an invoice value without XML may be called sure
+- **Date:** 2026-12-24 · **Status:** Accepted (orchestrator). Extends D-114, D-115.
+- **Context:** the invoice reader (M15-T13) reads text PDFs and scans. A wrong value marked sure is the worst outcome. Measured on the held-out layouts after the last fix round, the wider labels had brought back wrong sure names: a name that ran on into other words of its line.
+- **Decision:**
+  - On a scan a value is sure when a second reading agrees (subtotal + VAT = total, total = amount in words, year of the serial = year of the date). A name, number, serial or form is also sure when every word has an OCR confidence of 70 or more. On the tuning scans precision and recall did not change between 50 and 85, so the middle was taken.
+  - A name ends where another field starts on its line (a tax code, a phone, an address). A name that was cut, or that holds a comma, a slash or a dash between words, is always "check".
+  - Rejected: cutting a name at every comma or dash ("Sản xuất, Thương mại" is one name).
+- **Consequences:** some right names with a comma need a click. The last rule was found by looking at the shape of the held-out errors (counts, never text), so the held-out invoices are no longer fully unseen; the gate layouts are, and they decide at the gate (M15-T18).

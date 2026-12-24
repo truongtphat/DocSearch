@@ -194,16 +194,23 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** deterministic for a seed; at least 6 layout families, a third held out; text and truth agree in every PDF; the held-out guard covers them; hygiene test passes; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – 8 tuning layouts with 5 wordings, 4 held-out, 4 gate, and look-alikes, as text PDFs and scans with their true values; contract set bytes unchanged; 1 fix round; full check OK
 
-- [ ] **M15-T13 · Invoice reader and checks**
-  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/services/field_pass.py`, tests
-  - **Depends on:** M15-T03, M15-T07, M15-T12, M15-T19
-  - **Do:** the invoice fields of the table; the M13 checks on the fields that exist; a combined invoice list over XML and PDF records that hides PDFs linked to an XML; no record for a PDF linked to an XML, also when the XML arrives later.
-  - **Done when:** invoice targets of the gate met on the tuning families for text and scan; no-double-count tests in both arrival orders; `scripts/check.ps1` passes.
+- [x] **M15-T13 · Invoice reader**
+  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/base.py`, tests
+  - **Depends on:** M15-T03, M15-T05, M15-T12, M15-T19
+  - **Do:** recognise an invoice from its page text and read the invoice fields of the table from the word boxes, with levels, page, passage and box. Not registered in the product yet. (The field pass and the XML links were split off into M15-T27.)
+  - **Done when:** invoice targets of the gate met on the tuning families for text and scan; look-alikes and contracts are not claimed; contract results unchanged; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – reads invoices without XML from text PDFs and scans, with certainty, page and place; not switched on yet (M15-T27). 12 tuning layouts: text recall 1.00, scans 0.92, no wrong sure value, look-alikes refused; contract results unchanged. Held-out layouts: 8 of 16 recognised, recall 0.16 (text) and 0.12 (scans), no wrong sure value, so the gate target is not in reach on unseen layouts yet; 3 fix rounds and a last fix by the orchestrator → D-118
+
+- [ ] **M15-T27 · Invoice records in the field pass, never counted twice**
+  - **Files:** `src/docsearch/services/field_pass*.py`, `src/docsearch/services/container.py`, `src/docsearch/index/`, tests
+  - **Depends on:** M15-T07, M15-T13
+  - **Do:** give the pass the word boxes of invoice candidates (text layer, or a second OCR of at most three pages, outside the write transaction, stoppable); register the reader; the M13 checks on the fields that exist; the passage view uses the stored box; a combined invoice list over XML and PDF records that hides PDFs linked to an XML; no record for a PDF linked to an XML, also when the XML arrives later. Split off M15-T13.
+  - **Done when:** no-double-count tests in both arrival orders; the pass can be paused during OCR; the M13 results are unchanged; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
   - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
-  - **Depends on:** M15-T10, M15-T13, M15-T26
+  - **Depends on:** M15-T10, M15-T26, M15-T27
   - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -233,7 +240,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T26
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T27
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

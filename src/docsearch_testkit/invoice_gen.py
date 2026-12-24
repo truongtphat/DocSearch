@@ -33,6 +33,7 @@ from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
 from docsearch_testkit.invoice_gate import GATE_INVOICES
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES
+from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
 from docsearch_testkit.scan_copy import make_scan
@@ -44,6 +45,7 @@ DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
 # Tuning first, then held out, then the gate: a family's documents never depend on the others.
 ALL_INVOICE_FAMILIES: Final[tuple[InvoiceFamily, ...]] = (
     *TUNING_INVOICES,
+    *MORE_INVOICES,
     *TUNING_INVOICE_LOOK_ALIKES,
     *HELD_OUT_INVOICES,
     *GATE_INVOICES,

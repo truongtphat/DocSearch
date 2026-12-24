@@ -30,6 +30,19 @@ PARTY_ROLE = "party_role"
 PARTY_NAME = "party_name"
 PARTY_TAX_CODE = "party_tax_code"
 PAYMENT_TERMS = "payment_terms"
+# Invoice fields (M15-T13). The list of invoices gets its entry in M15-T27.
+INVOICE_FORM = "invoice_form"
+INVOICE_SERIAL = "invoice_serial"
+INVOICE_NUMBER = "invoice_number"
+ISSUE_DATE = "issue_date"
+SELLER_NAME = "seller_name"
+SELLER_TAX_CODE = "seller_tax_code"
+BUYER_NAME = "buyer_name"
+BUYER_TAX_CODE = "buyer_tax_code"
+SUBTOTAL = "subtotal"
+VAT_TOTAL = "vat_total"
+TOTAL = "total"
+AMOUNT_IN_WORDS = "amount_in_words"
 
 # Fields with one value per party. Their answers are keyed by position, so an answer applies
 # only while the read value is the one the person saw (M15-T10, D-116).

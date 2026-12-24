@@ -79,11 +79,16 @@ def _tax_row(
     return _field_line(page, look, x, top, label=label, piece=piece)
 
 
+def _labelled(label: str, text: str) -> str:
+    """The text after its label; a wording with no address label prints the text alone."""
+    return f"{label} {text}" if label else text
+
+
 def _address_texts(look: Look, words: Words, address: str) -> list[str]:
     if not (look.wrapped_address or look.parties == "beside"):
-        return [f"{words.address} {address}"]
+        return [_labelled(words.address, address)]
     head, _, rest = address.partition(ADDRESS_SPLIT)
-    return [f"{words.address} {head},", rest]
+    return [_labelled(words.address, f"{head},"), rest]
 
 
 def _extra_texts(words: Words, extras: tuple[str, ...]) -> list[str]:
