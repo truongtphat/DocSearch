@@ -222,17 +222,24 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tests per check with missing inputs; flags follow an answer; a scan read after its XML is linked and hidden; the M13 flags are unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – tax code, total, date and words checks on invoices read from PDFs and scans, only on settled values, stored with the record and renewed after every answer; the flag filter covers them; a scan whose text arrives after its XML is linked; M13 flags unchanged; list p95 below 0.09 s; no fix round → D-119
 
-- [ ] **M15-T31 · Fresh held-out invoice layouts; the old ones become tuning layouts**
+- [x] **M15-T31 · Fresh held-out invoice layouts; the old ones become tuning layouts**
   - **Files:** `src/docsearch_testkit/invoice_*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
   - **Depends on:** M15-T19
   - **Do:** at least 6 new invoice layouts and 2 look-alikes, drawn by an agent that has not read the reading rules, varied like real invoices (place and wording of the title, one or two languages, tables or loose lines for the parties, totals blocks, several pages), guarded like the present ones. The present held-out layouts, whose errors were looked at by shape (D-118), move to the tuning split. The gate layouts are not opened.
   - **Done when:** deterministic for a seed; text and truth agree in every file; the guard covers the new files; the other files of the set are byte-identical; no reading result of the new set is looked at; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – 2026-12-25 – 6 new unseen invoice layouts and 2 look-alikes, drawn by an agent that had not read the rules; the first unseen set is tuning material now, left out of the target until M15-T30; 78 other files byte-identical; no fix round → D-115
+
+- [ ] **M15-T32 · Realistic tuning layouts for invoices**
+  - **Files:** `src/docsearch_testkit/invoice_*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
+  - **Depends on:** M15-T31
+  - **Do:** at least 12 tuning layouts and 3 look-alikes modelled on how common Vietnamese invoice programs print, covering what the present ones lack: labels without a colon, a label above its value, labels in a column, title and serial block side by side, bilingual labels on two lines, tables by rate, amounts with spaces, long names. Families of the first held-out set that no real invoice looks like are marked as such and stay out of the tuning target.
+  - **Done when:** every feature of the brief's list is shown by at least two layouts; text and truth agree in every file; the other files are byte-identical; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M15-T30 · Wider invoice layouts**
-  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/layout_labels.py`, `src/docsearch_testkit/invoice_layouts_*.py`, tests
-  - **Depends on:** M15-T13, M15-T31
-  - **Do:** the reader recognises only 8 of 16 invoices of the first held-out set, so the gate would fail. Widen the recognition and the labels against the tuning set only (now with the first held-out layouts), and add tuning layouts where one cause of an error has a single example. Real invoice PDFs with their XML in the real-data folder, if the owner gives some, are measured by the orchestrator as counts.
+- [ ] **M15-T30 · Wider invoice reading rules**
+  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/layout_labels.py`, tests
+  - **Depends on:** M15-T13, M15-T32
+  - **Do:** the reader recognises only 8 of 16 invoices of the first held-out set, so the gate would fail. Widen the recognition and the labels against the tuning set only (`NOT_LEARNED_YET` is emptied). Real invoice PDFs with their XML in the real-data folder, if the owner gives some, are measured by the orchestrator as counts.
   - **Done when:** the gate targets hold on the tuning set; the fresh held-out set is measured once afterwards by the orchestrator (counts only) and reported; no wrong sure value; look-alikes refused; contract results unchanged; `scripts/check.ps1` passes.
   - **Result:** _–_
 
@@ -268,7 +275,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T31
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T32
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

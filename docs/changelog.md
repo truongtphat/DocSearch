@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T31 Fresh unseen invoice layouts
+- What: 8 new fictional invoice layouts and look-alikes that no rule writer has seen, for an honest measurement of the invoice reader. They were drawn by an agent that had not read the reading rules. The first unseen set, whose errors had been looked at, is now tuning material; the reader has not learned it yet (M15-T30).
+- Files: `src/docsearch_testkit/invoice_held_out*.py`, `invoice_layouts_third.py`, `invoice_layouts_fourth.py`, `invoice_gen.py`, tests, skill `docsearch-test-data`.
+- Measurements: the 78 other files compared are byte-identical.
+- Decisions: D-115, D-118.
+
 ## 2026-12-25 · M15-T29 Checks for invoices read from PDFs, and links for late scans · v0.71.0
 - What: invoices read from PDFs and scans get the invoice checks their fields allow (tax codes, total, date, amount in words). A check speaks only when every value it needs is certain or confirmed; a total lower than subtotal plus VAT is not reported, as it can be a discount. The result follows every correction and its undo. A scan that gets its text after its XML was indexed is now linked to it. Nothing visible changes yet (M15-T14). After the update the fields are read once more; answers are kept.
 - Files: migration 0016, `src/docsearch/invoices/checks/partial.py`, `services/invoice_record_checks.py`, `services/field_late_scans.py`, `index/record_flags.py`, `field_pass.py`, `field_answers.py`, tests.

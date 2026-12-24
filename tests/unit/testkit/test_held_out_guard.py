@@ -13,10 +13,14 @@ import re
 from collections.abc import Sequence
 from pathlib import Path
 
+import pytest
+
 from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.invoice_content import InvoiceFamily
 from docsearch_testkit.invoice_gate import GATE_INVOICES
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
+from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -148,6 +152,33 @@ def test_guard_catches_the_invoice_held_out_module_and_family(tmp_path: Path) ->
     by_family = tmp_path / "uses_invoice_family.py"
     by_family.write_text(f"FAMILY = {HELD_OUT_INVOICES[0].name!r}\n", encoding="utf-8")
     assert set(find_held_out_mentions([tmp_path])) == {str(by_module), str(by_family)}
+
+
+@pytest.mark.parametrize(
+    "family", HELD_OUT_INVOICES, ids=[str(index) for index in range(len(HELD_OUT_INVOICES))]
+)
+def test_guard_catches_every_held_out_invoice_family(family: InvoiceFamily, tmp_path: Path) -> None:
+    rule = tmp_path / "uses_held_out_family.py"
+    rule.write_text(f"FAMILY = {family.name!r}\n", encoding="utf-8")
+    assert find_held_out_mentions([tmp_path]) == [str(rule)]
+
+
+def test_guard_catches_the_second_held_out_module(tmp_path: Path) -> None:
+    by_module = tmp_path / "uses_second_part.py"
+    by_module.write_text(
+        "from docsearch_testkit.invoice_held_out_3 import draw_04\n", encoding="utf-8"
+    )
+    assert find_held_out_mentions([tmp_path]) == [str(by_module)]
+
+
+def test_guard_allows_the_families_moved_to_tuning(tmp_path: Path) -> None:
+    moved = tmp_path / "uses_moved_family.py"
+    moved.write_text(
+        "from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES\n"
+        f"FAMILY = {MOVED_INVOICES[0].name!r}\n",
+        encoding="utf-8",
+    )
+    assert find_held_out_mentions([tmp_path]) == []
 
 
 def test_gate_guard_catches_the_invoice_gate_module_and_family(tmp_path: Path) -> None:

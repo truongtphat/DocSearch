@@ -19,6 +19,8 @@ from docsearch_testkit.invoice_gate import GATE_INVOICES
 from docsearch_testkit.invoice_gen import generate_invoices
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES
+from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
+from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from tests.unit.testkit.invoice_probe import check_draft, draw_document
 
@@ -51,6 +53,15 @@ def test_gate_files_are_not_written_unless_asked_for(
     result = generate_invoices(tmp_path / "default", per_family=1, scans_per_family=0)
     assert {item.split for item in result.files} == {Split.TUNING, Split.HELD_OUT}
     assert not (tmp_path / "default" / "gate").exists()
+
+
+def test_gate_families_keep_their_place_in_the_family_list() -> None:
+    families = invoice_gen.ALL_INVOICE_FAMILIES
+    start = families.index(GATE_INVOICES[0])
+    assert families[start : start + len(GATE_INVOICES)] == GATE_INVOICES
+    assert start == len(TUNING_INVOICES) + len(MORE_INVOICES) + len(
+        TUNING_INVOICE_LOOK_ALIKES
+    ) + len(MOVED_INVOICES)
 
 
 def test_gate_set_holds_only_the_gate_families(tmp_path: Path) -> None:

@@ -34,6 +34,7 @@ from docsearch_testkit.invoice_gate import GATE_INVOICES
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES
 from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
+from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
 from docsearch_testkit.scan_copy import make_scan
@@ -42,14 +43,20 @@ from docsearch_testkit.scan_gen import Profile
 DEFAULT_SEED: Final = 19
 INVOICE_SET_FILE: Final = "invoice_set.json"
 DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
-# Tuning first, then held out, then the gate: a family's documents never depend on the others.
+# Tuning, then the families moved from held out (same place as before), then the gate, then the
+# newest held-out families: a family's documents never depend on the others, and the scan profile
+# of each family follows its place in this list, so the order must not change.
 ALL_INVOICE_FAMILIES: Final[tuple[InvoiceFamily, ...]] = (
     *TUNING_INVOICES,
     *MORE_INVOICES,
     *TUNING_INVOICE_LOOK_ALIKES,
-    *HELD_OUT_INVOICES,
+    *MOVED_INVOICES,
     *GATE_INVOICES,
+    *HELD_OUT_INVOICES,
 )
+# The families moved from held out to tuning in M15-T31: the reader has not learned them yet
+# (M15-T30). Every test that reads all tuning invoices leaves these names out. M15-T30 empties it.
+NOT_LEARNED_YET: Final[tuple[str, ...]] = tuple(family.name for family in MOVED_INVOICES)
 
 
 def generate_invoices(

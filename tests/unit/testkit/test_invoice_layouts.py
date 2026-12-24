@@ -16,10 +16,11 @@ from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch_testkit import invoice_gen
 from docsearch_testkit.field_truth import Split, iter_fields, read_fields
 from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
-from docsearch_testkit.invoice_gen import generate_invoices
+from docsearch_testkit.invoice_gen import NOT_LEARNED_YET, generate_invoices
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.invoice_layouts import TUNING_INVOICES, TUNING_LOOKS
 from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
+from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
 from tests.unit.testkit.invoice_features import CHECKS
@@ -83,7 +84,13 @@ REQUIRED_FEATURES: frozenset[str] = frozenset(
 )
 # Every tuning family: the eight of ``invoice_layouts`` and the four of ``invoice_layouts_more``.
 ALL_TUNING: tuple[InvoiceFamily, ...] = (*TUNING_INVOICES, *MORE_INVOICES)
-TUNING_LOOK_ALIKE_FAMILIES: tuple[InvoiceFamily, ...] = TUNING_INVOICE_LOOK_ALIKES
+MOVED_LOOK_ALIKES: tuple[InvoiceFamily, ...] = tuple(
+    family for family in MOVED_INVOICES if family.doc_type is None
+)
+TUNING_LOOK_ALIKE_FAMILIES: tuple[InvoiceFamily, ...] = (
+    *TUNING_INVOICE_LOOK_ALIKES,
+    *MOVED_LOOK_ALIKES,
+)
 HELD_OUT_LOOK_ALIKES: tuple[InvoiceFamily, ...] = tuple(
     family for family in HELD_OUT_INVOICES if family.doc_type is None
 )
@@ -129,7 +136,12 @@ def test_the_tuning_families_use_at_least_five_wordings() -> None:
 
 def test_the_generator_writes_the_real_family_list(tmp_path: Path) -> None:
     result = generate_invoices(tmp_path / "all", per_family=1, scans_per_family=0)
-    expected = len(ALL_TUNING) + len(TUNING_INVOICE_LOOK_ALIKES) + len(HELD_OUT_INVOICES)
+    expected = (
+        len(ALL_TUNING)
+        + len(TUNING_INVOICE_LOOK_ALIKES)
+        + len(MOVED_INVOICES)
+        + len(HELD_OUT_INVOICES)
+    )
     assert len(result.files) == expected
     assert {item.split for item in result.files} == {Split.TUNING, Split.HELD_OUT}
 
@@ -137,6 +149,35 @@ def test_the_generator_writes_the_real_family_list(tmp_path: Path) -> None:
 def test_tuning_families_are_tuning_invoices() -> None:
     assert all(family.split is Split.TUNING for family in ALL_TUNING)
     assert all(family.doc_type is DocumentType.INVOICE for family in ALL_TUNING)
+
+
+def test_moved_families_are_tuning_and_keep_their_names() -> None:
+    assert len(MOVED_INVOICES) == 5
+    assert all(family.split is Split.TUNING for family in MOVED_INVOICES)
+    assert set(NOT_LEARNED_YET) == {family.name for family in MOVED_INVOICES}
+
+
+@pytest.mark.parametrize(
+    "family", MOVED_INVOICES, ids=[str(index) for index in range(len(MOVED_INVOICES))]
+)
+def test_a_moved_family_passes_the_document_checks(family: InvoiceFamily, tmp_path: Path) -> None:
+    for n in range(2):
+        assert check_draft(_draw(family, n), tmp_path) == []
+
+
+def test_new_held_out_families_come_last_in_the_family_list() -> None:
+    families = invoice_gen.ALL_INVOICE_FAMILIES
+    assert families[-len(HELD_OUT_INVOICES) :] == HELD_OUT_INVOICES
+    start = len(ALL_TUNING) + len(TUNING_INVOICE_LOOK_ALIKES)
+    assert families[start : start + len(MOVED_INVOICES)] == MOVED_INVOICES
+
+
+def test_held_out_has_invoices_look_alikes_and_a_two_page_invoice() -> None:
+    invoices = [family for family in HELD_OUT_INVOICES if family.doc_type is not None]
+    assert len(invoices) >= 6
+    assert len(HELD_OUT_LOOK_ALIKES) == 2
+    pages = [len(_draw(family, 0).pages) for family in invoices]
+    assert 2 in pages
 
 
 @pytest.mark.parametrize("family", ALL_TUNING, ids=lambda item: item.name)

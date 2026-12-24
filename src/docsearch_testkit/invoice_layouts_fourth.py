@@ -1,8 +1,8 @@
-"""Held-out invoice families, part two (M15-T19): a grid on two pages and a label column.
+"""Invoice families of the second held-out set (M15-T19), moved to tuning in M15-T31.
 
 ``grid_two_pages``: the parties in a grid, the items on page one, the per-rate summary and the
 totals on page two. ``ledger_column``: labels in a column, each value in a second column, the
-date in lower case. Measured only; rule code never reads this module (see ``invoice_held_out``).
+date in lower case. Their place is ``MOVED_INVOICES`` in ``invoice_layouts_third``.
 """
 
 from __future__ import annotations
