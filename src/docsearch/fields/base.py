@@ -30,7 +30,8 @@ from docsearch.domain.preview import WordBox
 # Raise this when any rule changes what is read, so stored records can be told apart.
 # 2: the contract reader reads wider layouts (M15-T20).
 # 3: a complete tax code is not joined with the next line (M15-T25).
-RULES_VERSION: Final = 3
+# 4: invoices without XML are read (M15-T27).
+RULES_VERSION: Final = 4
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

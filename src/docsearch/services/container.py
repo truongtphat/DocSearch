@@ -13,8 +13,10 @@ from docsearch.archives import builtin_archive_readers
 from docsearch.common.paths import LOGS_DIR_NAME, app_data_dir, db_path
 from docsearch.config.settings import Settings
 from docsearch.extractors import builtin_previewers
+from docsearch.extractors.preview_pdf import PdfPagePreviewer
 from docsearch.fields.base import DocumentReaderRegistry
 from docsearch.fields.contracts import ContractReader
+from docsearch.fields.invoices.reader import InvoiceReader
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.jobs.workers import OcrWorkerPool
 from docsearch.ocr.availability import unavailable_reason
@@ -29,6 +31,7 @@ from docsearch.services.copies import CopyService
 from docsearch.services.copy_store import CopyStore
 from docsearch.services.field_answers import FieldAnswerService
 from docsearch.services.field_pass import FieldPass, stop_or_paused
+from docsearch.services.field_words import FieldWords
 from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
@@ -123,7 +126,7 @@ def build_container(settings: Settings) -> Container:
     opening = OpenService(opener=default_opener())
     parts = preview_parts(settings)
     preview = build_preview_service(settings, parts)
-    fields = build_field_pass()
+    fields = build_field_pass(parts)
     return Container(
         settings=settings,
         survey=survey,
@@ -156,16 +159,19 @@ def build_container(settings: Settings) -> Container:
     )
 
 
-def build_field_pass() -> FieldPass:
-    """Pass 3 (M15-T07) with its readers, on the real index. The contract reader is M15-T08.
+def build_field_pass(parts: PreviewParts) -> FieldPass:
+    """Pass 3 (M15-T07) with its readers, on the real index (M15-T27 wires the invoice reader).
 
     The stop test is the daemon's stop request or OCR paused, so the pass leaves the PC alone
-    exactly when OCR does.
+    exactly when OCR does. The word boxes come from a box cache of its own (same engine and OCR
+    settings as the preview), because the pass and the preview run in different threads.
     """
+    words = FieldWords(PdfPagePreviewer(), PageBoxes(TesseractEngine(), parts.ocr_settings))
     return FieldPass(
         open_default_index,
-        DocumentReaderRegistry((ContractReader(),)),
+        DocumentReaderRegistry((ContractReader(), InvoiceReader())),
         should_stop=stop_or_paused(open_default_index),
+        words=words,
     )
 
 

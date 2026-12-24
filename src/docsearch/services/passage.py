@@ -5,7 +5,8 @@ one run of words (see ``passage_words``): the run that ``choose_run`` picks is m
 is, so ``match_count`` is 1 when the run is marked and 0 otherwise. The search preview counts its
 highlights instead; this one counts runs. Every highlight is ``MatchKind.EXACT``.
 
-A PDF is shown by its page; its word boxes come from the text layer, else from OCR through the
+A PDF is shown by its page; a field with its own box (M15-T27) is marked with that box, with no
+search and no OCR; otherwise its word boxes come from the text layer, else from OCR through the
 shared ``PageBoxes`` cache. A Word file is shown on the page of its layout PDF that holds the run,
 numbered over the whole document; when Word cannot lay the file out, the text of the unit is shown
 with the passage marked and ``layout_note``. Originals are only read. Never log the text or the
@@ -21,7 +22,7 @@ from pathlib import Path
 from docsearch.common.errors import DocSearchError
 from docsearch.domain.document_fields import ReadField
 from docsearch.domain.enums import FileKind
-from docsearch.domain.preview import PageRender, WordBox
+from docsearch.domain.preview import Highlight, PageRender, WordBox
 from docsearch.domain.search_explain import MatchKind
 from docsearch.extractors import ExtractorRegistry, PagePreviewer
 from docsearch.index.db import IndexConnection
@@ -104,6 +105,8 @@ class PassageService:
     def _page(
         self, previewer: PagePreviewer, path: Path, field: ReadField, width_px: int
     ) -> PagePreview:
+        if field.box is not None:
+            return _boxed_page(previewer, path, field.page, field.box, width_px)
         count = previewer.page_count(path)
         check_unit(field.page, count, path)
         unit_form = dict(stored_forms(self._connect, path)).get(field.page, "")
@@ -185,6 +188,23 @@ class PassageService:
             span_kinds=tuple(MatchKind.EXACT for _ in spans),
             layout_note=layout_note,
         )
+
+
+def _boxed_page(
+    previewer: PagePreviewer, path: Path, page: int, box: Highlight, width_px: int
+) -> PagePreview:
+    """The page with the field's own box marked: one match, no search and no OCR (M15-T27)."""
+    count = previewer.page_count(path)
+    check_unit(page, count, path)
+    render = previewer.render(path, page, width_px)
+    return PagePreview(
+        image_png=render.png,
+        text=None,
+        highlights=(box,),
+        match_count=1,
+        unit_count=count,
+        highlight_kinds=(MatchKind.EXACT,),
+    )
 
 
 def _layout_words(previewer: PagePreviewer, pdf: Path, number: int) -> tuple[WordBox, ...]:

@@ -38,13 +38,14 @@ from shot_base import (
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.logging import log_file_name
+from docsearch.config.settings import Settings
 from docsearch.domain.agent import WARNING_VERSION
 from docsearch.domain.enums import FileState
 from docsearch.gui.container import config_loader, config_saver
 from docsearch.index.repositories import FileRepository
 from docsearch.jobs.queue import OcrJobQueue, SystemClock
 from docsearch.services.agent_access import AgentAccessService
-from docsearch.services.container import build_field_pass
+from docsearch.services.container import build_field_pass, preview_parts
 from docsearch.services.indexing import open_default_index
 from docsearch_testkit.archives import write_zip
 from docsearch_testkit.contract_gen import generate_contracts
@@ -114,7 +115,7 @@ def build_contracts(docs: Path) -> None:
 
 def read_contract_fields() -> None:
     """Run the field pass once, as the daemon does after indexing (no OCR, no daemon started)."""
-    build_field_pass().run()
+    build_field_pass(preview_parts(Settings())).run()
 
 
 def queue_scanned_pages() -> int:

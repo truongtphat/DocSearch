@@ -66,18 +66,61 @@ def add_file(
     The hash defaults to a value derived from the name. ``ocr_pages`` lists the page numbers
     whose text came from OCR.
     """
+    return _insert(
+        conn,
+        f"{ROOT}/{name}",
+        (1, 1),
+        content_hash or f"hash-{name}",
+        kind=kind,
+        state=state,
+        pages=pages,
+        ocr_pages=ocr_pages,
+    )
+
+
+def add_real_file(
+    conn: sqlite3.Connection,
+    path: Path,
+    pages: Sequence[str],
+    *,
+    kind: str = "pdf",
+    ocr_pages: Sequence[int] = (),
+) -> int:
+    """Insert a finished file that exists at ``path``: its size and mtime are the file's own.
+
+    The field pass compares them with the file before it reads boxes, so it must be real.
+    """
+    stat = path.stat()
+    return _insert(
+        conn,
+        str(path),
+        (stat.st_size, stat.st_mtime_ns),
+        f"hash-{path.name}",
+        kind=kind,
+        state="complete",
+        pages=pages,
+        ocr_pages=ocr_pages,
+    )
+
+
+def _insert(
+    conn: sqlite3.Connection,
+    path_text: str,
+    stamp: tuple[int, int],
+    content_hash: str,
+    *,
+    kind: str,
+    state: str,
+    pages: Sequence[str],
+    ocr_pages: Sequence[int],
+) -> int:
+    """Insert one file row and its pages; returns the file id."""
     conn.execute("INSERT OR IGNORE INTO roots (path) VALUES (?)", (ROOT,))
     root = conn.execute("SELECT id FROM roots WHERE path = ?", (ROOT,)).fetchone()
     cursor = conn.execute(
         "INSERT INTO files (root_id, path, size, mtime_ns, hash, kind, state) "
-        "VALUES (?, ?, 1, 1, ?, ?, ?)",
-        (
-            int(str(root[0])),
-            f"{ROOT}/{name}",
-            content_hash or f"hash-{name}",
-            kind,
-            state,
-        ),
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (int(str(root[0])), path_text, stamp[0], stamp[1], content_hash, kind, state),
     )
     file_id = int(cursor.lastrowid or 0)
     for number, text in enumerate(pages, start=1):

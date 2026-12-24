@@ -1,7 +1,8 @@
 """Field pass: the third step after scanning and OCR (M15-T07).
 
 It reads the fields of every finished file from the text already stored in the index, one file
-per transaction. It never opens an original file, never runs OCR and never makes a file
+per transaction. Only an invoice candidate is opened, read-only, for the word boxes of at most
+three pages, by OCR for a scan (M15-T27, ``field_words``). It never makes a file
 unsearchable. With no reader registered it returns at once and writes nothing.
 
 ``should_stop`` is asked before every file: the daemon's stop request, or OCR paused (by the
@@ -27,6 +28,7 @@ from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.services.daemon_state import STOP_VALUE
 from docsearch.services.field_pass_file import read_file
+from docsearch.services.field_words import FieldWords
 from docsearch.services.indexing import utc_now
 
 log = logging.getLogger("docsearch.services.fields")
@@ -84,12 +86,14 @@ class FieldPass:
         rules_version: int = RULES_VERSION,
         should_stop: Callable[[], bool] = _never,
         clock: Callable[[], datetime] = utc_now,
+        words: FieldWords | None = None,
     ) -> None:
         self._connect = connect
         self._readers = readers
         self._rules_version = rules_version
         self._should_stop = should_stop
         self._clock = clock
+        self._words = words
 
     @property
     def readers(self) -> DocumentReaderRegistry:
@@ -144,6 +148,8 @@ class FieldPass:
             limit=MAX_PAGES,
             rules_version=self._rules_version,
             now=self._clock(),
+            words=self._words,
+            should_stop=self._should_stop,
         )
 
 

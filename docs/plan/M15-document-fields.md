@@ -201,16 +201,23 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** invoice targets of the gate met on the tuning families for text and scan; look-alikes and contracts are not claimed; contract results unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – reads invoices without XML from text PDFs and scans, with certainty, page and place; not switched on yet (M15-T27). 12 tuning layouts: text recall 1.00, scans 0.92, no wrong sure value, look-alikes refused; contract results unchanged. Held-out layouts: 8 of 16 recognised, recall 0.16 (text) and 0.12 (scans), no wrong sure value, so the gate target is not in reach on unseen layouts yet; 3 fix rounds and a last fix by the orchestrator → D-118
 
-- [ ] **M15-T27 · Invoice records in the field pass, never counted twice**
-  - **Files:** `src/docsearch/services/field_pass*.py`, `src/docsearch/services/container.py`, `src/docsearch/index/`, tests
+- [x] **M15-T27 · Invoice records in the field pass**
+  - **Files:** `src/docsearch/services/field_pass*.py`, `src/docsearch/services/container.py`, `src/docsearch/index/field_pass_queries.py`, `src/docsearch/services/passage.py`, tests
   - **Depends on:** M15-T07, M15-T13
-  - **Do:** give the pass the word boxes of invoice candidates (text layer, or a second OCR of at most three pages, outside the write transaction, stoppable); register the reader; the M13 checks on the fields that exist; the passage view uses the stored box; a combined invoice list over XML and PDF records that hides PDFs linked to an XML; no record for a PDF linked to an XML, also when the XML arrives later. Split off M15-T13.
-  - **Done when:** no-double-count tests in both arrival orders; the pass can be paused during OCR; the M13 results are unchanged; `scripts/check.ps1` passes.
+  - **Do:** give the pass the word boxes of invoice candidates (text layer, or a second OCR of at most three pages, outside the write transaction, stoppable between pages); register the reader and raise the rules version; no read of a PDF linked to an XML, and a read as soon as the link is gone; the passage view uses the stored box. Split off M15-T13; the list went to M15-T28.
+  - **Done when:** tests: a text and a scanned invoice get a record with boxes; a linked PDF gets none; the pass stops between OCR pages and resumes; a changed or missing file is left for later; contract results are unchanged; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – invoices without XML are read by the background pass: word boxes of at most three pages (text layer or OCR), no transaction open meanwhile, stop after one page; PDFs linked to an XML are left out and read once the link is gone; a stored box is marked on the page; rules version 4; no fix round, small fixes by the orchestrator; the list went to M15-T28
+
+- [ ] **M15-T28 · One invoice list over XML and PDF, never counted twice**
+  - **Files:** `src/docsearch/index/`, `src/docsearch/domain/`, `src/docsearch/services/invoices.py`, `src/docsearch/invoices/checks/`, tests
+  - **Depends on:** M15-T06, M15-T27
+  - **Do:** list columns and parties for invoice records; the M13 checks on the fields that exist; a combined invoice list, count and totals over XML and PDF records that hides a PDF linked to an XML in either arrival order, a PDF with the same serial, number and seller tax code as an XML in any folder, and all but one of several copies; scans whose text came after the last linking are linked too. Split off M15-T27.
+  - **Done when:** no-double-count tests in both arrival orders, for a PDF in another folder, for several matching PDFs and for a scan next to its text PDF; totals hold settled values only; the M13 results are unchanged; a list query on 50,000 records stays below 0.2 s (p95); `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
   - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
-  - **Depends on:** M15-T10, M15-T26, M15-T27
+  - **Depends on:** M15-T10, M15-T26, M15-T28
   - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -240,7 +247,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T27
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T28
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

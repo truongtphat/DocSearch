@@ -1,7 +1,8 @@
 """SQL of the field pass and the status (M15-T07): which files wait, which pages to read.
 
 ``UNREAD_FROM`` is the one definition of "a finished file that needs a field read"; the
-repository's ``unread`` and the counts here both use it. Reads only, nothing is logged, and no
+repository's ``unread`` and the counts here both use it; a PDF linked to an XML is never one
+(M15-T27). Reads only, nothing is logged, and no
 page text leaves this module except through the page tuples the field pass receives.
 """
 
@@ -17,7 +18,8 @@ UNREAD_FROM = (
     "FROM files f LEFT JOIN field_reads r ON r.file_id = f.id "
     "WHERE (f.state = ? OR (f.state = ? AND EXISTS "
     "(SELECT 1 FROM pages p WHERE p.file_id = f.id))) AND f.hash IS NOT NULL "
-    "AND (r.file_id IS NULL OR r.content_hash <> f.hash OR r.rules_version < ?)"
+    "AND (r.file_id IS NULL OR r.content_hash <> f.hash OR r.rules_version < ?) "
+    "AND NOT EXISTS (SELECT 1 FROM invoices x WHERE x.pdf_file_id = f.id)"
 )
 _UNREAD_PARAMS_HEAD = (FileState.COMPLETE.value, FileState.FAILED.value)
 _FIRST_PAGES = (
@@ -56,6 +58,14 @@ def first_pages(
     return tuple(
         (PageText(int(str(row[0])), to_nfc(str(row[1]))), TextSource(str(row[2]))) for row in rows
     )
+
+
+def pdf_is_linked(conn: sqlite3.Connection, file_id: int) -> bool:
+    """True when an invoice with an XML is linked to this file (M15-T27): such a PDF is not read."""
+    row = conn.execute(
+        "SELECT EXISTS(SELECT 1 FROM invoices WHERE pdf_file_id = ?)", (file_id,)
+    ).fetchone()
+    return bool(int(str(row[0])))
 
 
 def offline_file_exists(conn: sqlite3.Connection) -> bool:

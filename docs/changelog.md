@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T27 Invoices without XML are read in the background · v0.69.0
+- What: the background field pass now also reads invoices that have no XML. It opens such a file (read-only) for the word positions of at most three pages, with OCR for a scan; no database write waits for that, and a pause or stop takes effect after the current page. A PDF linked to an XML is not read. After the update the fields of all files are read once more from the stored text; answers are kept. The values are not in any list yet (M15-T28, M15-T14).
+- Files: `src/docsearch/services/field_words.py`, `field_pass.py`, `field_pass_file.py`, `container.py`, `passage.py` (a value with a stored place is marked there), `index/field_pass_queries.py`, tests.
+- Measurements: fictional tuning invoices through the real index: text invoices give the right number and total, scans the right total and no wrong sure value.
+- Decisions: D-114, D-118.
+
 ## 2026-12-24 · M15-T13 Invoice reader · v0.68.0
 - What: DocSearch can recognise an invoice that has no XML (text PDF or scan) and read its form, serial, number, date, seller, buyer, tax codes, subtotal, VAT, total, currency and amount in words, each with its page, place and certainty. Not switched on in the product yet (M15-T27). Labels are built from parts instead of short lists; four more tuning layouts.
 - Files: `src/docsearch/fields/invoices/`, `fields/base.py` (word boxes for a reader), `fields/layout_labels.py`, `fields/matching.py` (faster, same answers), `src/docsearch_testkit/invoice_layouts_more.py`, tests.

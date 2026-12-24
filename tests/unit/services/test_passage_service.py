@@ -178,10 +178,12 @@ def test_rule3_different_number_of_runs_gives_no_mark(tmp_path: Path) -> None:
     assert (preview.match_count, preview.highlights) == (0, ())
 
 
-def test_rule3_no_span_and_several_runs_gives_no_mark(two_runs: tuple[Path, Path]) -> None:
+def test_no_span_and_several_runs_marks_the_box_of_the_field(two_runs: tuple[Path, Path]) -> None:
+    """The box says which run it is (M15-T27); before, the runs were ambiguous and unmarked."""
     pdf, db = two_runs
-    preview = _service(db).show(pdf, _field("hop dong"))
-    assert (preview.match_count, preview.highlights) == (0, ())
+    field = _field("hop dong")
+    preview = _service(db).show(pdf, field)
+    assert (preview.match_count, preview.highlights) == (1, (field.box,))
 
 
 def test_rule3_no_span_and_one_run_is_marked(tmp_path: Path) -> None:
