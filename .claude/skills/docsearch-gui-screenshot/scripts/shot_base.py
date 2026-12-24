@@ -38,8 +38,9 @@ ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel op
 HISTORY_SCREEN = "search-history"  # the ▾ history menu open on the search tab (M14-T26)
 INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
 CONTRACTS_SCREEN = "contracts"  # the Contracts list, from the Invoices tab's switch (M15-T23)
-CONTRACT_DETAIL_SCREEN = "contracts-detail"  # a contract just selected, header in view (M15-T23)
-CONTRACT_CORRECTION_SCREEN = "contracts-correction"  # the lowest field chosen, correction open
+CONTRACT_DETAIL_SCREEN = "contracts-detail"  # a field to check chosen, its page marked (M15-T26)
+CONTRACT_CORRECTION_SCREEN = "contracts-correction"  # the same field, correction line open
+CONTRACT_WORD_SCREEN = "contracts-word"  # a Word contract whose page is shown as text (M15-T26)
 CONTRACT_FOLDER = "contracts"  # fictional contracts, read by the field pass (M15-T23)
 CONTRACT_SEED = 15
 CONTRACT_PER_FAMILY = 1
@@ -56,6 +57,7 @@ SCREENS = (
     CONTRACTS_SCREEN,
     CONTRACT_DETAIL_SCREEN,
     CONTRACT_CORRECTION_SCREEN,
+    CONTRACT_WORD_SCREEN,
     *SETTINGS_SCREENS,
     *DIALOG_IDS,
     PREVIEW_PDF,

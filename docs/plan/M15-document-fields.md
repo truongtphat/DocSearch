@@ -171,12 +171,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the marked place is right on the synthetic contracts of each source; a passage that cannot be found, or cannot be told apart, gives the page without a mark; the search preview behaves as before; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – a service shows the page of a read value with its passage marked, for text PDFs, scans and Word files; 390 of 390 passages of the tuning contracts marked, none wrong; no mark when the page cannot say which one is meant; real OCR and the layout with Word itself still to be looked at in M15-T26 → D-061, D-067, D-114
 
-- [ ] **M15-T26 · Page pane beside the contract**
+- [x] **M15-T26 · Page pane beside the contract**
   - **Files:** `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, `src/docsearch/gui/widgets/`, tests
   - **Depends on:** M15-T24
   - **Do:** choosing a field opens its page beside the detail with the passage marked; the drawing of a page is shared with the Search tab's preview.
   - **Done when:** page tests; a page without a mark says so in VI and EN; the Search preview looks and behaves as before; screenshots (VI + EN, light and dark) reviewed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – page pane beside the contract with the chosen value marked; 34/34 passages on clean OCR scans and 34/34 in Word's own layout; page drawing shared with the Search preview; full check OK, 8667 tests
 
 ### Invoices without XML
 

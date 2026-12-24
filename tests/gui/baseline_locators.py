@@ -290,6 +290,7 @@ ACTIONS: dict[str, ActionLocator] = {
     "contracts.reject": ActionLocator("window", names.CONTRACT_REJECT, ROW_CONTRACTS),
     "contracts.undo": ActionLocator("window", names.CONTRACT_UNDO, ROW_CONTRACTS),
     "contracts.correction": ActionLocator("window", names.CONTRACT_CORRECTION, ROW_CONTRACTS),
+    "contracts.passage": ActionLocator("window", names.PASSAGE_PANE, ROW_CONTRACTS),
 }
 
 

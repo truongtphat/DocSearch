@@ -66,9 +66,6 @@ from shot_base import (
 )
 from shot_capture import (
     _capture_advanced,
-    _capture_contract_correction,
-    _capture_contract_detail,
-    _capture_contracts,
     _capture_history,
     _capture_invoice_detail,
     _capture_log_window,
@@ -82,6 +79,12 @@ from shot_capture import (
     _wait_for_row,
     is_blank,
     settle,
+)
+from shot_contracts import (
+    _capture_contract_correction,
+    _capture_contract_detail,
+    _capture_contract_word,
+    _capture_contracts,
 )
 from shot_corpus import (
     build_contracts,
@@ -230,6 +233,7 @@ def run_shots(
     results.append(_capture_contracts(app, window, shots))
     results.append(_capture_contract_detail(app, window, shots))
     results.append(_capture_contract_correction(app, window, shots))
+    results.append(_capture_contract_word(app, window, gui, shots))
     results.append(_capture_overview_lower(app, window, shots))
     results.append(_capture_log_window(app, window, shots))
     results.extend(_capture_settings_sections(app, window, gui, shots))

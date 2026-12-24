@@ -1,24 +1,23 @@
 """The detail pane of the Contracts screen (M15-T23): one contract in full, from the view model.
 
-The pane has two parts. Above, a scroll area holds the header card (``contract_header``: title,
-file, source, buttons, copies) and the fields card with the field list. Below, outside the scroll
-area and always visible while a contract is shown, the answer bar: the name of the chosen field,
-the buttons Confirm, Correct, Reject and Undo, the correction line and the key hint. Nothing chosen
-says so in the bar. The chosen field is kept while the contract is shown; it is dropped when another
-contract is selected or the field is gone. After an answer the same field stays chosen and the
-scroll position stays; the next field to check is never chosen by itself.
+Above, a scroll area holds the header card and the fields card. Below, always visible while a
+contract is shown, the answer bar: the chosen field's name, the buttons Confirm, Correct, Reject and
+Undo, the correction line and the key hint. The chosen field is kept while its contract is shown
+and dropped when another contract is selected or the field is gone; ``field_chosen`` reports every
+change of it (M15-T26). After an answer the same field stays chosen; no other field is chosen by
+itself.
 
 Keys, only while the field list has the focus: Up and Down choose a field; C confirms, E corrects,
-R rejects and U undoes the chosen field. A correction line opens with the value in use; Enter saves
-it (the view model refuses or accepts it), Esc closes it. A refusal is shown at its field. After a
-saved answer or an Esc the focus goes to the field list, unless the person has gone on elsewhere.
-Every visible text comes from the catalog; the rule for each answer is in the view model.
+R rejects, U undoes. A correction line opens with the value in use; Enter saves it (the view model
+refuses or accepts it), Esc closes it. A refusal is shown at its field. After a saved answer or an
+Esc the focus goes to the field list, unless the person went elsewhere.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
+from PySide6.QtCore import Signal
 from PySide6.QtWidgets import QApplication, QFrame, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
@@ -27,12 +26,7 @@ from docsearch.gui.viewmodels.contract_ports import FieldKey
 from docsearch.gui.viewmodels.contract_views import ContractDetailView, FieldView
 from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.views.contract_answer_bar import ContractAnswerBar
-from docsearch.gui.views.contract_field_rows import (
-    FieldList,
-    FieldRow,
-    field_name,
-    wrapping_label,
-)
+from docsearch.gui.views.contract_field_rows import FieldList, FieldRow, field_name, wrapping_label
 from docsearch.gui.views.contract_header import ContractHeader
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.polish import set_properties
@@ -46,6 +40,8 @@ def _field_of(view: ContractDetailView | None, key: FieldKey | None) -> FieldVie
 
 class ContractDetailPane(QWidget):
     """The selected contract in full, its fields, and the answers to the chosen one below."""
+
+    field_chosen = Signal(object)  # the key of the chosen field, or None; sent on change
 
     def __init__(
         self, vm: ContractsViewModel, catalog: Catalog, parent: QWidget | None = None
@@ -144,14 +140,14 @@ class ContractDetailPane(QWidget):
         self.folder_button.setEnabled(shown)
         if view is None:
             self._shown_id = None
-            self._chosen = None
+            self._set_chosen(None)
             self._answers.close_correction()
             self._list.set_rows([])
             self._draw_answers(None)
             return
         if view.id != self._shown_id:
             self._shown_id = view.id
-            self._chosen = None
+            self._set_chosen(None)
             self._answers.close_correction()
         self.header.show_contract(view)
         self._draw_fields(view)
@@ -159,7 +155,7 @@ class ContractDetailPane(QWidget):
 
     def _draw_fields(self, view: ContractDetailView) -> None:
         if _field_of(view, self._chosen) is None and self._chosen is not None:
-            self._chosen = None
+            self._set_chosen(None)
             self._answers.close_correction()
         rows = [
             FieldRow(
@@ -218,8 +214,14 @@ class ContractDetailPane(QWidget):
         return self._list.rows()
 
     def chosen_field(self) -> FieldKey | None:
-        """The key of the chosen field, or None; the page reads it to show the passage (M15-T24)."""
+        """The key of the chosen field, or None."""
         return self._chosen
+
+    def _set_chosen(self, key: FieldKey | None) -> None:
+        """Mark ``key`` as the chosen field (or none), and tell the page when that changed."""
+        if key != self._chosen:
+            self._chosen = key
+            self.field_chosen.emit(key)
 
     def _choose(self, key: FieldKey) -> None:
         """Choose ``key`` (a click or a key): the row is marked, shown, and the list has focus."""
@@ -227,7 +229,7 @@ class ContractDetailPane(QWidget):
         if key == self._chosen:
             return
         self._answers.close_correction()
-        self._chosen = key
+        self._set_chosen(key)
         for item in self._list.rows():
             item.set_chosen(item.field.key == key)
         self._draw_answers(_field_of(self._vm.selected, key))
@@ -279,8 +281,7 @@ class ContractDetailPane(QWidget):
         self._bring_chosen_into_view()
 
     def _bring_chosen_into_view(self) -> None:
-        """Opening the line makes the scroll area smaller: once the layout has settled, the chosen
-        row is shown again, so it is never cut off by the line."""
+        """Once the layout has settled after the line opens, the chosen row is shown again."""
         row = self._rows.get(self._chosen) if self._chosen is not None else None
         if row is None:
             return

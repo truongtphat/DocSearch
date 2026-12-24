@@ -22,6 +22,7 @@ from PySide6.QtWidgets import QFileDialog, QLabel, QSplitter, QVBoxLayout, QWidg
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import CONTRACT_EXPORT, CONTRACT_NEXT, CONTRACT_PREV, named
 from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.views.contract_detail import ContractDetailPane
 from docsearch.gui.views.contract_filter_panel import ContractFilterPanel
 from docsearch.gui.views.contract_table import (
@@ -30,12 +31,21 @@ from docsearch.gui.views.contract_table import (
     totals_text,
 )
 from docsearch.gui.views.invoice_layout import chain_focus, filter_card, list_card, paging_row
+from docsearch.gui.views.passage_pane import PassagePane
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.polish import set_properties
 
 LIST_STRETCH: Final = 1  # the list and the detail take the same height (about half each)
 DETAIL_STRETCH: Final = 1
+PAGE_STRETCH: Final = 2  # the list and the detail take 3 parts of the width, the page 2
+LIST_WIDTH_STRETCH: Final = 3
 ChooseFile = Callable[[QWidget], Path | None]
+
+
+def default_split(total: int) -> list[int]:
+    """The widths of the list (left) and the page pane (right): 3 parts to 2 of ``total``."""
+    left = total * LIST_WIDTH_STRETCH // (LIST_WIDTH_STRETCH + PAGE_STRETCH)
+    return [left, total - left]
 
 
 def ask_export_target(parent: QWidget, catalog: Catalog) -> Path | None:
@@ -58,6 +68,7 @@ class ContractsPage(QWidget):
         catalog: Catalog,
         *,
         choose_file: ChooseFile | None = None,
+        passage: PassageViewModel | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -66,6 +77,9 @@ class ContractsPage(QWidget):
         self._choose: ChooseFile = choose_file or (lambda host: ask_export_target(host, catalog))
         self._loaded = False
         self._redrawing = False
+        self._passage = passage
+        self._columns: QSplitter | None = None
+        self._split_set = False
         self._build_widgets()
         self._build_layout()
         self._wire()
@@ -98,6 +112,9 @@ class ContractsPage(QWidget):
         self.page_label = QLabel(self)
         self.count_label = QLabel(self)
         self.detail = ContractDetailPane(self._vm, self._catalog, self)
+        self.pane = None
+        if self._passage is not None:
+            self.pane = PassagePane(self._passage, self._catalog, self._vm.passage_of, self)
 
     def _build_layout(self) -> None:
         paging = paging_row(self.prev_button, self.page_label, self.next_button, self.count_label)
@@ -109,7 +126,7 @@ class ContractsPage(QWidget):
         splitter.setStretchFactor(1, DETAIL_STRETCH)
         column = QVBoxLayout(self)
         column.addWidget(filter_card(self, self.filters))
-        column.addWidget(splitter, 1)
+        column.addWidget(self._with_pane(splitter), 1)
         chain_focus(
             [
                 *self.filters.focus_chain(),
@@ -118,13 +135,30 @@ class ContractsPage(QWidget):
                 self.prev_button,
                 self.next_button,
                 *self.detail.focus_chain(),
+                *(() if self.pane is None else self.pane.focus_chain()),
             ]
         )
+
+    def _with_pane(self, left: QWidget) -> QWidget:
+        """The list and the detail, and the page pane beside them when there is one (M15-T26)."""
+        if self.pane is None:
+            return left
+        row = QSplitter(Qt.Orientation.Horizontal, self)
+        row.addWidget(left)
+        row.addWidget(self.pane)
+        row.setStretchFactor(0, LIST_WIDTH_STRETCH)
+        row.setStretchFactor(1, PAGE_STRETCH)
+        row.setCollapsible(0, False)
+        row.setCollapsible(1, False)
+        self._columns = row
+        return row
 
     def _wire(self) -> None:
         self.table.selectionModel().selectionChanged.connect(self._on_selection_changed)
         self.table.escape_pressed.connect(self.table.clearSelection)
         self.export_button.clicked.connect(self._on_export)
+        if self.pane is not None:
+            self.detail.field_chosen.connect(self.pane.choose)
         self.prev_button.clicked.connect(lambda _checked=False: self._vm.previous_page())
         self.next_button.clicked.connect(lambda _checked=False: self._vm.next_page())
 
@@ -155,6 +189,8 @@ class ContractsPage(QWidget):
         finally:
             self._redrawing = False
         self.detail.redraw()
+        if self.pane is not None:
+            self._show_pane(self._vm.selected is not None)
 
     def _draw_list(self) -> None:
         bar = self.table.verticalScrollBar()
@@ -217,6 +253,17 @@ class ContractsPage(QWidget):
             return
         self._vm.select(self._model.row_at(indexes[0].row()).id)
 
+    def _show_pane(self, shown: bool) -> None:
+        """Show or hide the page pane; the first time it shows, the columns take the 3 : 2 split."""
+        if self.pane is None:
+            return
+        self.table.fit_beside_pane(shown)
+        first = shown and not self._split_set
+        if first and self._columns is not None:
+            self._split_set = True
+            self._columns.setSizes(default_split(self.width()))
+        self.pane.setVisible(shown)
+
     def _on_export(self) -> None:
         """Ask for a file; the dialog asked about overwriting, so an existing file is replaced."""
         target = self._choose(self)
@@ -237,3 +284,5 @@ class ContractsPage(QWidget):
         self._unsubscribe()
         self._unsubscribe_texts()
         self.filters.dispose()
+        if self.pane is not None:
+            self.pane.dispose()

@@ -31,6 +31,7 @@ from docsearch.gui.object_names import (
 )
 from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.views.contracts_page import ChooseFile, ContractsPage
 from docsearch.gui.views.invoices_page import InvoicesPage
 
@@ -76,6 +77,7 @@ class DocumentsPage(QWidget):
         catalog: Catalog,
         *,
         contracts: ContractsViewModel | None = None,
+        passage: PassageViewModel | None = None,
         choose_file: ChooseFile | None = None,
         choose_contract_file: ChooseFile | None = None,
         parent: QWidget | None = None,
@@ -96,7 +98,11 @@ class DocumentsPage(QWidget):
         self.contracts: ContractsPage | None = None
         if contracts is not None:
             self.contracts = ContractsPage(
-                contracts, catalog, choose_file=choose_contract_file, parent=self
+                contracts,
+                catalog,
+                choose_file=choose_contract_file,
+                passage=passage,
+                parent=self,
             )
             self._pages[SHOW_CONTRACTS] = self.contracts
             self._stack.addWidget(self.contracts)

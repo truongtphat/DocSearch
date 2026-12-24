@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T26 The page beside the contract · v0.65.0
+- What: choosing a field on the Contracts screen shows its page on the right with the value marked; without a mark or a page the pane says why. The focus stays on the field list, so answers by key go on while pages load. While the pane is open the list hides Currency, Ends and Copies (the detail shows them), so the parties stay readable. The page drawing is now shared with the Search preview, where the current match in a text page is clearly visible again (a pale selection colour covered it).
+- Files: `src/docsearch/gui/widgets/page_canvas.py`, `gui/viewmodels/passage_vm.py`, `gui/views/passage_pane.py`, `contracts_page.py`, `contract_table.py`, `preview.py`, screenshot skill (contract pictures in `shot_contracts.py`), tests.
+- Measurements: on fictional contracts 34 of 34 passages marked on clean scans read with real OCR, and 34 of 34 in the original layout made by Word.
+- Decisions: D-061, D-067, D-114.
+
 ## 2026-12-24 · M15-T24 Find the passage on the page · v0.64.0
 - What: a service shows the page a read value came from with exactly that passage marked, for text PDFs, scans (word boxes from OCR on demand) and Word files (in the original layout, or as text without Word). When the same text stands more than once, the stored position decides which one; when the page cannot say which one is meant, nothing is marked. No screen yet (M15-T26). The search preview and the new service share their OCR box cache and Word layout.
 - Files: `src/docsearch/services/passage.py`, `passage_words.py`, `preview_render.py`, `preview.py`, `preview_words.py`, `container.py`, tests.

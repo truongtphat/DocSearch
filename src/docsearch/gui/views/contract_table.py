@@ -44,9 +44,13 @@ LIST_COLUMN_KEYS: Final = (
     "contracts.col_copies",
 )
 VALUE_COLUMN: Final = 3
+CURRENCY_COLUMN: Final = 4
+ENDS_COLUMN: Final = 5
 TO_CHECK_COLUMN: Final = 6
 COPIES_COLUMN: Final = 7
 RIGHT_COLUMNS: Final = frozenset({VALUE_COLUMN, TO_CHECK_COLUMN, COPIES_COLUMN})
+# The columns the detail pane shows in full; hidden while the page pane sits beside the list.
+DETAIL_ONLY_COLUMNS: Final = frozenset({CURRENCY_COLUMN, ENDS_COLUMN, COPIES_COLUMN})
 # The parties take the spare width; the other columns fit their text.
 STRETCH_COLUMN: Final = 2
 
@@ -191,6 +195,12 @@ class ContractTableView(QTableView):
         header.setSectionsClickable(False)
         header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
         header.setSectionResizeMode(STRETCH_COLUMN, QHeaderView.ResizeMode.Stretch)
+
+    def fit_beside_pane(self, beside: bool) -> None:
+        """With the page pane beside the list, hide the columns the detail shows, so the parties
+        keep their width; show them again when the pane closes."""
+        for column in DETAIL_ONLY_COLUMNS:
+            self.setColumnHidden(column, beside)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:  # noqa: N802 - Qt name
         """Esc asks the page to clear the selection; every other key is the table's own."""

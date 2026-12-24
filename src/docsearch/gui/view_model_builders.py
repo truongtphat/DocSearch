@@ -15,6 +15,7 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
 from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
 from docsearch.gui.viewmodels.search_vm import RecentRecorder, SearchViewModel, StatusSource
 from docsearch.gui.workers import PoolRunner
@@ -52,6 +53,14 @@ def build_contracts_view_model(container: Container, catalog: Catalog) -> Contra
         opener=container.opening,
         catalog=catalog,
         runner=PoolRunner(),
+    )
+
+
+def build_passage_view_model(container: Container) -> PassageViewModel:
+    """The passage pane of the Contracts screen (M15-T26): the passage service, and the preview
+    service for whether Word still has to lay the file out."""
+    return PassageViewModel(
+        service=container.passages, layout=container.preview, runner=PoolRunner()
     )
 
 

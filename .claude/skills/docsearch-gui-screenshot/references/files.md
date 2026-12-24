@@ -13,8 +13,9 @@ screen, the scale part is left out at 100 %. Example: `vi-search-preview-word-da
 | `log-window` | The log window from the history card, synthetic log with a traceback (M13-T22) |
 | `invoices-detail` | The Invoices tab with its first flagged invoice selected |
 | `contracts` | The Invoices tab switched to Contracts, on fictional contracts, nothing selected (M15-T23) |
-| `contracts-detail` | Contracts with a contract selected that has a field to check |
-| `contracts-correction` | The same contract with a field chosen and its correction line open |
+| `contracts-detail` | Contracts with a contract selected and its field to check chosen; its page is beside the list, the passage marked (M15-T26) |
+| `contracts-correction` | The same field chosen, its correction line open, the page beside it (M15-T26) |
+| `contracts-word` | A Word contract with its field chosen, its page shown as text with the note (M15-T26). Word cannot lay files out for this picture only (`shot_contracts.py`, the text fallback), so the picture is the same on any PC |
 | `settings-general`, `-folders`, `-scans`, `-agents`, `-it` | One picture per Settings section (M14-T16); two fictional agent apps are seeded for `-agents` |
 | `wizard-language`, `-folders`, `-start` | First-run wizard, one per page (M14-T18) |
 | `archives` | Extract archives dialog on its READY page (nothing is extracted) |
@@ -35,7 +36,8 @@ Module map of the scripts folder: `gui_shots.py` (command line, `run_shots`, re-
 `shot_base.py` (constants, names, data types), `shot_app.py` (Qt application, theme, quiet logs),
 `shot_corpus.py` (synthetic corpus, index queue, log and archive fixtures), `shot_capture.py` (grabs,
 settle, result and preview waits), `shot_dialogs.py` (Settings sections, wizard, dialogs),
-`shot_matrix.py` (the 12-run matrix). Each module is under 300 lines.
+`shot_matrix.py` (the 12-run matrix), `shot_contracts.py` (the Contracts pictures, M15-T26). Each module is
+under 300 lines.
 Public pictures: `showcase_text.py` (what the fictional documents say), `showcase_docs.py` (PDF, scan, Word and
 Excel writers), `showcase_stage.py` (index, indexer process, window), `readme_shots.py`, `guide_shots.py`, `demo_gif.py`,
 `mcp_demo_gif.py`.

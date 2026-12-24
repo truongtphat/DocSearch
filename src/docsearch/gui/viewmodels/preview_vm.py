@@ -224,7 +224,7 @@ class PreviewViewModel:
         generation = self._generation
         self._unit = unit
         words = _words(self._query)
-        width = _render_width(self._view_width())
+        width = render_width(self._view_width())
         self._busy = True
         self._preparing = self._service.needs_layout(path)
         self._error = None
@@ -268,8 +268,9 @@ class PreviewViewModel:
         self._changed.notify(None)
 
 
-def _render_width(view: int) -> int:
-    """The view's own width; twice that for a narrow one, so a zoomed page stays readable."""
+def render_width(view: int) -> int:
+    """The width to render a page at, shared by the preview and the passage pane (M15-T26): the
+    view's own width, twice that for a narrow one, so a zoomed page stays readable."""
     width = 2 * view if view < PREVIEW_WIDTH_PX else view
     return min(max(width, PREVIEW_WIDTH_PX), PREVIEW_MAX_WIDTH_PX)
 

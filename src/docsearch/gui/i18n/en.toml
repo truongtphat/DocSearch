@@ -922,3 +922,10 @@ all = "All"
 pdf = "PDF"
 word = "Word"
 excel = "Excel"
+
+[passage]
+title = "Page"
+a11y_pane = "Page of the chosen field"
+nothing = "Choose a field to see its page here."
+page = "Page {page}"
+unmarked = "DocSearch cannot point to the passage on this page."

@@ -26,6 +26,7 @@ from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
@@ -93,6 +94,7 @@ class MainWindow(QMainWindow):
         agents: AgentsViewModel | None = None,
         invoices: InvoicesViewModel | None = None,
         contracts: ContractsViewModel | None = None,
+        passage: PassageViewModel | None = None,
         log: LogViewModel | None = None,
         on_save_logs: Callable[[], None] | None = None,
         settings_factory: Callable[[], SettingsViewModel] | None = None,
@@ -136,9 +138,10 @@ class MainWindow(QMainWindow):
         self._build_central()
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
         if invoices is not None:
-            # The list is read the first time the tab is shown (M13-T11), not at start-up.
-            # The Contracts screen (M15-T23) is the same tab, reached by the switch on its top.
-            self._invoices_page = DocumentsPage(invoices, catalog, contracts=contracts, parent=self)
+            # Read on the first show (M13-T11). The Contracts screen (M15-T23) is its switch.
+            self._invoices_page = DocumentsPage(
+                invoices, catalog, contracts=contracts, passage=passage, parent=self
+            )
             self.add_page(TAB_INVOICES, "tab.invoices", self._invoices_page)
         if overview is not None:
             self._overview_page = OverviewPage(

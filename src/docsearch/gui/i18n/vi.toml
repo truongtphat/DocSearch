@@ -924,3 +924,10 @@ all = "Tất cả"
 pdf = "PDF"
 word = "Word"
 excel = "Excel"
+
+[passage]
+title = "Trang"
+a11y_pane = "Trang của mục đã chọn"
+nothing = "Chọn một mục để xem trang tại đây."
+page = "Trang {page}"
+unmarked = "DocSearch không chỉ ra được đoạn này trên trang."

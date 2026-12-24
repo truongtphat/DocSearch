@@ -398,3 +398,30 @@ def test_the_pane_has_the_accessible_name_of_the_detail(qtbot: QtBot) -> None:
     pane, _vm = _pane(qtbot, FakeContractSource((detail_of(1),)))
     assert pane.accessibleName() == english_catalog().t("contracts.a11y_detail")
     assert pane.findChild(QWidget, CONTRACT_FIELDS) is not None
+
+
+def test_field_chosen_reports_each_change_of_the_chosen_field(qtbot: QtBot) -> None:
+    pane, vm = _pane(qtbot, FakeContractSource((detail_of(1),)))
+    seen: list[object] = []
+    pane.field_chosen.connect(seen.append)
+    _select(pane, vm, 1)
+    qtbot.keyClick(_field_list(pane), Qt.Key.Key_Down)
+    assert seen == [FIRST_FIELD]
+    qtbot.keyClick(_field_list(pane), Qt.Key.Key_Up)
+    assert seen == [FIRST_FIELD]
+    qtbot.keyClick(_field_list(pane), Qt.Key.Key_Down)
+    assert seen == [FIRST_FIELD, ("signing_date", 0)]
+
+
+def test_field_chosen_is_none_when_another_contract_or_no_contract_is_shown(qtbot: QtBot) -> None:
+    pane, vm = _pane(qtbot, FakeContractSource((detail_of(1), detail_of(2))))
+    seen: list[object] = []
+    pane.field_chosen.connect(seen.append)
+    _select(pane, vm, 1)
+    qtbot.mouseClick(_row(pane, CONTRACT_VALUE), Qt.MouseButton.LeftButton)
+    _select(pane, vm, 2)
+    assert seen == [CONTRACT_VALUE, None]
+    qtbot.mouseClick(_row(pane, CONTRACT_VALUE), Qt.MouseButton.LeftButton)
+    _select(pane, vm, None)
+    assert seen[-1] is None
+    assert seen.count(None) == 2

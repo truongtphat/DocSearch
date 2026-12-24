@@ -33,6 +33,7 @@ from docsearch.gui.view_model_builders import (
     build_agents_view_model,
     build_contracts_view_model,
     build_invoices_view_model,
+    build_passage_view_model,
     build_saved_searches_view_model,
     build_search_view_model,
 )
@@ -46,6 +47,7 @@ from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.viewmodels.log_bundle_vm import LogBundleViewModel
 from docsearch.gui.viewmodels.log_vm import LogViewModel
 from docsearch.gui.viewmodels.overview_vm import OverviewViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
 from docsearch.gui.viewmodels.problems_vm import CARD_PAGE_SIZE, ProblemsViewModel
 from docsearch.gui.viewmodels.saved_searches_vm import SavedSearchesViewModel
@@ -93,6 +95,8 @@ class GuiContainer:
     invoices: InvoicesViewModel
     # The Contracts screen (M15-T11): its view model, built without reading the index.
     contracts: ContractsViewModel
+    # The page beside a chosen contract (M15-T26): its view model, built without reading the index.
+    passage: PassageViewModel
     log: LogViewModel
     log_bundle: LogBundleViewModel
     alerts: AlertService
@@ -162,6 +166,7 @@ def build_gui_container(
     agents = build_agents_view_model(config_file)
     invoices = build_invoices_view_model(container, catalog)
     contracts = build_contracts_view_model(container, catalog)
+    passage = build_passage_view_model(container)
     log = LogViewModel(
         container.logs,
         catalog,
@@ -186,6 +191,7 @@ def build_gui_container(
         agents=agents,
         invoices=invoices,
         contracts=contracts,
+        passage=passage,
         log=log,
         log_bundle=log_bundle,
         alerts=AlertService(),

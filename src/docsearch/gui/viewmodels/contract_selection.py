@@ -9,10 +9,11 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final
 
 from docsearch.domain.contract_query import ContractDetail
-from docsearch.domain.document_fields import DocumentField
+from docsearch.domain.document_fields import DocumentField, ReadField
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded
 from docsearch.gui.viewmodels.contract_ports import ContractSource, FieldKey
@@ -92,6 +93,18 @@ class ContractSelection:
         if self._detail is None or self._detail.stored.id != self._record_id:
             return None
         return self._detail.stored.record.get(key[0], key[1])
+
+    def read_field(self, key: FieldKey) -> ReadField | None:
+        """The read field behind the field as on screen, or None (the passage pane, M15-T26)."""
+        field = self.field(key)
+        return None if field is None else field.read
+
+    @property
+    def path(self) -> Path | None:
+        """The file of the selected contract as last read, or None."""
+        if self._detail is None or self._detail.stored.id != self._record_id:
+            return None
+        return self._detail.path
 
     def _apply(self, generation: int, result: _Shown | None) -> None:
         if generation != self._generation:

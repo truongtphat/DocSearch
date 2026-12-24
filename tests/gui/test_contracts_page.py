@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QLabel, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from pytestqt.qtbot import QtBot
 
 from docsearch.common.errors import FieldAnswerCode
@@ -30,10 +30,12 @@ from docsearch.gui.object_names import (
     CONTRACT_TABLE,
     CONTRACT_UNDO,
 )
+from docsearch.gui.viewmodels.background import Runner
 from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.views.contract_field_rows import FieldRow
-from docsearch.gui.views.contract_table import UNSETTLED_MARK
-from docsearch.gui.views.contracts_page import ChooseFile, ContractsPage
+from docsearch.gui.views.contract_table import DETAIL_ONLY_COLUMNS, STRETCH_COLUMN, UNSETTLED_MARK
+from docsearch.gui.views.contracts_page import ChooseFile, ContractsPage, default_split
 from docsearch.text.amounts import format_amount
 from tests.gui.search_fakes import english_catalog, sync_runner
 from tests.gui.test_contracts_vm import (
@@ -45,6 +47,7 @@ from tests.gui.test_contracts_vm import (
     path_of,
     totals_of,
 )
+from tests.gui.test_passage_vm import FakeLayout, FakePassageService
 
 pytestmark = pytest.mark.gui
 
@@ -63,6 +66,7 @@ def _page(
     opener: FakeOpener | None = None,
     choose: ChooseFile | None = None,
     show: bool = True,
+    passage: PassageViewModel | None = None,
 ) -> tuple[ContractsPage, ContractsViewModel, FakeAnswers, FakeOpener]:
     text = english_catalog() if catalog is None else catalog
     fake_answers = FakeAnswers() if answers is None else answers
@@ -70,11 +74,29 @@ def _page(
     vm = ContractsViewModel(
         source, fake_answers, fake_opener, text, runner=sync_runner, page_size=PAGE
     )
-    page = ContractsPage(vm, text, choose_file=choose)
+    passage_vm = _default_passage() if passage is None else passage
+    page = ContractsPage(vm, text, choose_file=choose, passage=passage_vm)
     qtbot.addWidget(page)
     if show:
         page.show()
     return page, vm, fake_answers, fake_opener
+
+
+def _default_passage() -> PassageViewModel:
+    runner: Runner = sync_runner
+    return PassageViewModel(service=FakePassageService(), layout=FakeLayout(), runner=runner)
+
+
+def _passage_page(
+    qtbot: QtBot, source: FakeContractSource | None = None
+) -> tuple[ContractsPage, PassageViewModel, FakePassageService]:
+    """A page whose passage view model is real, with a service that records the page requests."""
+    service = FakePassageService()
+    passage = PassageViewModel(service=service, layout=FakeLayout(), runner=sync_runner)
+    page, _vm, _answers, _opener = _page(
+        qtbot, FakeContractSource(ROWS) if source is None else source, passage=passage
+    )
+    return page, passage, service
 
 
 def _button(page: QWidget, name: str) -> QPushButton:
@@ -450,3 +472,126 @@ def test_a_saved_correction_gives_the_focus_to_the_field_list(qtbot: QtBot) -> N
     assert len(answers.calls) == 1
     assert edit.isHidden() is True
     assert field_list is not None and field_list.hasFocus() is True
+
+
+# --- the page beside the chosen field (M15-T26) -----------------------------------------------
+
+PASSAGE_WAIT_MS = 300  # longer than the 150 ms wait before a page loads
+
+
+def test_choosing_a_field_by_mouse_asks_for_its_page_after_a_short_wait(qtbot: QtBot) -> None:
+    page, _passage, service = _passage_page(qtbot)
+    _choose_value(qtbot, page)
+    assert service.calls == []
+    qtbot.waitUntil(lambda: len(service.calls) == 1)
+    path, read, _width = service.calls[0]
+    assert path == path_of(1)
+    assert read.key == VALUE
+
+
+def test_choosing_a_field_by_key_asks_for_its_page(qtbot: QtBot) -> None:
+    page, _passage, service = _passage_page(qtbot)
+    _select_row(page, 0)
+    qtbot.keyClick(_list_of(page), Qt.Key.Key_Down)
+    qtbot.waitUntil(lambda: len(service.calls) == 1)
+    assert service.calls[0][1].key == page.detail.chosen_field()
+
+
+def test_another_contract_clears_the_page_at_once(qtbot: QtBot) -> None:
+    page, passage, _service = _passage_page(qtbot)
+    _choose_value(qtbot, page)
+    qtbot.waitUntil(lambda: passage.current is not None)
+    _select_row(page, 1)
+    assert passage.current is None
+    assert passage.path is None
+
+
+def test_clearing_the_selection_clears_the_page(qtbot: QtBot) -> None:
+    page, passage, _service = _passage_page(qtbot)
+    _choose_value(qtbot, page)
+    qtbot.waitUntil(lambda: passage.current is not None)
+    page.table.clearSelection()
+    assert passage.current is None
+
+
+def test_an_answer_does_not_load_the_page_again(qtbot: QtBot) -> None:
+    page, _passage, service = _passage_page(qtbot)
+    _choose_value(qtbot, page)
+    qtbot.waitUntil(lambda: len(service.calls) == 1)
+    _button(page, CONTRACT_CONFIRM).click()
+    qtbot.wait(PASSAGE_WAIT_MS)
+    assert len(service.calls) == 1
+
+
+def test_the_pane_is_shown_only_while_a_contract_is_selected(qtbot: QtBot) -> None:
+    page, _passage, _service = _passage_page(qtbot)
+    assert page.pane is not None
+    assert page.pane.isHidden()
+    _select_row(page, 0)
+    assert not page.pane.isHidden()
+    page.table.clearSelection()
+    assert page.pane.isHidden()
+
+
+PARTIES_MIN_PX = 180
+
+
+def _hidden_columns(page: ContractsPage) -> set[int]:
+    count = page.table.model().columnCount()
+    return {column for column in range(count) if page.table.isColumnHidden(column)}
+
+
+def test_the_pane_hides_the_columns_the_detail_shows_and_keeps_the_parties_wide(
+    qtbot: QtBot,
+) -> None:
+    page, _passage, _service = _passage_page(qtbot)
+    page.resize(1280, 720)
+    QApplication.processEvents()
+    assert _hidden_columns(page) == set()
+    _select_row(page, 0)
+    QApplication.processEvents()
+    assert _hidden_columns(page) == DETAIL_ONLY_COLUMNS
+    assert page.table.columnWidth(STRETCH_COLUMN) >= PARTIES_MIN_PX
+    page.table.clearSelection()
+    QApplication.processEvents()
+    assert _hidden_columns(page) == set()
+
+
+def test_the_field_list_keeps_the_focus_while_a_page_loads(qtbot: QtBot) -> None:
+    page, _passage, service = _passage_page(qtbot)
+    _select_row(page, 0)
+    field_list = _list_of(page)
+    field_list.setFocus()
+    qtbot.keyClick(field_list, Qt.Key.Key_Down)
+    qtbot.waitUntil(lambda: len(service.calls) == 1)
+    assert field_list.hasFocus()
+
+
+def test_dispose_stops_the_wait_before_a_page_loads(qtbot: QtBot) -> None:
+    page, _passage, service = _passage_page(qtbot)
+    _choose_value(qtbot, page)
+    page.dispose()
+    qtbot.wait(PASSAGE_WAIT_MS)
+    assert service.calls == []
+
+
+def _list_of(page: ContractsPage) -> QWidget:
+    field_list = page.findChild(QWidget, CONTRACT_FIELDS)
+    assert field_list is not None
+    return field_list
+
+
+def test_the_default_split_gives_the_list_three_parts_to_the_pages_two() -> None:
+    assert default_split(1000) == [600, 400]
+
+
+def test_the_columns_take_three_to_two_when_the_pane_is_first_shown(qtbot: QtBot) -> None:
+    page, _passage, _service = _passage_page(qtbot)
+    page.resize(1000, 600)
+    QApplication.processEvents()  # the screen lays the page out before anyone chooses a row
+    _select_row(page, 0)
+    QApplication.processEvents()  # the splitter applies the widths it was given
+    assert page._columns is not None
+    assert page.pane is not None and not page.pane.isHidden()
+    left, right = page._columns.sizes()
+    assert abs(left * 2 - right * 3) <= (left + right) * 0.02

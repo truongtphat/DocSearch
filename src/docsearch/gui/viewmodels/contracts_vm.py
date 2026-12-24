@@ -17,6 +17,7 @@ from typing import Final
 
 from docsearch.common.observable import Observable
 from docsearch.domain.contract_query import ContractQuery
+from docsearch.domain.document_fields import ReadField
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
 from docsearch.gui.viewmodels.contract_answer_flow import AnswerFlow
@@ -28,11 +29,7 @@ from docsearch.gui.viewmodels.contract_ports import (
     ContractSource,
     FieldKey,
 )
-from docsearch.gui.viewmodels.contract_selection import (
-    ERROR_GONE,
-    ERROR_READ,
-    ContractSelection,
-)
+from docsearch.gui.viewmodels.contract_selection import ERROR_GONE, ERROR_READ, ContractSelection
 from docsearch.gui.viewmodels.contract_views import ContractDetailView, ContractListView
 from docsearch.gui.viewmodels.invoice_actions import ExportOutcome, export_outcome, open_error
 from docsearch.gui.viewmodels.typed_filters import FilterRefusedError
@@ -227,6 +224,12 @@ class ContractsViewModel:
         """Load one contract in full; None clears the selection."""
         self._flow.forget()
         self._selection.select(record_id)
+
+    def passage_of(self, key: FieldKey) -> tuple[Path, ReadField] | None:
+        """The file and the read field of a field of the selected contract (M15-T26), or None."""
+        field = self._selection.read_field(key)
+        path = self._selection.path
+        return None if field is None or path is None else (path, field)
 
     # Answers to a field of the selected contract (the flow is in contract_answer_flow)
 

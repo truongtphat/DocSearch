@@ -143,6 +143,7 @@ def _make_window(
         agents=gui.agents,
         invoices=gui.invoices,
         contracts=gui.contracts,
+        passage=gui.passage,
         log=gui.log,
         on_save_logs=lambda: _open_log_bundle(window, gui),
         settings_factory=lambda: build_settings_view_model(
