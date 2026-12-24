@@ -20,6 +20,7 @@ from docsearch.index.field_answers import FieldAnswerRepository
 from docsearch.index.field_repository import FieldRepository
 from docsearch.index.invoice_list_repository import InvoiceListRepository
 from docsearch.index.invoice_repository import InvoiceRepository
+from docsearch.index.record_flags import RecordFlagRepository
 from docsearch.index.repositories import FileRepository, PageRepository, RemovedFileRepository
 from docsearch.index.saved_searches import SavedSearchRepository
 from docsearch.text.languages import builtin_packs
@@ -56,6 +57,7 @@ class UnitOfWork:
         self.invoice_lists = InvoiceListRepository(conn, party_fold)
         self.fields = FieldRepository(conn, party_fold)
         self.field_answers = FieldAnswerRepository(conn)
+        self.record_flags = RecordFlagRepository(conn)
 
     def __enter__(self) -> Self:
         if self._conn.in_transaction:

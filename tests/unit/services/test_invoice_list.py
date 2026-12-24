@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -17,7 +18,7 @@ import pytest
 
 from docsearch.domain.contract_query import ContractQuery
 from docsearch.domain.document_fields import FieldLevel, FieldState, RecordSource
-from docsearch.domain.invoice import InvoiceSort
+from docsearch.domain.invoice import InvoiceFlag, InvoiceSort
 from docsearch.domain.invoice_list import (
     InvoiceListPage,
     InvoiceListQuery,
@@ -300,14 +301,76 @@ def test_record_with_total_and_no_currency_is_in_no_line(db_path: Path) -> None:
     assert len(_listed(db_path)) == 1
 
 
-def test_flagged_only_lists_xml_rows_only(db_path: Path) -> None:
+def _flag_xml(conn: sqlite3.Connection, invoice_id: int) -> None:
+    """Give an XML invoice one failed check (its flag row and its count)."""
+    conn.execute(
+        "INSERT INTO invoice_flags (invoice_id, position, code, message_key, values_json) "
+        "VALUES (?, 0, 'total', 'invoice.flag.total', '[]')",
+        (invoice_id,),
+    )
+    conn.execute("UPDATE invoices SET flag_count = 1 WHERE id = ?", (invoice_id,))
+
+
+def _flag_record(conn: sqlite3.Connection, record_id: int) -> None:
+    """Give a PDF or scan record one failed check (M15-T29)."""
+    with UnitOfWork(conn) as uow:
+        uow.record_flags.replace(record_id, (InvoiceFlag("total", "invoice.flag.total"),))
+
+
+def test_flagged_only_lists_the_flagged_xml_pdf_and_scan_rows(db_path: Path) -> None:
+    ids: dict[str, int] = {}
+
     def build(conn: sqlite3.Connection) -> None:
-        xml_invoice(conn, "a.xml")
-        pdf_invoice(conn, "b.pdf", invoice_record(number="99"))
+        ids["xml"] = xml_invoice(conn, "a.xml", number="1")
+        _flag_xml(conn, ids["xml"])
+        xml_invoice(conn, "b.xml", number="2")
+        ids["pdf"] = pdf_invoice(conn, "c.pdf", invoice_record(number="3"))[1]
+        _flag_record(conn, ids["pdf"])
+        pdf_invoice(conn, "d.pdf", invoice_record(number="4"))
+        scan = invoice_record(number="5", source=RecordSource.SCAN)
+        ids["scan"] = pdf_invoice(conn, "e.pdf", scan)[1]
+        _flag_record(conn, ids["scan"])
+        # Hidden: the XML "2" has the same serial, number, total and date (D-119 b).
+        hidden = invoice_record(number="2", seller_tax=None)
+        _flag_record(conn, pdf_invoice(conn, "f.pdf", hidden)[1])
 
     _with(db_path, build)
-    assert _sources(db_path, InvoiceQuery(flagged_only=True, limit=1000)) == []
-    assert len(_listed(db_path)) == 2
+    listed = _listed(db_path, InvoiceQuery(flagged_only=True, limit=1000))
+    assert sorted(listed) == sorted(
+        [
+            (InvoiceSource.XML, ids["xml"]),
+            (InvoiceSource.PDF, ids["pdf"]),
+            (InvoiceSource.SCAN, ids["scan"]),
+        ]
+    )
+    page = _service(db_path).list(InvoiceListQuery(base=InvoiceQuery(flagged_only=True)))
+    assert page.total == len(listed)
+    assert {row.source: row.flag_codes for row in page.items} == {
+        InvoiceSource.XML: ("total",),
+        InvoiceSource.PDF: ("total",),
+        InvoiceSource.SCAN: ("total",),
+    }
+
+
+def test_flagged_only_pages_and_sorts_like_the_full_flagged_list(db_path: Path) -> None:
+    def build(conn: sqlite3.Connection) -> None:
+        for number, total in (("11", "300"), ("12", "100"), ("13", "200")):
+            record = invoice_record(number=number, total=Decimal(total))
+            _flag_record(conn, pdf_invoice(conn, f"p{number}.pdf", record)[1])
+        _flag_xml(conn, xml_invoice(conn, "x.xml", number="14", total="250"))
+        xml_invoice(conn, "clean.xml", number="15", total="999")
+
+    _with(db_path, build)
+    query = InvoiceQuery(flagged_only=True, sort=InvoiceSort.TOTAL_DESC)
+    everything = _listed(
+        db_path, InvoiceQuery(flagged_only=True, sort=InvoiceSort.TOTAL_DESC, limit=1000)
+    )
+    pages: list[Key] = []
+    for offset in (0, 2):
+        page = _service(db_path).list(InvoiceListQuery(base=replace(query, limit=2, offset=offset)))
+        assert page.total == len(everything) == 4
+        pages.extend((row.source, row.id) for row in page.items)
+    assert pages == everything
 
 
 def test_needs_checking_leaves_xml_rows_out(db_path: Path) -> None:

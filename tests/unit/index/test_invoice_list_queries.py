@@ -24,12 +24,14 @@ from docsearch.index.migrate import open_migrated_index
 ALL = InvoiceCriteria()
 
 
-def test_all_sources_read_both_branches_and_flagged_only_drops_the_pdf_branch() -> None:
+def test_all_sources_read_both_branches_and_flagged_only_keeps_the_pdf_branch() -> None:
+    # M15-T29: flagged_only lists the flagged PDF and scan records too (the flag filter is in the
+    # PDF branch's WHERE clause), so the PDF branch stays.
     plan = plan_of(ALL, ALL_SOURCES, needs_checking=False)
     assert plan.xml is True
     assert plan.pdf_sources == ("text", "scan")
     flagged = plan_of(InvoiceCriteria(flagged_only=True), ALL_SOURCES, needs_checking=False)
-    assert flagged.xml is True and flagged.pdf_sources == ()
+    assert flagged.xml is True and flagged.pdf_sources == ("text", "scan")
 
 
 def test_needs_checking_drops_the_xml_branch_and_a_source_selects_its_own_text() -> None:

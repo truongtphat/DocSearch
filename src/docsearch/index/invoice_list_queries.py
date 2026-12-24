@@ -123,7 +123,7 @@ class Plan:
 def plan_of(
     criteria: InvoiceCriteria, sources: frozenset[InvoiceSource], needs_checking: bool
 ) -> Plan:
-    """The branches for ``sources``. ``flagged_only`` lists XML rows only (M15-T29);
+    """The branches for ``sources``. ``flagged_only`` keeps both branches (M15-T29);
     ``needs_checking`` leaves the XML rows out, as they have no field to check."""
     pdf_sources = tuple(
         _PDF_SOURCE_TEXT[item]
@@ -132,7 +132,7 @@ def plan_of(
     )
     return Plan(
         xml=InvoiceSource.XML in sources and not needs_checking,
-        pdf_sources=() if criteria.flagged_only else pdf_sources,
+        pdf_sources=pdf_sources,
         criteria=criteria,
         needs_checking=needs_checking,
     )
@@ -170,6 +170,8 @@ def _pdf_clause(plan: Plan) -> tuple[str, list[object]]:
         params.append(criteria.currency)
     if plan.needs_checking:
         parts.append("r.check_count > 0")
+    if criteria.flagged_only:
+        parts.append("EXISTS (SELECT 1 FROM invoice_record_flags f WHERE f.record_id = r.id)")
     parts.append(f"({HIDDEN})")
     return " AND ".join(parts), params
 

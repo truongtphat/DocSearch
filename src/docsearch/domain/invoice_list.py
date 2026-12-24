@@ -58,7 +58,8 @@ class InvoiceRow:
             identity and amounts are settled and its seller tax code is settled).
         check_count: Fields still to check (PDF and scan); 0 for XML.
         copies: Other records of the same copy group (PDF and scan); 0 for XML.
-        flag_codes: Failed invoice checks (XML only), in check order.
+        flag_codes: Failed invoice checks, in check order (XML rows, and PDF and scan rows of
+            the page, M15-T29).
         pdf_file_id: The PDF linked to an XML invoice, or the file itself for a PDF or scan.
     """
 

@@ -4,7 +4,7 @@ A file is read in three steps. (1) Its row and first pages are read with no tran
 hash that differs, or a PDF linked to an XML, skips it. (2) The readers run with no transaction
 open, so word boxes can be rendered or OCR'd without holding the write lock. (3) In one
 transaction the row is read again: a changed hash or a link made meanwhile writes nothing;
-otherwise the record, or its removal, and the note are stored.
+otherwise the record, or its removal, its invoice flags (M15-T29) and the note are stored.
 
 Originals are never opened for writing: only the stored pages and the word source are read. A
 reader that raises any exception is recorded as ``failed`` with the exception's class name in
@@ -30,6 +30,7 @@ from docsearch.index.db import IndexConnection, IndexDatabaseError
 from docsearch.index.field_pass_queries import first_pages, pdf_is_linked
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.field_words import FieldReadPostponed, FieldWords
+from docsearch.services.invoice_record_checks import RecordChecks, renew_flags
 
 log = logging.getLogger("docsearch.services.fields")
 
@@ -66,8 +67,9 @@ def read_file(
     now: datetime,
     words: FieldWords | None,
     should_stop: Callable[[], bool],
+    checks: RecordChecks,
 ) -> ReadOutcome | None:
-    """Read one file and store its record and note; None when it was skipped.
+    """Read one file and store its record, its invoice flags and its note; None when skipped.
 
     At most ``limit`` pages are given to the readers, in page order. None means the hash changed,
     a PDF is linked to an XML, or the read was postponed (no note, the old record stays).
@@ -79,7 +81,7 @@ def read_file(
         result = _read(registry, head, words, should_stop)
     except FieldReadPostponed:
         return None
-    return _store(conn, pending, result, rules_version, now)
+    return _store(conn, pending, result, rules_version, now, checks=checks)
 
 
 def _head(conn: IndexConnection, pending: UnreadFile, limit: int) -> _Head | None:
@@ -124,6 +126,8 @@ def _store(
     result: _Result,
     rules_version: int,
     now: datetime,
+    *,
+    checks: RecordChecks,
 ) -> ReadOutcome | None:
     """Write the result in one transaction, unless the file changed or was linked meanwhile."""
     with UnitOfWork(conn) as uow:
@@ -132,7 +136,7 @@ def _store(
             return None
         if pdf_is_linked(conn, pending.file_id):
             return None
-        outcome, reason = _write(uow, pending, result)
+        outcome, reason = _write(uow, pending, result, checks)
         uow.fields.note_read(
             file_id=pending.file_id,
             content_hash=pending.content_hash,
@@ -144,8 +148,11 @@ def _store(
     return outcome
 
 
-def _write(uow: UnitOfWork, pending: UnreadFile, result: _Result) -> tuple[ReadOutcome, str | None]:
-    """Store the record of ``result``, remove the old one, or note the failure."""
+def _write(
+    uow: UnitOfWork, pending: UnreadFile, result: _Result, checks: RecordChecks
+) -> tuple[ReadOutcome, str | None]:
+    """Store the record of ``result`` with its invoice flags, remove the old one, or note the
+    failure. The flags are written in the same transaction as the record."""
     file_id = pending.file_id
     if result.failure is not None:
         return _failed(uow, file_id, result.failure)
@@ -153,7 +160,8 @@ def _write(uow: UnitOfWork, pending: UnreadFile, result: _Result) -> tuple[ReadO
         uow.fields.delete_for_file(file_id)
         return ReadOutcome.NONE, None
     try:
-        uow.fields.replace_for_file(file_id, pending.content_hash, result.record)
+        record_id = uow.fields.replace_for_file(file_id, pending.content_hash, result.record)
+        renew_flags(uow, record_id, checks)
     except ValueError as exc:  # a value that does not fit its field; database errors go on up
         return _failed(uow, file_id, exc)
     return ReadOutcome.RECORD, None

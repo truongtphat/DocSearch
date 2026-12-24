@@ -3,7 +3,8 @@
 Two data sets, built from the same 25,000 invoices. In the first, every PDF is hidden: it has an
 XML invoice with its identity (2,500 scans copy text PDFs). In the second, a copy of the first
 without the even-numbered XML invoices: half of the PDFs have no XML and show as rows (12,500).
-Each set is read with every sort and with a seller filter, a total range and a date range; the
+Each set is read with every sort and with a seller filter, a total range and a date range, and
+with "flagged only" (5 % of the PDF and scan records have a failed check, M15-T29); the
 95th percentile of one page plus its count must stay under ``P95_BUDGET_SECONDS`` for both sets.
 The expected totals of the unfiltered list are asserted, and the plan of the hiding condition must
 search indexes only. All names, numbers and tax codes are generated.
@@ -27,7 +28,7 @@ from tests.unit.index.invoice_list_support import invoice_record
 
 from docsearch.domain.document_fields import DocumentRecord, RecordSource
 from docsearch.domain.enums import FileKind, FileState
-from docsearch.domain.invoice import EInvoice, InvoiceSort, Party
+from docsearch.domain.invoice import EInvoice, InvoiceFlag, InvoiceSort, Party
 from docsearch.domain.invoice_list import ALL_SOURCES, InvoiceListQuery
 from docsearch.domain.invoice_query import InvoiceQuery
 from docsearch.domain.models import FileRecord
@@ -51,6 +52,8 @@ LINKED: Final = 5000
 HALF_VISIBLE_PDFS: Final = 12_500
 SORTS: Final = tuple(InvoiceSort)
 TODAY: Final = date(2026, 6, 1)
+FLAG_EVERY: Final = 20  # one PDF or scan record in twenty (5 %) has a failed invoice check
+FLAG: Final = InvoiceFlag("total", "invoice.flag.total")
 
 
 def _xml_of(rng: random.Random, index: int) -> EInvoice:
@@ -125,7 +128,9 @@ def _insert_pdfs(
         )
         if file_record.id is None:
             raise AssertionError("the file row has no id")
-        uow.fields.replace_for_file(file_record.id, f"hash-{offset}", record)
+        record_id = uow.fields.replace_for_file(file_record.id, f"hash-{offset}", record)
+        if offset % FLAG_EVERY == 0:  # 5 % of the PDF and scan records have a failed check
+            uow.record_flags.replace(record_id, (FLAG,))
 
 
 def _build_index(db: Path) -> None:
@@ -208,6 +213,23 @@ def _queries() -> list[InvoiceListQuery]:
                     )
                 )
             )
+            found.append(
+                InvoiceListQuery(
+                    base=InvoiceQuery(sort=sort, limit=100, offset=offset, flagged_only=True)
+                )
+            )
+            found.append(
+                InvoiceListQuery(
+                    base=InvoiceQuery(
+                        sort=sort,
+                        limit=100,
+                        offset=offset,
+                        flagged_only=True,
+                        total_min=Decimal(1000),
+                        total_max=Decimal(3000),
+                    )
+                )
+            )
     return found
 
 
@@ -248,17 +270,20 @@ def _measure(label: str, db: Path, expected_total: int) -> float:
 def _assert_plan_searches_indexes(db: Path) -> None:
     plan_conn = open_migrated_index(db)
     try:
-        sql, params = page_query(
-            plan_of(InvoiceCriteria(), ALL_SOURCES, needs_checking=False),
-            InvoiceSort.DATE_DESC,
-            100,
-            0,
-        )
-        assert HIDDEN in sql
-        details = [
-            str(row[3]) for row in plan_conn.execute(f"EXPLAIN QUERY PLAN {sql}", params).fetchall()
-        ]
-        assert not any(detail.startswith("SCAN h") for detail in details), details
+        for criteria in (InvoiceCriteria(), InvoiceCriteria(flagged_only=True)):
+            sql, params = page_query(
+                plan_of(criteria, ALL_SOURCES, needs_checking=False),
+                InvoiceSort.DATE_DESC,
+                100,
+                0,
+            )
+            assert HIDDEN in sql
+            details = [
+                str(row[3])
+                for row in plan_conn.execute(f"EXPLAIN QUERY PLAN {sql}", params).fetchall()
+            ]
+            assert not any(detail.startswith("SCAN h") for detail in details), details
+            assert not any(detail.startswith("SCAN f") for detail in details), details
     finally:
         plan_conn.close()
 

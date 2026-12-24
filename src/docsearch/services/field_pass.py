@@ -27,9 +27,12 @@ from docsearch.index.field_pass_queries import offline_file_exists
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.jobs.control import OcrControl, OcrRunState
 from docsearch.services.daemon_state import STOP_VALUE
+from docsearch.services.field_late_scans import relink_late_scans
 from docsearch.services.field_pass_file import read_file
 from docsearch.services.field_words import FieldWords
 from docsearch.services.indexing import utc_now
+from docsearch.services.invoice_links import InvoiceLinker
+from docsearch.services.invoice_record_checks import RecordChecks
 
 log = logging.getLogger("docsearch.services.fields")
 
@@ -87,6 +90,8 @@ class FieldPass:
         should_stop: Callable[[], bool] = _never,
         clock: Callable[[], datetime] = utc_now,
         words: FieldWords | None = None,
+        links: InvoiceLinker | None = None,
+        checks: RecordChecks | None = None,
     ) -> None:
         self._connect = connect
         self._readers = readers
@@ -94,6 +99,8 @@ class FieldPass:
         self._should_stop = should_stop
         self._clock = clock
         self._words = words
+        self._links = links
+        self._checks = RecordChecks() if checks is None else checks
 
     @property
     def readers(self) -> DocumentReaderRegistry:
@@ -117,6 +124,8 @@ class FieldPass:
 
     def _run(self, conn: IndexConnection) -> FieldPassCounts:
         totals = _Tally()
+        if self._links is not None:
+            relink_late_scans(conn, self._links, self._rules_version, self._should_stop)
         after_id = 0
         stopped = False
         while not stopped:
@@ -149,6 +158,7 @@ class FieldPass:
             rules_version=self._rules_version,
             now=self._clock(),
             words=self._words,
+            checks=self._checks,
             should_stop=self._should_stop,
         )
 

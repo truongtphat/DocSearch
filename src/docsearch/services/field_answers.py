@@ -24,6 +24,7 @@ from docsearch.domain.document_lists import CURRENCY, StoredDocument
 from docsearch.index.db import IndexConnection
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.field_values import corrected_value
+from docsearch.services.invoice_record_checks import RecordChecks, renew_flags
 
 NO_INDEX = "there is no index yet; add a folder and index it first"
 UNKNOWN_RECORD = "no contract has this ID"
@@ -44,10 +45,12 @@ class FieldAnswerService:
         *,
         index_exists: Callable[[], bool],
         now: Callable[[], datetime],
+        checks: RecordChecks | None = None,
     ) -> None:
         self._connect = connect
         self._index_exists = index_exists
         self._now = now
+        self._checks = RecordChecks() if checks is None else checks
 
     def confirm(
         self, record_id: int, key: FieldKey, *, seen: FieldValue | None = None
@@ -95,6 +98,8 @@ class FieldAnswerService:
             _check_seen(seen, _field_of(stored.record, key))
             change(uow, stored, _field_of(stored.record, key), self._now())
             uow.fields.refresh(stored.content_hash)
+            for copy_id in uow.fields.record_ids(stored.content_hash):
+                renew_flags(uow, copy_id, self._checks)
             return _field_of(_stored_record(uow, record_id).record, key)
 
 

@@ -31,6 +31,7 @@ from docsearch.index.invoice_list_queries import (
     xml_totals_query,
 )
 from docsearch.index.invoice_list_totals import ListTally, Member
+from docsearch.index.record_flags import RecordFlagRepository
 
 _SOURCE_OF_RANK: tuple[InvoiceSource, ...] = (
     InvoiceSource.XML,
@@ -74,7 +75,11 @@ def _opt_day(value: object) -> date | None:
     return None if value is None else date.fromisoformat(str(value))
 
 
-def _row_of(values: Sequence[object], codes: dict[int, tuple[str, ...]]) -> InvoiceRow:
+def _row_of(
+    values: Sequence[object],
+    xml_codes: dict[int, tuple[str, ...]],
+    record_codes: dict[int, tuple[str, ...]],
+) -> InvoiceRow:
     """One row from ``invoice_list_queries.page_query`` columns (src, rid, fid, ..., copies)."""
     source = _SOURCE_OF_RANK[int(str(values[0]))]
     rid = int(str(values[1]))
@@ -97,7 +102,7 @@ def _row_of(values: Sequence[object], codes: dict[int, tuple[str, ...]]) -> Invo
         settled=int(str(values[15])) == 1,
         check_count=int(str(values[16])),
         copies=int(str(values[18])),
-        flag_codes=codes.get(rid, ()) if source is InvoiceSource.XML else (),
+        flag_codes=(xml_codes if source is InvoiceSource.XML else record_codes).get(rid, ()),
         pdf_file_id=_opt_int(values[17]),
     )
 
@@ -118,6 +123,7 @@ class InvoiceListRepository:
     def __init__(self, conn: sqlite3.Connection, fold: Callable[[str], str]) -> None:
         self._conn = conn
         self._fold = fold
+        self._records = RecordFlagRepository(conn)
 
     def page(
         self,
@@ -143,8 +149,11 @@ class InvoiceListRepository:
         total = int(str(rows[0][0])) if rows else 0
         # Each row starts with the count; a row without a source is the empty page.
         found = [row[1:] for row in rows if row[1] is not None]
-        codes = self._flag_codes([int(str(row[1])) for row in found if int(str(row[0])) == 0])
-        return total, tuple(_row_of(row, codes) for row in found)
+        xml_ids = [int(str(row[1])) for row in found if int(str(row[0])) == 0]
+        record_ids = [int(str(row[1])) for row in found if int(str(row[0])) != 0]
+        xml_codes = self._flag_codes(xml_ids)
+        record_codes = self._records.codes_of(record_ids)
+        return total, tuple(_row_of(row, xml_codes, record_codes) for row in found)
 
     def totals(
         self, filters: ListFilters, *, sources: frozenset[InvoiceSource], needs_checking: bool

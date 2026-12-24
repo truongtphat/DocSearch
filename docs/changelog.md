@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T29 Checks for invoices read from PDFs, and links for late scans · v0.71.0
+- What: invoices read from PDFs and scans get the invoice checks their fields allow (tax codes, total, date, amount in words). A check speaks only when every value it needs is certain or confirmed; a total lower than subtotal plus VAT is not reported, as it can be a discount. The result follows every correction and its undo. A scan that gets its text after its XML was indexed is now linked to it. Nothing visible changes yet (M15-T14). After the update the fields are read once more; answers are kept.
+- Files: migration 0016, `src/docsearch/invoices/checks/partial.py`, `services/invoice_record_checks.py`, `services/field_late_scans.py`, `index/record_flags.py`, `field_pass.py`, `field_answers.py`, tests.
+- Measurements: list of 50,000 records with the "flagged only" filter included: 95 % of the requests under 0.09 s, limit 0.2 s.
+- Decisions: D-085, D-118, D-119.
+
 ## 2026-12-25 · M15-T28 One invoice list over XML and PDF · v0.70.0
 - What: one service gives the page, the count and the totals of all invoices, from XML and read from PDFs and scans. A PDF that is the same invoice as an XML is hidden, copies count once, and an amount that is not certain is "to check" instead of being added. Nothing visible changes yet (M15-T14). After the update the invoice and contract fields are read once more from the stored text; answers are kept.
 - Files: migration 0015, `src/docsearch/index/invoice_list_*.py`, `pdf_invoice_rows.py`, `invoice_keys.py`, `domain/invoice_list.py`, `services/invoice_list.py`, tests. `invoice_repository.py` and `invoice_rows.py` split into smaller modules.

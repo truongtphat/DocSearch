@@ -168,15 +168,20 @@ class FieldRepository:
         ).fetchone()
         return None if row is None else self.get(int(str(row[0])))
 
+    def record_ids(self, content_hash: str) -> tuple[int, ...]:
+        """The ids of every record with this content hash, in id order."""
+        rows = self._conn.execute(
+            "SELECT id FROM document_records WHERE content_hash = ? ORDER BY id", (content_hash,)
+        ).fetchall()
+        return tuple(int(str(row[0])) for row in rows)
+
     def refresh(self, content_hash: str) -> int:
         """Recompute the list columns and parties of every record with this hash.
 
         Call it after an answer is stored or removed. Returns how many records changed.
         """
-        rows = self._conn.execute(
-            "SELECT id FROM document_records WHERE content_hash = ? ORDER BY id", (content_hash,)
-        ).fetchall()
-        return sum(1 for row in rows if self._refresh_one(int(str(row[0]))))
+        ids = self.record_ids(content_hash)
+        return sum(1 for record_id in ids if self._refresh_one(record_id))
 
     def _refresh_one(self, record_id: int) -> bool:
         """Recompute one record's list columns and parties; True when either changed."""

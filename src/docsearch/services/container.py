@@ -36,6 +36,7 @@ from docsearch.services.folder_removal import FolderRemovalService
 from docsearch.services.indexing import IndexingService, open_default_index, utc_now
 from docsearch.services.indexing_invoices import full_registry
 from docsearch.services.indexing_pages import make_page_builder
+from docsearch.services.invoice_links import InvoiceLinker
 from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.invoices import InvoiceService
 from docsearch.services.log_bundle import LogBundleService
@@ -172,10 +173,12 @@ def build_field_pass(parts: PreviewParts) -> FieldPass:
     settings as the preview), because the pass and the preview run in different threads.
     """
     words = FieldWords(PdfPagePreviewer(), PageBoxes(TesseractEngine(), parts.ocr_settings))
+    links = InvoiceLinker(parts.normalizer.normalize_for_search)
     return FieldPass(
         open_default_index,
         DocumentReaderRegistry((ContractReader(), InvoiceReader())),
         should_stop=stop_or_paused(open_default_index),
+        links=links,
         words=words,
     )
 

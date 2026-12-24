@@ -30,6 +30,10 @@ _INVOICES_IN_FOLDER = (
     "FROM invoices i JOIN files f ON f.id = i.file_id "
     "WHERE f.path LIKE ? ESCAPE '!' ORDER BY i.id"
 )
+_OPEN_IN_FOLDER = (
+    "SELECT f.path FROM invoices i JOIN files f ON f.id = i.file_id "
+    "WHERE f.path LIKE ? ESCAPE '!' AND i.pdf_link IN (?, ?)"
+)
 _PAGE_HAS_MATCH = (
     "SELECT 1 FROM pages_fts JOIN pages ON pages.id = pages_fts.rowid "
     "WHERE pages_fts MATCH ? AND pages.file_id = ? LIMIT 1"
@@ -100,3 +104,19 @@ def pdf_has_match(conn: sqlite3.Connection, file_id: int, match: str) -> bool:
     """True when some page of the file matches the FTS ``match`` expression (pages_fts)."""
     row = conn.execute(_PAGE_HAS_MATCH, (match, file_id)).fetchone()
     return row is not None
+
+
+def open_invoice_in_folder(conn: sqlite3.Connection, folder: Path) -> bool:
+    """True when an invoice whose XML is directly in ``folder`` has no PDF linked (none or several).
+
+    Such a folder may get a link from a scan whose text has just arrived (M15-T29). The rows are
+    read to the end, so no statement is left open on the connection.
+    """
+    cursor = conn.execute(
+        _OPEN_IN_FOLDER,
+        (_folder_pattern(folder), PdfLink.NONE.value, PdfLink.SEVERAL.value),
+    )
+    found = False
+    for row in cursor:
+        found = found or _is_in_folder(str(row[0]), folder)
+    return found

@@ -9,8 +9,10 @@ page text leaves this module except through the page tuples the field pass recei
 from __future__ import annotations
 
 import sqlite3
+from collections.abc import Iterator
+from pathlib import Path
 
-from docsearch.domain.enums import FileState, TextSource
+from docsearch.domain.enums import FileKind, FileState, TextSource
 from docsearch.fields.base import PageText
 from docsearch.text.normalize import to_nfc
 
@@ -74,3 +76,19 @@ def offline_file_exists(conn: sqlite3.Connection) -> bool:
         "SELECT EXISTS(SELECT 1 FROM files WHERE state = ?)", (FileState.OFFLINE.value,)
     ).fetchone()
     return bool(int(str(row[0])))
+
+
+_UNREAD_OCR_PDF_PATHS = (
+    f"SELECT f.path {UNREAD_FROM} AND f.kind = ? AND EXISTS "
+    "(SELECT 1 FROM pages p WHERE p.file_id = f.id AND p.source = ?) ORDER BY f.path"
+)
+
+
+def unread_ocr_pdf_paths(conn: sqlite3.Connection, rules_version: int) -> Iterator[Path]:
+    """Paths of the unread PDFs that have an OCR page: a scan whose text may now link an XML.
+
+    Streamed in path order; the rows are read as they are asked for (M15-T29).
+    """
+    params = (*unread_params(rules_version), FileKind.PDF.value, TextSource.OCR.value)
+    for row in conn.execute(_UNREAD_OCR_PDF_PATHS, params):
+        yield Path(str(row[0]))
