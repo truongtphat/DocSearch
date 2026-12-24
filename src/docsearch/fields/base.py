@@ -25,7 +25,8 @@ from docsearch.domain.document_fields import (
 
 # Raise this when any rule changes what is read, so stored records can be told apart.
 # 2: the contract reader reads wider layouts (M15-T20).
-RULES_VERSION: Final = 2
+# 3: a complete tax code is not joined with the next line (M15-T25).
+RULES_VERSION: Final = 3
 
 
 class FieldReaderError(DocSearchError):

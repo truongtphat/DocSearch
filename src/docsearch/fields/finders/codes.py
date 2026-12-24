@@ -4,7 +4,10 @@ A tax code is read through ``parse_tax_code``. A wrong check digit gives the dou
 ``check_digit_failed``; a personal ID (12 digits) gives ``personal_id``. The value is the
 canonical digits; ``raw`` is the code as written. A document number, such as "12/2026/HĐMB-ABC",
 is kept as written: it ends at two spaces, a comma, "ngày" or the line end, and must hold a digit.
-OCR letters are read as digits only through ``repair_digits``. Pure, no I/O. Never log text.
+OCR letters are read as digits only through ``repair_digits``. A complete code on the label's line
+is never joined with the next line (M15-T25). Known limit: a branch code cut exactly after its
+tenth digit ("5555555555" / "001") is read as the ten-digit code, the same as a code above an
+address. Pure, no I/O. Never log text.
 """
 
 from __future__ import annotations
@@ -67,10 +70,8 @@ def _with_next_line(text: str, start: int, end: int) -> int:
     return stop if re.match(r"\s*\d", text[line_break + 1 : stop]) else end
 
 
-def _tax_code_at(page: PageText, start: int, end: int) -> Found | None:
+def _first_code(page: PageText, start: int, end: int) -> Found | None:
     """The first tax code of a valid form in ``page.text[start:end]``, or None."""
-    limit = start + _CODE_WINDOW
-    end = min(_with_next_line(page.text, start, min(end, limit)), limit)
     text = page.text[start:end].replace("\n", " ")
     for match in _CANDIDATE_RE.finditer(fold(text)):
         if match.start() > _CODE_START_LIMIT:
@@ -80,6 +81,19 @@ def _tax_code_at(page: PageText, start: int, end: int) -> Found | None:
         if found is not None:
             return found
     return None
+
+
+def _tax_code_at(page: PageText, start: int, end: int) -> Found | None:
+    """A complete code on the label's line; only if there is none, one joined with the next line."""
+    limit = start + _CODE_WINDOW
+    line_end = min(end, limit)
+    found = _first_code(page, start, line_end)
+    if found is not None:
+        return found
+    joined_end = min(_with_next_line(page.text, start, line_end), limit)
+    if joined_end == line_end:
+        return None
+    return _first_code(page, start, joined_end)
 
 
 def _read_code(page: PageText, start: int, end: int) -> Found | None:

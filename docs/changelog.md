@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T25 Tax code joined with the next line · v0.63.1
+- What: a tax code that is complete on its line is read from that line alone. Before, an address starting with a number on the next line was joined to it: the result was a false branch code, a false personal ID or no tax code. A code cut at the line end is still read. Known limit: a branch code cut exactly after its tenth digit is read as the ten-digit code. The rules version is now 3, so the fields of every file are read again once; answers are kept unless the value they were about changed.
+- Files: `src/docsearch/fields/finders/codes.py`, `src/docsearch/fields/base.py`, tests.
+- Decisions: D-114, D-116.
+
 ## 2026-12-24 · M15-T23 Contracts page · v0.63.0
 - What: the Invoices tab has a switch Invoices | Contracts. Contracts shows filters, the list, totals per currency, paging, the Excel export and the chosen contract with every field, how sure it is, the page, the passage as written and the reasons. Confirm, Correct, Reject and Undo stay in view below the fields and work by mouse and by keyboard (C, E, R, U); a refused correction keeps the typed text. The totals line now says how many contracts have a value to check. The screenshot skill shows the new page.
 - Files: `src/docsearch/gui/views/contract*.py`, `documents_page.py`, `filter_fields.py`, `main_window.py`, both text catalogs, `docsearch-gui-screenshot`, tests.

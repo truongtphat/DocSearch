@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
 from docsearch.domain.document_fields import FieldLevel, RecordSource
 from docsearch.fields.base import PageText
 from docsearch.fields.certainty import judge
@@ -18,6 +20,7 @@ from docsearch.fields.finders.base import (
     CHECK_DIGIT_FAILED,
     DIGIT_REPAIRED,
     PERSONAL_ID,
+    SPACING_REPAIRED,
     Found,
 )
 from docsearch.text.tax_code import check_digit
@@ -76,6 +79,27 @@ def test_one_ocr_letter_in_a_code_is_repaired_with_a_doubt() -> None:
     assert (
         judge(items[0], source=RecordSource.TEXT, labelled=True, agrees=True)[0] is FieldLevel.CHECK
     )
+
+
+@pytest.mark.parametrize(
+    ("template", "value", "raw", "doubts"),
+    [
+        ("Mã số thuế: {code}\n123 Đường Mẫu", "{code}", "{code}", ()),
+        ("MST: {code}\n12 Đường Mẫu", "{code}", "{code}", ()),
+        ("MST: {code}\n1234 Đường Mẫu", "{code}", "{code}", ()),
+        ("MST: {code}-001\n12 Đường Mẫu", "{code}-001", "{code}-001", ()),
+        ("MST: {head}\n{mid} {tail} x", "{code}", "{head}\n{mid} {tail}", (SPACING_REPAIRED,)),
+    ],
+)
+def test_complete_code_is_not_joined_with_the_next_line(
+    template: str, value: str, raw: str, doubts: tuple[str, ...]
+) -> None:
+    code = _code(valid=True)
+    fill = {"code": code, "head": code[:4], "mid": code[4:7], "tail": code[7:]}
+    items = _codes(template.format(**fill))
+    assert [(item.value, item.raw, item.doubts) for item in items] == [
+        (value.format(**fill), raw.format(**fill), doubts)
+    ]
 
 
 def test_code_without_a_label_or_with_a_bad_form_gives_nothing() -> None:

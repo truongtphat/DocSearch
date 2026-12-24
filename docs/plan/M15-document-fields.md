@@ -157,6 +157,13 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** page tests; the M14 feature-map test passes with the new entries; screenshots (VI + EN, light and dark) reviewed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – Invoices | Contracts switch, contracts list with filters, totals, paging and export, the contract in full, answers by mouse and keyboard; two fix rounds; screenshots reviewed in VI and EN, light and dark → D-103, D-114, D-117
 
+- [x] **M15-T25 · Tax code joined with the next line**
+  - **Files:** `src/docsearch/fields/finders/codes.py`, `src/docsearch/fields/base.py`, tests
+  - **Depends on:** M15-T20
+  - **Do:** a tax code that is complete on its line is read from that line alone; the next line is added only when the line holds no complete code. Raise the rules version so stored fields are read again.
+  - **Done when:** an address with a number below a 10- or 13-digit code changes nothing; a code cut at the line end is still read; tuning recall unchanged; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-24 – a tax code complete on its line is no longer joined with a number on the next line; a code cut at the line end is still read; rules version 3, stored fields are read again once → D-114, D-116
+
 - [ ] **M15-T24 · Jump to the marked passage**
   - **Files:** `src/docsearch/services/preview*.py`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, tests
   - **Depends on:** M15-T23
@@ -219,7 +226,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T24
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T25
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
