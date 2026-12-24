@@ -24,12 +24,13 @@ Each milestone is done only when its gate task passes (skill `docsearch-mileston
 | M13 | E-invoice data and the Invoices view | [M13-einvoice-data.md](M13-einvoice-data.md) | In progress | Every e-invoice XML field read exactly on the synthetic set, broken invoices carry exactly the expected flags, unsafe XML refused with a reason; every real XML read or recorded; owner spot-check of 20 invoices; CLI = app for every invoice filter; JSON schema tested; speed budgets kept (D-085, D-086) |
 | M14 | Office-first UI refresh | [M14-office-ui.md](M14-office-ui.md) | Done (2026-12-23) | Every screen themed (light + dark), bundled fonts with fallback; results unchanged and the search explanation and match kinds identical in CLI and app; keyboard loop; screenshots at 100/125/150 % in both themes with no clipped diacritics; every current feature reachable; user guides and README demo updated (D-103) |
 | M15 | Contract and invoice fields from PDFs, scans and Word files | [M15-document-fields.md](M15-document-fields.md) | In progress | Field precision and recall targets on held-out layouts and on hand-checked real contracts; every value shows its page and how sure it is; no invoice counted twice; confirmed values survive a re-index; CLI = app (D-114) |
+| M23 | Lower memory use and a quieter indexer (runs after M15) | [M23-lower-memory.md](M23-lower-memory.md) | Not started | OCR peak at least 150 MB lower; at most 120 MB reserved after start (command line, MCP server, indexer); OCR accuracy kept, also under coloured stamps; copies keep their colours; at most 13 full passes in an idle hour; new scans still read at once |
 
 Status values: `Not started` · `In progress` · `Done (YYYY-MM-DD)`.
 
 Ideas written down but not scheduled: [backlog.md](backlog.md).
 
-Beyond M15 (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075, D-080, D-085, D-086 and D-103): M16 finance checks, M17 meaning-based search, M18 cited local AI assistant, M19 optional cloud AI behind a privacy gateway (also the default for agent apps with text access), M20 built-in finance agent, M21 small-team use and data exchange, M22 plugin ecosystem – see [../roadmap.md](../roadmap.md). Each milestone adds agent tools for what it builds. When one starts, create its milestone file here with tasks and gate, then briefs.
+M23 runs right after M15; its number is only the next free one. Beyond that (feature level only, planned in detail when started; renumbered by D-064, D-072, D-075, D-080, D-085, D-086 and D-103): M16 finance checks, M17 meaning-based search, M18 cited local AI assistant, M19 optional cloud AI behind a privacy gateway (also the default for agent apps with text access), M20 built-in finance agent, M21 small-team use and data exchange, M22 plugin ecosystem – see [../roadmap.md](../roadmap.md). Each milestone adds agent tools for what it builds. When one starts, create its milestone file here with tasks and gate, then briefs.
 
 ## How work runs (and resumes)
 
@@ -94,5 +95,6 @@ These block specific tasks. Tick when received.
 - [ ] Spot check of 20 real invoices against their PDFs (sheet prepared by M13-T13) – needed for the M13 gate (D-085)
 - [x] Confirm D-114 (M15: contracts before invoices, a switch in the Invoices tab, no line items) – blocks M15-T01 – done 2026-12-23
 - [ ] About 15 real contracts with their fields checked by hand (on a sheet made after M15-T08) – blocks M15-T16
+- [ ] Confirm the M23 plan (full check every 5 minutes instead of 30 seconds while folder watching works; Python stays) – blocks M23-T01
 - [ ] Review of the Vietnamese cloud-warning text for AI agents (M12-T06, D-086)
 - [x] An MCP agent app (e.g. Claude Desktop or Claude Code) on the owner's PC to connect at the M12 gate (D-086) – done 2026-12-16 with Claude Code

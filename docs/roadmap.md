@@ -24,7 +24,7 @@ Detailed, task-level plans exist only for the milestone being built (see [plan/R
 | --- | --- | --- | --- |
 | **1.0** | M0–M6 | Accurate offline search for PDF and Word, desktop app, installer | In planning |
 | **1.x** | M7–M12 | More formats and languages; a refreshed desktop app with an Overview tab; an installer that sets up what is missing; archive extraction; the installer built in GitHub CI; more search options and an AI-agent command; a local MCP tool server for AI agents with a cloud warning | M7–M12 done |
-| **2.0** | M13–M16 | From documents to finance data: e-invoices, invoice and contract fields, checks – in a calmer, office-first app | M14 done; M13 built, waiting for its check on real invoices |
+| **2.0** | M13–M16, M23 | From documents to finance data: e-invoices, invoice and contract fields, checks – in a calmer, office-first app | M14 done; M13 built, waiting for its check on real invoices |
 | **3.0** | M17–M19 | AI: meaning-based search, a cited local assistant, optional cloud AI behind a privacy gateway | Roadmap |
 | **4.0** | M20 | DocSearch for agents: a built-in finance agent on the M12 tool server, with the privacy gateway | Roadmap |
 | **5.0** | M21–M22 | Small-team use, accounting software exchange, plugin ecosystem | Roadmap |
@@ -51,6 +51,7 @@ Where each milestone stands. This table must match the build plan ([plan/README.
 | M13 | Exact data from Vietnamese e-invoices (the official XML): seller, buyer, tax codes, items, VAT and totals, checked by rules and linked to the PDF; a new Invoices tab and command with filters, totals and Excel export | In progress |
 | M14 | A calmer, office-first app: four tabs (Search, Invoices, Overview, Settings), one language at a time, light and dark themes, a line that shows what DocSearch searched for, page buttons in each result, a clearer AI-apps section and a three-step first run | Done (2026-12-23) |
 | M15 | Contract details (parties, value, dates, payment terms) and invoice details from PDFs, scans and Word files, each with its place on the page and how sure DocSearch is | In progress |
+| M23 | Lower memory use, mainly while reading scans, and a background indexer that rests when nothing changes; planned to follow M15 | Not started |
 
 ## 1.0 – Accurate offline search (M0–M6)
 
@@ -93,7 +94,7 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **No document text by default:** agents get file names, folders, pages and dates. Snippets and page text only for an agent app the user allows, after a second warning. Full paths are never sent. Document text is labelled as untrusted data, so instructions hidden in a document cannot make DocSearch do anything.
 - **Gate:** protocol tests, consent tests, canary leak tests (no hidden marker reaches an agent without text access), a prompt-injection corpus that causes no write, CLI = MCP parity, and a real agent app connected on the owner's PC.
 
-## 2.0 – From documents to finance data (M13–M16)
+## 2.0 – From documents to finance data (M13–M16, M23)
 
 **M13 · E-invoice data and the Invoices view (no AI, no OCR)** – planned in detail: [plan/M13-einvoice-data.md](plan/M13-einvoice-data.md) (D-085, D-086)
 - **Vietnamese e-invoices (hóa đơn điện tử):** read the official XML that comes with each e-invoice – exact seller, buyer, tax codes, form and serial, number, date, line items, VAT per rate, totals – 100% accurate because no OCR is involved. Link the XML to its PDF. Untrusted XML is parsed safely (no DTDs or entities).
@@ -114,6 +115,10 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **Then invoices without XML:** number, date, seller and buyer, tax codes, totals and VAT. Rule-based, with the same checks as M13. An invoice that has XML keeps its exact data and is never counted twice.
 - **Says how sure it is:** each field shows where it was found on the page; an uncertain one is shown for a person to confirm, never counted as certain.
 - **Accuracy gate:** precision and recall per field on test layouts not used while writing the rules, and on hand-checked real contracts.
+
+**M23 · Lower memory use and a quieter indexer** – planned in detail: [plan/M23-lower-memory.md](plan/M23-lower-memory.md); follows M15
+- **Lighter while reading scans:** less memory for each page, with the same reading accuracy, also on pages with coloured stamps; searchable copies keep their colours.
+- **Lighter at rest:** every DocSearch process reserves far less memory, and the indexer rests longer while folder watching works. New files are still noticed at once.
 
 **M16 · Everyday finance checks**
 - **Duplicate invoices:** same seller tax code + invoice number, or same amount/date/vendor.
