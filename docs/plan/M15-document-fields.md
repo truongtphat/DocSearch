@@ -187,12 +187,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the preview behaves as before; layout tests on one- and two-column pages and on a skewed scan; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – word boxes carry OCR confidence; layout helper finds the value beside or below a label on two-column, boxed, bilingual and skewed pages; 12 of 12 values right on 6 OCR scans of a fictional invoice; full check OK
 
-- [ ] **M15-T19 · Synthetic invoice layouts**
+- [x] **M15-T19 · Synthetic invoice layouts**
   - **Files:** `src/docsearch_testkit/invoice_layouts*.py`, CLI entry, tests
   - **Depends on:** M15-T02
   - **Do:** invoice PDFs and scans in real-world layouts (two columns, boxed, bilingual labels, label above value) from the M13 synthetic invoices, with the truth format of M15-T02 and the same tuning / held-out split; look-alikes (receipts, delivery notes, quotes). Split off M15-T02.
   - **Done when:** deterministic for a seed; at least 6 layout families, a third held out; text and truth agree in every PDF; the held-out guard covers them; hygiene test passes; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – 2026-12-24 – 8 tuning layouts with 5 wordings, 4 held-out, 4 gate, and look-alikes, as text PDFs and scans with their true values; contract set bytes unchanged; 1 fix round; full check OK
 
 - [ ] **M15-T13 · Invoice reader and checks**
   - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/services/field_pass.py`, tests

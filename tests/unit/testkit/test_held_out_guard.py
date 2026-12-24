@@ -15,6 +15,8 @@ from pathlib import Path
 
 from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.invoice_gate import GATE_INVOICES
+from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
 from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -24,17 +26,19 @@ GUARDED_FOLDERS: tuple[Path, ...] = (
 )
 ACCURACY_FOLDER = REPO_ROOT / "tests" / "accuracy"
 HELD_OUT_IDS: tuple[str, ...] = tuple(
-    family.name for family in (*HELD_OUT_CONTRACTS, *HELD_OUT_LOOK_ALIKES)
+    family.name for family in (*HELD_OUT_CONTRACTS, *HELD_OUT_LOOK_ALIKES, *HELD_OUT_INVOICES)
 )
-GATE_IDS: tuple[str, ...] = tuple(family.name for family in (*GATE_CONTRACTS, *GATE_LOOK_ALIKES))
+GATE_IDS: tuple[str, ...] = tuple(
+    family.name for family in (*GATE_CONTRACTS, *GATE_LOOK_ALIKES, *GATE_INVOICES)
+)
 FORBIDDEN = re.compile(
-    r"contract_held_out\w*|Split\.HELD_OUT|"
+    r"contract_held_out\w*|invoice_held_out\w*|Split\.HELD_OUT|"
     r"[\"'](?:" + "|".join(re.escape(name) for name in HELD_OUT_IDS) + r")[\"']"
 )
 # The gate (M15-T21) is also kept out of the accuracy tests: it is measured through its own
 # command. The held-out rule above does not apply to ``tests/accuracy``.
 GATE_FORBIDDEN = re.compile(
-    r"contract_gate\w*|Split\.GATE|"
+    r"contract_gate\w*|invoice_gate\w*|Split\.GATE|"
     r"[\"'](?:" + "|".join(re.escape(name) for name in GATE_IDS) + r")[\"']"
 )
 
@@ -134,3 +138,23 @@ def test_gate_guard_does_not_flag_held_out_split_names(tmp_path: Path) -> None:
     other = tmp_path / "held_out_only.py"
     other.write_text("from x import Split\nSPLIT = Split.HELD_OUT\n", encoding="utf-8")
     assert find_gate_mentions([tmp_path]) == []
+
+
+def test_guard_catches_the_invoice_held_out_module_and_family(tmp_path: Path) -> None:
+    by_module = tmp_path / "uses_invoice_held_out.py"
+    by_module.write_text(
+        "from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES\n", encoding="utf-8"
+    )
+    by_family = tmp_path / "uses_invoice_family.py"
+    by_family.write_text(f"FAMILY = {HELD_OUT_INVOICES[0].name!r}\n", encoding="utf-8")
+    assert set(find_held_out_mentions([tmp_path])) == {str(by_module), str(by_family)}
+
+
+def test_gate_guard_catches_the_invoice_gate_module_and_family(tmp_path: Path) -> None:
+    by_module = tmp_path / "uses_invoice_gate.py"
+    by_module.write_text(
+        "from docsearch_testkit.invoice_gate import GATE_INVOICES\n", encoding="utf-8"
+    )
+    by_family = tmp_path / "uses_invoice_gate_family.py"
+    by_family.write_text(f"FAMILY = {GATE_INVOICES[0].name!r}\n", encoding="utf-8")
+    assert set(find_gate_mentions([tmp_path])) == {str(by_module), str(by_family)}

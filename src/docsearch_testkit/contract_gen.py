@@ -25,8 +25,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
 
-import pymupdf
-
 from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
@@ -44,9 +42,9 @@ from docsearch_testkit.contract_wide_works import WIDE_CONTRACTS as WORKS_CONTRA
 from docsearch_testkit.docx_gen import write_simple_docx
 from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, write_fields
 from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
-from docsearch_testkit.pdf_bytes import save_pdf, text_pdf_bytes
-from docsearch_testkit.scan_gen import Profile, load_profiles, make_scanned_copy
-from docsearch_testkit.truth import TruthFile, TruthUnit, truth_path, write_truth
+from docsearch_testkit.pdf_bytes import text_pdf_bytes
+from docsearch_testkit.scan_copy import make_scan
+from docsearch_testkit.scan_gen import Profile, load_profiles
 
 DEFAULT_SEED: Final = 15
 DEFAULT_PROFILES: Final = ("clean_300", "office_scan")
@@ -128,8 +126,8 @@ def generate_contracts(
     Negative counts, unknown profiles and an empty profile list or split list raise
     ``ValueError``.
     """
-    _check_args(per_family, scans_per_family, scan_profiles, splits)
-    profiles = _profiles(scan_profiles)
+    check_args(per_family, scans_per_family, scan_profiles, splits)
+    profiles = load_scan_profiles(scan_profiles)
     out_dir.mkdir(parents=True, exist_ok=True)
     entries: list[ContractFile] = []
     for number, family in enumerate(ALL_FAMILIES):
@@ -139,11 +137,11 @@ def generate_contracts(
             profile = profiles[(number + n) % len(profiles)] if n < scans_per_family else None
             entries += _write_one(out_dir, family, seed, n, profile)
     files = tuple(sorted(entries, key=lambda item: item.path))
-    _write_set_file(out_dir / SET_FILE, seed, files)
+    write_set_file(out_dir / SET_FILE, seed, files)
     return ContractSet(root=out_dir, seed=seed, files=files)
 
 
-def _check_args(
+def check_args(
     per_family: int,
     scans_per_family: int,
     profiles: Sequence[str],
@@ -159,7 +157,7 @@ def _check_args(
         raise ValueError("at least one split is needed")
 
 
-def _profiles(names: Sequence[str]) -> list[Profile]:
+def load_scan_profiles(names: Sequence[str]) -> list[Profile]:
     catalog = load_profiles()
     for name in names:
         if name not in catalog:
@@ -189,29 +187,9 @@ def _write_one(
     if profile is not None:
         scan_doc = folder / SCAN_FOLDER / f"{stem}__{profile.name}.pdf"
         doc_seed = zlib.crc32(f"{seed}:{family.name}:{n}".encode())
-        _make_scan(pdf, scan_doc, layout, profile, doc_seed)
+        make_scan(pdf, scan_doc, _page_texts(layout), profile, doc_seed)
         written.append(_record(out_dir, scan_doc, draft, RecordSource.SCAN, pdf_fields))
     return written
-
-
-def _make_scan(pdf: Path, scan_doc: Path, layout: _Layout, profile: Profile, doc_seed: int) -> None:
-    """Scan ``pdf``; the scan helper needs a truth sidecar of the source, removed afterwards."""
-    units = tuple(
-        TruthUnit(number=number, text="\n".join(page))
-        for number, page in enumerate(_pages(layout), start=1)
-    )
-    write_truth(pdf, TruthFile(file=pdf.name, kind="pdf", units=units, seed=doc_seed))
-    try:
-        make_scanned_copy(pdf, scan_doc, profile, seed=doc_seed)
-    finally:
-        truth_path(pdf).unlink(missing_ok=True)
-        truth_path(scan_doc).unlink(missing_ok=True)
-    _drop_random_id(scan_doc)
-
-
-def _drop_random_id(path: Path) -> None:
-    """Rewrite a scan without PyMuPDF's random trailer ID, so the same seed gives the same bytes."""
-    path.write_bytes(save_pdf(pymupdf.open(str(path))))
 
 
 def _record(
@@ -268,6 +246,11 @@ def _field_page(layout: _Layout, item: DraftField) -> int:
     return line // LINES_PER_PAGE + 1
 
 
+def _page_texts(layout: _Layout) -> list[str]:
+    """The text of each page, lines joined by newlines (the truth of a scan)."""
+    return ["\n".join(page) for page in _pages(layout)]
+
+
 def _pages(layout: _Layout) -> list[list[str]]:
     return [
         list(layout.lines[start : start + LINES_PER_PAGE])
@@ -275,7 +258,7 @@ def _pages(layout: _Layout) -> list[list[str]]:
     ]
 
 
-def _write_set_file(path: Path, seed: int, files: Sequence[ContractFile]) -> None:
+def write_set_file(path: Path, seed: int, files: Sequence[ContractFile]) -> None:
     data = {
         "seed": seed,
         "files": [

@@ -11,6 +11,8 @@ Usage::
     python -m docsearch_testkit einvoices --out DIR [--seed 13] [--count 0]
     python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]
     python -m docsearch_testkit contracts --out DIR --gate [--seed 15] [--per-family 3]
+    python -m docsearch_testkit invoice-pdfs --out DIR [--seed 19] [--per-family 3] [--scans 1]
+    python -m docsearch_testkit invoice-pdfs --out DIR --gate [--seed 19] [--per-family 3]
 """
 
 from __future__ import annotations
@@ -31,6 +33,9 @@ from docsearch_testkit.einvoice_gen import generate_einvoices
 from docsearch_testkit.field_truth import Split
 from docsearch_testkit.golden_gen import build_golden
 from docsearch_testkit.harness_demo import as_expected, run_demo, summary_line
+from docsearch_testkit.invoice_gen import DEFAULT_SEED as INVOICE_SEED
+from docsearch_testkit.invoice_gen import DEFAULT_SPLITS as INVOICE_SPLITS
+from docsearch_testkit.invoice_gen import generate_invoices
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -77,6 +82,14 @@ def build_parser() -> argparse.ArgumentParser:
     contracts.add_argument("--scans", type=int, default=1, help="scanned documents per family")
     contracts.add_argument(
         "--gate", action="store_true", help="write the gate set only (M15-T21), not the others"
+    )
+    invoices = commands.add_parser("invoice-pdfs", help="generate the synthetic invoices (M15-T19)")
+    invoices.add_argument("--out", type=Path, required=True, help="output folder")
+    invoices.add_argument("--seed", type=int, default=INVOICE_SEED, help="random seed")
+    invoices.add_argument("--per-family", type=int, default=3, help="documents per family")
+    invoices.add_argument("--scans", type=int, default=1, help="scanned documents per family")
+    invoices.add_argument(
+        "--gate", action="store_true", help="write the invoice gate set only (M15-T19)"
     )
     return parser
 
@@ -175,6 +188,30 @@ def _contract_tally(result: ContractSet) -> tuple[int, int, int]:
     return tuning, len(contracts) - tuning, look
 
 
+def _run_invoice_pdfs(args: argparse.Namespace) -> int:
+    splits = (Split.GATE,) if args.gate else INVOICE_SPLITS
+    try:
+        result = generate_invoices(
+            args.out,
+            seed=args.seed,
+            per_family=args.per_family,
+            scans_per_family=args.scans,
+            splits=splits,
+        )
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    if args.gate:
+        print(f"generated {len(result.files)} gate files")
+        return 0
+    tuning, held, look = _contract_tally(result)
+    print(
+        f"generated {len(result.files)} files ({tuning} tuning, {held} held out, "
+        f"{look} look-alikes)"
+    )
+    return 0
+
+
 _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "a": _run_set_a,
     "scans": _run_scans,
@@ -184,6 +221,7 @@ _HANDLERS: dict[str, Callable[[argparse.Namespace], int]] = {
     "agents": _run_agents,
     "einvoices": _run_einvoices,
     "contracts": _run_contracts,
+    "invoice-pdfs": _run_invoice_pdfs,
 }
 
 

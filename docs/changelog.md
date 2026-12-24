@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T19 Synthetic invoices · v0.67.0
+- What: a seeded set of fictional invoices without XML, drawn as real pages (text PDF and scans), each with its true values beside it: 8 tuning layouts with 5 wordings, 4 held-out and 4 gate layouts, and papers that are not invoices (receipt, delivery note, quotation, payment request). The invoice reader (M15-T13) is written against the tuning layouts only; the guard test catches any use of the others. Command: `python -m docsearch_testkit invoice-pdfs`.
+- Files: `src/docsearch_testkit/invoice_*.py`, `scan_copy.py` (shared with the contract set, same bytes), `field_truth.py`, `__main__.py`, skill `docsearch-test-data`, tests.
+- Decisions: D-114, D-115.
+
 ## 2026-12-24 · M15-T12 Word boxes with confidence, and a layout helper · v0.66.0
 - What: a word box can carry the confidence of the OCR engine. A new helper turns the word boxes of a page into lines and cells and finds the value beside or below a label: pages with two columns, boxed tables, bilingual labels, several labels on one line, and scans skewed by up to 2 degrees. No reader uses it yet (M15-T13) and the preview is unchanged.
 - Files: `src/docsearch/fields/layout.py`, `layout_labels.py`, `finders/labels.py` (shared parts made public), `domain/preview.py`, `ocr/tesseract_engine.py`, tests.

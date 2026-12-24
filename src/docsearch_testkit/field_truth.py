@@ -37,6 +37,18 @@ CONTRACT_VALUE: Final = "contract_value"
 CURRENCY: Final = "currency"
 PAYMENT_TERMS: Final = "payment_terms"
 APPENDIX_OF: Final = "appendix_of"
+INVOICE_FORM: Final = "invoice_form"
+INVOICE_SERIAL: Final = "invoice_serial"
+INVOICE_NUMBER: Final = "invoice_number"
+ISSUE_DATE: Final = "issue_date"
+SELLER_NAME: Final = "seller_name"
+SELLER_TAX_CODE: Final = "seller_tax_code"
+BUYER_NAME: Final = "buyer_name"
+BUYER_TAX_CODE: Final = "buyer_tax_code"
+SUBTOTAL: Final = "subtotal"
+VAT_TOTAL: Final = "vat_total"
+TOTAL: Final = "total"
+AMOUNT_IN_WORDS: Final = "amount_in_words"
 
 # Field name -> value kind. The vocabulary is shared by every layout; add a name here first.
 FIELD_KINDS: Final[Mapping[str, str]] = MappingProxyType(
@@ -54,6 +66,18 @@ FIELD_KINDS: Final[Mapping[str, str]] = MappingProxyType(
         CURRENCY: "text",
         PAYMENT_TERMS: "text",
         APPENDIX_OF: "text",
+        INVOICE_FORM: "text",
+        INVOICE_SERIAL: "text",
+        INVOICE_NUMBER: "text",
+        ISSUE_DATE: "date",
+        SELLER_NAME: "text",
+        SELLER_TAX_CODE: "text",
+        BUYER_NAME: "text",
+        BUYER_TAX_CODE: "text",
+        SUBTOTAL: "decimal",
+        VAT_TOTAL: "decimal",
+        TOTAL: "decimal",
+        AMOUNT_IN_WORDS: "text",
     }
 )
 
