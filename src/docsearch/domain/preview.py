@@ -17,6 +17,8 @@ class WordBox:
     Attributes:
         text: The word as the page or the OCR engine gives it (original form, with accents).
         x0, y0, x1, y1: Corners of the word's rectangle in points.
+        confidence: OCR confidence of the word, 0-100; ``None`` when not measured (a text layer,
+            or an engine that cannot say). Added by M15-T12.
     """
 
     text: str
@@ -24,6 +26,7 @@ class WordBox:
     y0: float
     x1: float
     y1: float
+    confidence: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

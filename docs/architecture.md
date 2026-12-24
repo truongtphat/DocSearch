@@ -65,7 +65,9 @@ src/docsearch/
   fields/        base.py (DocumentReader protocol, DocumentReaderRegistry, PageText/DocumentText,
                  RULES_VERSION): a reader claims a document from its page text and reads its fields;
                  no claim or two claims give no record – M15-T04, D-114. matching.py (fold, contains_words
-                 with OCR-tolerant word matching), titles.py (title search on page 1: first kind line among
+                 with OCR-tolerant word matching), layout.py (M15-T12: word boxes to lines and cells),
+                 layout_labels.py (M15-T12: the value beside or below a label; no reader uses it yet),
+                 titles.py (title search on page 1: first kind line among
                  40 non-blank lines, noise skipped, body stops it), doc_type.py (is_contract: title kind,
                  supporting signs; "no" when in doubt). finders/ (M15-T05: after_label, find_dates,
                  find_amounts, find_amount_in_words, find_tax_codes, find_numbers, find_parties; each find

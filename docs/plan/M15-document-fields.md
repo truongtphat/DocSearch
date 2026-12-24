@@ -180,12 +180,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 ### Invoices without XML
 
-- [ ] **M15-T12 · Word boxes with confidence**
+- [x] **M15-T12 · Word boxes with confidence**
   - **Files:** `src/docsearch/domain/preview.py`, `src/docsearch/ocr/tesseract_engine.py`, `src/docsearch/fields/layout.py`, tests
   - **Depends on:** M15-T05
   - **Do:** an optional confidence on a word box, filled from the TSV that is already read; a layout helper that groups boxes into lines and columns and finds the value beside or below a label.
   - **Done when:** the preview behaves as before; layout tests on one- and two-column pages and on a skewed scan; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – word boxes carry OCR confidence; layout helper finds the value beside or below a label on two-column, boxed, bilingual and skewed pages; 12 of 12 values right on 6 OCR scans of a fictional invoice; full check OK
 
 - [ ] **M15-T19 · Synthetic invoice layouts**
   - **Files:** `src/docsearch_testkit/invoice_layouts*.py`, CLI entry, tests

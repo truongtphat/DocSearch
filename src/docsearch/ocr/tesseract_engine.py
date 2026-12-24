@@ -134,20 +134,26 @@ def _word_cells(tsv: str) -> Iterator[list[str]]:
         yield row
 
 
+def _confidence_cell(row: list[str]) -> float:
+    """The confidence of a word row (column 11) as written; -1 when Tesseract did not measure it."""
+    try:
+        return float(row[10])
+    except ValueError as exc:
+        raise OcrError("unexpected confidence in Tesseract output") from exc
+
+
 def _word_rows(tsv: str) -> Iterator[_Word]:
     for row in _word_cells(tsv):
-        try:
-            conf = float(row[10])
-        except ValueError as exc:
-            raise OcrError("unexpected confidence in Tesseract output") from exc
+        conf = _confidence_cell(row)
         yield _Word(block=row[2], paragraph=row[3], line=row[4], text=row[11], conf=conf)
 
 
 def word_boxes(tsv: str, dpi: int) -> tuple[WordBox, ...]:
-    """Word rectangles of Tesseract's TSV output in points (M5-T04).
+    """Word rectangles of Tesseract's TSV output in points (M5-T04), with their confidence.
 
     Tesseract gives pixels of the image it read, rendered at ``dpi``; a point is 1/72 inch, so
     each pixel is ``72 / dpi`` points. The page's own space starts at the top left, as Tesseract's.
+    A confidence of -1 (not measured) becomes ``None`` (M15-T12).
     """
     scale = POINTS_PER_INCH / dpi
     boxes: list[WordBox] = []
@@ -163,9 +169,15 @@ def word_boxes(tsv: str, dpi: int) -> tuple[WordBox, ...]:
                 y0=top * scale,
                 x1=(left + width) * scale,
                 y1=(top + height) * scale,
+                confidence=_measured(_confidence_cell(row)),
             )
         )
     return tuple(boxes)
+
+
+def _measured(conf: float) -> float | None:
+    """The confidence, or ``None`` when Tesseract did not measure it (the -1 of its output)."""
+    return conf if conf > MISSING_CONFIDENCE else None
 
 
 def _join_text(words: Sequence[_Word]) -> str:

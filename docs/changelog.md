@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T12 Word boxes with confidence, and a layout helper · v0.66.0
+- What: a word box can carry the confidence of the OCR engine. A new helper turns the word boxes of a page into lines and cells and finds the value beside or below a label: pages with two columns, boxed tables, bilingual labels, several labels on one line, and scans skewed by up to 2 degrees. No reader uses it yet (M15-T13) and the preview is unchanged.
+- Files: `src/docsearch/fields/layout.py`, `layout_labels.py`, `finders/labels.py` (shared parts made public), `domain/preview.py`, `ocr/tesseract_engine.py`, tests.
+- Measurements: on one fictional invoice page read with real OCR (level, 1.5 and 2 degrees, with and without boxes) all 12 labelled values were right each time.
+- Decisions: D-114.
+
 ## 2026-12-24 · M15-T26 The page beside the contract · v0.65.0
 - What: choosing a field on the Contracts screen shows its page on the right with the value marked; without a mark or a page the pane says why. The focus stays on the field list, so answers by key go on while pages load. While the pane is open the list hides Currency, Ends and Copies (the detail shows them), so the parties stay readable. The page drawing is now shared with the Search preview, where the current match in a text page is clearly visible again (a pale selection colour covered it).
 - Files: `src/docsearch/gui/widgets/page_canvas.py`, `gui/viewmodels/passage_vm.py`, `gui/views/passage_pane.py`, `contracts_page.py`, `contract_table.py`, `preview.py`, screenshot skill (contract pictures in `shot_contracts.py`), tests.
