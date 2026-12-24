@@ -12,6 +12,9 @@ screen, the scale part is left out at 100 %. Example: `vi-search-preview-word-da
 | `overview-lower` | The Overview scrolled to its last cards (M14-T15) |
 | `log-window` | The log window from the history card, synthetic log with a traceback (M13-T22) |
 | `invoices-detail` | The Invoices tab with its first flagged invoice selected |
+| `contracts` | The Invoices tab switched to Contracts, on fictional contracts, nothing selected (M15-T23) |
+| `contracts-detail` | Contracts with a contract selected that has a field to check |
+| `contracts-correction` | The same contract with a field chosen and its correction line open |
 | `settings-general`, `-folders`, `-scans`, `-agents`, `-it` | One picture per Settings section (M14-T16); two fictional agent apps are seeded for `-agents` |
 | `wizard-language`, `-folders`, `-start` | First-run wizard, one per page (M14-T18) |
 | `archives` | Extract archives dialog on its READY page (nothing is extracted) |

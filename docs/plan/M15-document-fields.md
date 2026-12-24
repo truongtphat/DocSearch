@@ -150,12 +150,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** view-model tests; CLI = app parity test; every field, state, reason and error has a text in both languages; `scripts/check.ps1` passes.
   - **Result:** 2026-12-24 – 2026-12-24 – contracts view models without Qt: filters, list, totals, copies, detail with the state of each field, answers one at a time, open and export; rows, order, totals and export equal the command in a parity test; every text in VI and EN → D-114, D-117
 
-- [ ] **M15-T23 · Contracts page**
+- [x] **M15-T23 · Contracts page**
   - **Files:** `src/docsearch/gui/views/`, `src/docsearch/gui/object_names.py`, tests
   - **Depends on:** M15-T11
   - **Do:** the Invoices | Contracts switch in the Invoices tab; list, filters, totals and detail; answers by mouse and keyboard.
   - **Done when:** page tests; the M14 feature-map test passes with the new entries; screenshots (VI + EN, light and dark) reviewed; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-24 – Invoices | Contracts switch, contracts list with filters, totals, paging and export, the contract in full, answers by mouse and keyboard; two fix rounds; screenshots reviewed in VI and EN, light and dark → D-103, D-114, D-117
 
 - [ ] **M15-T24 · Jump to the marked passage**
   - **Files:** `src/docsearch/services/preview*.py`, `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/views/`, tests

@@ -37,6 +37,12 @@ PREVIEW_WORD = "search-preview-word"
 ADVANCED_SCREEN = "search-advanced"  # the search tab with the Advanced panel open (M11-T14)
 HISTORY_SCREEN = "search-history"  # the ▾ history menu open on the search tab (M14-T26)
 INVOICE_DETAIL_SCREEN = "invoices-detail"  # the first flagged invoice selected (M13-T11)
+CONTRACTS_SCREEN = "contracts"  # the Contracts list, from the Invoices tab's switch (M15-T23)
+CONTRACT_DETAIL_SCREEN = "contracts-detail"  # a contract just selected, header in view (M15-T23)
+CONTRACT_CORRECTION_SCREEN = "contracts-correction"  # the lowest field chosen, correction open
+CONTRACT_FOLDER = "contracts"  # fictional contracts, read by the field pass (M15-T23)
+CONTRACT_SEED = 15
+CONTRACT_PER_FAMILY = 1
 OVERVIEW_LOWER_SCREEN = "overview-lower"  # the Overview scrolled to its last cards (M14-T15)
 LOG_WINDOW_SCREEN = (
     "log-window"  # the log window, from the Overview's history card, on a synthetic log (M13-T22)
@@ -47,6 +53,9 @@ SCREENS = (
     OVERVIEW_LOWER_SCREEN,
     LOG_WINDOW_SCREEN,
     INVOICE_DETAIL_SCREEN,
+    CONTRACTS_SCREEN,
+    CONTRACT_DETAIL_SCREEN,
+    CONTRACT_CORRECTION_SCREEN,
     *SETTINGS_SCREENS,
     *DIALOG_IDS,
     PREVIEW_PDF,

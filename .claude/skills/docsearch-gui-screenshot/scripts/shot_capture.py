@@ -12,9 +12,13 @@ from pathlib import Path
 
 from PySide6.QtCore import Qt, QThreadPool
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QMenu, QToolButton, QWidget
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMenu, QScrollArea, QToolButton, QWidget
 from shot_base import (
     ADVANCED_SCREEN,
+    CONTRACT_CORRECTION_SCREEN,
+    CONTRACT_DETAIL_SCREEN,
+    CONTRACTS_SCREEN,
     EINVOICE_FOLDER,
     HISTORY_SCREEN,
     INVOICE_DETAIL_SCREEN,
@@ -30,8 +34,11 @@ from shot_base import (
 
 from docsearch.common.errors import DocSearchError
 from docsearch.gui.container import GuiContainer
-from docsearch.gui.object_names import HISTORY_BUTTON
+from docsearch.gui.object_names import CONTRACT_FIELDS, HISTORY_BUTTON
 from docsearch.gui.viewmodels.preview_vm import PreviewViewModel
+from docsearch.gui.views.contract_table import TO_CHECK_COLUMN
+from docsearch.gui.views.contracts_page import ContractsPage
+from docsearch.gui.views.documents_page import SHOW_CONTRACTS, DocumentsPage
 from docsearch.gui.views.history_card import HistoryCard
 from docsearch.gui.views.invoice_table import FLAGS_COLUMN, InvoiceTableView
 from docsearch.gui.views.invoices_page import InvoicesPage
@@ -119,6 +126,91 @@ def _capture_invoice_detail(app: QApplication, window: MainWindow, shots: ShotSe
             return _save_grab(app, window, shots.out, name)
     print(f"NO-RESULT {name}")
     return False
+
+
+def _contracts_page(window: MainWindow) -> ContractsPage:
+    """The Contracts list, chosen with the switch of the Invoices tab; raises without one."""
+    documents = window.findChild(DocumentsPage)
+    if documents is None or documents.contracts is None:
+        raise DocSearchError("the window has no contracts page")
+    window.show_tab(TAB_INVOICES)
+    documents.show_list(SHOW_CONTRACTS)
+    return documents.contracts
+
+
+def _capture_contracts(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The Contracts list from the switch, as ``<lang>-contracts.png``."""
+    name = shots.name(CONTRACTS_SCREEN)
+    _contracts_page(window)
+    settle(app)
+    return _save_grab(app, window, shots.out, name)
+
+
+def _capture_contract_detail(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """A contract just selected, header in view, no field chosen: ``<lang>-contracts-detail``.
+
+    The row comes from the list's own model (its "To check" column) and the selection goes
+    through the table, so the detail loads the way it does for a user.
+    """
+    name = shots.name(CONTRACT_DETAIL_SCREEN)
+    page = _contracts_page(window)
+    settle(app)
+    row = _row_to_check(page)
+    if row is None:
+        print(f"NO-RESULT {name}")
+        return False
+    page.table.selectRow(row)
+    settle(app)
+    _detail_scroll(page).verticalScrollBar().setValue(0)
+    settle(app)
+    return _save_grab(app, window, shots.out, name)
+
+
+def _capture_contract_correction(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:
+    """The lowest field chosen by a click, correction open: ``<lang>-contracts-correction``.
+
+    The field is chosen with the mouse and the line is opened with the E key on the field list,
+    as a user would do it.
+    """
+    name = shots.name(CONTRACT_CORRECTION_SCREEN)
+    page = _contracts_page(window)
+    settle(app)
+    row = _row_to_check(page)
+    if row is None:
+        print(f"NO-RESULT {name}")
+        return False
+    page.table.selectRow(row)
+    settle(app)
+    rows = page.detail.field_rows()
+    if not rows:
+        print(f"NO-RESULT {name}")
+        return False
+    lowest = rows[-1]
+    QTest.mouseClick(lowest, Qt.MouseButton.LeftButton)
+    settle(app)
+    field_list = page.detail.findChild(QWidget, CONTRACT_FIELDS)
+    if field_list is None:
+        raise DocSearchError("the contract detail has no field list")
+    QTest.keyClick(field_list, Qt.Key.Key_E)
+    settle(app)
+    return _save_grab(app, window, shots.out, name)
+
+
+def _detail_scroll(page: ContractsPage) -> QScrollArea:
+    """The scroll area above the answer bar of the contract detail."""
+    scroll = page.detail.findChild(QScrollArea)
+    if scroll is None:
+        raise DocSearchError("the contract detail has no scroll area")
+    return scroll
+
+
+def _row_to_check(page: ContractsPage) -> int | None:
+    """The first row of the list whose "To check" column is not empty."""
+    model = page.table.model()
+    for row in range(model.rowCount()):
+        if model.data(model.index(row, TO_CHECK_COLUMN)):
+            return row
+    return None
 
 
 def _capture_overview_lower(app: QApplication, window: MainWindow, shots: ShotSet) -> bool:

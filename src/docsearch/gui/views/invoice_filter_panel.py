@@ -4,7 +4,7 @@ The row (always visible) has seller, buyer and tax code, "only invoices with pro
 "More filters" toggle. The folded panel has the totals, the issue dates, the quick period, the
 currency, the sort order and Reset. A change builds the new state from the view model's filters
 (``dataclasses.replace``) and hands it to ``set_filters``. Text edits apply on Enter or after
-``DEBOUNCE_MS`` without typing (one single-shot timer), never per key. A refused value shows its
+``DEBOUNCE_MS`` without typing (see ``filter_fields``), never per key. A refused value shows its
 catalog message under the panel; the typed text stays in its field.
 """
 
@@ -14,7 +14,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any, Final
 
-from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -46,11 +45,12 @@ from docsearch.gui.views.advanced_rows import (
     period_key,
     signals_blocked,
 )
+from docsearch.gui.views.filter_fields import DEBOUNCE_MS, FilterFields
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.polish import set_properties
 
-DEBOUNCE_MS: Final = 400
-FIELD_MIN_PX: Final = 60
+__all__ = ["DEBOUNCE_MS", "InvoiceFilterPanel"]
+
 ANY_PERIOD_KEY: Final = "advanced.period_any"
 SORT_ORDER: Final = tuple(InvoiceSort)
 SORT_KEYS: Final = {
@@ -100,12 +100,8 @@ class InvoiceFilterPanel(QWidget):
         self._vm = vm
         self._catalog = catalog
         self._before_change = before_change
-        self._dirty: set[str] = set()
-        self._timer = QTimer(self)
-        self._timer.setSingleShot(True)
-        self._timer.setInterval(DEBOUNCE_MS)
-        self._timer.timeout.connect(self._apply)
-        self._edits: dict[str, QLineEdit] = {}
+        self._fields = FilterFields(self, self._apply_texts)
+        self._edits: dict[str, QLineEdit] = self._fields.edits
         self._texts: list[tuple[QLabel, str]] = []
         self._focus: list[QWidget] = []
         self._build_row()
@@ -124,11 +120,7 @@ class InvoiceFilterPanel(QWidget):
     def _field(self, name: str, key: str) -> tuple[QLabel, QLineEdit]:
         """A label and a line edit for state field ``name``; the edit applies on Enter or later."""
         label = self._label(key)
-        edit = QLineEdit(self)
-        edit.setMinimumWidth(FIELD_MIN_PX)
-        edit.textEdited.connect(lambda _text, name=name: self._typed(name))
-        edit.returnPressed.connect(self._apply_now)
-        self._edits[name] = edit
+        edit = self._fields.edit(name)
         self._focus.append(edit)
         return label, edit
 
@@ -226,20 +218,13 @@ class InvoiceFilterPanel(QWidget):
         keeps its text; combos and the flag box are set without firing their signals."""
         state = self._vm.filters
         for name in self._edits:
-            self._show_text(name, str(getattr(state, name)))
+            self._fields.show(name, str(getattr(state, name)))
         with signals_blocked(self._flagged, self._period, self._sort):
             self._flagged.setChecked(state.flagged_only)
             self._period.setCurrentIndex(_period_index(state.period))
             self._sort.setCurrentIndex(SORT_ORDER.index(state.sort))
         self._more.setText(self._more_text())
         self._show_error()
-
-    def _show_text(self, name: str, value: str) -> None:
-        """Set a text field to the state, unless the user is typing in it (its edit is pending)."""
-        edit = self._edits[name]
-        if name in self._dirty or edit.hasFocus() or edit.text() == value:
-            return
-        edit.setText(value)
 
     def _more_text(self) -> str:
         key = "invoices.fewer_filters" if self._more.isChecked() else "invoices.more_filters"
@@ -255,19 +240,9 @@ class InvoiceFilterPanel(QWidget):
         self._panel.setVisible(checked)
         self._more.setText(self._more_text())
 
-    def _typed(self, name: str) -> None:
-        """A key went into a text field: remember it, and apply after the debounce."""
-        self._dirty.add(name)
-        self._timer.start()
-
-    def _apply_now(self) -> None:
-        self._timer.stop()
-        self._apply()
-
-    def _apply(self) -> None:
+    def _apply_texts(self, texts: dict[str, str]) -> None:
         """Every text field as typed goes to the view model; the other fields are kept."""
-        self._dirty.clear()
-        self._changed(**{name: edit.text() for name, edit in self._edits.items()})
+        self._changed(**texts)
 
     def _changed(self, **fields: Any) -> None:
         if self._before_change is not None:
@@ -275,8 +250,7 @@ class InvoiceFilterPanel(QWidget):
         self._vm.set_filters(replace(self._vm.filters, **fields))
 
     def _on_reset(self) -> None:
-        self._timer.stop()
-        self._dirty.clear()
+        self._fields.drop_pending()
         if self._before_change is not None:
             self._before_change()
         self._vm.reset_filters()
@@ -288,6 +262,6 @@ class InvoiceFilterPanel(QWidget):
 
     def dispose(self) -> None:
         """Stop the debounce timer and stop listening to the view model and the catalog."""
-        self._timer.stop()
+        self._fields.stop()
         self._unsubscribe_vm()
         self._unsubscribe_texts()

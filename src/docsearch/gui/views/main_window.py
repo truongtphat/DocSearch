@@ -20,6 +20,7 @@ from docsearch.gui.actions import ActionsViewModel
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.activity_vm import ActivityViewModel
 from docsearch.gui.viewmodels.agents_vm import AgentsViewModel
+from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.folder_pane_vm import FolderPaneWiring
 from docsearch.gui.viewmodels.folders_vm import FoldersViewModel
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
@@ -32,7 +33,7 @@ from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.settings_vm import SettingsViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.viewmodels.summary_vm import SummaryViewModel
-from docsearch.gui.views.invoices_page import InvoicesPage
+from docsearch.gui.views.documents_page import DocumentsPage
 from docsearch.gui.views.overview_page import OverviewPage
 from docsearch.gui.views.search_page import SearchPage
 from docsearch.gui.views.settings_it import ItSources
@@ -91,6 +92,7 @@ class MainWindow(QMainWindow):
         folder_pane: FolderPaneWiring | None = None,
         agents: AgentsViewModel | None = None,
         invoices: InvoicesViewModel | None = None,
+        contracts: ContractsViewModel | None = None,
         log: LogViewModel | None = None,
         on_save_logs: Callable[[], None] | None = None,
         settings_factory: Callable[[], SettingsViewModel] | None = None,
@@ -106,7 +108,7 @@ class MainWindow(QMainWindow):
         self._hotkey_text = hotkey_text
         self._on_problems_opened = on_problems_opened
         self._open_archives = open_archives
-        self._invoices_page: InvoicesPage | None = None
+        self._invoices_page: DocumentsPage | None = None
         self._overview_page: OverviewPage | None = None
         self._settings_page: SettingsPage | None = None
         self._pages: dict[str, QWidget] = {}
@@ -135,7 +137,8 @@ class MainWindow(QMainWindow):
         self.add_page(TAB_SEARCH, "tab.search", self.search_page)
         if invoices is not None:
             # The list is read the first time the tab is shown (M13-T11), not at start-up.
-            self._invoices_page = InvoicesPage(invoices, catalog, parent=self)
+            # The Contracts screen (M15-T23) is the same tab, reached by the switch on its top.
+            self._invoices_page = DocumentsPage(invoices, catalog, contracts=contracts, parent=self)
             self.add_page(TAB_INVOICES, "tab.invoices", self._invoices_page)
         if overview is not None:
             self._overview_page = OverviewPage(

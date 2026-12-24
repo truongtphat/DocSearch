@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-24 · M15-T23 Contracts page · v0.63.0
+- What: the Invoices tab has a switch Invoices | Contracts. Contracts shows filters, the list, totals per currency, paging, the Excel export and the chosen contract with every field, how sure it is, the page, the passage as written and the reasons. Confirm, Correct, Reject and Undo stay in view below the fields and work by mouse and by keyboard (C, E, R, U); a refused correction keeps the typed text. The totals line now says how many contracts have a value to check. The screenshot skill shows the new page.
+- Files: `src/docsearch/gui/views/contract*.py`, `documents_page.py`, `filter_fields.py`, `main_window.py`, both text catalogs, `docsearch-gui-screenshot`, tests.
+- Decisions: D-103, D-114, D-117.
+
 ## 2026-12-24 · M15-T11 Contracts view models · v0.62.0
 - What: everything the contracts screen needs, without the screen itself: filters, one page of the list, totals, copies, one contract with the state of every field, confirm / correct / reject / undo, open and export. Rows, order, totals and export are compared with the command line in a test. A refused answer has a stable code, so the app can show its own Vietnamese or English text; the command prints the same messages as before.
 - Files: `src/docsearch/gui/viewmodels/contract*.py`, `typed_filters.py`, `src/docsearch/common/errors.py`, `src/docsearch/services/field_answers.py`, `field_values.py`, both text catalogs, tests.

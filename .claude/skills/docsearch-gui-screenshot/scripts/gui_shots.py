@@ -66,6 +66,9 @@ from shot_base import (
 )
 from shot_capture import (
     _capture_advanced,
+    _capture_contract_correction,
+    _capture_contract_detail,
+    _capture_contracts,
     _capture_history,
     _capture_invoice_detail,
     _capture_log_window,
@@ -81,9 +84,11 @@ from shot_capture import (
     settle,
 )
 from shot_corpus import (
+    build_contracts,
     build_corpus,
     log_fixture_lines,
     queue_scanned_pages,
+    read_contract_fields,
     seed_agent_apps,
     write_log_fixture,
     write_sample_archive,
@@ -198,11 +203,13 @@ def run_shots(
     _quiet_library_logs()
     docs = work / "docs"
     words = build_corpus(work, docs)
+    build_contracts(docs)
     theme = "dark" if dark else "light"
     settings = Settings(roots=(docs,), ui_language=lang, theme=theme)
     config_file = work / "config.toml"
     write_settings(settings, config_file)
     IndexingService(settings).run(RunKind.MANUAL)
+    read_contract_fields()
     queue_scanned_pages()
     write_sample_archive(docs)
     write_log_fixture(work / "data" / LOGS_DIR_NAME, date.today())
@@ -220,6 +227,9 @@ def run_shots(
     settle(app)
     results = [_capture_tab(app, window, shots, tab) for tab in TAB_IDS]
     results.append(_capture_invoice_detail(app, window, shots))
+    results.append(_capture_contracts(app, window, shots))
+    results.append(_capture_contract_detail(app, window, shots))
+    results.append(_capture_contract_correction(app, window, shots))
     results.append(_capture_overview_lower(app, window, shots))
     results.append(_capture_log_window(app, window, shots))
     results.extend(_capture_settings_sections(app, window, gui, shots))

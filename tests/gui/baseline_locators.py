@@ -111,6 +111,7 @@ ROW_ARCHIVES: Final = "Archives dialog"
 ROW_WIZARD: Final = "First-run wizard: folders, start"
 ROW_TRAY: Final = "Tray icon, `Ctrl+Alt+F` hot key, notifications"
 ROW_INVOICES: Final = "Invoices tab (M13)"
+ROW_CONTRACTS: Final = "Contracts screen (M15): switch, filters, list, answers"
 
 _TABS: Final = {
     "tab.search": names.TAB_SEARCH_BUTTON,
@@ -263,6 +264,32 @@ ACTIONS: dict[str, ActionLocator] = {
     "invoices.export": ActionLocator("window", names.INVOICE_EXPORT, ROW_INVOICES),
     "invoices.prev": ActionLocator("window", names.INVOICE_PREV, ROW_INVOICES),
     "invoices.next": ActionLocator("window", names.INVOICE_NEXT, ROW_INVOICES),
+    "documents.switch": ActionLocator("window", names.DOCUMENT_SWITCH, ROW_CONTRACTS),
+    "documents.switch_invoices": ActionLocator(
+        "window", names.DOCUMENT_SWITCH_INVOICES, ROW_CONTRACTS
+    ),
+    "documents.switch_contracts": ActionLocator(
+        "window", names.DOCUMENT_SWITCH_CONTRACTS, ROW_CONTRACTS
+    ),
+    "contracts.table": ActionLocator("window", names.CONTRACT_TABLE, ROW_CONTRACTS),
+    "contracts.party": ActionLocator("window", names.CONTRACT_FILTER_PARTY, ROW_CONTRACTS),
+    "contracts.tax_code": ActionLocator("window", names.CONTRACT_FILTER_TAX_CODE, ROW_CONTRACTS),
+    "contracts.needs_checking": ActionLocator(
+        "window", names.CONTRACT_NEEDS_CHECKING, ROW_CONTRACTS
+    ),
+    "contracts.more_filters": ActionLocator("window", names.CONTRACT_MORE_FILTERS, ROW_CONTRACTS),
+    "contracts.reset": ActionLocator("window", names.CONTRACT_RESET, ROW_CONTRACTS),
+    "contracts.export": ActionLocator("window", names.CONTRACT_EXPORT, ROW_CONTRACTS),
+    "contracts.prev": ActionLocator("window", names.CONTRACT_PREV, ROW_CONTRACTS),
+    "contracts.next": ActionLocator("window", names.CONTRACT_NEXT, ROW_CONTRACTS),
+    "contracts.open_file": ActionLocator("window", names.CONTRACT_OPEN_FILE, ROW_CONTRACTS),
+    "contracts.show_folder": ActionLocator("window", names.CONTRACT_SHOW_FOLDER, ROW_CONTRACTS),
+    "contracts.fields": ActionLocator("window", names.CONTRACT_FIELDS, ROW_CONTRACTS),
+    "contracts.confirm": ActionLocator("window", names.CONTRACT_CONFIRM, ROW_CONTRACTS),
+    "contracts.correct": ActionLocator("window", names.CONTRACT_CORRECT, ROW_CONTRACTS),
+    "contracts.reject": ActionLocator("window", names.CONTRACT_REJECT, ROW_CONTRACTS),
+    "contracts.undo": ActionLocator("window", names.CONTRACT_UNDO, ROW_CONTRACTS),
+    "contracts.correction": ActionLocator("window", names.CONTRACT_CORRECTION, ROW_CONTRACTS),
 }
 
 

@@ -1,0 +1,89 @@
+"""The header card of the contract detail (M15-T23): one card with the title, one row with the file
+name (its full path as tooltip), the source and the buttons Open file and Show in folder, and the
+copies as one muted line "Copies: path" (one path per line), shown only when there are copies.
+
+The header draws the view it is given (:class:`ContractDetailView`) and keeps it, so a language
+change redraws it. Every visible text comes from the catalog.
+"""
+
+from __future__ import annotations
+
+from typing import Final
+
+from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+
+from docsearch.gui.i18n import Catalog
+from docsearch.gui.object_names import CONTRACT_OPEN_FILE, CONTRACT_SHOW_FOLDER, named
+from docsearch.gui.theme import TOKENS
+from docsearch.gui.viewmodels.contract_views import ContractDetailView
+from docsearch.gui.views.contract_field_rows import labelled, wrapping_label
+from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.card import Card
+from docsearch.gui.widgets.polish import set_properties
+
+COPIES_SEPARATOR: Final = "\n"
+
+
+class ContractHeader(QWidget):
+    """The title, the file row and the copies of the chosen contract, in one card."""
+
+    def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._catalog = catalog
+        self._view: ContractDetailView | None = None
+        self._title = wrapping_label(self)
+        self._title.setProperty("role", "title")
+        self._file = wrapping_label(self)
+        self._source = QLabel(self)
+        self._copies = wrapping_label(self)
+        set_properties(self._copies, {"role": "muted"})
+        self.open_file_button = named(
+            ActionButton(variant=Variant.PRIMARY, parent=self), CONTRACT_OPEN_FILE
+        )
+        self.folder_button = named(
+            ActionButton(variant=Variant.SECONDARY, parent=self), CONTRACT_SHOW_FOLDER
+        )
+        card = Card("", self)
+        card.body().addWidget(self._title)
+        card.body().addLayout(self._file_row())
+        card.body().addWidget(self._copies)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(0, 0, 0, 0)
+        outer.setSpacing(TOKENS.gap)
+        outer.addWidget(card)
+        self.apply_texts()
+
+    def _file_row(self) -> QHBoxLayout:
+        row = QHBoxLayout()
+        row.addWidget(self._file, 1)
+        row.addWidget(self._source)
+        row.addWidget(self.open_file_button)
+        row.addWidget(self.folder_button)
+        return row
+
+    # --- texts and drawing -----------------------------------------------------------------
+    def apply_texts(self) -> None:
+        """The button texts; then the contract shown, if any, is drawn in the language now set."""
+        self.open_file_button.setText(self._catalog.t("contracts.open_file"))
+        self.folder_button.setText(self._catalog.t("contracts.show_folder"))
+        if self._view is not None:
+            self._draw(self._view)
+
+    def show_contract(self, view: ContractDetailView) -> None:
+        """Show ``view`` (the chosen contract) and keep it for a language change."""
+        self._view = view
+        self._draw(view)
+
+    def _draw(self, view: ContractDetailView) -> None:
+        catalog = self._catalog
+        self._title.setText(
+            catalog.t("contracts.detail_title", number=view.number_text, title=view.title_text)
+        )
+        self._file.setText(view.file_name)
+        self._file.setToolTip(view.path)
+        self._source.setText(
+            labelled(catalog.t("contracts.label_source"), catalog.t(view.source_key))
+        )
+        self._copies.setVisible(bool(view.copies))
+        copies = COPIES_SEPARATOR.join(view.copies)
+        self._copies.setText(labelled(catalog.t("contracts.label_copies"), copies))

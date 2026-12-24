@@ -46,13 +46,13 @@ PDF_COLUMN: Final = 7
 # The seller and buyer names take the spare width; the other columns fit their text.
 STRETCH_COLUMNS: Final = (2, 3)
 PDF_MARK: Final = "✓"  # check mark: a linked PDF
-_ALIGN_RIGHT: Final = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-_ALIGN_LEFT: Final = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+ALIGN_RIGHT: Final = int(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+ALIGN_LEFT: Final = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 
 
-def _header_align(right: bool) -> int:
+def header_align(right: bool) -> int:
     """A header sits over its column: right over a number, left over text."""
-    return _ALIGN_RIGHT if right else _ALIGN_LEFT
+    return ALIGN_RIGHT if right else ALIGN_LEFT
 
 
 def totals_text(catalog: Catalog, totals: Sequence[TotalsRow]) -> str:
@@ -130,7 +130,7 @@ class InvoiceListModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.ToolTipRole:
             return self._tooltip(row, column)
         if role == Qt.ItemDataRole.TextAlignmentRole and column == TOTAL_COLUMN:
-            return _ALIGN_RIGHT
+            return ALIGN_RIGHT
         if role == Qt.ItemDataRole.ForegroundRole and column == FLAGS_COLUMN and row.flag_count:
             return QBrush(QColor(TOKENS.danger))
         return None
@@ -145,7 +145,7 @@ class InvoiceListModel(QAbstractTableModel):
         if orientation != Qt.Orientation.Horizontal:
             return None
         if role == Qt.ItemDataRole.TextAlignmentRole:
-            return _header_align(section == TOTAL_COLUMN)
+            return header_align(section == TOTAL_COLUMN)
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         return self._catalog.t(LIST_COLUMN_KEYS[section])
@@ -208,7 +208,7 @@ class RowsModel(QAbstractTableModel):
         if role == Qt.ItemDataRole.DisplayRole:
             return self._rows[index.row()][index.column()]
         if role == Qt.ItemDataRole.TextAlignmentRole and index.column() in self._right:
-            return _ALIGN_RIGHT
+            return ALIGN_RIGHT
         return None
 
     def headerData(  # noqa: N802 - Qt name
@@ -221,7 +221,7 @@ class RowsModel(QAbstractTableModel):
         if orientation != Qt.Orientation.Horizontal:
             return None
         if role == Qt.ItemDataRole.TextAlignmentRole:
-            return _header_align(section in self._right)
+            return header_align(section in self._right)
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         return self._catalog.t(self._header_keys[section])
