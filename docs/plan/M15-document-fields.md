@@ -292,7 +292,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the cause is the readers' low priority while other programs use the whole processor, not a locked index; the test now counts pages taken after the indexer's end and catches a reader that goes on; first version: 15 of 15 runs, then one error in 3 busy runs (a second 5 s wait, fixed); final version: 5 of 5 busy and 3 of 3 normal runs; CHECK OK: 14164 tests before that last wait was raised, the affected part run again: OK
 
-- [ ] **M15-T16 · Real-document measurement and speed**
+- [ ] **M15-T16 · Real-document measurement and speed** _(blocked: waits for the owner's checked contract sheet)_
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
   - **Depends on:** M15-T14, M15-T20
   - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
