@@ -95,6 +95,7 @@ class MainWindow(QMainWindow):
         invoices: InvoicesViewModel | None = None,
         contracts: ContractsViewModel | None = None,
         passage: PassageViewModel | None = None,
+        invoice_passage: PassageViewModel | None = None,
         log: LogViewModel | None = None,
         on_save_logs: Callable[[], None] | None = None,
         settings_factory: Callable[[], SettingsViewModel] | None = None,
@@ -140,7 +141,12 @@ class MainWindow(QMainWindow):
         if invoices is not None:
             # Read on the first show (M13-T11). The Contracts screen (M15-T23) is its switch.
             self._invoices_page = DocumentsPage(
-                invoices, catalog, contracts=contracts, passage=passage, parent=self
+                invoices,
+                catalog,
+                contracts=contracts,
+                passage=passage,
+                invoice_passage=invoice_passage,
+                parent=self,
             )
             self.add_page(TAB_INVOICES, "tab.invoices", self._invoices_page)
         if overview is not None:

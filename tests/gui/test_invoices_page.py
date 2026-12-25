@@ -26,12 +26,19 @@ from docsearch.gui.i18n import Catalog
 from docsearch.gui.indexer_process import IndexerProcess
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.background import Runner
+from docsearch.gui.viewmodels.contracts_vm import ContractsViewModel
 from docsearch.gui.viewmodels.invoice_filters import InvoiceFilterState
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
+from docsearch.gui.viewmodels.passage_vm import PassageViewModel
 from docsearch.gui.viewmodels.search_vm import SearchViewModel
 from docsearch.gui.viewmodels.shell_vm import ShellViewModel
 from docsearch.gui.views.invoice_filter_panel import InvoiceFilterPanel
-from docsearch.gui.views.invoice_table import FLAGS_COLUMN
+from docsearch.gui.views.invoice_table import (
+    DATE_COLUMN,
+    FLAGS_COLUMN,
+    PDF_COLUMN,
+    SELLER_COLUMN,
+)
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.main_window import TAB_INVOICES, MainWindow
 from docsearch.services.daemon import DaemonState
@@ -149,11 +156,11 @@ def test_rows_show_badges_pdf_mark_and_totals_line(qtbot: QtBot) -> None:
     page, _vm, _opener = _page(qtbot, source)
     model = page.table.model()
     assert model.rowCount() == 2
-    assert model.data(model.index(0, 6)) == "!"
-    assert model.data(model.index(1, 6)) == ""
-    assert model.data(model.index(0, 7)) == "✓"
-    assert model.data(model.index(1, 7)) == ""
-    assert model.data(model.index(0, 2)) == "Seller Alpha"
+    assert model.data(model.index(0, FLAGS_COLUMN)) == "!"
+    assert model.data(model.index(1, FLAGS_COLUMN)) == ""
+    assert model.data(model.index(0, PDF_COLUMN)) == "✓"
+    assert model.data(model.index(1, PDF_COLUMN)) == ""
+    assert model.data(model.index(0, SELLER_COLUMN)) == "Seller Alpha"
     assert page.totals_label.isHidden() is False
     expected = english_catalog().t(
         "invoices.totals",
@@ -451,7 +458,7 @@ def test_switching_language_redraws_texts_and_keeps_selection_and_typed_text(
     try:
         assert page.export_button.text() == catalog.t("invoices.export")
         assert page.export_button.text() != "Export to Excel…"
-        header = page.table.model().headerData(0, Qt.Orientation.Horizontal)
+        header = page.table.model().headerData(DATE_COLUMN, Qt.Orientation.Horizontal)
         assert header == catalog.t("invoices.col_date")
         assert edit.text() == "Alp"
         assert [index.row() for index in page.table.selectionModel().selectedRows()] == [0]
@@ -508,8 +515,18 @@ def test_no_label_shows_a_raw_catalog_key(qtbot: QtBot) -> None:
 # --- main window ------------------------------------------------------------------------------
 
 
-def _window(qtbot: QtBot, source: FakeInvoiceSource) -> tuple[MainWindow, InvoicesViewModel]:
+def _window(
+    qtbot: QtBot,
+    source: FakeInvoiceSource,
+    *,
+    passage: PassageViewModel | None = None,
+    page_size: int = PAGE_SIZE,
+    contracts: ContractsViewModel | None = None,
+    vietnamese: bool = False,
+) -> tuple[MainWindow, InvoicesViewModel]:
     text = english_catalog()
+    if vietnamese:
+        text.set_language("vi")
     search = SearchViewModel(
         service=FakeSearchService(),
         status=FakeStatusSource(),
@@ -526,9 +543,11 @@ def _window(qtbot: QtBot, source: FakeInvoiceSource) -> tuple[MainWindow, Invoic
     )
     shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
     vm = InvoicesViewModel(
-        source, FakeAnswers(), FakeOpener(), text, runner=sync_runner, page_size=PAGE_SIZE
+        source, FakeAnswers(), FakeOpener(), text, runner=sync_runner, page_size=page_size
     )
-    window = MainWindow(search, shell, text, invoices=vm)
+    window = MainWindow(
+        search, shell, text, invoices=vm, invoice_passage=passage, contracts=contracts
+    )
     qtbot.addWidget(window)
     window.show()
     return window, vm

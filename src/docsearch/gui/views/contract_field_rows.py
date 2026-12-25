@@ -18,7 +18,7 @@ from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
-from docsearch.gui.object_names import CONTRACT_FIELDS, named
+from docsearch.gui.object_names import named
 from docsearch.gui.theme.tokens import active_tokens
 from docsearch.gui.viewmodels.contract_ports import FieldKey
 from docsearch.gui.viewmodels.contract_views import FieldView
@@ -165,10 +165,18 @@ class FieldList(QWidget):
     move_requested = Signal(int)
     answer_requested = Signal(str)
 
-    def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
+    def __init__(
+        self,
+        catalog: Catalog,
+        *,
+        object_name: str,
+        a11y_key: str,
+        parent: QWidget | None = None,
+    ) -> None:
         super().__init__(parent)
-        named(self, CONTRACT_FIELDS)
+        named(self, object_name)
         self._catalog = catalog
+        self._a11y_key = a11y_key
         self.apply_texts()
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._column = QVBoxLayout(self)
@@ -178,7 +186,7 @@ class FieldList(QWidget):
 
     def apply_texts(self) -> None:
         """The accessible name of the list, in the language now set."""
-        self.setAccessibleName(self._catalog.t("contracts.a11y_fields"))
+        self.setAccessibleName(self._catalog.t(self._a11y_key))
 
     def set_rows(self, rows: list[FieldRow]) -> None:
         """Replace the rows; the old ones are removed and deleted."""

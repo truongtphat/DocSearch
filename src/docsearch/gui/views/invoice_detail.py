@@ -34,7 +34,7 @@ from docsearch.gui.viewmodels.invoice_views import (
     PartyView,
 )
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
-from docsearch.gui.views.invoice_table import RowsModel
+from docsearch.gui.views.invoice_rows_model import RowsModel
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.card import Card
 from docsearch.gui.widgets.pill import StatusPill, Tone

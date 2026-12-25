@@ -327,12 +327,13 @@ def test_default_query_has_no_filters_and_first_page() -> None:
     assert (query.sort, query.offset, query.limit) == (InvoiceSort.DATE_DESC, 0, 2)
 
 
-def test_default_filters_list_only_the_xml_invoices() -> None:
+def test_default_filters_list_every_source() -> None:
+    # M15-T36: the default sources are all three (XML, PDF and scan), as the command's default.
     source = FakeInvoiceSource(FIVE)
     vm, _ = make_vm(source)
     vm.refresh()
-    assert source.sources_read[-1] == frozenset({InvoiceSource.XML})
-    assert InvoiceFilterState().sources == frozenset({InvoiceSource.XML})
+    assert source.sources_read[-1] == frozenset(InvoiceSource)
+    assert InvoiceFilterState().sources == frozenset(InvoiceSource)
 
 
 @pytest.mark.parametrize(

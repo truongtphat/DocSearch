@@ -103,6 +103,7 @@ from shot_dialogs import (
     _capture_settings_sections,
     _capture_wizard,
 )
+from shot_invoices import _capture_invoice_pictures
 
 from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import ENV_DATA_DIR, LOGS_DIR_NAME
@@ -234,6 +235,7 @@ def run_shots(
     results.append(_capture_contract_detail(app, window, shots))
     results.append(_capture_contract_correction(app, window, shots))
     results.append(_capture_contract_word(app, window, gui, shots))
+    results.extend(_capture_invoice_pictures(app, window, shots))
     results.append(_capture_overview_lower(app, window, shots))
     results.append(_capture_log_window(app, window, shots))
     results.extend(_capture_settings_sections(app, window, gui, shots))

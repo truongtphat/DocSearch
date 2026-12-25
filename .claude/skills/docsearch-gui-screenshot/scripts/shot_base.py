@@ -44,6 +44,14 @@ CONTRACT_WORD_SCREEN = "contracts-word"  # a Word contract whose page is shown a
 CONTRACT_FOLDER = "contracts"  # fictional contracts, read by the field pass (M15-T23)
 CONTRACT_SEED = 15
 CONTRACT_PER_FAMILY = 1
+INVOICE_FOLDER = "invoices"  # fictional PDF invoices, indexed with the corpus (M15-T36)
+INVOICE_SEED = 19
+INVOICE_PER_FAMILY = 1
+INVOICE_LIST_SCREEN = "invoices-mixed"  # the list of XML, PDF and scan invoices (M15-T36)
+INVOICE_RECORD_OPEN_SCREEN = "invoices-record-open"  # a PDF invoice selected, no field chosen
+INVOICE_RECORD_SCREEN = "invoices-record"  # a PDF invoice with a field to check, its page beside
+INVOICE_RECORD_CORRECTION_SCREEN = "invoices-record-correction"  # the same, correction open
+TESSDATA_ENV = "TESSDATA_PREFIX"  # when set, the scanned invoice is made (OCR can read it)
 OVERVIEW_LOWER_SCREEN = "overview-lower"  # the Overview scrolled to its last cards (M14-T15)
 LOG_WINDOW_SCREEN = (
     "log-window"  # the log window, from the Overview's history card, on a synthetic log (M13-T22)
@@ -58,6 +66,10 @@ SCREENS = (
     CONTRACT_DETAIL_SCREEN,
     CONTRACT_CORRECTION_SCREEN,
     CONTRACT_WORD_SCREEN,
+    INVOICE_LIST_SCREEN,
+    INVOICE_RECORD_OPEN_SCREEN,
+    INVOICE_RECORD_SCREEN,
+    INVOICE_RECORD_CORRECTION_SCREEN,
     *SETTINGS_SCREENS,
     *DIALOG_IDS,
     PREVIEW_PDF,

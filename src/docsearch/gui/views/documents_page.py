@@ -78,6 +78,7 @@ class DocumentsPage(QWidget):
         *,
         contracts: ContractsViewModel | None = None,
         passage: PassageViewModel | None = None,
+        invoice_passage: PassageViewModel | None = None,
         choose_file: ChooseFile | None = None,
         choose_contract_file: ChooseFile | None = None,
         parent: QWidget | None = None,
@@ -92,7 +93,10 @@ class DocumentsPage(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         if contracts is not None:
             self._build_switch(column)
-        self.invoices = InvoicesPage(invoices, catalog, choose_file=choose_file, parent=self)
+        # The invoices have their own page view model: the page of the Contracts is not theirs.
+        self.invoices = InvoicesPage(
+            invoices, catalog, choose_file=choose_file, passage=invoice_passage, parent=self
+        )
         self._pages[SHOW_INVOICES] = self.invoices
         self._stack.addWidget(self.invoices)
         self.contracts: ContractsPage | None = None

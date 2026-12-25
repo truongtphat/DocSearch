@@ -1,7 +1,8 @@
 """CLI and app parity for the invoices list (M13-T12).
 
 ``docsearch invoices list --json`` and ``InvoicesViewModel`` read the same synthetic e-invoice set
-through the same ``InvoiceListService`` (XML source only, M15-T34). Every case is given once as
+through the same ``InvoiceListService`` (the XML source, M15-T34; the untouched filters list every
+source, M15-T36). Every case is given once as
 command-line arguments and once as the view model's filter state. For each case the ordered refs,
 the total count, the totals
 per currency and the empty result (exit 5 in the CLI, no rows in the view) must agree.
@@ -30,6 +31,7 @@ from docsearch.cli.commands.invoices_filters import SortChoice
 from docsearch.cli.output import ExitCode
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.domain.invoice import InvoiceSort
+from docsearch.domain.invoice_list import InvoiceSource
 from docsearch.domain.search_spec import Period
 from docsearch.gui.viewmodels.invoice_filters import InvoiceFilterState
 from docsearch.gui.viewmodels.invoices_vm import PAGE_SIZE, InvoicesViewModel
@@ -47,6 +49,11 @@ NOW = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
 NO_SUCH_SELLER = "no such seller in the set"
 
 
+def _xml_only(**fields: Any) -> InvoiceFilterState:
+    """The state of a case that lists the XML source alone (``sources={XML}``)."""
+    return InvoiceFilterState(sources=frozenset({InvoiceSource.XML}), **fields)
+
+
 @dataclass(frozen=True, slots=True)
 class Case:
     """One comparison: the CLI arguments, the view model state, and the page to read.
@@ -62,6 +69,8 @@ class Case:
     page: int = 0
     period: Period | None = None
     sort: SortChoice | None = None
+    # The source options of the command: XML only, as the first parity check had it (M15-T36).
+    source_cli: tuple[str, ...] = ("--source", "xml")
 
 
 @dataclass(frozen=True, slots=True)
@@ -134,7 +143,7 @@ def _period_case(period: Period) -> Case:
     return Case(
         name=f"period-{period.value}",
         cli=("--period", period.value),
-        state=InvoiceFilterState(period=period),
+        state=_xml_only(period=period),
         period=period,
     )
 
@@ -143,7 +152,7 @@ def _sort_case(choice: SortChoice, sort: InvoiceSort) -> Case:
     return Case(
         name=f"sort-{choice.value}",
         cli=("--sort", choice.value),
-        state=InvoiceFilterState(sort=sort),
+        state=_xml_only(sort=sort),
         sort=choice,
     )
 
@@ -183,37 +192,38 @@ def build_cases(truth: tuple[Truth, ...]) -> tuple[Case, ...]:
     low, high = f"{totals[2]:f}", f"{totals[-3]:f}"
     day_from, day_to = dates[2].isoformat(), dates[-3].isoformat()
     return (
-        Case("no-filter", (), InvoiceFilterState()),
-        Case("seller", ("--seller", seller), InvoiceFilterState(seller=seller)),
-        Case("buyer", ("--buyer", buyer), InvoiceFilterState(buyer=buyer)),
-        Case("tax-code", ("--tax-code", taxed), InvoiceFilterState(tax_code=taxed)),
-        Case("minimum", ("--min", low), InvoiceFilterState(total_min=low)),
-        Case("maximum", ("--max", high), InvoiceFilterState(total_max=high)),
+        Case("no-filter", (), _xml_only()),
+        Case("untouched", (), InvoiceFilterState(), source_cli=()),
+        Case("seller", ("--seller", seller), _xml_only(seller=seller)),
+        Case("buyer", ("--buyer", buyer), _xml_only(buyer=buyer)),
+        Case("tax-code", ("--tax-code", taxed), _xml_only(tax_code=taxed)),
+        Case("minimum", ("--min", low), _xml_only(total_min=low)),
+        Case("maximum", ("--max", high), _xml_only(total_max=high)),
         Case(
             "both-amounts",
             ("--min", low, "--max", high),
-            InvoiceFilterState(total_min=low, total_max=high),
+            _xml_only(total_min=low, total_max=high),
         ),
         *PERIOD_CASES,
-        Case("date-from", ("--from", day_from), InvoiceFilterState(date_from=day_from)),
-        Case("date-to", ("--to", day_to), InvoiceFilterState(date_to=day_to)),
+        Case("date-from", ("--from", day_from), _xml_only(date_from=day_from)),
+        Case("date-to", ("--to", day_to), _xml_only(date_to=day_to)),
         Case(
             "dates-both",
             ("--from", day_from, "--to", day_to),
-            InvoiceFilterState(date_from=day_from, date_to=day_to),
+            _xml_only(date_from=day_from, date_to=day_to),
         ),
-        Case("flagged", ("--flagged",), InvoiceFilterState(flagged_only=True)),
-        Case("currency", ("--currency", currency), InvoiceFilterState(currency=currency)),
+        Case("flagged", ("--flagged",), _xml_only(flagged_only=True)),
+        Case("currency", ("--currency", currency), _xml_only(currency=currency)),
         *SORT_CASES,
         Case(
             "matches-nothing",
             ("--seller", NO_SUCH_SELLER),
-            InvoiceFilterState(seller=NO_SUCH_SELLER),
+            _xml_only(seller=NO_SUCH_SELLER),
         ),
         Case(
             "page-two-of-two",
             ("--limit", "2", "--offset", "2"),
-            InvoiceFilterState(),
+            _xml_only(),
             size=2,
             page=1,
         ),
@@ -227,9 +237,9 @@ def cases(truth: tuple[Truth, ...]) -> tuple[Case, ...]:
 
 def _cli_outcome(runner: CliRunner, case: Case) -> tuple[Outcome, int]:
     """The ``--json`` list of the case, and its exit code."""
-    # The app lists XML invoices only until M15-T34 (D-119 covers PDFs there), so the parity check
-    # asks the command for the XML source alone; the mixed list is tested in tests/cli.
-    result = runner.invoke(app, ["--json", "invoices", "list", "--source", "xml", *case.cli])
+    # The XML cases ask the command for the XML source alone and name ``sources={XML}`` in their
+    # state; the case ``untouched`` gives no source option at all (every source, M15-T36).
+    result = runner.invoke(app, ["--json", "invoices", "list", *case.source_cli, *case.cli])
     payload: dict[str, Any] = json.loads(result.stdout)
     refs = tuple(str(row["ref"]) for row in payload["invoices"])
     totals = tuple(_cli_totals_text(line) for line in payload["totals"])

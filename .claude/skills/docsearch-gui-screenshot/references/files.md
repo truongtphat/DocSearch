@@ -16,6 +16,10 @@ screen, the scale part is left out at 100 %. Example: `vi-search-preview-word-da
 | `contracts-detail` | Contracts with a contract selected and its field to check chosen; its page is beside the list, the passage marked (M15-T26) |
 | `contracts-correction` | The same field chosen, its correction line open, the page beside it (M15-T26) |
 | `contracts-word` | A Word contract with its field chosen, its page shown as text with the note (M15-T26). Word cannot lay files out for this picture only (`shot_contracts.py`, the text fallback), so the picture is the same on any PC |
+| `invoices-mixed` | The Invoices list with XML, PDF and scan invoices together: the Source, To check and Copies columns, the ` ?` mark of an unsettled total, the totals lines (M15-T36). Fictional invoices from `shot_corpus.py` (`build_invoices`, `shot_invoices.py`) |
+| `invoices-record-open` | A PDF invoice selected in the list, no field chosen; the header and the first field are whole at 1366 x 768 (M15-T36) |
+| `invoices-record` | A PDF invoice with a field to check chosen by a click, its page beside the fields (M15-T36). The list scrolls to the chosen field, so the header may be out of view |
+| `invoices-record-correction` | The same record with the correction line open after the E key (M15-T36) |
 | `settings-general`, `-folders`, `-scans`, `-agents`, `-it` | One picture per Settings section (M14-T16); two fictional agent apps are seeded for `-agents` |
 | `wizard-language`, `-folders`, `-start` | First-run wizard, one per page (M14-T18) |
 | `archives` | Extract archives dialog on its READY page (nothing is extracted) |

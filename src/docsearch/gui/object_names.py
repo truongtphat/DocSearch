@@ -181,6 +181,21 @@ INVOICE_MORE_FILTERS: Final = "invoice-more-filters"
 INVOICE_RESET: Final = "invoice-reset"
 INVOICE_PREV: Final = "invoice-prev"
 INVOICE_NEXT: Final = "invoice-next"
+# The filters of the list (M15-T36): the check box beside the problems, the three source boxes.
+INVOICE_NEEDS_CHECKING: Final = "invoice-needs-checking"
+INVOICE_SOURCE_XML: Final = "invoice-source-xml"
+INVOICE_SOURCE_PDF: Final = "invoice-source-pdf"
+INVOICE_SOURCE_SCAN: Final = "invoice-source-scan"
+# The detail of a PDF or scan record (M15-T36): its header, its fields and its answers.
+INVOICE_OPEN_FILE: Final = "invoice-open-file"
+INVOICE_SHOW_FOLDER: Final = "invoice-show-folder"
+INVOICE_RECORD_FIELDS: Final = "invoice-record-fields"
+INVOICE_RECORD_CONFIRM: Final = "invoice-record-confirm"
+INVOICE_RECORD_CORRECT: Final = "invoice-record-correct"
+INVOICE_RECORD_REJECT: Final = "invoice-record-reject"
+INVOICE_RECORD_UNDO: Final = "invoice-record-undo"
+INVOICE_RECORD_CORRECTION: Final = "invoice-record-correction"
+INVOICE_PASSAGE_PANE: Final = "invoice-passage-pane"
 
 # --- the Invoices tab's switch to the Contracts screen (M15-T23) ----------------------------
 DOCUMENT_SWITCH: Final = "document-switch"

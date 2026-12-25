@@ -10,21 +10,25 @@ from __future__ import annotations
 
 from typing import Final
 
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import CONTRACT_OPEN_FILE, CONTRACT_SHOW_FOLDER, named
 from docsearch.gui.theme import TOKENS
 from docsearch.gui.viewmodels.contract_views import ContractDetailView
 from docsearch.gui.views.contract_field_rows import labelled, wrapping_label
+from docsearch.gui.views.record_pane_types import RecordHeader
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.card import Card
+from docsearch.gui.widgets.flow_layout import FlowLayout
+from docsearch.gui.widgets.name_label import NameLabel
 from docsearch.gui.widgets.polish import set_properties
+from docsearch.gui.widgets.text_wrap import COPY_BREAK_EVERY, breakable
 
 COPIES_SEPARATOR: Final = "\n"
 
 
-class ContractHeader(QWidget):
+class ContractHeader(RecordHeader[ContractDetailView]):
     """The title, the file row and the copies of the chosen contract, in one card."""
 
     def __init__(self, catalog: Catalog, parent: QWidget | None = None) -> None:
@@ -33,10 +37,12 @@ class ContractHeader(QWidget):
         self._view: ContractDetailView | None = None
         self._title = wrapping_label(self)
         self._title.setProperty("role", "title")
-        self._file = wrapping_label(self)
+        self._file = NameLabel(self)
         self._source = QLabel(self)
         self._copies = wrapping_label(self)
         set_properties(self._copies, {"role": "muted"})
+        # A copy's path takes the width of the pane at most: it wraps, never widens the pane.
+        self._copies.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.open_file_button = named(
             ActionButton(variant=Variant.PRIMARY, parent=self), CONTRACT_OPEN_FILE
         )
@@ -53,9 +59,10 @@ class ContractHeader(QWidget):
         outer.addWidget(card)
         self.apply_texts()
 
-    def _file_row(self) -> QHBoxLayout:
-        row = QHBoxLayout()
-        row.addWidget(self._file, 1)
+    def _file_row(self) -> FlowLayout:
+        """The file name, the source and the two file buttons; they wrap when the pane is narrow."""
+        row = FlowLayout()
+        row.addWidget(self._file)
         row.addWidget(self._source)
         row.addWidget(self.open_file_button)
         row.addWidget(self.folder_button)
@@ -69,7 +76,7 @@ class ContractHeader(QWidget):
         if self._view is not None:
             self._draw(self._view)
 
-    def show_contract(self, view: ContractDetailView) -> None:
+    def show_view(self, view: ContractDetailView) -> None:
         """Show ``view`` (the chosen contract) and keep it for a language change."""
         self._view = view
         self._draw(view)
@@ -79,11 +86,14 @@ class ContractHeader(QWidget):
         self._title.setText(
             catalog.t("contracts.detail_title", number=view.number_text, title=view.title_text)
         )
-        self._file.setText(view.file_name)
+        self._file.setText(breakable(view.file_name))
         self._file.setToolTip(view.path)
         self._source.setText(
             labelled(catalog.t("contracts.label_source"), catalog.t(view.source_key))
         )
         self._copies.setVisible(bool(view.copies))
-        copies = COPIES_SEPARATOR.join(view.copies)
+        self._copies.setToolTip(COPIES_SEPARATOR.join(view.copies))
+        copies = COPIES_SEPARATOR.join(
+            breakable(path, every=COPY_BREAK_EVERY) for path in view.copies
+        )
         self._copies.setText(labelled(catalog.t("contracts.label_copies"), copies))

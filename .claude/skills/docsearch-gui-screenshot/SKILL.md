@@ -25,7 +25,9 @@ Requires venv: the project venv (`.venv`; the `windows` Qt platform, so fonts re
 4. Look at the PNGs in `--out` with the Read tool: fonts, layout, texts. Check the `-dark` and `-125`/`-150`
    pictures too; a light patch in dark mode is a theme bug. Which file is which: [references/files.md](references/files.md).
 5. Gate checks: run `--lang vi`, `--lang en` and `--lang vi --dark`; for the preview look at
-   `*-search-preview-*.png`; for the Advanced panel `*-search.png` and `*-search-advanced.png`.
+   `*-search-preview-*.png`; for the Advanced panel `*-search.png` and `*-search-advanced.png`. For the invoices: `*-invoices-mixed.png`, `*-invoices-record-open.png`,
+   `*-invoices-record.png`, `*-invoices-record-correction.png`. The scanned invoice is made only
+   when `TESSDATA_PREFIX` is set.
 
 Never share the PNGs outside the project: result rows show the path of the temp folder
 (`reports/screens/work-...`). These pictures

@@ -3,9 +3,9 @@
 Amounts and dates are read with the same rules as the ``invoices`` CLI: a plain decimal such as
 ``1000`` or ``1000.50``, and a real day written ``YYYY-MM-DD``. An empty text means no filter. A
 refused value raises :class:`FilterRefusedError` with the catalog key of the message; nothing runs.
-The sources to list default to the XML invoices (M15-T34): ``DEFAULT_SOURCES`` is the one place to
-change that. The checks of typed values are in ``typed_filters`` (M15-T11), shared with the
-contracts view.
+The sources to list default to all three: XML invoices, PDF files and scans (``ALL_SOURCES``, the
+same as the ``invoices`` command without a ``--source`` option, M15-T36). The checks of typed
+values are in ``typed_filters`` (M15-T11), shared with the contracts view.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from docsearch.domain.invoice import InvoiceSort
-from docsearch.domain.invoice_list import InvoiceListQuery, InvoiceSource
+from docsearch.domain.invoice_list import ALL_SOURCES, InvoiceListQuery, InvoiceSource
 from docsearch.domain.invoice_query import InvoiceQuery
 from docsearch.domain.search_spec import Period
 from docsearch.gui.viewmodels.typed_filters import (
@@ -28,10 +28,8 @@ ERROR_AMOUNT: Final = "invoices.error_amount"
 ERROR_DATE: Final = "invoices.error_date"
 ERROR_RANGE: Final = "invoices.error_range"
 ERROR_SOURCES: Final = "invoices.error_sources"
-DEFAULT_SOURCES: Final[frozenset[InvoiceSource]] = frozenset({InvoiceSource.XML})
-
 __all__ = [
-    "DEFAULT_SOURCES",
+    "ALL_SOURCES",
     "ERROR_AMOUNT",
     "ERROR_DATE",
     "ERROR_RANGE",
@@ -57,7 +55,7 @@ class InvoiceFilterState:
     flagged_only: bool = False
     currency: str = ""
     sort: InvoiceSort = InvoiceSort.DATE_DESC
-    sources: frozenset[InvoiceSource] = DEFAULT_SOURCES
+    sources: frozenset[InvoiceSource] = ALL_SOURCES
     needs_checking: bool = False
 
 

@@ -991,3 +991,14 @@ Template:
   - Export: the present columns keep their place; Source, Settled, To check, Copies and File follow, and the sheet Fields is added only when the file holds invoices read from PDFs.
   - Rejected: renumbering both kinds into one range (numbers people noted would change).
 - **Consequences:** scripts that read `invoices list --json` must accept `null` values, or ask for `--source xml`. Until M15-T36 the app lists XML invoices only (M15-T34 prepares its view model).
+
+## D-122 · The Invoices screen with a record open
+- **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-119, D-121.
+- **Context:** with PDF invoices the list has up to five lines of totals. On a 1366 x 768 screen, the list, the totals, the fields, the answers and the page do not fit together.
+- **Decision:**
+  - The list shows all sources by default, the same as the command; boxes choose XML, PDF or scan.
+  - While an invoice read from a PDF or scan is open with its page, the totals are hidden and come back when it is closed. The list keeps at least 3 whole rows, or 2 while a value is being corrected.
+  - The record opens with its header and its first field whole.
+  - Contracts and invoices share one pane for fields and answers, so both work with the same keys.
+  - Rejected: a second window for the page (staff would lose the place in the list), smaller text.
+- **Consequences:** to read the totals, close the open PDF invoice. The Contracts screen still shows its totals with a contract open.

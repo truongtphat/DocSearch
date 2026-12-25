@@ -54,6 +54,8 @@ class PassagePane(QWidget):
         catalog: Catalog,
         request: PassageRequest,
         parent: QWidget | None = None,
+        *,
+        object_name: str = PASSAGE_PANE,
     ) -> None:
         super().__init__(parent)
         self._vm = vm
@@ -64,7 +66,7 @@ class PassagePane(QWidget):
         self._timer.setSingleShot(True)
         self._timer.setInterval(PASSAGE_DELAY_MS)
         self._timer.timeout.connect(self._load)
-        named(self, PASSAGE_PANE)
+        named(self, object_name)
         self._card = Card("", self)
         self._line = QLabel(self)
         self._line.setWordWrap(True)

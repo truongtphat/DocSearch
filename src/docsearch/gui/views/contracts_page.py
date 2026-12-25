@@ -31,21 +31,14 @@ from docsearch.gui.views.contract_table import (
     totals_text,
 )
 from docsearch.gui.views.invoice_layout import chain_focus, filter_card, list_card, paging_row
+from docsearch.gui.views.page_pane_layout import beside_pane, default_split
 from docsearch.gui.views.passage_pane import PassagePane
 from docsearch.gui.widgets.buttons import ActionButton, Variant
 from docsearch.gui.widgets.polish import set_properties
 
 LIST_STRETCH: Final = 1  # the list and the detail take the same height (about half each)
 DETAIL_STRETCH: Final = 1
-PAGE_STRETCH: Final = 2  # the list and the detail take 3 parts of the width, the page 2
-LIST_WIDTH_STRETCH: Final = 3
 ChooseFile = Callable[[QWidget], Path | None]
-
-
-def default_split(total: int) -> list[int]:
-    """The widths of the list (left) and the page pane (right): 3 parts to 2 of ``total``."""
-    left = total * LIST_WIDTH_STRETCH // (LIST_WIDTH_STRETCH + PAGE_STRETCH)
-    return [left, total - left]
 
 
 def ask_export_target(parent: QWidget, catalog: Catalog) -> Path | None:
@@ -143,13 +136,7 @@ class ContractsPage(QWidget):
         """The list and the detail, and the page pane beside them when there is one (M15-T26)."""
         if self.pane is None:
             return left
-        row = QSplitter(Qt.Orientation.Horizontal, self)
-        row.addWidget(left)
-        row.addWidget(self.pane)
-        row.setStretchFactor(0, LIST_WIDTH_STRETCH)
-        row.setStretchFactor(1, PAGE_STRETCH)
-        row.setCollapsible(0, False)
-        row.setCollapsible(1, False)
+        row = beside_pane(left, self.pane, self)
         self._columns = row
         return row
 

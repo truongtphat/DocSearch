@@ -97,6 +97,8 @@ class GuiContainer:
     contracts: ContractsViewModel
     # The page beside a chosen contract (M15-T26): its view model, built without reading the index.
     passage: PassageViewModel
+    # The page beside a PDF or scan invoice (M15-T36): its own view model, built the same way.
+    invoice_passage: PassageViewModel
     log: LogViewModel
     log_bundle: LogBundleViewModel
     alerts: AlertService
@@ -167,6 +169,7 @@ def build_gui_container(
     invoices = build_invoices_view_model(container, catalog)
     contracts = build_contracts_view_model(container, catalog)
     passage = build_passage_view_model(container)
+    invoice_passage = build_passage_view_model(container)
     log = LogViewModel(
         container.logs,
         catalog,
@@ -192,6 +195,7 @@ def build_gui_container(
         invoices=invoices,
         contracts=contracts,
         passage=passage,
+        invoice_passage=invoice_passage,
         log=log,
         log_bundle=log_bundle,
         alerts=AlertService(),

@@ -6,6 +6,7 @@ scanned pages, the log file, the agent apps and the sample ZIP. No user folder i
 
 from __future__ import annotations
 
+import os
 import shutil
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,9 @@ from shot_base import (
     DOCX_COUNT,
     EINVOICE_FOLDER,
     EINVOICE_SEED,
+    INVOICE_FOLDER,
+    INVOICE_PER_FAMILY,
+    INVOICE_SEED,
     LOG_PID,
     MIN_WORD_CHARS,
     SAMPLE_ARCHIVE_FOLDER,
@@ -32,6 +36,7 @@ from shot_base import (
     SHOT_APP_VERSION,
     SHOT_PENDING_APP,
     SHOT_PENDING_VERSION,
+    TESSDATA_ENV,
     TEXT_PDF_COUNT,
     SampleWords,
 )
@@ -52,6 +57,7 @@ from docsearch_testkit.contract_gen import generate_contracts
 from docsearch_testkit.docx_gen import generate_docx_set
 from docsearch_testkit.einvoice_gen import generate_einvoices
 from docsearch_testkit.field_truth import Split
+from docsearch_testkit.invoice_gen import generate_invoices
 from docsearch_testkit.pdf_gen import generate_set_a
 from docsearch_testkit.scan_gen import generate_scans
 from docsearch_testkit.truth import read_truth
@@ -96,6 +102,7 @@ def build_corpus(work: Path, docs: Path) -> SampleWords:
     ):
         _copy_group(source, docs, group)
     (docs / CORRUPT_NAME).write_bytes(CORRUPT_BYTES)
+    build_invoices(docs)
     return SampleWords(pdf=_sample_word(text_pdfs[0]), docx=_sample_word(word_docs[0]))
 
 
@@ -109,6 +116,22 @@ def build_contracts(docs: Path) -> None:
         seed=CONTRACT_SEED,
         per_family=CONTRACT_PER_FAMILY,
         scans_per_family=0,
+        splits=(Split.TUNING,),
+    )
+
+
+def build_invoices(docs: Path) -> None:
+    """Fictional PDF invoices (text layer; a scan too when OCR data is set) under ``docs``.
+
+    The tuning split only. The e-invoices of ``build_corpus`` also carry PDF twins, so an XML
+    invoice hides its PDF in the list. The field pass reads these records after indexing.
+    """
+    scans = 1 if os.environ.get(TESSDATA_ENV, "").strip() else 0
+    generate_invoices(
+        docs / INVOICE_FOLDER,
+        seed=INVOICE_SEED,
+        per_family=INVOICE_PER_FAMILY,
+        scans_per_family=scans,
         splits=(Split.TUNING,),
     )
 

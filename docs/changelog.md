@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T36 PDF invoices in the app · v0.76.0
+- What: the Invoices tab lists XML invoices and invoices read from PDFs and scans together, with a source column, source boxes, "Only invoices to check", and the amounts still to check counted beside the totals. An invoice read from a PDF opens with its fields, how sure each one is and why, and its page beside it; a value can be confirmed, corrected, rejected or undone with buttons or keys, as for contracts. Long file names and copy paths no longer push the pane sideways, on the Contracts screen too.
+- Files: `gui/views/record_detail_pane.py` (shared with contracts), `record_pane_*.py`, `answer_bar.py`, `invoice_record_pane.py`, `invoice_record_header.py`, `invoice_detail_area.py`, `invoice_*.py`, `page_pane_layout.py`, `gui/widgets/flow_layout.py`, `name_label.py`, `text_wrap.py`, the screenshot skill, tests.
+- Fixed in review: at 1366 x 768 the list showed too few rows and the first field was cut; ordinary file names broke in the middle of a word.
+- Decisions: D-122.
+
 ## 2026-12-25 · M15-T34 View model for PDF invoices in the app · v0.75.0
 - What: the logic behind the Invoices screen reads XML invoices and invoices read from PDFs and scans, with a source filter, "needs checking" and the same totals as the command, and can confirm, correct, reject and undo a value read from a PDF. The screen itself still lists XML invoices only; the visible part is M15-T36. Field names and reasons have texts in both languages.
 - Files: `gui/viewmodels/invoices_vm.py`, `invoice_selection.py`, `invoice_record_views.py`, `invoice_list_reader.py`, `field_views.py` (shared with contracts), `invoice_*.py`, `gui/i18n/*.toml`, `tests/parity/test_invoice_records_parity.py`, tests.

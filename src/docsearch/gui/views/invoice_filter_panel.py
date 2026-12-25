@@ -26,10 +26,12 @@ from PySide6.QtWidgets import (
 )
 
 from docsearch.domain.invoice import InvoiceSort
+from docsearch.domain.invoice_list import InvoiceSource
 from docsearch.domain.search_spec import Period
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import (
     INVOICE_MORE_FILTERS,
+    INVOICE_NEEDS_CHECKING,
     INVOICE_PROBLEMS_ONLY,
     INVOICE_RESET,
     named,
@@ -46,7 +48,9 @@ from docsearch.gui.views.advanced_rows import (
     signals_blocked,
 )
 from docsearch.gui.views.filter_fields import DEBOUNCE_MS, FilterFields
+from docsearch.gui.views.invoice_source_boxes import SourceBoxes
 from docsearch.gui.widgets.buttons import ActionButton, Variant
+from docsearch.gui.widgets.flow_layout import FlowLayout
 from docsearch.gui.widgets.polish import set_properties
 
 __all__ = ["DEBOUNCE_MS", "InvoiceFilterPanel"]
@@ -117,6 +121,16 @@ class InvoiceFilterPanel(QWidget):
         self._texts.append((label, key))
         return label
 
+    def _pair(self, name: str, key: str) -> QWidget:
+        """A label and its line edit as one item of the row, so that a wrap never splits them."""
+        label, edit = self._field(name, key)
+        pair = QWidget(self)
+        line = QHBoxLayout(pair)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(label)
+        line.addWidget(edit)
+        return pair
+
     def _field(self, name: str, key: str) -> tuple[QLabel, QLineEdit]:
         """A label and a line edit for state field ``name``; the edit applies on Enter or later."""
         label = self._label(key)
@@ -127,21 +141,25 @@ class InvoiceFilterPanel(QWidget):
     def _build_row(self) -> None:
         self._row: list[QWidget] = []
         for name, key in ROW_FIELDS:
-            self._row.extend(self._field(name, key))
+            self._row.append(self._pair(name, key))
         self._flagged = named(QCheckBox(self), INVOICE_PROBLEMS_ONLY)
         self._flagged.toggled.connect(lambda checked: self._changed(flagged_only=checked))
+        self._to_check = named(QCheckBox(self), INVOICE_NEEDS_CHECKING)
+        self._to_check.toggled.connect(lambda checked: self._changed(needs_checking=checked))
         self._more = named(QPushButton(self), INVOICE_MORE_FILTERS)
         set_properties(self._more, {"role": "chip"})
         self._more.setCheckable(True)
         self._more.toggled.connect(self._on_more_toggled)
-        self._row.extend((self._flagged, self._more))
-        self._focus.extend((self._flagged, self._more))
+        self._row.extend((self._flagged, self._to_check, self._more))
+        self._focus.extend((self._flagged, self._to_check, self._more))
 
     def _build_panel(self) -> None:
         self._panel = QWidget(self)
         self._first: list[QWidget] = []
         for name, key in PANEL_FIRST:
             self._first.extend(self._field(name, key))
+        self._sources = SourceBoxes(self._catalog, self._on_source_toggled, self._panel)
+        self._focus.extend(self._sources.focus_chain())
         self._period_label = self._label("invoices.label_period")
         self._period = combo_box(self._panel, len(PERIOD_ORDER) + 1, PERIOD_CHARS)
         self._period.currentIndexChanged.connect(
@@ -163,10 +181,11 @@ class InvoiceFilterPanel(QWidget):
     def _build_layout(self, trailing: Sequence[QWidget]) -> None:
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
-        row = QHBoxLayout()
-        add_all(row, self._row)
-        row.addStretch(1)
-        add_all(row, trailing)
+        row = FlowLayout()
+        for widget in self._row:
+            row.addWidget(widget)
+        for widget in trailing:
+            row.addWidget(widget, trailing=True)
         column.addLayout(row)
         panel = QVBoxLayout(self._panel)
         panel.setContentsMargins(0, 0, 0, 0)
@@ -188,6 +207,7 @@ class InvoiceFilterPanel(QWidget):
         )
         second.addStretch(1)
         panel.addLayout(first)
+        panel.addWidget(self._sources)
         panel.addLayout(second)
         self._panel.setVisible(False)
         column.addWidget(self._panel)
@@ -200,6 +220,8 @@ class InvoiceFilterPanel(QWidget):
         for label, key in self._texts:
             label.setText(catalog.t(key))
         self._flagged.setText(catalog.t("invoices.label_flagged"))
+        self._to_check.setText(catalog.t("invoices.label_needs_checking"))
+        self._sources.apply_texts()
         self._reset.setText(catalog.t("invoices.reset"))
         self._fill_combo(self._period, [ANY_PERIOD_KEY, *(period_key(p) for p in PERIOD_ORDER)])
         self._fill_combo(self._sort, [SORT_KEYS[sort] for sort in SORT_ORDER])
@@ -219,10 +241,12 @@ class InvoiceFilterPanel(QWidget):
         state = self._vm.filters
         for name in self._edits:
             self._fields.show(name, str(getattr(state, name)))
-        with signals_blocked(self._flagged, self._period, self._sort):
+        with signals_blocked(self._flagged, self._to_check, self._period, self._sort):
             self._flagged.setChecked(state.flagged_only)
+            self._to_check.setChecked(state.needs_checking)
             self._period.setCurrentIndex(_period_index(state.period))
             self._sort.setCurrentIndex(SORT_ORDER.index(state.sort))
+        self._sources.redraw(state.sources)
         self._more.setText(self._more_text())
         self._show_error()
 
@@ -243,6 +267,12 @@ class InvoiceFilterPanel(QWidget):
     def _apply_texts(self, texts: dict[str, str]) -> None:
         """Every text field as typed goes to the view model; the other fields are kept."""
         self._changed(**texts)
+
+    def _on_source_toggled(self, source: InvoiceSource, ticked: bool) -> None:
+        """A source box was ticked or unticked: the listed sources change by that one source."""
+        current = self._vm.filters.sources
+        listed = current | {source} if ticked else current - {source}
+        self._changed(sources=frozenset(listed))
 
     def _changed(self, **fields: Any) -> None:
         if self._before_change is not None:

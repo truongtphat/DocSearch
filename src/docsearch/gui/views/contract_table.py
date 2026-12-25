@@ -29,10 +29,9 @@ from docsearch.gui.viewmodels.contract_views import (
     ContractRowView,
     ContractTotalsView,
 )
-from docsearch.gui.views.invoice_table import ALIGN_RIGHT, header_align
+from docsearch.gui.views.table_marks import ALIGN_RIGHT, UNSETTLED_MARK, header_align
 from docsearch.gui.widgets.plain_table import apply_plain_table
 
-UNSETTLED_MARK: Final = " ?"  # the mark of the ``contracts`` command for a value not settled yet
 LIST_COLUMN_KEYS: Final = (
     "contracts.col_signed",
     "contracts.col_number",

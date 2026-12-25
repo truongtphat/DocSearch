@@ -19,7 +19,7 @@ from pytestqt.qtbot import QtBot
 
 from docsearch.gui.theme import DARK_TOKENS, LIGHT_TOKENS, TOKENS, apply_theme
 from docsearch.gui.theme.tokens import Tokens, set_active_tokens
-from docsearch.gui.views.invoice_table import TOTAL_COLUMN
+from docsearch.gui.views.invoice_table import RIGHT_COLUMNS, TOTAL_COLUMN
 from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.main_window import TAB_INVOICES
 from docsearch.gui.widgets.buttons import ActionButton, Variant
@@ -116,7 +116,9 @@ def test_list_header_sits_left_over_text_and_right_over_the_total(qtbot: QtBot) 
     model = page.table.model()
     aligns = [_header_align(model, column) for column in range(model.columnCount())]
     assert aligns[TOTAL_COLUMN] == RIGHT
-    assert [a for i, a in enumerate(aligns) if i != TOTAL_COLUMN] == [LEFT] * 7
+    # M15-T36: the columns to check and the copies are numbers too, so they sit on the right.
+    assert [a for i, a in enumerate(aligns) if i not in RIGHT_COLUMNS] == [LEFT] * 8
+    assert all(aligns[column] == RIGHT for column in RIGHT_COLUMNS)
 
 
 def test_invoice_tables_carry_the_plain_property_and_no_other_table_does(qtbot: QtBot) -> None:
@@ -187,7 +189,9 @@ def test_buttons_have_the_variants_of_the_brief_and_one_primary(qtbot: QtBot) ->
     assert page.detail.open_xml_button.variant == Variant.SECONDARY
     assert page.detail.folder_button.variant == Variant.SECONDARY
     assert page.filters._reset.variant == Variant.GHOST
-    primaries = [b for b in page.findChildren(ActionButton) if b.variant == Variant.PRIMARY]
+    # M15-T36: the buttons of a record's pane are in the hidden page of the stack, not shown.
+    shown = [b for b in page.findChildren(ActionButton) if b.isVisibleTo(page)]
+    primaries = [b for b in shown if b.variant == Variant.PRIMARY]
     assert primaries == [page.detail.open_pdf_button]
 
 
