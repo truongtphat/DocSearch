@@ -11,7 +11,7 @@
 - **Last pushed:** M14 (tag M14-done, 2026-12-23)
 - **Fix round:** 0
 - **Base commit for current task:** bf9623a
-- **Last good commit:** bf9623a
+- **Last good commit:** f1a7af0
 - **Last committed task:** M15-T14
 - **Uncommitted work expected:** none
 - **Progress file:** none
