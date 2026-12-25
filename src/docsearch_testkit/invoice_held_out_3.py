@@ -13,6 +13,7 @@ from docsearch_testkit.field_truth import (
     BUYER_NAME,
     BUYER_TAX_CODE,
     CURRENCY,
+    INVOICE_FORM,
     INVOICE_NUMBER,
     INVOICE_SERIAL,
     ISSUE_DATE,
@@ -155,7 +156,7 @@ def draw_05(rng: random.Random) -> tuple[PageDraft, ...]:
     page.text(
         200.0, 126.0, f"ký hiệu {inv.serial}", FieldPiece(INVOICE_SERIAL, inv.serial, inv.serial)
     )
-    page.text(330.0, 126.0, f"mẫu số {inv.form}")
+    page.text(330.0, 126.0, f"mẫu số {inv.form}", FieldPiece(INVOICE_FORM, inv.form, inv.form))
     cursor = _parties_stacked(page, inv, 160.0, ("bên bán:", "bên mua:"))
     head = _two_line_head(page, cursor + ROW_PT, LOWER_COLUMNS, LOWER_HEAD)
     below = item_rows(page, head, inv.lines, Style.SPACE, LOWER_COLUMNS)
@@ -194,6 +195,8 @@ def draw_06(rng: random.Random) -> tuple[PageDraft, ...]:
         124.0,
         line,
         BODY_PT,
+        FieldPiece(INVOICE_FORM, inv.form, inv.form),
+        FieldPiece(INVOICE_SERIAL, inv.serial, inv.serial),
         FieldPiece(INVOICE_NUMBER, number, number),
     )
     cursor = _parties_stacked(page, inv, 152.0, ("Seller (Đơn vị bán hàng):", "Buyer (Người mua):"))

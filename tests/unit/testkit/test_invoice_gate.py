@@ -6,15 +6,22 @@ families are measured through this module, so their ids are numbers and never na
 
 from __future__ import annotations
 
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
 
-from docsearch.domain.document_fields import RecordSource
+from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch_testkit import invoice_gen
 from docsearch_testkit.__main__ import main
-from docsearch_testkit.field_truth import Split, read_fields
-from docsearch_testkit.invoice_content import InvoiceFamily
+from docsearch_testkit.field_truth import (
+    CURRENCY,
+    INVOICE_FORM,
+    TOTAL,
+    Split,
+    read_fields,
+)
+from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
 from docsearch_testkit.invoice_gate import GATE_INVOICES
 from docsearch_testkit.invoice_gen import generate_invoices
 from docsearch_testkit.invoice_held_out import HELD_OUT_INVOICES
@@ -22,11 +29,45 @@ from docsearch_testkit.invoice_layouts import TUNING_INVOICES
 from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
 from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
-from tests.unit.testkit.invoice_probe import check_draft, draw_document
+from docsearch_testkit.invoice_page import FieldPiece, PageBuilder
+from docsearch_testkit.pdf_bytes import MARGIN
+from tests.unit.testkit.invoice_probe import check_draft, draw_document, printed_problems
 
+GATE_DRAWS = 3
 GATE_LOOK_ALIKES: tuple[InvoiceFamily, ...] = tuple(
     family for family in GATE_INVOICES if family.doc_type is None
 )
+MARK_MESSAGE = "a total with a mark has no currency field"
+FORM_MESSAGE = "a form label or joined serial has no form field"
+
+
+@pytest.mark.parametrize(
+    "family", GATE_INVOICES, ids=[str(index) for index in range(len(GATE_INVOICES))]
+)
+def test_a_gate_draw_has_a_field_for_every_printed_passage(family: InvoiceFamily) -> None:
+    for n in range(GATE_DRAWS):
+        assert printed_problems(draw_document(family, n)) == []
+
+
+def _probe_draft(pieces: tuple[FieldPiece, ...], text: str) -> InvoiceDraft:
+    page = PageBuilder()
+    page.text(MARGIN, 100.0, text, *pieces)
+    return InvoiceDraft("probe", Split.GATE, DocumentType.INVOICE, (page.build(),))
+
+
+def test_the_printed_check_finds_a_total_mark_with_no_currency_field() -> None:
+    total = FieldPiece(TOTAL, Decimal(1000), "1,000 VND")
+    missing = printed_problems(_probe_draft((total,), "Tổng 1,000 VND"))
+    assert MARK_MESSAGE in missing
+    present = FieldPiece(CURRENCY, "VND", "VND")
+    complete = printed_problems(_probe_draft((total, present), "Tổng 1,000 VND"))
+    assert MARK_MESSAGE not in complete
+
+
+def test_the_printed_check_finds_a_form_label_with_no_form_field() -> None:
+    assert FORM_MESSAGE in printed_problems(_probe_draft((), "Mẫu số: 1"))
+    form = FieldPiece(INVOICE_FORM, "1", "1")
+    assert FORM_MESSAGE not in printed_problems(_probe_draft((form,), "Mẫu số: 1"))
 
 
 @pytest.mark.parametrize(

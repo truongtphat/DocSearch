@@ -12,7 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
-## 2026-12-25 · M15-T30 Wider invoice reading rules · v0.72.0
+## 2026-12-25 · M15-T33 Complete truth for the unseen and gate invoices
+- What: an agent that had not read the reading rules compared every page of the unseen and gate invoices with its truth and added 28 printed values that were missing. A test now checks that every printed form, serial, date and currency is in the truth.
+- Files: `src/docsearch_testkit/invoice_held_out_2.py`, `invoice_held_out_3.py`, tests.
+- Measurements: unseen invoices, same rules: text precision 1.000, recall 0.909; scans precision 0.94, recall 0.78; no wrong sure value. All documents byte-identical.
+- Decisions: D-120.
+
+## 2026-12-25 · M15-T30 Wider invoice reading rules · v0.73.0
 - What: the reader of invoices without XML understands many more layouts: form and serial under one label, amounts grouped by spaces, totals under column headings and in a summary by VAT rate, dates without "ngày" after their label, labels with their English form on the next line, a buyer without a heading of its own, and marks that OCR misreads. After the update the fields are read once more from the stored text; answers are kept.
 - Files: `src/docsearch/fields/invoices/` (new: `summary.py`, `heading_date.py`, `party_names.py`, `party_codes.py`, `party_letterhead.py`, `dong_code.py`), `RULES_VERSION` 5, tests; the currency joined the truth of the realistic tuning layouts.
 - Measurements: tuning invoices, text PDFs: precision 0.997, recall 0.997; scans: recall 0.924, precision of sure values 1.000; no wrong sure value. Fresh unseen layouts, measured once: all 24 invoices recognised, all look-alikes refused; text precision and recall 0.914, scans recall 0.80; the targets are not reached there yet.

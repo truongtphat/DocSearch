@@ -35,7 +35,7 @@ from docsearch_testkit.invoice_real_families import (
     REAL_LOOK_ALIKES,
 )
 from tests.unit.testkit.invoice_features import CHECKS
-from tests.unit.testkit.invoice_probe import check_draft, draw_document
+from tests.unit.testkit.invoice_probe import check_draft, draw_document, printed_problems
 
 DRAWS = 4
 MIN_WORDINGS = 5
@@ -223,6 +223,14 @@ def test_a_held_out_family_passes_the_document_checks(
 ) -> None:
     for n in range(2):
         assert check_draft(_draw(family, n), tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "family", HELD_OUT_INVOICES, ids=[str(index) for index in range(len(HELD_OUT_INVOICES))]
+)
+def test_a_held_out_draw_has_a_field_for_every_printed_passage(family: InvoiceFamily) -> None:
+    for n in range(DRAWS):
+        assert printed_problems(_draw(family, n)) == []
 
 
 def test_held_out_look_alike_has_no_fields() -> None:

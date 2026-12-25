@@ -14,6 +14,7 @@ from docsearch_testkit.field_truth import (
     AMOUNT_IN_WORDS,
     BUYER_NAME,
     BUYER_TAX_CODE,
+    CURRENCY,
     INVOICE_FORM,
     INVOICE_NUMBER,
     INVOICE_SERIAL,
@@ -34,6 +35,7 @@ from docsearch_testkit.invoice_content import (
     spaced_code,
     without_zeros,
 )
+from docsearch_testkit.invoice_look import CURRENCY_OF_MARKER
 from docsearch_testkit.invoice_page import (
     BODY_PT,
     FieldPiece,
@@ -50,10 +52,13 @@ from docsearch_testkit.invoice_parts import (
     right_text,
     table_header,
 )
+from docsearch_testkit.invoice_real_parts import REAL_CURRENCY_OF_MARKER
 from docsearch_testkit.pdf_bytes import MARGIN, PAGE_RECT
 
 RIGHT: Final = float(PAGE_RECT.width - MARGIN)
 FULL_WIDTH: Final = RIGHT - MARGIN
+# Every marker printed after an amount, with the code it names (the union of the two tables).
+MARKER_CODES: Final[dict[str, str]] = {**CURRENCY_OF_MARKER, **REAL_CURRENCY_OF_MARKER}
 LABEL_PT: Final = 9.5
 VALUE_PT: Final = 10.0
 SMALL_PT: Final = 8.5
@@ -102,6 +107,14 @@ def numbers_right(page: PageBuilder, inv: EInvoice, top: float, *, right: float 
         right_text(page, right, top + index * ROW_PT, text, piece)
 
 
+def currency_piece(name: str, marker: str) -> tuple[FieldPiece, ...]:
+    """The currency of a total whose marker names one (once per document: on the total only)."""
+    code = MARKER_CODES.get(marker)
+    if name != TOTAL or code is None:
+        return ()
+    return (FieldPiece(CURRENCY, code, marker),)
+
+
 def amount_rows(
     page: PageBuilder,
     inv: EInvoice,
@@ -123,7 +136,8 @@ def amount_rows(
     for label, name, value in rows:
         raw = amount_text(value, style, marker)
         page.text(label_x, cursor, label, size=LABEL_PT)
-        right_text(page, right, cursor, raw, FieldPiece(name, value, raw), size=VALUE_PT)
+        pieces = (FieldPiece(name, value, raw), *currency_piece(name, marker))
+        right_text(page, right, cursor, raw, *pieces, size=VALUE_PT)
         cursor += ROW_PT
     return cursor
 

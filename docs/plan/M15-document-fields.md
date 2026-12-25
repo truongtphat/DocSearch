@@ -243,21 +243,33 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the gate targets hold on the tuning set; the fresh held-out set is measured once afterwards by the orchestrator (counts only) and reported; no wrong sure value; look-alikes refused; contract results unchanged; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – wider rules; tuning set: text precision and recall 0.997, scans recall 0.92, no wrong sure value, look-alikes refused, contract results unchanged. Fresh unseen layouts, measured once: 24 of 24 recognised (before: half), look-alikes refused, text precision and recall 0.914, scans recall 0.80, so the gate target is not reached there yet; 15 of 22 wrong sure values are the currency, missing in the truth (seen on the 12 text cases), 7 form numbers unchecked (M15-T33); 1 fix round → D-120
 
-- [ ] **M15-T33 · Complete truth for the unseen and gate invoices**
+- [x] **M15-T33 · Complete truth for the unseen and gate invoices**
   - **Files:** `src/docsearch_testkit/invoice_held_out*.py`, `invoice_gate*.py`, their tests
   - **Depends on:** M15-T30
   - **Do:** an agent that has not read the reading rules compares every page of the unseen and gate layouts with its truth and adds each printed field the truth lacks, by the convention of the tuning layouts (a currency mark after the total, a labelled form number, a form digit joined to the serial). No drawing changes. It also reports layouts no real invoice looks like. The orchestrator then measures the unseen set again, as counts; the gate set stays unmeasured until M15-T18.
   - **Done when:** a test checks that every printed form, serial, number and currency is in the truth; PDF bytes are identical; both results stand in D-120; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – 2026-12-25 – 28 printed values added to the truth of the unseen invoices, none missing in the gate set; a date is required only where one is printed; documents byte-identical. Same rules measured again: text precision 1.000 and recall 0.909, scans precision 0.94 and recall 0.78, no wrong sure value; 3 of 4 gate invoices look unreal (M15-T35); no fix round → D-120
+
+- [ ] **M15-T35 · Realistic gate invoices**
+  - **Files:** `src/docsearch_testkit/invoice_gate*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
+  - **Depends on:** M15-T33
+  - **Do:** an agent that has not read the reading rules replaces the 3 gate invoices no real invoice looks like (D-120) with realistic ones, each with a complete truth. The realistic gate invoice and the look-alike stay. The gate targets do not change, and nothing is measured before M15-T18.
+  - **Done when:** every gate invoice prints the contents an invoice must have, with a test; the other documents are byte-identical; the orchestrator has not seen the layouts; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
-  - **Files:** `src/docsearch/services/invoices.py`, `src/docsearch/services/invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `src/docsearch/gui/`, `docs/cli-json.md`, tests
+- [ ] **M15-T14 · PDF invoices in the command line, JSON and export**
+  - **Files:** `src/docsearch/services/invoice_list.py`, `invoice_records.py`, `invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `fields_cmd.py`, `docs/cli-json.md`, tests
   - **Depends on:** M15-T10, M15-T26, M15-T29
-  - **Do:** the source filter and mark, "needs checking", totals as designed, export with source and level columns; the schema version goes up.
-  - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; parity test; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Do:** the source filter and mark, "needs checking", totals as designed, show and answers for invoices read from PDFs, export with source and level columns; the JSON of `invoices` gets schema version 2.
+  - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-### Finish
+- [ ] **M15-T34 · PDF invoices in the app**
+  - **Files:** `src/docsearch/gui/`, `tests/gui/`, `tests/parity/`, tests
+  - **Depends on:** M15-T14
+  - **Do:** the Invoices view lists both sources with a source filter and mark, "needs checking", totals as in the command, and a detail view where a value read from a PDF can be confirmed, corrected or rejected, as for contracts.
+  - **Done when:** the parity test covers all sources; texts in both languages; screenshots reviewed; `scripts/check.ps1` passes.
+  - **Result:** _–_
 
 - [ ] **M15-T15 · Agent tools**
   - **Files:** `src/docsearch/agent_tools/`, `docs/agent-tools.md`, tests
@@ -282,7 +294,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T33
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T35
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

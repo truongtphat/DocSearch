@@ -17,27 +17,38 @@ from pathlib import Path
 
 import pymupdf
 
-from docsearch.domain.document_fields import RecordSource
+from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.tax_code import check_digit
 from docsearch_testkit.field_truth import (
     AMOUNT_IN_WORDS,
     BUYER_NAME,
     BUYER_TAX_CODE,
     CURRENCY,
+    INVOICE_FORM,
+    INVOICE_NUMBER,
+    INVOICE_SERIAL,
+    ISSUE_DATE,
     SELLER_NAME,
     SELLER_TAX_CODE,
+    TOTAL,
     FieldTruth,
     TruthField,
 )
 from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
 from docsearch_testkit.invoice_look import CURRENCY_OF_MARKER
-from docsearch_testkit.invoice_page import pages_pdf
+from docsearch_testkit.invoice_page import PlacedText, pages_pdf
 from docsearch_testkit.invoice_real_parts import REAL_CURRENCY_OF_MARKER
 
 TAX_FIELDS: frozenset[str] = frozenset({SELLER_TAX_CODE, BUYER_TAX_CODE})
 NAME_FIELDS: frozenset[str] = frozenset({SELLER_NAME, BUYER_NAME})
 OVERLAP_PT = 0.5
 SEED = "19"
+# What a printed page shows, by its text alone (the check reads the drawn texts, not a reader).
+PRINTED_MARKS: tuple[str, ...] = ("đ", "đồng", "VNĐ", "VND", "USD")
+FORM_LABEL = re.compile(r"(?i)mẫu số|^mẫu \d")
+JOINED_SERIAL = re.compile(r"\d[A-Z]\d{2}[A-Z]{3}")
+SERIAL_LABEL = re.compile(r"(?i)ký hiệu")
+PRINTED_DATE = re.compile(r"\d{1,2}[/-]\d{1,2}[/-]\d{4}|tháng \d{1,2} năm \d{4}")
 
 
 def collapse(text: str) -> str:
@@ -196,3 +207,37 @@ def check_draft(draft: InvoiceDraft, folder: Path) -> list[str]:
 def draw_document(family: InvoiceFamily, n: int) -> InvoiceDraft:
     """Document ``n`` of ``family``, drawn as the generator draws it (same seed, same bytes)."""
     return family.draft(random.Random(f"{SEED}:{family.name}:{n}"))
+
+
+def _text_problems(placed: PlacedText, names: frozenset[str]) -> Iterator[str]:
+    """What one printed text shows that the truth of the document lacks."""
+    text = placed.text
+    is_total = any(piece.name == TOTAL for piece in placed.fields)
+    if is_total and text.endswith(PRINTED_MARKS) and CURRENCY not in names:
+        yield "a total with a mark has no currency field"
+    if (FORM_LABEL.search(text) or JOINED_SERIAL.search(text)) and INVOICE_FORM not in names:
+        yield "a form label or joined serial has no form field"
+    if SERIAL_LABEL.search(text) and INVOICE_SERIAL not in names:
+        yield "a serial label has no serial field"
+    if PRINTED_DATE.search(text) and ISSUE_DATE not in names:
+        yield "a printed date has no date field"
+
+
+def printed_problems(draft: InvoiceDraft) -> list[str]:
+    """What the printed pages show that the truth lacks; empty when the truth is complete.
+
+    Every invoice needs its number and its total. A look-alike has no fields and is not checked.
+    Messages name the rule, never the document.
+    """
+    if draft.doc_type is not DocumentType.INVOICE:
+        return []
+    names = frozenset(item.name for item in draft.fields())
+    found: list[str] = []
+    if INVOICE_NUMBER not in names:
+        found.append("an invoice has no number field")
+    if TOTAL not in names:
+        found.append("an invoice has no total field")
+    for page in draft.pages:
+        for placed in page.texts:
+            found.extend(_text_problems(placed, names))
+    return sorted(set(found))
