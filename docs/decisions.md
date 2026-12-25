@@ -968,3 +968,13 @@ Template:
   - The rule is worked out at each query, not stored as a mark: a stored mark could be out of date and count an invoice twice. One pass over 50,000 records is fast enough.
   - Rejected: same serial and number alone (two sellers may use the same ones).
 - **Consequences:** fewer PDF amounts are summed until someone confirms them. A serial, number or tax code that is wrong but marked sure can still count twice, unless the PDF is linked to its XML or has the same content as a linked PDF.
+
+## D-120 · Invoice rules learn from realistic layouts; the unseen result is reported as it is
+- **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-114, D-115, D-118.
+- **Context:** the first unseen invoice layouts were half recognised. Looked at afterwards, three of them were unlike any real invoice (a value printed before its label, the title of another paper), the others showed real gaps.
+- **Decision:**
+  - The reader learns from layouts modelled on common invoice programs (M15-T32). Layouts no real invoice looks like (`NOT_LIKE_REAL`) stay in the set but count for no target.
+  - The rules were frozen, then measured once on fresh layouts, as counts only. Result: 18 of 18 text PDFs and 6 of 6 scans recognised, 8 of 8 look-alikes refused; text precision 0.914 and recall 0.914, scans recall 0.80, precision of sure values 0.90 on both.
+  - Of the 22 values marked sure that the truth does not hold, 15 are the currency (on the 12 text PDFs among them the true total ends with a currency mark: the truth is incomplete) and 7 are a form number that nobody has checked yet. No sure value contradicts the truth. The figures above are not corrected; the truth of the unseen and gate layouts is checked by an agent that has not read the rules (M15-T33), then they are measured again.
+- **Consequences:** recognition is solved on these layouts, but the gate target for text (recall 0.97) is not reached on unseen ones: buyer tax code, total, subtotal and number are missed at times. A second look at the errors would use up the set, so it is a new round with new layouts or real invoices of the owner.
+- **Note:** a search by the orchestrator printed about ten code lines of the unseen layouts (labels before the amount in words) before the rules were written. They were not used and not passed on.

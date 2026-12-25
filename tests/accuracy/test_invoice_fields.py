@@ -41,9 +41,9 @@ from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.services.field_pass import MAX_PAGES
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.field_truth import Split, iter_fields
-from docsearch_testkit.invoice_gen import NOT_COUNTED, generate_invoices
-from docsearch_testkit.invoice_layouts import TUNING_INVOICES
+from docsearch_testkit.invoice_gen import ALL_INVOICE_FAMILIES, NOT_COUNTED, generate_invoices
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
+from docsearch_testkit.invoice_real_families import REAL_LOOK_ALIKES
 from tests.accuracy.field_support import to_expected
 
 SEED: Final = 19
@@ -56,8 +56,21 @@ SCAN_RECALL: Final = 0.90
 TYPE_PRECISION: Final = 0.98
 TUNING: Final = Split.TUNING.value
 PREVIEW_WIDTH_PX: Final = 50  # only the page size and the text-layer words are used
-INVOICE_FAMILIES: Final = tuple(family.name for family in TUNING_INVOICES)
-LOOK_ALIKE_FAMILIES: Final = tuple(family.name for family in TUNING_INVOICE_LOOK_ALIKES)
+# Every counted tuning family (M15-T30: all of them, the older and the realistic ones alike).
+LOOK_ALIKE_FAMILIES: Final = tuple(
+    family.name
+    for family in (*ALL_INVOICE_FAMILIES, *TUNING_INVOICE_LOOK_ALIKES, *REAL_LOOK_ALIKES)
+    if family.split is Split.TUNING
+    and (family.doc_type is None or family.name.startswith(("look_", "real_look_")))
+    and family.name not in NOT_COUNTED
+)
+INVOICE_FAMILIES: Final = tuple(
+    family.name
+    for family in ALL_INVOICE_FAMILIES
+    if family.split is Split.TUNING
+    and family.doc_type is not None
+    and family.name not in NOT_COUNTED
+)
 
 
 @dataclass(frozen=True, slots=True)

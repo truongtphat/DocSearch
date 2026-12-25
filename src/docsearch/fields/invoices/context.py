@@ -18,7 +18,12 @@ from docsearch.domain.document_fields import FieldValue, RecordSource
 from docsearch.domain.preview import WordBox
 from docsearch.fields.base import DocumentText, PageText, PageWords
 from docsearch.fields.invoices import labels as lab
-from docsearch.fields.invoices.lines import is_table_heading, is_title_text, strip_ordinal
+from docsearch.fields.invoices.lines import (
+    is_table_heading,
+    is_title_text,
+    names_other_paper,
+    strip_ordinal,
+)
 from docsearch.fields.layout import LayoutCell, LayoutLine, group_lines, split_cells
 from docsearch.fields.layout_labels import LabelOnPage, labels_on_page
 from docsearch.fields.matching import fold, phrase_hits, starts_with_words
@@ -35,6 +40,7 @@ ALL_LABELS: Final[tuple[str, ...]] = (
     *lab.SELLER_BLOCKERS,
     *lab.BUYER_BLOCKERS,
     *lab.PERSON_LABELS,
+    *lab.BUYER_BLOCK_LABELS,
 )
 
 
@@ -83,6 +89,12 @@ class PageLayout:
     def in_heading(self, cell: LayoutCell) -> bool:
         """True when the cell lies above the item table (every cell when there is no table)."""
         return self.table_top is None or cell.y1 <= self.table_top
+
+    def beside_other_paper(self, cell: LayoutCell) -> bool:
+        """True when the cell to the left of ``cell`` on its line names another paper or event: the
+        cell then belongs to that paper ("Hợp đồng số: 05/HĐ | Ngày: 10/01/2026")."""
+        left = self.left_cell(cell)
+        return left is not None and names_other_paper(left.text)
 
     def right_cells(self, cell: LayoutCell) -> list[LayoutCell]:
         """The cells to the right of ``cell`` on its line, left to right."""

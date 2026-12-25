@@ -15,6 +15,8 @@ import pytest
 from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch_testkit import invoice_gen
 from docsearch_testkit.field_truth import (
+    CURRENCY,
+    TOTAL,
     Split,
     iter_fields,
     read_fields,
@@ -167,8 +169,7 @@ def test_moved_families_are_tuning_and_keep_their_names() -> None:
     assert len(MOVED_INVOICES) == 5
     assert all(family.split is Split.TUNING for family in MOVED_INVOICES)
     assert NOT_LIKE_REAL == ("ho_value_first", "ho_ledger_column", "ho_grid_two_pages")
-    moved = {family.name for family in MOVED_INVOICES} - set(NOT_LIKE_REAL)
-    assert set(NOT_LEARNED_YET) == moved | {family.name for family in REAL_FAMILIES}
+    assert NOT_LEARNED_YET == ()  # learned by M15-T30: every tuning family is counted
     assert not set(NOT_LIKE_REAL) & set(NOT_LEARNED_YET)
 
 
@@ -280,3 +281,22 @@ def test_scans_have_no_text_layer_and_a_truth_sidecar(
             doc.close()
         assert read_fields(pdf).source is RecordSource.SCAN
     assert sum(1 for _ in iter_fields(tmp_path / "set")) == len(result.files)
+
+
+@pytest.mark.parametrize("family", REAL_INVOICES, ids=[family.name for family in REAL_INVOICES])
+def test_a_real_draw_has_a_currency_field_exactly_when_its_total_carries_a_marker(
+    family: InvoiceFamily,
+) -> None:
+    """M15-T30 fix round: the marker after a real total is its currency (PDF bytes unchanged)."""
+    for n in range(3):
+        draft = _draw(family, n)
+        totals = [
+            text.text
+            for page in draft.pages
+            for text in page.texts
+            if any(piece.name == TOTAL for piece in text.fields)
+        ]
+        marked = any(text.split()[-1] in ("đ", "đồng", "VND") for text in totals)
+        has_currency = any(piece.name == CURRENCY for piece in draft.fields())
+        assert totals
+        assert has_currency is marked

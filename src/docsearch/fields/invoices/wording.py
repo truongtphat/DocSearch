@@ -9,6 +9,7 @@ Vietnamese with high confidence, so it carries the doubt ``scan_wording``. Pure,
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final
@@ -38,9 +39,18 @@ class Words:
     code: str | None
 
 
+# Marks in front of the words that are no letter or digit ("_ mười lăm triệu"): not part of them.
+_LEADING_MARKS: Final = re.compile(r"^[\W_]+")
+
+
+def _clean_start(text: str) -> str:
+    """The text without the leading marks and blanks."""
+    return _LEADING_MARKS.sub("", text.strip())
+
+
 def _wording_line(cell: LayoutCell) -> bool:
     """A cell that goes on a wording: it starts small and holds words only."""
-    text = cell.text.strip()
+    text = _clean_start(cell.text)
     return text[:1].islower() and text.rstrip(".").replace(" ", "").isalpha()
 
 
@@ -63,7 +73,7 @@ def _words_text(page: PageLayout, label: LabelOnPage) -> tuple[str, tuple[WordBo
         return None
     cell = label.value.cell
     cells = [cell, *_wording_cells(page, label, cell)]
-    text = " ".join(item.text.strip().rstrip(".") for item in cells).strip(NAME_EDGE)
+    text = " ".join(_clean_start(item.text).rstrip(".") for item in cells).strip(NAME_EDGE)
     words = tuple(word for item in cells for word in item.words)
     return (text, words) if text else None
 

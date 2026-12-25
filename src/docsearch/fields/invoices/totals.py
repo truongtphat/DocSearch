@@ -26,6 +26,7 @@ from docsearch.fields.invoices.amounts import (
 from docsearch.fields.invoices.context import InvoiceContext, Reading, with_agreement
 from docsearch.fields.invoices.currency import currency_lines, currency_readings, marker_readings
 from docsearch.fields.invoices.judging import read_field
+from docsearch.fields.invoices.summary import summary_readings
 from docsearch.fields.invoices.totals_votes import combine, sum_check, words_check
 from docsearch.fields.invoices.wording import Words, main_words, words_readings
 
@@ -76,7 +77,12 @@ def _amount_totals(ctx: InvoiceContext) -> tuple[list[AmountReading], ...]:
         subtotal += sales
     else:
         total += sales
-    return (subtotal + rows[names.SUBTOTAL], vat + rows[names.VAT_TOTAL], total)
+    summary = summary_readings(pages)
+    return (
+        subtotal + rows[names.SUBTOTAL] + summary[names.SUBTOTAL],
+        vat + rows[names.VAT_TOTAL] + summary[names.VAT_TOTAL],
+        total + summary[names.TOTAL],
+    )
 
 
 def _bare_confirmed(

@@ -31,7 +31,8 @@ from docsearch.domain.preview import WordBox
 # 2: the contract reader reads wider layouts (M15-T20).
 # 3: a complete tax code is not joined with the next line (M15-T25).
 # 4: invoices without XML are read (M15-T27).
-RULES_VERSION: Final = 4
+# 5: invoices read wider layouts: spaced amounts, summaries, short labels, scans (M15-T30).
+RULES_VERSION: Final = 5
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

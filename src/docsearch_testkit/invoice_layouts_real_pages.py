@@ -57,6 +57,7 @@ from docsearch_testkit.invoice_real_parts import (
     money_piece,
     rate_table,
     total_lines,
+    total_money,
 )
 from docsearch_testkit.invoice_real_tables import (
     item_table,
@@ -216,7 +217,7 @@ def two_pages_repeat(rng: random.Random) -> tuple[PageDraft, ...]:
         rules="horizontal",
     )
     cursor = rate_table(second, cursor + ROW_PT, inv, Style.DOT)
-    total = money_piece(TOTAL, inv.total, Style.DOT, "đồng")
+    total = total_money(inv.total, Style.DOT, "đồng")
     cursor = total_lines(
         second, cursor + ROW_PT, SUMMARY_LABEL_X, (("Tổng cộng tiền thanh toán", total),)
     )

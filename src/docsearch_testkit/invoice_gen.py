@@ -37,7 +37,7 @@ from docsearch_testkit.invoice_layouts_more import MORE_INVOICES
 from docsearch_testkit.invoice_layouts_third import MOVED_INVOICES
 from docsearch_testkit.invoice_look_alikes import TUNING_INVOICE_LOOK_ALIKES
 from docsearch_testkit.invoice_page import pages_pdf
-from docsearch_testkit.invoice_real_families import REAL_FAMILIES, real_names
+from docsearch_testkit.invoice_real_families import REAL_FAMILIES
 from docsearch_testkit.scan_copy import make_scan
 from docsearch_testkit.scan_gen import Profile
 
@@ -63,14 +63,10 @@ ALL_INVOICE_FAMILIES: Final[tuple[InvoiceFamily, ...]] = (
 # - ho_ledger_column: carries the title of another paper, "BẢNG KÊ HÓA ĐƠN" (a list of invoices).
 # - ho_grid_two_pages: carries the title of another paper, "CHỨNG TỪ BÁN HÀNG" (a sales voucher).
 NOT_LIKE_REAL: Final[tuple[str, ...]] = ("ho_value_first", "ho_ledger_column", "ho_grid_two_pages")
-# The families moved from held out to tuning in M15-T31 (but NOT_LIKE_REAL) and the realistic
-# families of M15-T32: the reader has not learned them yet (M15-T30). Every test that reads all
-# tuning invoices leaves these names out, and NOT_LIKE_REAL too. M15-T30 empties it.
-NOT_LEARNED_YET: Final[tuple[str, ...]] = (
-    *(family.name for family in MOVED_INVOICES if family.name not in NOT_LIKE_REAL),
-    *real_names(),
-)
-# What the target tests leave out: the families not learned yet and the unrealistic ones.
+# The families moved from held out to tuning (M15-T31) and the realistic families of M15-T32 were
+# not learned yet until M15-T30, which learned them: no family is left out for that reason now.
+NOT_LEARNED_YET: Final[tuple[str, ...]] = ()
+# What the target tests leave out: the unrealistic families (and the ones not learned yet, none).
 NOT_COUNTED: Final[tuple[str, ...]] = (*NOT_LEARNED_YET, *NOT_LIKE_REAL)
 
 

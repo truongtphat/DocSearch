@@ -39,11 +39,21 @@ class Owned:
     item: LabelOnPage
 
 
+SIGNATURE_HINT: Final = "(ky"  # the hint "(Ký, ghi rõ họ tên)" under a signature heading
+
+
+def _is_signature(item: LabelOnPage) -> bool:
+    """True for a signature heading: the signing hint stands in the value's cell below it."""
+    value = item.value
+    return value is not None and value.below and fold(value.cell.text).startswith(SIGNATURE_HINT)
+
+
 def headings_of(page: PageLayout) -> list[Heading]:
-    """The party headings above the table, in reading order."""
+    """The party headings above the table, in reading order. A signature heading is no heading."""
     found = [Heading(SELLER, item) for item in page.occurrences(lab.SELLER_LABELS)]
     found += [Heading(BUYER, item) for item in page.occurrences(lab.BUYER_LABELS)]
     found = [head for head in found if page.in_heading(head.item.cell)]
+    found = [head for head in found if not _is_signature(head.item)]
     return sorted(found, key=lambda head: (head.item.cell.y0, head.item.cell.x0))
 
 
@@ -98,6 +108,16 @@ def role_anchors(page: PageLayout) -> list[Heading]:
         role = role_of_label(item.label)
         if role is not None and page.in_heading(item.cell):
             found.append(Heading(role, item))
+    return found
+
+
+def person_anchors(page: PageLayout) -> list[Heading]:
+    """The buyer's person label above the table with nothing beside it ("Họ tên người mua hàng"):
+    it owns the name and the tax code of the block below it, as a heading does."""
+    found = []
+    for item in page.occurrences(lab.PERSON_LABELS):
+        if item.value is None and page.in_heading(item.cell):
+            found.append(Heading(BUYER, item))
     return found
 
 

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T30 Wider invoice reading rules · v0.72.0
+- What: the reader of invoices without XML understands many more layouts: form and serial under one label, amounts grouped by spaces, totals under column headings and in a summary by VAT rate, dates without "ngày" after their label, labels with their English form on the next line, a buyer without a heading of its own, and marks that OCR misreads. After the update the fields are read once more from the stored text; answers are kept.
+- Files: `src/docsearch/fields/invoices/` (new: `summary.py`, `heading_date.py`, `party_names.py`, `party_codes.py`, `party_letterhead.py`, `dong_code.py`), `RULES_VERSION` 5, tests; the currency joined the truth of the realistic tuning layouts.
+- Measurements: tuning invoices, text PDFs: precision 0.997, recall 0.997; scans: recall 0.924, precision of sure values 1.000; no wrong sure value. Fresh unseen layouts, measured once: all 24 invoices recognised, all look-alikes refused; text precision and recall 0.914, scans recall 0.80; the targets are not reached there yet.
+- Decisions: D-120.
+
 ## 2026-12-25 · M15-T32 Realistic tuning layouts for invoices
 - What: 12 new fictional invoice layouts modelled on how Vietnamese invoice programs print (labels without a colon or above the value, bilingual labels, a summary by VAT rate, amounts with spaces, long names, two pages, signature blocks), and 3 papers that only look like invoices. Every layout prints the contents each invoice must have, and never a value before its label. Three families of the first unseen set that no real invoice looks like no longer count for any target. The reader has not learned the new layouts yet (M15-T30).
 - Files: `src/docsearch_testkit/invoice_layouts_real*.py`, `invoice_real_*.py`, `invoice_look_alikes_real.py`, `invoice_gen.py`, tests, skill `docsearch-test-data`.

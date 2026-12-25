@@ -155,7 +155,7 @@ def is_name_break(text: str) -> bool:
     """True for a line that can never continue a name: an address, a contact or bank line, a
     web or mail address, a bracketed note, or a company name of its own."""
     stripped = text.strip()
-    if stripped.startswith("("):
+    if stripped.startswith("(") or stripped.split()[:1] == ["STT"]:  # "STT": the table's first head
         return True
     if _WEB_OR_MAIL_RE.search(text) is not None:
         return True

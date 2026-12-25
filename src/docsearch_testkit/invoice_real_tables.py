@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Final
 
 from docsearch.domain.invoice import EInvoice, InvoiceLine
-from docsearch_testkit.field_truth import SUBTOTAL, TOTAL, VAT_TOTAL
+from docsearch_testkit.field_truth import SUBTOTAL, VAT_TOTAL
 from docsearch_testkit.invoice_content import Style, drawn
 from docsearch_testkit.invoice_page import FieldPiece, PageBuilder
 from docsearch_testkit.invoice_parts import ROW_PT, right_text
@@ -25,6 +25,7 @@ from docsearch_testkit.invoice_real_parts import (
     item_rows,
     money_piece,
     rate_lines,
+    total_money,
 )
 
 TOP_RULE: Final = 12.0
@@ -120,13 +121,13 @@ def total_rows(
     top: float,
     label_x: float,
     right: float,
-    rows: Sequence[tuple[str, tuple[str, FieldPiece]]],
+    rows: Sequence[tuple[str, tuple[str, *tuple[FieldPiece, ...]]]],
 ) -> float:
     """Labels at ``label_x``, their amounts ending at ``right``. Returns the next baseline."""
     cursor = top
-    for label, (text, piece) in rows:
+    for label, (text, *fields) in rows:
         page.text(label_x, cursor, label)
-        right_text(page, right, cursor, text, piece)
+        right_text(page, right, cursor, text, *fields)
         cursor += ROW_PT
     return cursor
 
@@ -135,13 +136,13 @@ def right_label_rows(
     page: PageBuilder,
     top: float,
     label_end: float,
-    rows: Sequence[tuple[str, tuple[str, FieldPiece]]],
+    rows: Sequence[tuple[str, tuple[str, *tuple[FieldPiece, ...]]]],
 ) -> float:
     """Labels right-aligned against ``label_end``, each amount to the right of its label."""
     cursor = top
-    for label, (text, piece) in rows:
+    for label, (text, *fields) in rows:
         right_text(page, label_end, cursor, label)
-        page.text(label_end + LABEL_END_GAP, cursor, text, piece)
+        page.text(label_end + LABEL_END_GAP, cursor, text, *fields)
         cursor += ROW_PT
     return cursor
 
@@ -171,7 +172,7 @@ def rate_total_table(
     page.text(label_x, cursor, "Cộng")
     subtotal = money_piece(SUBTOTAL, drawn(inv.subtotal, "subtotal"), style)
     vat = money_piece(VAT_TOTAL, drawn(inv.vat_total, "VAT total"), style)
-    total = money_piece(TOTAL, inv.total, style, marker)
-    for x, (text, piece) in zip(cols, (subtotal, vat, total), strict=True):
-        right_text(page, x, cursor, text, piece)
+    total = total_money(inv.total, style, marker)
+    for x, (text, *fields) in zip(cols, (subtotal, vat, total), strict=True):
+        right_text(page, x, cursor, text, *fields)
     return cursor + ROW_PT

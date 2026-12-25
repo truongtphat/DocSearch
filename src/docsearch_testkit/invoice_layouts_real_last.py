@@ -58,6 +58,7 @@ from docsearch_testkit.invoice_real_parts import (
     money_piece,
     three_numbers,
     total_lines,
+    total_money,
 )
 from docsearch_testkit.invoice_real_tables import (
     item_table,
@@ -163,7 +164,7 @@ def stacked_amounts(rng: random.Random) -> tuple[PageDraft, ...]:
             "Tiền thuế GTGT (10%)",
             money_piece(VAT_TOTAL, drawn(inv.vat_total, "VAT total"), Style.DOT),
         ),
-        ("Tổng cộng tiền thanh toán", money_piece(TOTAL, inv.total, Style.DOT, "đ")),
+        ("Tổng cộng tiền thanh toán", total_money(inv.total, Style.DOT, "đ")),
     )
     cursor = right_label_rows(page, cursor + ROW_PT, RIGHT_LABEL_END, rows)
     cursor = amount_in_words(page, inv, cursor + ROW_PT, "Bằng chữ:", capital=True)

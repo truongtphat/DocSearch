@@ -130,13 +130,17 @@ def _without(items: tuple[str, ...], blockers: tuple[str, ...]) -> tuple[str, ..
 
 # Parties. The seller's and the buyer's heading, and the name and tax-code labels inside a block.
 # A blocker is a signature-block heading: it is never a party heading.
-SELLER_BLOCKERS: Final[tuple[str, ...]] = ("Người bán hàng", "Thông tin người bán hàng")
+# A signature heading ("Người bán hàng" over "(Ký, ghi rõ họ tên)") is no blocker: it is left out of
+# the headings by its hint (``party_columns``), so the same heading beside a name still counts.
+SELLER_BLOCKERS: Final[tuple[str, ...]] = ("Thông tin người bán hàng",)
 SELLER_LABELS: Final[tuple[str, ...]] = _without(grammar.SELLER_GRAMMAR, SELLER_BLOCKERS)
-BUYER_BLOCKERS: Final[tuple[str, ...]] = ("Người mua hàng", "Khách hàng phải trả")
+BUYER_BLOCKERS: Final[tuple[str, ...]] = ("Khách hàng phải trả",)
 BUYER_LABELS: Final[tuple[str, ...]] = _without(grammar.BUYER_GRAMMAR, BUYER_BLOCKERS)
 ORG_NAME_LABELS: Final[tuple[str, ...]] = grammar.NAME_GRAMMAR
 # The role of a name label that has no heading above it: "mua" or "khách hàng" make the buyer.
 BUYER_WORDS: Final[tuple[str, ...]] = ("mua", "khách hàng", "customer", "buyer")
+# The neutral label that starts the buyer's block when no buyer heading stands (M15-T30).
+BUYER_BLOCK_LABELS: Final[tuple[str, ...]] = ("Tên đơn vị",)
 SELLER_WORDS: Final[tuple[str, ...]] = ("bán", "seller")
 PERSON_LABELS: Final[tuple[str, ...]] = (
     "Họ tên người mua hàng",

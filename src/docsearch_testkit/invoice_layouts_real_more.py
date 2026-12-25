@@ -62,6 +62,7 @@ from docsearch_testkit.invoice_real_parts import (
     labelled,
     money_piece,
     three_numbers,
+    total_money,
 )
 from docsearch_testkit.invoice_real_tables import (
     item_table,
@@ -181,7 +182,7 @@ def wide_names(rng: random.Random) -> tuple[PageDraft, ...]:
             "Thuế GTGT (10%)",
             money_piece(VAT_TOTAL, drawn(inv.vat_total, "VAT total"), Style.COMMA, "VND"),
         ),
-        ("Tổng cộng tiền thanh toán", money_piece(TOTAL, inv.total, Style.COMMA, "VND")),
+        ("Tổng cộng tiền thanh toán", total_money(inv.total, Style.COMMA, "VND")),
     )
     cursor = right_label_rows(page, cursor + 4 * ROW_PT, WIDE_LABEL_END, rows)
     cursor = amount_in_words(

@@ -18,13 +18,15 @@ from decimal import Decimal
 from typing import Final
 
 from docsearch.domain import document_lists as names
+from docsearch.domain.preview import WordBox
 from docsearch.fields.finders.amounts import read_number
 from docsearch.fields.finders.base import DIGIT_REPAIRED, repair_digits
 from docsearch.fields.finders.currency import currency_code
 from docsearch.fields.invoices import labels as lab
 from docsearch.fields.invoices.context import PageLayout, Reading
+from docsearch.fields.invoices.dong_code import is_ocr_dong, ocr_dong_word
 from docsearch.fields.invoices.lines import is_rate_text
-from docsearch.fields.layout import LayoutCell
+from docsearch.fields.layout import CELL_GAP, LayoutCell
 from docsearch.fields.layout_labels import LabelOnPage
 from docsearch.fields.matching import fold
 
@@ -55,7 +57,7 @@ class AmountReading:
 
 def amount_of(text: str) -> Amount | None:
     """The amount of a cell text such as ``11.214.000 đ`` or ``80,883.89 USD``, or None."""
-    ocr_mark = _OCR_DONG_RE.search(text)
+    ocr_mark = _OCR_DONG_RE.search(text) or ocr_dong_word(text)
     if ocr_mark is not None:
         return _with_marker(text[: ocr_mark.start()], "đ", (MARKER_REPAIRED,))
     match = _MARKER_RE.search(text)
@@ -79,8 +81,71 @@ def _with_marker(number: str, marker: str, doubts: tuple[str, ...]) -> Amount | 
     return Amount(value, code, marker, found)
 
 
+# Digit groups written with spaces ("8 856 000"): a gap no wider than half a cell gap joins them.
+# Measured on scans: the gaps inside an amount are 0.4 to 0.7 word heights, a column gap is more
+# than CELL_GAP (1.5), so half of CELL_GAP (0.75) separates the two.
+GROUP_GAP: Final = CELL_GAP / 2  # in word heights
+_FIRST_GROUP_RE: Final = re.compile(r"\d{1,3}")
+# A group after a space: exactly 3 digits, or a comma or dot group ("1 ,913,800" from a scan).
+_NEXT_GROUP_RE: Final = re.compile(r"[.,]?\d{3}(?:[.,]\d{3})*")
+_MARKERS: Final = frozenset({"đ", "đồng", "vnd", "vnđ", "₫"})
+
+
+def _gap_ok(left: WordBox, right: WordBox, unit: float) -> bool:
+    return right.x0 - left.x1 <= GROUP_GAP * unit
+
+
+def _group_end(words: Sequence[WordBox], start: int, unit: float) -> int:
+    """The index after the digit groups that begin at ``start`` (1 to 3 digits, then groups of
+    exactly 3 with a normal space before each); ``start`` when the word is no first group."""
+    if not _FIRST_GROUP_RE.fullmatch(words[start].text):
+        return start
+    end = start + 1
+    while (
+        end < len(words)
+        and _NEXT_GROUP_RE.fullmatch(words[end].text)
+        and _gap_ok(words[end - 1], words[end], unit)
+    ):
+        end += 1
+    return end
+
+
+def amount_tokens(
+    words: Sequence[WordBox], unit: float
+) -> tuple[tuple[tuple[WordBox, ...], Amount], ...]:
+    """The amounts written in ``words`` (left to right) with the words each takes: a number whose
+    digit groups are spaced ("14 670 000") and its currency word ("đồng") after it. A word that
+    is no amount is passed over, so the caller checks which words stand in an amount."""
+    found: list[tuple[tuple[WordBox, ...], Amount]] = []
+    index = 0
+    while index < len(words):
+        end = _group_end(words, index, unit)
+        if end == index:
+            end = index + 1
+        taken = tuple(words[index:end])
+        digits = "".join(word.text for word in taken)
+        if end < len(words) and (
+            words[end].text.lower() in _MARKERS or is_ocr_dong(words[end].text)
+        ):
+            taken += (words[end],)
+            digits += " " + words[end].text
+            end += 1
+        amount = amount_of(digits)
+        if amount is not None:
+            found.append((taken, amount))
+        index = end
+    return tuple(found)
+
+
 def _cell_amount(cell: LayoutCell) -> Amount | None:
-    return amount_of(cell.text)
+    """The amount of a cell: its text, else one amount that takes every word of the cell."""
+    amount = amount_of(cell.text)
+    if amount is not None:
+        return amount
+    found = amount_tokens(cell.words, max(cell.y1 - cell.y0, 1.0))
+    if len(found) == 1 and len(found[0][0]) == len(cell.words):
+        return found[0][1]
+    return None
 
 
 def _label_amount(page: PageLayout, item: LabelOnPage) -> tuple[LayoutCell, Amount] | None:

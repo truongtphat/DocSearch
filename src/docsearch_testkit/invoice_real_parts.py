@@ -14,7 +14,7 @@ from decimal import Decimal
 from typing import Final
 
 from docsearch.domain.invoice import EInvoice, InvoiceLine, RateSummary
-from docsearch_testkit.field_truth import ISSUE_DATE, SUBTOTAL, TOTAL, VAT_TOTAL
+from docsearch_testkit.field_truth import CURRENCY, ISSUE_DATE, SUBTOTAL, TOTAL, VAT_TOTAL
 from docsearch_testkit.invoice_content import Style, drawn, money
 from docsearch_testkit.invoice_page import BODY_PT, FieldPiece, PageBuilder, text_width
 from docsearch_testkit.invoice_parts import ROW_PT, TABLE_PT, amount_text, right_text
@@ -83,6 +83,22 @@ def money_piece(
     """An amount text and the field whose passage is its number."""
     text, body = money_parts(value, style, marker)
     return text, FieldPiece(name, value, body)
+
+
+# The currency of a total's marker in the real layouts (the marker is the only currency there).
+REAL_CURRENCY_OF_MARKER: Final[dict[str, str]] = {"đ": "VND", "đồng": "VND", "VND": "VND"}
+
+
+def total_money(
+    value: Decimal, style: Style, marker: str = ""
+) -> tuple[str, *tuple[FieldPiece, ...]]:
+    """The total's amount text, its field and, when a marker stands after it, the currency field
+    (the same convention as the other tuning layouts)."""
+    text, piece = money_piece(TOTAL, value, style, marker)
+    code = REAL_CURRENCY_OF_MARKER.get(marker)
+    if code is None:
+        return text, piece
+    return text, piece, FieldPiece(CURRENCY, code, marker)
 
 
 def put(
@@ -177,9 +193,9 @@ def three_numbers(page: PageBuilder, top: float, inv: EInvoice, style: Style, ma
         right_text(page, right, top, text, size=SMALL_PT)
     subtotal = money_piece(SUBTOTAL, drawn(inv.subtotal, "subtotal"), style)
     vat = money_piece(VAT_TOTAL, drawn(inv.vat_total, "VAT total"), style)
-    total = money_piece(TOTAL, inv.total, style, marker)
-    for (_, right), (text, piece) in zip(headings, (subtotal, vat, total), strict=True):
-        right_text(page, right, top + ROW_PT, text, piece)
+    total = total_money(inv.total, style, marker)
+    for (_, right), (text, *fields) in zip(headings, (subtotal, vat, total), strict=True):
+        right_text(page, right, top + ROW_PT, text, *fields)
     return top + 2 * ROW_PT
 
 
@@ -187,13 +203,13 @@ def total_lines(
     page: PageBuilder,
     top: float,
     label_x: float,
-    rows: Sequence[tuple[str, tuple[str, FieldPiece]]],
+    rows: Sequence[tuple[str, tuple[str, *tuple[FieldPiece, ...]]]],
 ) -> float:
     """Labels at ``label_x``, their amounts ending at the right margin. Returns the next line."""
     cursor = top
-    for label, (text, piece) in rows:
+    for label, (text, *fields) in rows:
         page.text(label_x, cursor, label)
-        ending_at_right(page, cursor, text, piece)
+        ending_at_right(page, cursor, text, *fields)
         cursor += ROW_PT
     return cursor
 

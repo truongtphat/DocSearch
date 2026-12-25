@@ -236,11 +236,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every feature of the brief's list is shown by at least two layouts; text and truth agree in every file; the other files are byte-identical; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – 12 realistic tuning layouts and 3 look-alikes; every layout shows the contents an invoice must have, no value before its label, no table line on a text; 3 unrealistic families of the first unseen set count for no target; 232 other files byte-identical; 1 fix round → D-115
 
-- [ ] **M15-T30 · Wider invoice reading rules**
+- [x] **M15-T30 · Wider invoice reading rules**
   - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch/fields/layout_labels.py`, tests
   - **Depends on:** M15-T13, M15-T32
   - **Do:** the reader recognises only 8 of 16 invoices of the first held-out set, so the gate would fail. Widen the recognition and the labels against the tuning set only (`NOT_LEARNED_YET` is emptied). Real invoice PDFs with their XML in the real-data folder, if the owner gives some, are measured by the orchestrator as counts.
   - **Done when:** the gate targets hold on the tuning set; the fresh held-out set is measured once afterwards by the orchestrator (counts only) and reported; no wrong sure value; look-alikes refused; contract results unchanged; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – 2026-12-25 – wider rules; tuning set: text precision and recall 0.997, scans recall 0.92, no wrong sure value, look-alikes refused, contract results unchanged. Fresh unseen layouts, measured once: 24 of 24 recognised (before: half), look-alikes refused, text precision and recall 0.914, scans recall 0.80, so the gate target is not reached there yet; 15 of 22 wrong sure values are the currency, missing in the truth (seen on the 12 text cases), 7 form numbers unchecked (M15-T33); 1 fix round → D-120
+
+- [ ] **M15-T33 · Complete truth for the unseen and gate invoices**
+  - **Files:** `src/docsearch_testkit/invoice_held_out*.py`, `invoice_gate*.py`, their tests
+  - **Depends on:** M15-T30
+  - **Do:** an agent that has not read the reading rules compares every page of the unseen and gate layouts with its truth and adds each printed field the truth lacks, by the convention of the tuning layouts (a currency mark after the total, a labelled form number, a form digit joined to the serial). No drawing changes. It also reports layouts no real invoice looks like. The orchestrator then measures the unseen set again, as counts; the gate set stays unmeasured until M15-T18.
+  - **Done when:** a test checks that every printed form, serial, number and currency is in the truth; PDF bytes are identical; both results stand in D-120; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T14 · PDF invoices in lists, totals, export and the app**
@@ -275,7 +282,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T32
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T33
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

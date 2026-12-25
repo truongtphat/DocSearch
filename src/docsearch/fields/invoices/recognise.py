@@ -44,8 +44,15 @@ _TAX_VALUE_RE: Final = re.compile(_LABEL_TAIL + r"\d{10}")
 _NUMBER_VALUE_RE: Final = re.compile(_LABEL_TAIL + r"\d{1,8}\b")
 _AMOUNT_VALUE_RE: Final = re.compile(_LABEL_TAIL + r"\d{1,3}(?:[.,]\d{3})+")
 _NOT_TITLE_END: Final = (".", ",", ";", ":")
-_PREFIX_JUNK: Final = " .:-*"
-_TITLE_PHRASES: Final[tuple[str, ...]] = (lab.TITLE_KIND, lab.TITLE_KIND_EN, lab.TITLE_KIND_ONLY)
+_PREFIX_JUNK: Final = " .:-*|"
+# The title kind with its space lost in OCR ("HOAĐƠN"), as the words are read from a scan.
+_TITLE_PHRASES: Final[tuple[str, ...]] = (
+    lab.TITLE_KIND,
+    lab.TITLE_KIND_EN,
+    lab.TITLE_KIND_ONLY,
+    lab.TITLE_KIND.replace(" ", ""),
+)
+LOGO_MAX_LETTERS: Final = 6  # a logo or brand mark before the title: one word of this many letters
 # A label of a sign of the invoice, then its colon (or a bracket and a colon): the title's line
 # goes on with a field, never with a sentence that mentions a number.
 _SIGN_START_RE: Final = re.compile(
@@ -53,7 +60,7 @@ _SIGN_START_RE: Final = re.compile(
     + "|".join(
         re.escape(fold(item)) for item in sorted(lab.TITLE_SIGN_LABELS, key=len, reverse=True)
     )
-    + r")\s*(?:\([^)]*\))?\s*:"
+    + r")\s*(?:\([^)]*\))?\s*(?::|\d{4})"
 )
 
 
@@ -67,10 +74,37 @@ def _rest_ok(rest: str) -> bool:
     return remainder == "" or _SIGN_START_RE.match(remainder) is not None
 
 
+# Words that stand before "hóa đơn" in a sentence or a heading ("Kèm hóa đơn", "Số hóa đơn"): none
+# of them is a logo, so a title line that starts with one of them is no title (compared folded).
+_TITLE_BEFORE_WORDS: Final = (
+    "kèm theo hủy trả số mẫu gửi xuất nhận lập thay hoàn tra sao cho của từ bản phát tạo "
+    "xóa sửa in đổi lưu loại ngày các tổng thu chi nợ mua bán nhập trình duyệt kê ký về "
+    "và trên với đã giữ gồm cấp giao chuyển những một mỗi khi nếu có không chưa"
+)
+_TITLE_BEFORE_FOLDED: Final = frozenset(fold(_TITLE_BEFORE_WORDS).split())
+
+
+def _is_logo_word(prefix: str, title_in_capitals: bool) -> bool:
+    """True when the words before a title are one short word: a logo or a brand mark, which OCR
+    reads as a word of its own ("LOGO", "LOCO", "cco"). Only a title written in capitals counts
+    (a sentence "Kèm hóa đơn" does not), and a word that stands before the title in sentences
+    ("KÈM HÓA ĐƠN") is no logo."""
+    return (
+        title_in_capitals
+        and prefix.isalpha()
+        and 2 <= len(prefix) <= LOGO_MAX_LETTERS
+        and fold(prefix) not in _TITLE_BEFORE_FOLDED
+    )
+
+
 def _title_in_text(line: str) -> bool:
     for _phrase, start, end in phrase_hits(line, _TITLE_PHRASES):
         prefix = line[:start].strip(_PREFIX_JUNK)
-        if prefix and not (is_company_line(prefix) or is_title_prefix(prefix)):
+        if prefix and not (
+            is_company_line(prefix)
+            or is_title_prefix(prefix)
+            or _is_logo_word(prefix, line[start:end].isupper())
+        ):
             continue
         if names_paper(line[:start]):
             continue

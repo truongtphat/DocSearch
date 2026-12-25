@@ -128,6 +128,10 @@ Levels come only from `judge`, through `judging.py`. On a scan a value
 is `sure` only when it agrees with a second reading or when a name, number, serial or form has every
 word at or above `OCR_CONFIDENCE_LIMIT` (70, chosen on the tuning scans); a scanned amount in words is
 never `sure`. `layout_labels.labels_on_page` gives the label positions the readers use.
+Since M15-T30 (`RULES_VERSION` 5) `summary.py` reads totals that stand under column headings or in a summary by VAT
+rate (each amount under its own heading; check without a total to compare), `heading_date.py` the dates,
+`party_names.py`, `party_codes.py` and `party_letterhead.py` the parts of a party (also a buyer block without a
+heading), and `dong_code.py` a currency mark misread by OCR.
 
 ## 3. Key interfaces (contracts)
 

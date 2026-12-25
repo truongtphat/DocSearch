@@ -32,6 +32,7 @@ from docsearch_testkit.field_truth import (
 from docsearch_testkit.invoice_content import InvoiceDraft, InvoiceFamily
 from docsearch_testkit.invoice_look import CURRENCY_OF_MARKER
 from docsearch_testkit.invoice_page import pages_pdf
+from docsearch_testkit.invoice_real_parts import REAL_CURRENCY_OF_MARKER
 
 TAX_FIELDS: frozenset[str] = frozenset({SELLER_TAX_CODE, BUYER_TAX_CODE})
 NAME_FIELDS: frozenset[str] = frozenset({SELLER_NAME, BUYER_NAME})
@@ -74,7 +75,7 @@ def tax_problem(value: str) -> str | None:
 
 def _currency_problem(item: TruthField) -> str | None:
     """A currency is written as a line's code or as a marker after an amount."""
-    if CURRENCY_OF_MARKER.get(item.raw) == item.value:
+    if {**CURRENCY_OF_MARKER, **REAL_CURRENCY_OF_MARKER}.get(item.raw) == item.value:
         return None
     return "a currency differs from its value"
 
