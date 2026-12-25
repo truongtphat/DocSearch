@@ -19,12 +19,16 @@ from typing import Protocol
 from openpyxl import Workbook
 
 from docsearch.domain.contract_query import ContractDetail, ContractPage, ContractQuery, ContractRow
-from docsearch.domain.document_fields import DocumentField, FieldValue
-from docsearch.services.export import cell_text, write_workbook
-from docsearch.services.sheet_rows import add_sheet, stream_pages, text_cell
+from docsearch.services.export import write_workbook
+from docsearch.services.sheet_rows import (  # noqa: F401 - CELL_LIMIT stays importable from here
+    CELL_LIMIT,
+    add_sheet,
+    field_cells,
+    stream_pages,
+    text_cell,
+)
 
 EXPORT_PAGE = 500
-CELL_LIMIT = 32767
 CONTRACT_SHEET = "Contracts"
 FIELD_SHEET = "Fields"
 CONTRACT_HEADERS: tuple[str, ...] = (
@@ -88,7 +92,7 @@ def _fill(workbook: Workbook, source: ContractSource, query: ContractQuery) -> i
         count += 1
         contracts.append(_contract_cells(count, detail.row))
         for field in detail.stored.record.fields:
-            fields.append(_field_cells(count, field))
+            fields.append(field_cells(count, field))
     return count
 
 
@@ -129,25 +133,4 @@ def _contract_cells(number: int, row: ContractRow) -> tuple[object, ...]:
         item.copies,
         text_cell(row.appendix_of),
         text_cell(str(row.path)),
-    )
-
-
-def _typed(value: FieldValue | None) -> object:
-    """A date or number stays typed; text goes through ``cell_text``; a rejected value is empty."""
-    if isinstance(value, str):
-        return cell_text(value)
-    return value
-
-
-def _field_cells(number: int, field: DocumentField) -> tuple[object, ...]:
-    read = field.read
-    return (
-        number,
-        cell_text(read.name),
-        read.index,
-        _typed(field.effective),
-        field.state.value,
-        read.level.value,
-        read.page,
-        cell_text(read.raw)[:CELL_LIMIT],
     )

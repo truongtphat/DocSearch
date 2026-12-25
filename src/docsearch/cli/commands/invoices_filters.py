@@ -12,6 +12,7 @@ from enum import StrEnum
 
 from docsearch.cli.commands.filter_values import parse_amount, parse_day, usage_error
 from docsearch.domain.invoice import InvoiceSort
+from docsearch.domain.invoice_list import ALL_SOURCES, InvoiceListQuery, InvoiceSource
 from docsearch.domain.invoice_query import InvoiceQuery
 from docsearch.domain.search_spec import Period
 
@@ -51,7 +52,11 @@ SORT_BY_CHOICE: dict[SortChoice, InvoiceSort] = {
 
 @dataclass(frozen=True, slots=True)
 class Filters:
-    """The filter, sort and paging options as typed on the command line."""
+    """The filter, sort, source and paging options as typed on the command line.
+
+    ``sources`` is the ``--source`` choice (all sources by default); ``needs_checking`` is
+    ``--needs-checking`` (only PDF and scan records with a field still to check).
+    """
 
     seller: str | None
     buyer: str | None
@@ -66,12 +71,14 @@ class Filters:
     sort: SortChoice
     limit: int
     offset: int
+    sources: frozenset[InvoiceSource] = ALL_SOURCES
+    needs_checking: bool = False
 
 
-def build_query(filters: Filters) -> InvoiceQuery:
-    """The ``InvoiceQuery`` of the options; a refused value is a usage error (exit 2)."""
+def build_query(filters: Filters) -> InvoiceListQuery:
+    """The ``InvoiceListQuery`` of the options; a refused value is a usage error (exit 2)."""
     try:
-        return InvoiceQuery(
+        base = InvoiceQuery(
             seller=filters.seller,
             buyer=filters.buyer,
             tax_code=filters.tax_code,
@@ -85,6 +92,9 @@ def build_query(filters: Filters) -> InvoiceQuery:
             sort=SORT_BY_CHOICE[filters.sort],
             limit=filters.limit,
             offset=filters.offset,
+        )
+        return InvoiceListQuery(
+            base=base, sources=filters.sources, needs_checking=filters.needs_checking
         )
     except ValueError as exc:
         usage_error(str(exc))

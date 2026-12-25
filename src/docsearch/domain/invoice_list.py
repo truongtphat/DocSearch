@@ -7,10 +7,12 @@ unique only together with ``source``. Amounts stay ``Decimal``; a missing value 
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import StrEnum
+from pathlib import Path
 
 from docsearch.domain.invoice_query import InvoiceQuery
 
@@ -93,11 +95,13 @@ class InvoiceListPage:
         items: The rows of this page, in sort order.
         total: How many rows match the query (not only this page).
         offset: The offset this page starts at.
+        file_paths: Paths of the files the rows name (their XML, PDF or scan), by file id.
     """
 
     items: tuple[InvoiceRow, ...]
     total: int
     offset: int
+    file_paths: Mapping[int, Path] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

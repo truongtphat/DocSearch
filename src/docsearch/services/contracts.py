@@ -9,12 +9,11 @@ in ``contract_export.py``. Nothing here logs: contract text is private.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 
 from docsearch.domain.contract_query import (
-    ContractCopy,
     ContractDetail,
     ContractPage,
     ContractQuery,
@@ -30,13 +29,12 @@ from docsearch.domain.document_lists import (
     DocumentTotals,
     StoredDocument,
 )
-from docsearch.domain.enums import FileState
-from docsearch.domain.models import FileRecord
 from docsearch.index.db import IndexConnection
 from docsearch.index.field_rows import columns_of
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.contract_export import write_contract_workbook
 from docsearch.services.index_reads import read_index
+from docsearch.services.record_lookup import copies_of, find_record_by_path
 
 
 def criteria_of(query: ContractQuery) -> DocumentCriteria:
@@ -114,16 +112,6 @@ def _page(uow: UnitOfWork, query: ContractQuery) -> ContractPage:
     return ContractPage(items=tuple(rows), total=uow.fields.count(criteria), offset=query.offset)
 
 
-def _copies(uow: UnitOfWork, record_id: int) -> tuple[ContractCopy, ...]:
-    """The other files of the same contract, by ID; a copy whose file is gone is left out."""
-    found: list[ContractCopy] = []
-    for copy_id, file_id in uow.fields.copies_of(record_id):
-        file = uow.files.get_by_id(file_id)
-        if file is not None:
-            found.append(ContractCopy(id=copy_id, path=file.path))
-    return tuple(found)
-
-
 def _detail(uow: UnitOfWork, stored: StoredDocument | None) -> ContractDetail | None:
     """The contract in full; None when it is missing, not a contract, or its file is gone."""
     if stored is None or stored.record.doc_type is not DocumentType.CONTRACT:
@@ -131,29 +119,9 @@ def _detail(uow: UnitOfWork, stored: StoredDocument | None) -> ContractDetail | 
     file = uow.files.get_by_id(stored.file_id)
     if file is None:
         return None
-    copies = _copies(uow, stored.id)
+    copies = copies_of(uow, stored.id)
     summary = replace(summary_of(stored), copies=len(copies))
     return ContractDetail(stored=stored, row=_row(stored, summary, file.path), copies=copies)
-
-
-def _all_files(uow: UnitOfWork) -> Iterator[FileRecord]:
-    """Every indexed file, one state after another, streamed (for the case-blind path match)."""
-    for state in FileState:
-        yield from uow.files.iter_by_state(state)
-
-
-def _find_by_path(uow: UnitOfWork, path: Path) -> StoredDocument | None:
-    """The record of ``path``: the exact path first, then a path differing only in case."""
-    record = uow.files.get_by_path(path)
-    if record is not None and record.id is not None:
-        exact = uow.fields.get_by_file(record.id)
-        if exact is not None:
-            return exact
-    wanted = str(path).casefold()
-    for file in _all_files(uow):
-        if file.id is not None and str(file.path).casefold() == wanted:
-            return uow.fields.get_by_file(file.id)
-    return None
 
 
 class ContractService:
@@ -182,7 +150,7 @@ class ContractService:
 
     def show_by_path(self, path: Path) -> ContractDetail | None:
         """The contract of a file path: exact match first, then case-insensitive."""
-        return self._read(lambda uow: _detail(uow, _find_by_path(uow, path)), None)
+        return self._read(lambda uow: _detail(uow, find_record_by_path(uow, path)), None)
 
     def export_xlsx(self, query: ContractQuery, target: Path, *, overwrite: bool = False) -> int:
         """Write the matching contracts to ``target``; returns the contracts written.

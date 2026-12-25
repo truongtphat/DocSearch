@@ -12,7 +12,7 @@ there, but a value marked sure must be right.
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 from pathlib import Path
 
 import pytest
@@ -24,24 +24,15 @@ from docsearch.domain.document_fields import (
     FieldLevel,
     RecordSource,
 )
-from docsearch.extractors.preview_pdf import PdfPagePreviewer
-from docsearch.fields.base import DocumentReaderRegistry
-from docsearch.fields.contracts import ContractReader
-from docsearch.fields.invoices import InvoiceReader
 from docsearch.index.migrate import open_migrated_index
 from docsearch.index.repositories import FileRepository
 from docsearch.index.unit_of_work import UnitOfWork
-from docsearch.jobs.workers import OcrWorkerPool
-from docsearch.ocr.base import OcrSettings
-from docsearch.ocr.tesseract_engine import TesseractEngine
-from docsearch.services.field_pass import FieldPass
-from docsearch.services.field_words import FieldWords
-from docsearch.services.preview_boxes import PageBoxes
 from docsearch_testkit.field_truth import FieldTruth, Split, iter_fields
 from docsearch_testkit.invoice_gen import NOT_COUNTED, generate_invoices
 from tests.integration.indexing_support import T0
 from tests.integration.ocr_support import FakeClock, skip_without_tesseract
 from tests.integration.pass_two_support import index_once, ocr_pass_with, settings_for
+from tests.support.field_pass_real import one_worker, real_field_pass
 
 SEED = 27
 FAMILIES = 2
@@ -76,21 +67,6 @@ def _copy_chosen(
             shutil.copy(path, real / path.name)
             truths[path.name] = truth
     return truths
-
-
-def _one_worker(db: Path) -> Callable[[OcrSettings], OcrWorkerPool]:
-    """The OCR pool of the real pass: one Tesseract worker."""
-
-    def make(ocr: OcrSettings) -> OcrWorkerPool:
-        return OcrWorkerPool(db, TesseractEngine.name, ocr, workers=1)
-
-    return make
-
-
-def _field_pass(db: Path) -> FieldPass:
-    words = FieldWords(PdfPagePreviewer(), PageBoxes(TesseractEngine(), OcrSettings()))
-    registry = DocumentReaderRegistry((ContractReader(), InvoiceReader()))
-    return FieldPass(lambda: open_migrated_index(db), registry, words=words)
 
 
 def _stored_record(db: Path, real: Path, name: str) -> DocumentRecord:
@@ -129,7 +105,7 @@ def test_text_invoices_are_read_with_their_truth(tmp_path: Path) -> None:
     db = tmp_path / "index.db"
     index_once(db, settings_for(real))
 
-    _field_pass(db).run()
+    real_field_pass(db).run()
 
     _assert_truth(db, real, truths)
 
@@ -143,8 +119,8 @@ def test_scanned_invoices_are_read_with_their_truth_after_real_ocr(tmp_path: Pat
     db = tmp_path / "index.db"
     settings = settings_for(real)
     index_once(db, settings)
-    ocr_pass_with(db, settings, FakeClock(T0), _one_worker(db)).run()
+    ocr_pass_with(db, settings, FakeClock(T0), one_worker(db)).run()
 
-    _field_pass(db).run()
+    real_field_pass(db).run()
 
     _assert_truth(db, real, truths)

@@ -173,7 +173,7 @@ def test_nothing_found_exits_5_with_complete_json(runner: CliRunner) -> None:
     payload, code = _run(runner, "--seller", "no such seller in the set")
 
     assert code == ExitCode.NO_RESULTS
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == 2  # invoices JSON is version 2 since M15-T14
     assert payload["total"] == 0
     assert payload["invoices"] == []
     assert payload["totals"] == []

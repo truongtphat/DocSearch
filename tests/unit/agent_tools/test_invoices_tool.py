@@ -105,9 +105,20 @@ def _ids(result: ToolResult) -> list[int]:
 
 
 def _cli(*args: str) -> dict[str, Any]:
-    """The JSON of ``docsearch invoices list``; exit 5 (no match) still prints the JSON."""
-    result = CliRunner().invoke(app, ["--json", "invoices", "list", *args])
+    """The JSON of ``docsearch invoices list``; exit 5 (no match) still prints the JSON.
+
+    The tool lists XML invoices only until M15-T15, so the command is asked for that source alone.
+    """
+    result = CliRunner().invoke(app, ["--json", "invoices", "list", "--source", "xml", *args])
     return cast("dict[str, Any]", json.loads(result.stdout))
+
+
+def _xml_totals(cli: dict[str, Any]) -> list[dict[str, Any]]:
+    """The CLI totals without the two counts of PDF invoices, which must be 0 for XML ones."""
+    lines = cast("list[dict[str, Any]]", cli["totals"])
+    for line in lines:
+        assert (line["to_check"], line["copies"]) == (0, 0)
+    return [{k: v for k, v in line.items() if k not in ("to_check", "copies")} for line in lines]
 
 
 def _cases(truth: tuple[Truth, ...]) -> dict[str, tuple[list[str], dict[str, object]]]:
@@ -269,7 +280,7 @@ def test_text_result_equals_the_cli_json(
         assert cli_row["subtotal"] == content["subtotal"]
         assert cli_row["vat"] == content["vat"]
         assert cli_row["total"] == content["total"]
-    assert cli["totals"] == cast("dict[str, Any]", tool.data["content"])["totals"]
+    assert _xml_totals(cli) == cast("dict[str, Any]", tool.data["content"])["totals"]
 
 
 def test_details_and_text_list_the_same_invoices(registry: ToolRegistry) -> None:

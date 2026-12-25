@@ -34,6 +34,7 @@ src/docsearch/
                  search_spec.py (SearchMode, MatchType, Period, FilterSpec; M5-T06, M11; re-exported by search/query.py),
                  saved_search.py (SavedSearch, SavedSearchKind: saved and recent searches, M5-T06),
                  document_fields.py (ReadField, FieldAnswer, DocumentField, DocumentRecord: contract and invoice fields, M15-T01, D-114)
+                 invoice_record.py (refs of the invoice list: `12` XML, `r12` record; parse_ref, ref_of; InvoiceRecordDetail; M15-T14)
   config/        settings.py (dataclass model + defaults), loader.py (TOML read/validate/write)
   text/          normalize.py (NFC, case, diacritics + language fold maps; offset-preserving), typed_values.py (parse_date, parse_amount for dates and amounts read from text; moved from accuracy/ in M15-T10),
                  finance.py (amounts, dates, codes → canonical tokens, using language rules),
@@ -97,9 +98,14 @@ src/docsearch/
                  (Contracts and Fields sheets), field_answers.py (FieldAnswerService: confirm, correct, reject, undo;
                  one write transaction per call; M15-T10), field_values.py (corrected_value: the typed value of a
                  correction, by the type of the read value; M15-T10), index_reads.py (one read on a fresh connection), sheet_rows.py
-                 (sheet and paging helpers of the Excel exports)
+                 (sheet and paging helpers of the Excel exports; field_cells shared by the contract and invoice Fields sheets, M15-T14)
+                 invoice_list.py (InvoiceListService: the combined list of XML, PDF and scan invoices, show of an XML invoice or a record, export; M15-T14), invoice_filters.py (the M13 invoice filters as repository keywords; M15-T14),
+                 invoice_details.py (the detail of one XML invoice with its file paths; M15-T14), invoice_export.py (the Invoices, Lines, Flags and Fields sheets of the combined list; M15-T14), invoice_sheet_layout.py (their names, headers and widths; M15-T14),
+                 record_lookup.py (a record by its file path and its copies, shared by contracts and invoice records; M15-T14)
   cli/           app.py (Typer root), commands/<name>.py, output.py (tables, colours, exit codes),
-                 commands/filter_values.py (option values shared by invoices and contracts, M15-T09), commands/fields_cmd.py (`fields` confirm, correct, reject, undo; exit 2 for a refused answer; M15-T10)
+                 commands/filter_values.py (option values shared by invoices and contracts, M15-T09), commands/fields_cmd.py (`fields` confirm, correct, reject, undo for a contract or an invoice record; exit 2 for a refused answer; M15-T10, M15-T14),
+                 commands/invoice_list_print.py (text and JSON of `invoices list`, both sources; M15-T14), commands/invoice_records_print.py (`invoices show r12`: text and JSON of a PDF or scan record; M15-T14),
+                 commands/invoice_show.py (finds one invoice or record by ref or path, hidden PDF to its XML, and prints it; M15-T14)
   gui/           app.py (QApplication, `docsearch-gui`), container.py (GuiContainer: CLI container + GUI parts),
                  indexer_process.py (starts/stops the daemon process; no Qt), viewmodels/ (plain Python, no PySide6;
                  shell_vm.py, overview_vm.py, search_vm.py, ...), views/ (Qt only: main_window.py = the shell,

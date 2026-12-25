@@ -222,7 +222,9 @@ def cases(truth: tuple[Truth, ...]) -> tuple[Case, ...]:
 
 def _cli_outcome(runner: CliRunner, case: Case) -> tuple[Outcome, int]:
     """The ``--json`` list of the case, and its exit code."""
-    result = runner.invoke(app, ["--json", "invoices", "list", *case.cli])
+    # The app lists XML invoices only until M15-T34 (D-119 covers PDFs there), so the parity check
+    # asks the command for the XML source alone; the mixed list is tested in tests/cli.
+    result = runner.invoke(app, ["--json", "invoices", "list", "--source", "xml", *case.cli])
     payload: dict[str, Any] = json.loads(result.stdout)
     ids = tuple(int(row["id"]) for row in payload["invoices"])
     totals = tuple(_cli_totals_text(line) for line in payload["totals"])

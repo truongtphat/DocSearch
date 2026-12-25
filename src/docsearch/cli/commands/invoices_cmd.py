@@ -1,21 +1,24 @@
-"""``docsearch invoices``: list, show and export the e-invoices (M13-T09, D-083).
+"""``docsearch invoices``: list, show and export the invoices of XML, PDF and scan files.
 
-Each command parses its options, makes one ``InvoiceService`` call and prints. The filters become
-an ``InvoiceQuery``, which checks its own rules; a value it refuses (or a value that is not a plain
-decimal or a real date) is a usage error, exit 2. ``list`` exits 5 when nothing matches, after the
-output. ``--json`` output is on stdout; the messages go to stderr.
+Each command parses its options, makes one service call and prints. The filters become an
+``InvoiceListQuery``, which checks its own rules; a value it refuses (or a value that is not a
+plain decimal or a real date) is a usage error, exit 2. ``list`` exits 5 when nothing matches,
+after the output. ``show`` takes a ref (``12`` for an XML invoice, ``r12`` for a PDF or scan
+record) or the path of a file; a PDF hidden behind its XML invoice shows the XML invoice (D-119).
+``--json`` output is on stdout; the messages go to stderr.
 """
 
 from __future__ import annotations
 
-from functools import partial
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
+from docsearch.cli.commands import invoice_list_print as lview
 from docsearch.cli.commands import invoices_print as view
-from docsearch.cli.commands.filter_values import MAX_ROW, is_id, parse_id
+from docsearch.cli.commands.filter_values import MAX_ROW
+from docsearch.cli.commands.invoice_show import find_shown, print_shown, xml_for_hidden
 from docsearch.cli.commands.invoices_filters import (
     DEFAULT_LIMIT,
     MAX_LIMIT,
@@ -25,26 +28,19 @@ from docsearch.cli.commands.invoices_filters import (
     usage_error,
 )
 from docsearch.cli.context import get_context, load_container
-from docsearch.cli.output import (
-    ExitCode,
-    call_or_exit,
-    exit_code_for,
-    print_error,
-    print_json,
-    print_status,
-)
+from docsearch.cli.output import ExitCode, call_or_exit, exit_code_for, print_error, print_json
 from docsearch.common.errors import DocSearchError
 from docsearch.common.paths import cli_command
-from docsearch.domain.invoice_query import InvoiceDetail, InvoiceQuery
+from docsearch.domain.invoice_list import ALL_SOURCES, InvoiceListQuery, InvoiceSource
 from docsearch.domain.search_spec import Period
 from docsearch.services.export import TargetExistsError
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 
 EXCEL_SUFFIX = ".xlsx"
 
 invoices_app = typer.Typer(
     name="invoices",
-    help="List, show and export the e-invoices in your folders (XML files).",
+    help="List, show and export the invoices in your PDF, scan and XML files.",
     no_args_is_help=True,
 )
 
@@ -54,24 +50,9 @@ def register(app: typer.Typer) -> None:
     app.add_typer(invoices_app, name="invoices")
 
 
-def _find(service: InvoiceService, ref: str) -> InvoiceDetail | None:
-    """An invoice by its ID (digits only) or by the path of its XML file."""
-    if is_id(ref):
-        row_id = parse_id(ref)
-        return None if row_id is None else service.show(row_id)
-    return service.show_by_path(Path(ref).absolute())
-
-
-def _json_rows(service: InvoiceService, page_ids: list[int]) -> list[dict[str, object]]:
-    """The Invoice rows of the ids; an invoice removed while listing is reported and left out."""
-    rows: list[dict[str, object]] = []
-    for invoice_id in page_ids:
-        detail = call_or_exit(partial(service.show, invoice_id))
-        if detail is None:
-            print_status("warning: an invoice was removed while listing; it is left out")
-            continue
-        rows.append(view.invoice_row(detail))
-    return rows
+def _sources(choice: list[InvoiceSource] | None) -> frozenset[InvoiceSource]:
+    """The ``--source`` choice; every source when none is given."""
+    return ALL_SOURCES if not choice else frozenset(choice)
 
 
 @invoices_app.command("list")
@@ -135,10 +116,22 @@ def list_invoices(
     offset: Annotated[
         int, typer.Option("--offset", min=0, max=MAX_ROW, help="Rows to skip, for the next page.")
     ] = 0,
+    source: Annotated[
+        list[InvoiceSource] | None,
+        typer.Option(
+            "--source",
+            case_sensitive=False,
+            help="Source to list: xml, pdf or scan. Repeat for more; default all.",
+        ),
+    ] = None,
+    needs_checking: Annotated[
+        bool,
+        typer.Option("--needs-checking", help="Only PDF and scan records with a field to check."),
+    ] = False,
 ) -> None:
     """List the invoices that match the filters, with totals per currency."""
     cli = get_context(ctx)
-    service = load_container(ctx).invoices
+    service = load_container(ctx).invoice_list
     filters = Filters(
         seller,
         buyer,
@@ -153,15 +146,16 @@ def list_invoices(
         sort,
         limit,
         offset,
+        sources=_sources(source),
+        needs_checking=needs_checking,
     )
     query = build_query(filters)
     page = call_or_exit(lambda: service.list(query))
-    totals = call_or_exit(lambda: service.totals(query))
+    report = call_or_exit(lambda: service.totals(query))
     if cli.as_json:
-        rows = _json_rows(service, [item.id for item in page.items])
-        print_json(view.list_dict(query, sort.value, page, rows, totals))
+        print_json(lview.list_dict(query, sort.value, page, report))
     else:
-        view.print_list_text(page, totals)
+        lview.print_list_text(page, report)
     if page.total == 0:  # nothing found: exit 5 after the output (D-083)
         raise typer.Exit(code=ExitCode.NO_RESULTS)
 
@@ -170,19 +164,20 @@ def list_invoices(
 def show_invoice(
     ctx: typer.Context,
     ref: Annotated[
-        str, typer.Argument(help="Invoice ID from the list, or the path of its XML file.")
+        str,
+        typer.Argument(
+            help="Invoice ref from the list: 12 for an XML invoice, r12 for a PDF or scan record; "
+            "or the path of its file."
+        ),
     ],
 ) -> None:
-    """Show one invoice: parties, items, rates, totals, flags and its PDF."""
+    """Show one invoice: parties, items, rates, totals, flags and its PDF, or a PDF's fields."""
     cli = get_context(ctx)
-    service = load_container(ctx).invoices
-    detail = call_or_exit(lambda: _find(service, ref))
-    if detail is None:
+    container = load_container(ctx)
+    found = call_or_exit(lambda: find_shown(container, ref))
+    if found is None:
         usage_error(f"No invoice with that ID or file. Run: {cli_command()} invoices list")
-    if cli.as_json:
-        print_json(view.detail_dict(detail))
-    else:
-        view.print_detail_text(detail)
+    print_shown(cli.as_json, xml_for_hidden(container, found))
 
 
 @invoices_app.command("export")
@@ -210,10 +205,19 @@ def export_invoices(
         SortChoice,
         typer.Option("--sort", case_sensitive=False, help="Order of the rows."),
     ] = SortChoice.DATE_DESC,
+    source: Annotated[
+        list[InvoiceSource] | None,
+        typer.Option(
+            "--source", case_sensitive=False, help="Source: xml, pdf or scan; repeatable."
+        ),
+    ] = None,
+    needs_checking: Annotated[
+        bool, typer.Option("--needs-checking", help="Only PDF and scan records to check.")
+    ] = False,
 ) -> None:
-    """Write the matching invoices to an Excel file (Invoices, Lines and Flags sheets)."""
+    """Write the matching invoices to an Excel file (Invoices, Lines, Flags and Fields sheets)."""
     cli = get_context(ctx)
-    service = load_container(ctx).invoices
+    service = load_container(ctx).invoice_list
     filters = Filters(
         seller,
         buyer,
@@ -228,6 +232,8 @@ def export_invoices(
         sort,
         DEFAULT_LIMIT,
         0,
+        sources=_sources(source),
+        needs_checking=needs_checking,
     )
     query = build_query(filters)
     target = file.absolute()
@@ -240,7 +246,9 @@ def export_invoices(
         view.print_export_text(count, target)
 
 
-def _export(service: InvoiceService, query: InvoiceQuery, target: Path, overwrite: bool) -> int:
+def _export(
+    service: InvoiceListService, query: InvoiceListQuery, target: Path, overwrite: bool
+) -> int:
     """Write the workbook. An existing file without ``--overwrite`` is a usage error (exit 2)."""
     try:
         return service.export_xlsx(query, target, overwrite=overwrite)

@@ -211,9 +211,9 @@ Commands of `docsearch invoices` (M13-T09). Each one is a thin layer over the in
 filters, sorts and totals are the same as in the Invoices tab. `--json` (a global option, put before
 `invoices`) prints the schema of [cli-json.md](cli-json.md#invoices); amounts are strings there.
 
-- `docsearch invoices list [--seller TEXT] [--buyer TEXT] [--tax-code TEXT] [--min AMOUNT] [--max AMOUNT] [--period PERIOD] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--flagged] [--currency CODE] [--sort date-desc|date-asc|total-desc|total-asc|seller] [--limit N] [--offset N]` prints a table, the rows shown and the totals per currency. Example: `docsearch invoices list --period this-quarter --flagged`.
-- `docsearch invoices show ID_OR_PATH` shows one invoice: parties, items, rates, totals, flags with their values and the linked PDF. Example: `docsearch invoices show 12`.
-- `docsearch invoices export FILE.xlsx [--overwrite]` writes the matching invoices to an Excel file with the Invoices, Lines and Flags sheets; it takes the same filters. Example: `docsearch invoices export invoices.xlsx --min 1000000 --currency VND`.
+- `docsearch invoices list [--seller TEXT] [--buyer TEXT] [--tax-code TEXT] [--min AMOUNT] [--max AMOUNT] [--period PERIOD] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--flagged] [--currency CODE] [--source xml|pdf|scan]... [--needs-checking] [--sort date-desc|date-asc|total-desc|total-asc|seller] [--limit N] [--offset N]` prints a table, the rows shown and the totals per currency; amounts still to check are marked `?` and not added. Example: `docsearch invoices list --period this-quarter --flagged`.
+- `docsearch invoices show REF_OR_PATH` shows one XML invoice (`12`): parties, items, rates, totals, flags with their values and the linked PDF; or one invoice read from a PDF or scan (`r12`): its fields, failed checks and copies. Example: `docsearch invoices show r12`.
+- `docsearch invoices export FILE.xlsx [--overwrite]` writes the matching invoices to an Excel file with the Invoices, Lines and Flags sheets, and Fields when there are invoices read from PDFs; it takes the same filters. Example: `docsearch invoices export invoices.xlsx --min 1000000 --currency VND`.
 
 Exit codes: 0 ok, 1 failure (for example the Excel file cannot be written), 2 bad option or value
 (a non-plain amount such as `1e3`, a date that is not real, an unknown invoice, or an existing

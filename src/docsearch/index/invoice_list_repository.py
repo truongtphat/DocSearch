@@ -9,11 +9,12 @@ minor units). Writes are never made here. Nothing here logs: invoice text is pri
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from itertools import groupby
+from pathlib import Path
 
 from docsearch.domain.invoice import InvoiceSort
 from docsearch.domain.invoice_list import (
@@ -31,6 +32,12 @@ from docsearch.index.invoice_list_queries import (
     xml_totals_query,
 )
 from docsearch.index.invoice_list_totals import ListTally, Member
+from docsearch.index.invoice_record_queries import (
+    COVER_OF_FILE_QUERY,
+    COVER_QUERY,
+    file_paths_query,
+    record_row_query,
+)
 from docsearch.index.record_flags import RecordFlagRepository
 
 _SOURCE_OF_RANK: tuple[InvoiceSource, ...] = (
@@ -154,6 +161,32 @@ class InvoiceListRepository:
         xml_codes = self._flag_codes(xml_ids)
         record_codes = self._records.codes_of(record_ids)
         return total, tuple(_row_of(row, xml_codes, record_codes) for row in found)
+
+    def record_row(self, record_id: int) -> InvoiceRow | None:
+        """The list row of one PDF or scan record, hidden or not; None when it does not exist."""
+        row = self._conn.execute(record_row_query(), (record_id,)).fetchone()
+        if row is None:
+            return None
+        codes = self._records.codes_of([record_id])
+        return _row_of(tuple(row), {}, codes)
+
+    def covering_invoice(self, record_id: int) -> int | None:
+        """The XML invoice that hides the PDF record (D-119), or None when none does."""
+        row = self._conn.execute(COVER_QUERY, (record_id,)).fetchone()
+        return None if row is None else int(str(row[0]))
+
+    def covering_file_invoice(self, file_id: int) -> int | None:
+        """The XML invoice linked to this file, or to a file with the same content; None if none."""
+        row = self._conn.execute(COVER_OF_FILE_QUERY, (file_id, file_id)).fetchone()
+        return None if row is None else int(str(row[0]))
+
+    def file_paths(self, file_ids: Iterable[int]) -> dict[int, Path]:
+        """The paths of the given files in one statement; a missing file is absent."""
+        ids = sorted(set(file_ids))
+        if not ids:
+            return {}
+        rows = self._conn.execute(file_paths_query(len(ids)), ids).fetchall()
+        return {int(str(row[0])): Path(str(row[1])) for row in rows}
 
     def totals(
         self, filters: ListFilters, *, sources: frozenset[InvoiceSource], needs_checking: bool

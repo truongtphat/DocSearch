@@ -31,6 +31,8 @@ class ExitCode(enum.IntEnum):
 
 
 JSON_SCHEMA_VERSION = 1  # of the --json output of search and status; see docs/cli-json.md
+# Of the --json output of ``invoices list`` (M15-T14: the rows gained the source and the ref).
+INVOICES_SCHEMA_VERSION = 2
 _COLUMN_GAP = "  "
 
 log = logging.getLogger("docsearch.cli")

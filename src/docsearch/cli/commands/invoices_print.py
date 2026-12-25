@@ -1,9 +1,10 @@
-"""Text and JSON shapes of the ``invoices`` commands (M13-T09).
+"""Text and JSON shapes of one XML invoice and of the export (M13-T09, M15-T14).
 
 Amounts are strings in JSON: they are exact decimals, and a JSON number would be read as a float
 by many tools and lose cents. Text output uses the Vietnamese separators: ``.`` for thousands and
-``,`` before the decimals; VND has no decimals. Nothing here reads the index; the commands pass the
-service results in. The JSON keys are documented in ``docs/cli-json.md`` and tested against it.
+``,`` before the decimals; VND has no decimals. The list of invoices is in
+``invoice_list_print.py``. Nothing here reads the index; the commands pass the service results in.
+The JSON keys are documented in ``docs/cli-json.md`` and tested against it.
 """
 
 from __future__ import annotations
@@ -14,23 +15,11 @@ from typing import Any
 
 import typer
 
-from docsearch.cli.output import JSON_SCHEMA_VERSION, print_table
-from docsearch.domain.invoice import CurrencyTotals, EInvoice, InvoiceLine, InvoiceSummary
-from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQuery
+from docsearch.domain.invoice import EInvoice, InvoiceLine
+from docsearch.domain.invoice_query import InvoiceDetail
 from docsearch.text.amounts import ZERO_DIGITS_CURRENCY, format_amount
 
 __all__ = ["ZERO_DIGITS_CURRENCY", "format_amount"]
-
-LIST_HEADERS: tuple[str, ...] = (
-    "ID",
-    "Date",
-    "Form/Serial/Number",
-    "Seller",
-    "Total",
-    "Cur",
-    "Flags",
-)
-NO_FLAGS = "-"
 
 
 def amount_text(value: Decimal | None) -> str | None:
@@ -38,69 +27,18 @@ def amount_text(value: Decimal | None) -> str | None:
     return None if value is None else f"{value:f}"
 
 
-def totals_line(totals: CurrencyTotals) -> str:
-    """One line per currency: count, subtotal, VAT and total."""
-    cur = totals.currency
-    return (
-        f"{cur}: count {totals.count} · subtotal {format_amount(totals.subtotal, cur)}"
-        f" · VAT {format_amount(totals.vat_total, cur)}"
-        f" · total {format_amount(totals.total, cur)}"
-    )
-
-
-def _list_cells(item: InvoiceSummary) -> list[object]:
-    return [
-        item.id,
-        item.issue_date.isoformat(),
-        f"{item.form}/{item.serial}/{item.number}",
-        item.seller_name,
-        format_amount(item.total, item.currency),
-        item.currency,
-        ", ".join(item.flag_codes) or NO_FLAGS,
-    ]
-
-
-def print_list_text(page: InvoicePage, totals: tuple[CurrencyTotals, ...]) -> None:
-    """The table of one page, the range it shows and the totals per currency."""
-    if page.total == 0:
-        typer.echo("No invoices match the filters.")
-        return
-    if not page.items:
-        typer.echo(f"No invoices on this page; {page.total} match.")
-    else:
-        print_table(LIST_HEADERS, [_list_cells(item) for item in page.items])
-        first, last = page.offset + 1, page.offset + len(page.items)
-        typer.echo(f"Showing {first}\u2013{last} of {page.total} invoices.")
-    for line in totals:
-        typer.echo(totals_line(line))
-
-
-def query_dict(query: InvoiceQuery, sort_name: str) -> dict[str, Any]:
-    """The filters of a list as JSON: dates as ``YYYY-MM-DD``, amounts as strings."""
-    return {
-        "seller": query.seller,
-        "buyer": query.buyer,
-        "tax_code": query.tax_code,
-        "total_min": amount_text(query.total_min),
-        "total_max": amount_text(query.total_max),
-        "period": None if query.period is None else query.period.value,
-        "date_from": None if query.date_from is None else query.date_from.isoformat(),
-        "date_to": None if query.date_to is None else query.date_to.isoformat(),
-        "flagged_only": query.flagged_only,
-        "currency": query.currency,
-        "sort": sort_name,
-        "limit": query.limit,
-        "offset": query.offset,
-    }
-
-
 def invoice_row(detail: InvoiceDetail) -> dict[str, Any]:
-    """The Invoice row of one invoice: the keys of a list entry."""
+    """The Invoice row of one XML invoice: the keys of a list entry, with its source and ref."""
     stored = detail.stored
     inv = stored.invoice
     pdf = None if detail.pdf_path is None else str(detail.pdf_path)
     return {
         "id": stored.id,
+        "ref": str(stored.id),
+        "source": "xml",
+        "settled": True,
+        "to_check": 0,
+        "copies": 0,
         "file": str(detail.xml_path),
         "form": inv.form,
         "serial": inv.serial,
@@ -116,35 +54,6 @@ def invoice_row(detail: InvoiceDetail) -> dict[str, Any]:
         "total": f"{inv.total:f}",
         "flags": [flag.code for flag in stored.flags],
         "pdf": pdf,
-    }
-
-
-def totals_dict(totals: CurrencyTotals) -> dict[str, Any]:
-    """The Invoice totals of one currency."""
-    return {
-        "currency": totals.currency,
-        "count": totals.count,
-        "subtotal": f"{totals.subtotal:f}",
-        "vat": f"{totals.vat_total:f}",
-        "total": f"{totals.total:f}",
-    }
-
-
-def list_dict(
-    query: InvoiceQuery,
-    sort_name: str,
-    page: InvoicePage,
-    rows: list[dict[str, Any]],
-    totals: tuple[CurrencyTotals, ...],
-) -> dict[str, Any]:
-    """The whole JSON of ``invoices list``."""
-    return {
-        "schema_version": JSON_SCHEMA_VERSION,
-        "query": query_dict(query, sort_name),
-        "total": page.total,
-        "offset": page.offset,
-        "invoices": rows,
-        "totals": [totals_dict(line) for line in totals],
     }
 
 

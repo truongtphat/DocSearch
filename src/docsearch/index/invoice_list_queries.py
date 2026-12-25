@@ -51,10 +51,11 @@ SUMMABLE = "(s.settled = 1 AND s.seller_tax_settled = 1)"
 # materialised set expect. Both the page and the totals use this order.
 PDF_FROM = "document_records r CROSS JOIN invoice_records s ON s.record_id = r.id"
 _PDF_SOURCE_TEXT: dict[InvoiceSource, str] = {InvoiceSource.PDF: "text", InvoiceSource.SCAN: "scan"}
-_PDF_SRC = "CASE WHEN r.source = 'scan' THEN 2 ELSE 1 END"
+PDF_SOURCE_RANK = "CASE WHEN r.source = 'scan' THEN 2 ELSE 1 END"
+_SQLITE_MAX_INT = 2**63 - 1
 # Display columns of the page, read for the rows of the page only. ``p`` is the page row and
 # ``i``, ``r``, ``s`` the joined row of its source (only one of ``i`` and ``r`` is present).
-_DISPLAY = (
+DISPLAY_COLUMNS = (
     "p.src, p.rid, COALESCE(i.file_id, r.file_id), COALESCE(i.form, s.form), "
     "COALESCE(i.serial, s.serial), COALESCE(i.number, r.number), "
     "COALESCE(i.issue_date, r.main_date), COALESCE(i.seller_name, s.seller_name), "
@@ -183,7 +184,7 @@ def _pdf_ctes(plan: Plan, spec: _Spec, cut: int) -> tuple[list[_Cte], list[str],
     """Statements of the PDF branch: its materialised set, its cut rows, and its count term."""
     where, params = _pdf_clause(plan)
     materialised = (
-        f"v AS MATERIALIZED (SELECT {_PDF_SRC} AS src, r.id AS rid, {spec.pdf_key} AS k "
+        f"v AS MATERIALIZED (SELECT {PDF_SOURCE_RANK} AS src, r.id AS rid, {spec.pdf_key} AS k "
         f"FROM {PDF_FROM} WHERE {where})"
     )
     cut_rows = f"ptop AS (SELECT src, rid, k FROM v ORDER BY {spec.merge_order} LIMIT ?)"
@@ -227,7 +228,8 @@ def page_query(plan: Plan, sort: InvoiceSort, limit: int, offset: int) -> tuple[
     gives the count and one row whose source is NULL.
     """
     spec = _SPECS[sort]
-    cut = offset + limit
+    # A page past the largest row number of SQLite still has to bind: the cut is clamped to it.
+    cut = min(offset + limit, _SQLITE_MAX_INT)
     ctes: list[_Cte] = []
     arms: list[str] = []
     counts: list[str] = []
@@ -252,7 +254,7 @@ def page_query(plan: Plan, sort: InvoiceSort, limit: int, offset: int) -> tuple[
     ctes.append((f"tot AS (SELECT {' + '.join(counts)} AS total)", []))
     with_clause = ", ".join(text for text, _ in ctes)
     sql = (
-        f"WITH {with_clause} SELECT tot.total, {_DISPLAY} FROM tot LEFT JOIN page p ON 1 "
+        f"WITH {with_clause} SELECT tot.total, {DISPLAY_COLUMNS} FROM tot LEFT JOIN page p ON 1 "
         "LEFT JOIN invoices i ON p.src = 0 AND i.id = p.rid "
         "LEFT JOIN document_records r ON p.src > 0 AND r.id = p.rid "
         "LEFT JOIN invoice_records s ON s.record_id = r.id "

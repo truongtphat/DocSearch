@@ -980,3 +980,14 @@ Template:
 - **Gate layouts (owner, 2026-12-25):** the agent of M15-T33 judged 3 of the 4 gate invoices unlike real ones. The owner agreed to replace those 3 with realistic layouts, drawn by an agent that has not read the rules, with the targets unchanged (M15-T35). The reader had not been measured on the gate set at that time.
 - **Consequences:** recognition is solved on these layouts, but the gate target for text (recall 0.97) is not reached on unseen ones: buyer tax code, total, subtotal, serial and number are missed at times. A second look at the errors would use up the set, so it is a new round with new layouts or real invoices of the owner.
 - **Note:** a search by the orchestrator printed about ten code lines of the unseen layouts (labels before the amount in words) before the rules were written. They were not used and not passed on.
+
+## D-121 · Numbers of invoices on the command line, and version 2 of the invoice JSON
+- **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-083, D-114, D-119.
+- **Context:** XML invoices and records read from PDFs have separate numbers, so "12" can mean two documents. A first version let `fields confirm 12` answer another document than the listed XML invoice 12.
+- **Decision:**
+  - In the invoice commands `12` is XML invoice 12, as before, and `r12` is the invoice read from a PDF or scan. In `fields` a bare number is a contract, as before; an invoice needs `r12` or its path, and the command always names the document it changed. An XML invoice cannot be answered.
+  - The path of a PDF that belongs to an XML invoice opens the XML invoice, with one line saying so.
+  - The JSON of `invoices list` has its own version, now 2, because values of a PDF may be missing (`null`). The other commands stay at version 1.
+  - Export: the present columns keep their place; Source, Settled, To check, Copies and File follow, and the sheet Fields is added only when the file holds invoices read from PDFs.
+  - Rejected: renumbering both kinds into one range (numbers people noted would change).
+- **Consequences:** scripts that read `invoices list --json` must accept `null` values, or ask for `--source xml`. Until M15-T34 the app lists XML invoices only.

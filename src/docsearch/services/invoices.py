@@ -1,78 +1,30 @@
 """Invoice service: the one place the CLI (M13-T09) and the app (M13-T10) read e-invoices (M13-T08).
 
 Every read opens a fresh connection and closes it; when no index file exists every read is
-empty. The rules live here: quick periods become day bounds through ``period_bounds`` with the
-injected ``today``, and the filters become repository keywords. Export is in
-``invoice_export.py``. Nothing here logs: invoice text is private.
+empty. The filters become repository keywords in ``invoice_filters.py``. Export goes through the
+combined invoice list (``invoice_list.py``) with the XML rows only. Nothing here logs: invoice
+text is private.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date
-from decimal import Decimal
 from pathlib import Path
-from typing import TypedDict
 
 from docsearch.domain.invoice import CurrencyTotals, StoredInvoice
+from docsearch.domain.invoice_list import InvoiceListQuery, InvoiceSource
 from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQuery
 from docsearch.index.db import IndexConnection
 from docsearch.index.unit_of_work import UnitOfWork
-from docsearch.search.periods import period_bounds
 from docsearch.services.index_reads import read_index
-from docsearch.services.invoice_export import write_invoice_workbook
+from docsearch.services.invoice_details import invoice_detail
+from docsearch.services.invoice_filters import InvoiceFilters, filters_of
+from docsearch.services.invoice_list import InvoiceListService
 
+XML_ONLY = frozenset({InvoiceSource.XML})
 
-class InvoiceFilters(TypedDict):
-    """The repository keyword filters built from an :class:`InvoiceQuery`."""
-
-    seller: str | None
-    buyer: str | None
-    tax_code: str | None
-    date_from: date | None
-    date_to: date | None
-    total_min: Decimal | None
-    total_max: Decimal | None
-    currency: str | None
-    flagged_only: bool
-
-
-def _day_bounds(query: InvoiceQuery, today: date) -> tuple[date | None, date | None]:
-    """Inclusive issue-date bounds: the quick period counted from ``today``, or the dates."""
-    if query.period is None:
-        return query.date_from, query.date_to
-    return period_bounds(query.period, today)
-
-
-def filters_of(query: InvoiceQuery, today: date) -> InvoiceFilters:
-    """The repository keywords of ``query``; sort and paging are not filters."""
-    date_from, date_to = _day_bounds(query, today)
-    return InvoiceFilters(
-        seller=query.seller,
-        buyer=query.buyer,
-        tax_code=query.tax_code,
-        date_from=date_from,
-        date_to=date_to,
-        total_min=query.total_min,
-        total_max=query.total_max,
-        currency=query.currency,
-        flagged_only=query.flagged_only,
-    )
-
-
-def _detail(uow: UnitOfWork, stored: StoredInvoice | None) -> InvoiceDetail | None:
-    """The invoice with the paths of its XML and linked PDF; None when it is not stored."""
-    if stored is None:
-        return None
-    xml = uow.files.get_by_id(stored.file_id)
-    if xml is None:
-        return None
-    pdf = None if stored.pdf_file_id is None else uow.files.get_by_id(stored.pdf_file_id)
-    return InvoiceDetail(
-        stored=stored,
-        xml_path=xml.path,
-        pdf_path=None if pdf is None else pdf.path,
-    )
+__all__ = ["InvoiceFilters", "InvoiceService", "filters_of"]
 
 
 def _find_by_path(uow: UnitOfWork, xml_path: Path) -> StoredInvoice | None:
@@ -115,18 +67,23 @@ class InvoiceService:
 
     def show(self, invoice_id: int) -> InvoiceDetail | None:
         """One invoice in full, or None when no invoice has this id."""
-        return self._read(lambda uow: _detail(uow, uow.invoices.get(invoice_id)), None)
+        return self._read(lambda uow: invoice_detail(uow, uow.invoices.get(invoice_id)), None)
 
     def show_by_path(self, xml_path: Path) -> InvoiceDetail | None:
         """The invoice of an XML path: exact match first, then case-insensitive."""
-        return self._read(lambda uow: _detail(uow, _find_by_path(uow, xml_path)), None)
+        return self._read(lambda uow: invoice_detail(uow, _find_by_path(uow, xml_path)), None)
 
     def export_xlsx(self, query: InvoiceQuery, target: Path, *, overwrite: bool = False) -> int:
-        """Write the matching invoices to ``target``; returns the invoices written.
+        """Write the matching XML invoices to ``target``; returns the invoices written.
 
         Raises :class:`TargetExistsError` when ``target`` exists and ``overwrite`` is False.
         """
-        return write_invoice_workbook(self, query, target, overwrite=overwrite)
+        lists = InvoiceListService(
+            self._connect, today=self._today, index_exists=self._index_exists
+        )
+        return lists.export_xlsx(
+            InvoiceListQuery(base=query, sources=XML_ONLY), target, overwrite=overwrite
+        )
 
     def _page(self, uow: UnitOfWork, query: InvoiceQuery) -> InvoicePage:
         criteria = filters_of(query, self._today())

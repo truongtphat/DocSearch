@@ -257,12 +257,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every gate invoice prints the contents an invoice must have, with a test; the other documents are byte-identical; the orchestrator has not seen the layouts; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – 3 unreal gate invoices replaced by realistic ones (one with two pages), required contents tested on every draw; first drafts were too close to existing layouts and were redrawn; other documents byte-identical; the reader was not run on the gate set, targets unchanged; one fix round → D-120
 
-- [ ] **M15-T14 · PDF invoices in the command line, JSON and export**
+- [x] **M15-T14 · PDF invoices in the command line, JSON and export**
   - **Files:** `src/docsearch/services/invoice_list.py`, `invoice_records.py`, `invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `fields_cmd.py`, `docs/cli-json.md`, tests
   - **Depends on:** M15-T10, M15-T26, M15-T29
   - **Do:** the source filter and mark, "needs checking", totals as designed, show and answers for invoices read from PDFs, export with source and level columns; the JSON of `invoices` gets schema version 2.
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-25 – `invoices list|show|export` cover XML invoices and invoices read from PDFs and scans, with `--source` and `--needs-checking`; amounts to check are marked and counted beside the totals, never added; `fields` answers them by `r12` or path; list JSON version 2; one fix round, and the parity test of the agent tool asks for XML invoices until M15-T15 → D-121
 
 - [ ] **M15-T34 · PDF invoices in the app**
   - **Files:** `src/docsearch/gui/`, `tests/gui/`, `tests/parity/`, tests

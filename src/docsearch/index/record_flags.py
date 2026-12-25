@@ -10,6 +10,7 @@ import sqlite3
 from collections.abc import Iterable, Sequence
 
 from docsearch.domain.invoice import InvoiceFlag
+from docsearch.index.invoice_read_rows import flags_from_rows
 from docsearch.index.invoice_rows import flag_params
 
 _DELETE = "DELETE FROM invoice_record_flags WHERE record_id = ?"
@@ -33,6 +34,15 @@ class RecordFlagRepository:
                 _INSERT,
                 [flag_params(record_id, position, item) for position, item in enumerate(flags)],
             )
+
+    def flags_of(self, record_id: int) -> tuple[InvoiceFlag, ...]:
+        """The failed checks of one record, with their values, in check order."""
+        rows = self._conn.execute(
+            "SELECT code, message_key, values_json FROM invoice_record_flags "
+            "WHERE record_id = ? ORDER BY position",
+            (record_id,),
+        ).fetchall()
+        return flags_from_rows([tuple(row) for row in rows])
 
     def codes_of(self, record_ids: Iterable[int]) -> dict[int, tuple[str, ...]]:
         """Flag codes of the given records, in check order; a record without flags is absent."""

@@ -8,7 +8,13 @@ page and the program agree.
 
 ## Versioning
 
-- Every search and status object carries `schema_version` (currently `1`).
+- Every search, status and field-answer object carries `schema_version` (currently `1`).
+- The output of `invoices list` has its own version, `schema_version` `2` (it was `1` before the
+  combined list of PDF and scan records). Version 2 changed the types of some invoice keys, which are now
+  nullable because a PDF or scan record may lack them; the rows gained `ref`, `source`, `settled`,
+  `to_check` and `copies`, the query gained `sources` and `needs_checking`, the totals gained
+  `to_check` and `copies`, and the object gained `without_currency`. The other invoice objects
+  carry no version.
 - `schema_version` grows only for a breaking change: a key is renamed, removed or changes type or meaning.
 - New keys may be added at any time without a bump. Consumers must ignore unknown keys.
 - Output is one JSON document on stdout. Messages and errors go to stderr.
@@ -18,14 +24,13 @@ page and the program agree.
 No document text is printed except the `snippet` field of a hit (text around the match, with
 accents). Use `--no-snippets` to print none: every `snippet` is then `null` and every
 `highlights` list is empty. File names, folders, dates and OCR confidence are always printed.
-A browse (`search` with no words) never prints document text.
-
-Contract values, party names, titles and the `as_written` passage of a field are text from the
-documents. `docsearch contracts show` prints them (every field of the contract), and
-`docsearch contracts list` prints the row values (number, title, parties, value and dates). A
-contract's text is never logged. Invoice party names and item names are printed the same way by
-`docsearch invoices list` and `show`. `docsearch fields` prints the value in use after an answer:
-the corrected text, or the value as read when the answer is confirmed or undone.
+A browse (`search` with no words) never prints document text. The values of contracts and of
+invoices read from PDFs and scans (parties, numbers, amounts, `as_written`) are text taken from
+the documents. The contract and invoice commands print them on purpose: `docsearch contracts show`
+(every field of the contract), `docsearch contracts list` (the row values: number, title, parties,
+value and dates), `docsearch invoices list` and `show` (party and item names). A contract's text is
+never logged. `docsearch fields` prints the value in use after an answer: the corrected text, or the
+value as read when the answer is confirmed or undone.
 
 ## Exit codes
 
@@ -213,8 +218,9 @@ page, `totals` one Invoice totals object per currency of all matching invoices.
 | `query` | object | The filters, sort and paging as used; see Invoice query. |
 | `total` | integer | Number of matching invoices over all pages. |
 | `offset` | integer | Rows skipped before this page. |
-| `invoices` | array | Invoices on this page. Each item has the keys of Invoice row. |
+| `invoices` | array | Rows on this page, XML invoices and PDF or scan records. Each item has the keys of Invoice row. |
 | `totals` | array | Count and sums per currency of all matching invoices. Each item has the keys of Invoice totals. |
+| `without_currency` | integer | PDF and scan records of all matching rows that have a total and no currency; they are in no `totals` item. |
 
 ### Invoice query
 
@@ -235,33 +241,49 @@ The `query` object of the list. Filters the command did not get are `null` (or `
 | `sort` | string | Order used: `date-desc`, `date-asc`, `total-desc`, `total-asc` or `seller`. |
 | `limit` | integer | Rows per page. |
 | `offset` | integer | Rows skipped. |
+| `sources` | array | The sources listed, in the order `xml`, `pdf`, `scan`; every source when the command gave none. |
+| `needs_checking` | boolean | Only PDF and scan records with a field still to check (XML invoices are left out). |
 
 ### Invoice row
 
-One invoice of a list, as the items of `invoices`. The same keys start the Invoice detail.
+One row of a list, as the items of `invoices`: an XML invoice (`source` `xml`) or a record read
+from a PDF or a scan (`pdf` or `scan`). `id` is unique only together with `source`; `ref` is the
+form to give to `invoices show`: the bare `id` for an XML invoice, `r` and `id` for a record. The
+same keys start the Invoice detail. `fields` takes the `r` ref of a record or its path; a bare
+number there names a contract only, and values read from an XML invoice cannot be answered. Amounts are exact decimals as strings.
+For a record, `file` and `pdf` are the PDF or scan, and `form`, `serial`, `number`, `issue_date`,
+`seller`, `seller_tax_code`, `buyer`, `buyer_tax_code`, `currency`, `subtotal`, `vat` and `total`
+are `null` when the value was not read. A record's amounts are left out of the totals while
+`settled` is `false`.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `id` | integer | Invoice ID; use it with `invoices show`. |
-| `file` | string | Path of the e-invoice XML file. |
-| `form` | string | Invoice form number. |
-| `serial` | string | Invoice serial. |
-| `number` | string | Invoice number, as text (leading zeros kept). |
-| `issue_date` | string | Issue date (`YYYY-MM-DD`). |
-| `seller` | string | Seller name. |
+| `id` | integer | Invoice ID for `xml`, record ID for `pdf` and `scan`. |
+| `ref` | string | The ref: `12` for an XML invoice, `r12` for a record. Use it with `invoices show`. |
+| `source` | string | `xml`, `pdf` or `scan`. |
+| `settled` | boolean | `true` when the amounts may enter a total. Always `true` for `xml`. |
+| `to_check` | integer | Fields of the record still to check; `0` for `xml`. |
+| `copies` | integer | Other records of the same copy group; `0` for `xml`. |
+| `file` | string or null | Path of the e-invoice XML file, or of the PDF or scan for a record. |
+| `form` | string or null | Invoice form number. |
+| `serial` | string or null | Invoice serial. |
+| `number` | string or null | Invoice number, as text (leading zeros kept). |
+| `issue_date` | string or null | Issue date (`YYYY-MM-DD`). |
+| `seller` | string or null | Seller name. |
 | `seller_tax_code` | string or null | Seller tax code as written. |
-| `buyer` | string | Buyer name. |
+| `buyer` | string or null | Buyer name. |
 | `buyer_tax_code` | string or null | Buyer tax code as written. |
-| `currency` | string | Currency code, for example `VND`. |
+| `currency` | string or null | Currency code, for example `VND`. |
 | `subtotal` | string or null | Total before VAT (exact decimal). |
 | `vat` | string or null | Total VAT (exact decimal). |
-| `total` | string | Total payable (exact decimal). |
+| `total` | string or null | Total payable (exact decimal). |
 | `flags` | array | Codes of the failed checks, for example `total`; empty when none. |
-| `pdf` | string or null | Path of the linked PDF, or `null` when no single PDF is linked. |
+| `pdf` | string or null | Path of the linked PDF; for a record, the same as `file`; `null` when no single PDF is linked. |
 
 ### Invoice totals
 
-One currency of the totals of a list. Sums of missing amounts count as zero.
+One currency of the totals of a list. Sums of missing amounts count as zero. Only settled amounts
+are summed: each XML invoice once, each group of PDF or scan copies once.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -270,15 +292,22 @@ One currency of the totals of a list. Sums of missing amounts count as zero.
 | `subtotal` | string | Sum of the totals before VAT (exact decimal). |
 | `vat` | string | Sum of the VAT (exact decimal). |
 | `total` | string | Sum of the totals payable (exact decimal). |
+| `to_check` | integer | Groups of PDF or scan records whose amount is not settled; they are not added. |
+| `copies` | integer | Records left out of the sums because another record of their copy group is counted. |
 
 ### Invoice detail
 
-Printed by `docsearch invoices show ID_OR_PATH --json`. The keys from `id` to `flags` and `pdf`
-have the meaning of Invoice row; the others are listed here too:
+Printed by `docsearch invoices show REF_OR_PATH --json` for an XML invoice. The keys from `id` to
+`pdf` have the meaning of Invoice row; the others are listed here too:
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `id` | integer | Invoice ID. |
+| `ref` | string | The ref of the invoice: its ID. |
+| `source` | string | Always `xml`. |
+| `settled` | boolean | Always `true` for an XML invoice. |
+| `to_check` | integer | Always `0` for an XML invoice. |
+| `copies` | integer | Always `0` for an XML invoice. |
 | `file` | string | Path of the e-invoice XML file. |
 | `form` | string | Invoice form number. |
 | `serial` | string | Invoice serial. |
@@ -306,6 +335,17 @@ have the meaning of Invoice row; the others are listed here too:
 | `lines` | array | Item lines in document order. Each item has the keys of Invoice line. |
 | `rates` | array | Tax summary rows, one per VAT rate. Each item has the keys of Invoice rate. |
 | `flag_details` | array | Failed checks with their values. Each item has the keys of Invoice flag. |
+
+### Invoice record detail
+
+Printed by `docsearch invoices show r12 --json` for a record read from a PDF or a scan (or by its
+path). It has the keys of Invoice row, with `source` `pdf` or `scan`, and these two more. It has
+no `lines`, `rates` or `flag_details`: its failed checks are the `flags` codes.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `fields` | array | The values read from the file, one item per field, in the Contract field shape (see Contract field). |
+| `copy_files` | array | Paths of the other files of the same copy group; an empty array when there are none. |
 
 ### Invoice line
 
@@ -482,8 +522,8 @@ answer, with its `value` in use; the Contracts lists and totals use the same val
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `schema_version` | integer | Version of this output: 1. |
-| `id` | integer | Contract ID. |
-| `file` | string | Path of the contract's file. |
+| `id` | integer | Record ID of a contract (the bare number), or of an invoice record read from a PDF or scan (its ref `r12`, or its path). |
+| `file` | string | Path of the record's file. |
 | `field` | object | The field after the answer. Each item has the keys of Contract field. |
 
 ## Logs

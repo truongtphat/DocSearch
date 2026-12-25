@@ -225,14 +225,15 @@ def _state_word(field: DocumentField) -> str:
     return field.state.value
 
 
-def _field_line(field: DocumentField) -> str:
+def field_line(field: DocumentField) -> str:
+    """One field as a line: its label, value, page and state (shared with invoice records)."""
     read = field.read
     label = read.name if read.index == 0 else f"{read.name} {read.index + 1}"
     value = _or_dash(value_text(field.effective))
     return f"  {label}: {value}   page {read.page}   {_state_word(field)}"
 
 
-def _print_copies(copies: tuple[ContractCopy, ...]) -> None:
+def print_copies(copies: tuple[ContractCopy, ...]) -> None:
     """``Copies:`` with one path per line, or ``Copies: -`` when the contract has none."""
     if not copies:
         typer.echo(f"Copies: {NO_CELL}")
@@ -249,10 +250,10 @@ def print_detail_text(detail: ContractDetail) -> None:
     typer.echo(f"Number: {_or_dash(item.number)}")
     typer.echo(f"Title: {_or_dash(item.title)}")
     typer.echo(f"File: {detail.path}")
-    _print_copies(detail.copies)
+    print_copies(detail.copies)
     typer.echo("Fields:")
     for field in detail.stored.record.fields:
-        typer.echo(_field_line(field))
+        typer.echo(field_line(field))
 
 
 def print_export_text(count: int, target: Path) -> None:

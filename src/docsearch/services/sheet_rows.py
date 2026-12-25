@@ -13,7 +13,10 @@ from typing import Protocol
 from openpyxl import Workbook
 from openpyxl.utils import get_column_letter
 
+from docsearch.domain.document_fields import DocumentField, FieldValue
 from docsearch.services.export import cell_text
+
+CELL_LIMIT = 32767  # the longest text an Excel cell holds
 
 
 class SheetRows(Protocol):
@@ -39,6 +42,28 @@ def add_sheet(
 def text_cell(value: str | None) -> str | None:
     """``cell_text`` of a text, and None stays None (an empty cell)."""
     return None if value is None else cell_text(value)
+
+
+def _typed(value: FieldValue | None) -> object:
+    """A date or number stays typed; text goes through ``cell_text``; a rejected value is empty."""
+    if isinstance(value, str):
+        return cell_text(value)
+    return value
+
+
+def field_cells(number: int, field: DocumentField) -> tuple[object, ...]:
+    """The cells of one field of a document record: its owner's number, then the field's values."""
+    read = field.read
+    return (
+        number,
+        cell_text(read.name),
+        read.index,
+        _typed(field.effective),
+        field.state.value,
+        read.level.value,
+        read.page,
+        cell_text(read.raw)[:CELL_LIMIT],
+    )
 
 
 def stream_pages[T](fetch: Callable[[int], tuple[tuple[T, ...], int]]) -> Iterator[T]:

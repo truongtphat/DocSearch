@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T14 Invoices read from PDFs on the command line (v0.74.0) · v0.74.0
+- What: `invoices list`, `show` and `export` cover XML invoices and invoices read from PDFs and scans, with `--source` and `--needs-checking`. Amounts still to check are marked, counted beside the totals and never added. `fields confirm|correct|reject|undo` work on these invoices (`r12`) and name the document they changed. The Excel file has five more columns and a sheet with every value read.
+- Files: `services/invoice_list.py`, `invoice_details.py`, `invoice_filters.py`, `invoice_sheet_layout.py`, `record_lookup.py`, `invoice_export.py`, `index/invoice_record_queries.py`, `domain/invoice_record.py`, `cli/commands/invoice_list_print.py`, `invoice_records_print.py`, `invoice_show.py`, `invoices_*.py`, `fields_cmd.py`, `docs/cli-json.md`, tests.
+- Fixed in review: a PDF linked to its XML could not be opened by its path; a bare number in `fields` could answer another document. A page number past the largest row number no longer fails.
+- Decisions: D-121.
+
 ## 2026-12-25 · M15-T35 Realistic gate invoices
 - What: the 3 gate invoices that looked like no real invoice are replaced by realistic ones, one of them with two pages. New tests check on every draw that the required contents are printed and that every printed value has its truth. The first drafts were too close to existing layouts and were drawn again; by the review of the agent that drew them, each now differs from all 34 tuning and unseen families in at least 3 of 5 aspects.
 - Files: `src/docsearch_testkit/invoice_gate.py`, `invoice_gate_more.py`, `invoice_gate_third.py`, tests.
