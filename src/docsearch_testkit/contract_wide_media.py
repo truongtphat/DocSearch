@@ -3,7 +3,8 @@
 Advertising has a bilingual title on one line with "/", a number above the parties, roman
 numeral party headings, and a value written as a list (subtotal, VAT, total) with a payment
 label and numbered instalments. Confidentiality has a bilingual two-line title, a "Ref.:" number,
-a party named with a trailing "(sau đây gọi là "Bên B")" and no contract value at all. Traps:
+a party named with a representative and a trailing "(sau đây gọi là "Bên B")", and no contract
+value at all. Traps:
 law numbers and dates, a deposit, a VAT line, an effective date counted from signing. Every name,
 address and tax code is fictional.
 """
@@ -129,7 +130,7 @@ def confidentiality(rng: random.Random) -> Draft:
     recipient = corpus.company_name(rng)
     tax = fake_tax(rng)
     b.line(
-        f'{recipient} (sau đây gọi là "Bên B")',
+        f'{recipient}, do ông Nguyễn Văn Mẫu, Giám đốc, đại diện (sau đây gọi là "Bên B")',
         text_field(PARTY_ROLE, "Bên B", 1),
         text_field(PARTY_NAME, recipient, 1),
     )

@@ -1,6 +1,7 @@
 """Lines of a party block (M15-T05): labels, role headings and plausible names.
 
 A label line ("Địa chỉ: ...", "Người đại diện: ...", or a few words and a colon) is never a name.
+A name ends before its representative and before the next field; its doubts are its own (M15-T38).
 A plausible name starts with a word for an organisation or a person, is all capitals, or has a
 capital at the start of each of its first words, so that a sentence of an article is no name.
 Pure, no I/O. Never log the text passed in.
@@ -13,7 +14,12 @@ from dataclasses import dataclass
 from typing import Final
 
 from docsearch.fields.base import PageText
-from docsearch.fields.finders.base import Line, strip_span
+from docsearch.fields.finders.base import NAME_CUT, Line, strip_span
+from docsearch.fields.finders.party_name_end import (
+    Representative,
+    find_representative,
+    has_inner_mark,
+)
 from docsearch.fields.matching import fold, starts_with_any
 from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, ENGLISH_PARTY, OTHER_KINDS
 
@@ -56,7 +62,7 @@ GIVEN_ROLE_RE: Final = re.compile(
 _NEXT_FIELD_RE: Final = re.compile(
     r"[.,;]\s*(?:dia chi|dai dien|chuc vu|ma so thue|dien thoai|tai khoan|tru so|email|fax)(?!\w)"
 )
-_TRAILING_NAME_CHARS: Final = " ,;:."
+_TRAILING_NAME_CHARS: Final = " ,;:.-\u2013"  # a dash before a cut is no part of the name
 # A few words and a colon: a label the rules do not know ("Số CCCD: ...").
 _ANY_LABEL_RE: Final = re.compile(r"[^\W\d_][^:]{0,40}:")
 _ANY_LABEL_WORDS: Final = 5
@@ -103,6 +109,8 @@ class Name:
     role: str | None  # the role given in "(sau đây gọi là ...)", if any
     start: int
     end: int
+    doubts: tuple[str, ...] = ()  # doubts of the name only: the role is not lowered by them
+    cut: bool = False  # a representative was cut off after the name: it is never joined
 
 
 def strip_numbering(line: Line) -> Line:
@@ -138,12 +146,12 @@ def is_plausible_name(text: str) -> bool:
     """True for an organisation or a person: see the module text. Never true with a colon."""
     if ":" in text or len(text) > _MAX_NAME_CHARS:
         return False
+    words = text.split()
+    if len(words) < 2:  # one word is no name: "diện" is a wrapped "đại diện", not "viện"
+        return False
     if starts_with_any(text, _NAME_STARTS):
         return True
     if starts_with_any(text, CONTRACT_KIND + APPENDIX_KIND + OTHER_KINDS):
-        return False
-    words = text.split()
-    if len(words) < 2:
         return False
     return is_caps(text) or all(word[0].isupper() for word in words[:_NAME_HEAD_WORDS])
 
@@ -211,10 +219,24 @@ def given_role(page: PageText, start: int, end: int) -> tuple[int, str | None]:
     return start + match.start(), role
 
 
+def _name_cut(page: PageText, start: int, cut: int) -> tuple[int, Representative | None]:
+    """Where the name ends in ``[start, cut)``: the earliest of a representative and a field.
+
+    The representative is returned only when it is the cut (M15-T38).
+    """
+    rep = find_representative(page.text, start, cut)
+    stop = _next_field_cut(page, start, cut if rep is None else rep.offset)
+    return stop, (rep if rep is not None and stop == rep.offset else None)
+
+
 def read_name(page: PageText, start: int, end: int) -> Name | None:
-    """The name in ``[start, end)``: no trailing role text, no trailing punctuation, no label."""
+    """The name in ``[start, end)``: no trailing role text, representative, punctuation or label.
+
+    The name is ``cut`` when a representative follows it; a cut with the doubt ``name_cut``, or a
+    comma, semicolon or slash left inside the name, gives that doubt.
+    """
     cut, role = given_role(page, start, end)
-    cut = _next_field_cut(page, start, cut)
+    cut, rep = _name_cut(page, start, cut)
     begin, stop = strip_span(page.text, start, cut)
     if page.text[begin:stop].startswith(":"):  # a table cell: the label is on the line above
         begin, stop = strip_span(page.text, begin + 1, stop)
@@ -228,6 +250,9 @@ def read_name(page: PageText, start: int, end: int) -> Name | None:
         return None
     if starts_with_any(page.text[begin:stop], PARTY_LABEL_LINES):
         return None
-    if not is_plausible_name(" ".join(page.text[begin:stop].split())):
+    name_text = " ".join(page.text[begin:stop].split())
+    if not is_plausible_name(name_text):
         return None
-    return Name(" ".join(page.text[begin:stop].split()), role, begin, stop)
+    doubtful = rep is not None and not rep.sure
+    doubts = (NAME_CUT,) if doubtful or has_inner_mark(name_text) else ()
+    return Name(name_text, role, begin, stop, doubts=doubts, cut=rep is not None)

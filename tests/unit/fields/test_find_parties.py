@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from docsearch.fields.base import PageText
 from docsearch.fields.finders import PartyBlock, find_parties
 
@@ -159,3 +161,95 @@ def test_table_layout_with_the_colon_on_the_value_line() -> None:
         "Bên mua\n: CÔNG TY HOA LAM\nĐịa chỉ\n: 2 Phố\n"
     )
     assert _pairs(text) == [("Bên bán", "CÔNG TY SAO MAI"), ("Bên mua", "CÔNG TY HOA LAM")]
+
+
+# The name ends before its representative (M15-T38). A doubt is on the name only: the role has none.
+NAME_END_ROWS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    (
+        "Bên A: Công ty TNHH Demo Một, do bà Trần Thị Mẫu, Giám đốc, đại diện.",
+        "Công ty TNHH Demo Một",
+        (),
+    ),
+    (
+        "Bên A: Công ty TNHH Demo Một, do Nguyễn Văn Mẫu làm đại diện",
+        "Công ty TNHH Demo Một",
+        (),
+    ),
+    (
+        "Bên A: Công ty TNHH Demo Một, do\nbà Trần Thị Mẫu, Giám đốc, đại diện.",
+        "Công ty TNHH Demo Một",
+        (),
+    ),
+    (
+        "Bên A: Công ty TNHH Demo Một do ông Nguyễn Văn Mẫu làm đại diện",
+        "Công ty TNHH Demo Một",
+        ("name_cut",),
+    ),
+    ("Bên A: Demo One Co., Ltd, represented by Mr. Demo", "Demo One Co., Ltd", ()),
+    (
+        "Bên A: CÔNG TY DEMO MỘT, DO BÀ TRẦN THỊ MẪU\nGIÁM ĐỐC ĐẠI DIỆN",
+        "CÔNG TY DEMO MỘT",
+        (),
+    ),
+    (
+        "Bên A: Công ty Sản xuất, Thương mại Demo",
+        "Công ty Sản xuất, Thương mại Demo",
+        ("name_cut",),
+    ),
+    ("Bên A: Công ty TNHH Demo Một, Hà Nội", "Công ty TNHH Demo Một, Hà Nội", ("name_cut",)),
+    ("Bên A: Công ty Đo Đạc Demo", "Công ty Đo Đạc Demo", ()),
+    (
+        "Bên A: Công ty TNHH Thương mại - Dịch vụ Demo",
+        "Công ty TNHH Thương mại - Dịch vụ Demo",
+        (),
+    ),
+)
+
+
+@pytest.mark.parametrize(("text", "name", "name_doubts"), NAME_END_ROWS)
+def test_party_name_ends_before_its_representative(
+    text: str, name: str, name_doubts: tuple[str, ...]
+) -> None:
+    (party,) = _parties(text)
+    assert (party.role, party.name, party.name_doubts) == ("Bên A", name, name_doubts)
+    assert party.doubts == ()
+
+
+def test_a_representative_word_wrapped_onto_the_next_line_is_no_name() -> None:
+    text = (
+        'Công ty Demo Hoa Sen, do ông Nguyễn Văn Mẫu, Giám đốc, đại\ndiện (sau đây gọi là "Bên B")'
+    )
+    assert "diện" not in [party.name for party in _parties(text)]
+
+
+# Fix round 1 (M15-T38): a bracket counts like a comma; a dash before the cut is not in the name;
+# a comma or slash between two joined lines gives the doubt name_cut.
+FIX_ROUND_ROWS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+    ("Bên A: Công ty Demo Một (do bà Trần Thị Mẫu đại diện)", "Công ty Demo Một", ()),
+    ("Party A: Demo One JSC (represented by Ms. Demo)", "Demo One JSC", ()),
+    ("Bên A: Công ty Demo Một - do bà Trần Thị Mẫu đại diện", "Công ty Demo Một", ("name_cut",)),
+    (
+        "Bên A: Công ty Demo Một \u2013 do bà Trần Thị Mẫu đại diện",
+        "Công ty Demo Một",
+        ("name_cut",),
+    ),
+    ("Bên B: CÔNG TY DEMO MỘT,\nHÀ NỘI", "CÔNG TY DEMO MỘT HÀ NỘI", ("name_cut",)),
+    ("Bên B: CÔNG TY DEMO CO.,\nLTD TRADING", "CÔNG TY DEMO CO LTD TRADING", ()),
+    ("Bên B: CÔNG TY DEMO MỘT\nHÀ NỘI", "CÔNG TY DEMO MỘT HÀ NỘI", ()),
+)
+
+
+@pytest.mark.parametrize(("text", "name", "name_doubts"), FIX_ROUND_ROWS)
+def test_bracket_dash_and_joined_marks_end_the_name_with_its_doubt(
+    text: str, name: str, name_doubts: tuple[str, ...]
+) -> None:
+    (party,) = _parties(text)
+    assert (party.name, party.name_doubts) == (name, name_doubts)
+    assert party.doubts == ()
+
+
+def test_a_dash_before_the_cut_is_not_part_of_the_name() -> None:
+    text = "Bên A: Công ty Demo Một - do bà Trần Thị Mẫu đại diện"
+    (party,) = _parties(text)
+    span = text[party.name_span.start : party.name_span.end]
+    assert (party.name, span) == ("Công ty Demo Một", "Công ty Demo Một")

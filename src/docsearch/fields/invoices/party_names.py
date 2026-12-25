@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from typing import Final
 
 from docsearch.domain.preview import WordBox
+from docsearch.fields.finders.base import NAME_CUT
 from docsearch.fields.finders.party_lines import is_plausible_name
 from docsearch.fields.invoices.context import PageLayout, Reading
 from docsearch.fields.invoices.lines import NAME_EDGE, is_name_break
@@ -15,7 +16,6 @@ from docsearch.fields.invoices.wrap import continuation
 from docsearch.fields.layout import LayoutCell
 from docsearch.fields.matching import tokens
 
-NAME_CUT: Final = "name_cut"  # another field or an address may follow the name on its line
 NAME_WRAPPED: Final = "name_wrapped"  # the name goes on below: the join may be wrong
 _OUTSIDE_BRACKETS: Final = re.compile(
     r"\([^()]*\)"

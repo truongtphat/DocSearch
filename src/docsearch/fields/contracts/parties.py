@@ -5,7 +5,8 @@ order and does not change. A tax code belongs to the party in whose block it sta
 of the party to the start of the next party, and at most 15 lines below the party's start. A tax
 code with no party is dropped. A role letter ("(Bên A)") is not part of the role. More than six
 parties give the first two only, each with the doubt ``many_parties``. A name from the layout rule
-(no role heading) stays ``check`` by its finder doubts. Pure, no I/O.
+(no role heading) stays ``check`` by its finder doubts. A doubt of the name alone (``name_cut``)
+lowers the name only, never the role or the tax code (M15-T38). Pure, no I/O.
 """
 
 from __future__ import annotations
@@ -91,8 +92,10 @@ def _role_found(item: _Party) -> Found | None:
 
 
 def _name_found(item: _Party) -> Found:
+    """The name's find: its span and the doubts of the party and of the name (M15-T38)."""
     span = item.block.name_span
-    return make_found(item.block.name, item.page.page, span.start, span.end, item.block.doubts)
+    doubts = (*item.block.doubts, *item.block.name_doubts)
+    return make_found(item.block.name, item.page.page, span.start, span.end, doubts)
 
 
 def _read_role(ctx: ContractContext, item: _Party, index: int) -> ReadField | None:

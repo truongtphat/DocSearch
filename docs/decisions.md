@@ -1014,3 +1014,13 @@ Template:
   - The filters work at both access levels, as they already did for XML invoices.
   - Rejected: a tool that confirms or corrects a value (a person must do that).
 - **Consequences:** an agent app that kept invoice numbers from `document_id` must use `ref`. An app without text access can still learn from a filter whether something matches (for example a party name it already knows), as with a search.
+
+## D-124 · Where a party name ends in a contract
+- **Date:** 2026-12-26 · **Status:** Accepted (orchestrator). Extends D-116, D-118.
+- **Context:** contracts often write the representative on the line of the party: "Công ty ..., do bà ..., Giám đốc, đại diện". The name took in the representative and was marked sure (M15-T38).
+- **Decision:**
+  - The name ends before the representative. After a comma, a semicolon or a bracket this end is sure; without such a mark the name is to check.
+  - A comma, a semicolon or a slash left in the name makes it to check, except before a legal ending ("Co., Ltd"). A dash does not: it is common in company names.
+  - A doubt of the name lowers the name only, not the role or the tax code of the party.
+  - Rejected: cutting at every comma ("Sản xuất, Thương mại" is one name).
+- **Consequences:** some right names need one more click. When "đại diện" is split over two lines and the party is named only by "(sau đây gọi là ...)", the party can be missed; it is not read wrong.

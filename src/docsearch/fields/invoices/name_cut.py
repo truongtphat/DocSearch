@@ -15,6 +15,7 @@ from itertools import pairwise
 from typing import Final
 
 from docsearch.domain.preview import WordBox
+from docsearch.fields.finders.party_name_end import LEGAL_ENDS
 from docsearch.fields.invoices import labels as lab
 from docsearch.fields.layout import LayoutCell
 from docsearch.fields.matching import tokens
@@ -24,7 +25,6 @@ _FIELD_STARTS: Final = tuple(tuple(tokens(label)) for label in lab.NAME_END_LABE
 _BEFORE_FIGURE: Final = tuple(tuple(tokens(label)) for label in lab.NAME_END_BEFORE_FIGURE)
 
 _OPEN_MARKS: Final = ",;|/"
-_LEGAL_ENDS: Final = frozenset({"ltd", "inc", "llc", "jsc", "corp"})  # "Co., Ltd" is one name
 
 
 def _is_mark(word: WordBox) -> bool:
@@ -62,7 +62,7 @@ def has_open_mark(cell: LayoutCell) -> bool:
     """True when a comma, a slash or a dash between two words may end the name before its end."""
     for word, following in pairwise(cell.words):
         after = tokens(following.text)
-        if after and after[0] in _LEGAL_ENDS:
+        if after and after[0] in LEGAL_ENDS:
             continue
         if _is_mark(word) or word.text[-1] in _OPEN_MARKS:
             return True

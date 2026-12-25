@@ -14,6 +14,7 @@ from __future__ import annotations
 
 from docsearch.domain import document_lists as names
 from docsearch.domain.document_fields import ReadField
+from docsearch.fields.finders.base import NAME_CUT
 from docsearch.fields.invoices import labels as lab
 from docsearch.fields.invoices.context import InvoiceContext, PageLayout, Reading
 from docsearch.fields.invoices.judging import read_field
@@ -30,7 +31,7 @@ from docsearch.fields.invoices.party_columns import (
     role_anchors,
 )
 from docsearch.fields.invoices.party_letterhead import LETTERHEAD_LINES, buyer_block, letterhead
-from docsearch.fields.invoices.party_names import NAME_CUT, NAME_WRAPPED, name_reading
+from docsearch.fields.invoices.party_names import NAME_WRAPPED, name_reading
 
 __all__ = [
     "LETTERHEAD_LINES",

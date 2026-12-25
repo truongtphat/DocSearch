@@ -8,6 +8,8 @@ two labels within four lines, one of them an address, seat, tax code or represen
 of such a party comes from a heading above the name, else a "gọi là Bên ..." line; without one the
 role is "" and the doubts say so. Numbering and bullets are not part of a name. A label line is
 never a name, a blank form line is never a name, and a role already taken is not a new party.
+A name ends before its representative ("do bà ...", see ``party_name_end``); a cut name is never
+joined with the next line (M15-T38).
 """
 
 from __future__ import annotations
@@ -18,7 +20,14 @@ from typing import Final
 
 from docsearch.domain.document_fields import TextSpan
 from docsearch.fields.base import PageText
-from docsearch.fields.finders.base import LAYOUT_NAME, NO_ROLE, Line, page_lines_at, strip_span
+from docsearch.fields.finders.base import (
+    LAYOUT_NAME,
+    NAME_CUT,
+    NO_ROLE,
+    Line,
+    page_lines_at,
+    strip_span,
+)
 from docsearch.fields.finders.party_lines import (
     GIVEN_ROLE_RE,
     KEY_LABEL_LINES,
@@ -31,6 +40,7 @@ from docsearch.fields.finders.party_lines import (
     role_heading,
     strip_numbering,
 )
+from docsearch.fields.finders.party_name_end import joins_with_mark
 from docsearch.fields.matching import fold, starts_with_any
 
 
@@ -45,8 +55,10 @@ class PartyBlock:
         span: Offsets of the party's lines in the page text (role or name line to the last line).
         raw: The lines of the block exactly as written: ``page.text[span.start:span.end]``.
         name_span: Offsets of the name in the page text; the text there equals the name apart
-            from line breaks.
+            from line breaks, and from a comma, semicolon or slash between two joined lines.
         doubts: Lower snake case codes saying why the party may be wrong; empty when none.
+        name_doubts: Doubts of the name only (such as ``name_cut``); they lower the name, not the
+            role or the tax code.
     """
 
     role: str
@@ -56,6 +68,21 @@ class PartyBlock:
     raw: str
     name_span: TextSpan
     doubts: tuple[str, ...] = ()
+    name_doubts: tuple[str, ...] = ()
+
+
+def _merged(*groups: tuple[str, ...]) -> tuple[str, ...]:
+    """The codes of all groups, each once, in order."""
+    return tuple(dict.fromkeys(code for group in groups for code in group))
+
+
+def _join(page: PageText, first: Name, second: Name) -> Name:
+    """Two lines of one name: the text of both, the doubts of both, and ``name_cut`` when a mark
+    (a comma, a semicolon or a slash) stands between them in the page text (M15-T38)."""
+    text = f"{first.text} {second.text}"
+    gap = page.text[first.end : second.start]
+    marks = (NAME_CUT,) if joins_with_mark(gap, second.text) else ()
+    return Name(text, None, first.start, second.end, _merged(first.doubts, second.doubts, marks))
 
 
 def _continuation(page: PageText, first: Name, nxt: Line) -> Name | None:
@@ -67,12 +94,12 @@ def _continuation(page: PageText, first: Name, nxt: Line) -> Name | None:
     second = read_name(page, nxt.start, nxt.end)
     if second is None or second.role is not None:
         return None
-    return Name(f"{first.text} {second.text}", None, first.start, second.end)
+    return _join(page, first, second)
 
 
 def _extend(page: PageText, lines: tuple[Line, ...], index: int, name: Name) -> Name:
-    """The name with its capitals continuation line, when there is one."""
-    if name.role is None and index + 1 < len(lines):
+    """The name with its capitals continuation line, unless the name was cut (M15-T38)."""
+    if name.role is None and not name.cut and index + 1 < len(lines):
         joined = _continuation(page, name, lines[index + 1])
         if joined is not None:
             return joined
@@ -99,6 +126,7 @@ def _party(
         raw=page.text[first:stop],
         name_span=TextSpan(name.start, name.end),
         doubts=doubts,
+        name_doubts=name.doubts,
     )
 
 
@@ -166,7 +194,7 @@ def _run_block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBloc
     if name_index > 0 and is_caps(name_line.text) and is_name_line(lines[name_index - 1]):
         above = read_name(page, lines[name_index - 1].start, lines[name_index - 1].end)
         if above is not None and above.role is None and is_caps(above.text):
-            found = Name(f"{above.text} {found.text}", None, above.start, found.end)
+            found = _join(page, above, found)
             name_index -= 1
     role = (
         _heading_above(lines, name_index - 1)

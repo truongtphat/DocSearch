@@ -71,7 +71,8 @@ src/docsearch/
                  titles.py (title search on page 1: first kind line among
                  40 non-blank lines, noise skipped, body stops it), doc_type.py (is_contract: title kind,
                  supporting signs; "no" when in doubt). finders/ (M15-T05: after_label, find_dates,
-                 find_amounts, find_amount_in_words, find_tax_codes, find_numbers, find_parties; each find
+                 find_amounts, find_amount_in_words, find_tax_codes, find_numbers, find_parties
+                 (party_name_end.py: a name ends before its representative, D-124); each find
                  has raw = its span and doubts), certainty.py (judge: sure or check with reasons; to_field).
                  contracts/ (M15-T08): ContractReader (the registered contract reader); context.py (finds of
                  each page, computed once), heading.py (title, contract number, appendix reference, signing

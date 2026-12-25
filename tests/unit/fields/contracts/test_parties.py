@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from docsearch.domain.document_fields import FieldLevel
-from docsearch.domain.document_lists import PARTY_NAME
+from docsearch.domain.document_lists import PARTY_NAME, PARTY_ROLE, PARTY_TAX_CODE
 from tests.unit.fields.contracts.support import (
     SALE_HEADER,
     TAX_BUYER,
@@ -169,3 +169,43 @@ def test_party_fields_carry_page_and_span_of_the_name(index: int) -> None:
     assert name is not None
     assert name.span is not None
     assert text[name.span.start : name.span.end] == name.raw
+
+
+SHOWCASE_LEASE = (
+    "Bên A (bên cho thuê): Công ty TNHH Trúc Xanh Mẫu, do bà Trần Ngọc Mai, Giám đốc, đại diện."
+)
+
+
+def test_representative_after_the_name_is_not_part_of_the_name() -> None:
+    fields = read_fields("\n".join([*SALE_HEADER, SHOWCASE_LEASE]))
+    name = by_name(fields, PARTY_NAME, 0)
+    assert name is not None
+    assert (name.value, name.level, name.reasons) == (
+        "Công ty TNHH Trúc Xanh Mẫu",
+        FieldLevel.SURE,
+        ("labelled",),
+    )
+
+
+def test_comma_in_the_name_lowers_the_name_only() -> None:
+    plain = "\n".join([*SALE_HEADER, "Bên A: Công ty Demo Mây Xanh", "Mã số thuế: 3456789012"])
+    comma = "\n".join(
+        [*SALE_HEADER, "Bên A: Công ty Sản xuất, Thương mại Demo", "Mã số thuế: 3456789012"]
+    )
+    name = by_name(read_fields(comma), PARTY_NAME, 0)
+    assert name is not None
+    assert (name.value, name.level) == ("Công ty Sản xuất, Thương mại Demo", FieldLevel.CHECK)
+    assert "name_cut" in name.reasons
+    fields_comma, fields_plain = read_fields(comma), read_fields(plain)
+    role = by_name(fields_comma, PARTY_ROLE, 0)
+    assert role is not None
+    assert (role.value, role.level) == ("Bên A", FieldLevel.SURE)
+    tax_comma = by_name(fields_comma, PARTY_TAX_CODE, 0)
+    tax_plain = by_name(fields_plain, PARTY_TAX_CODE, 0)
+    assert tax_comma is not None
+    assert tax_plain is not None
+    assert (tax_comma.value, tax_comma.level, tax_comma.reasons) == (
+        tax_plain.value,
+        tax_plain.level,
+        tax_plain.reasons,
+    )

@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-26 · M15-T38 Party names without the representative · v0.77.1
+- What: a line such as "Bên A: Công ty ..., do bà ..., Giám đốc, đại diện." gave a party name that took in the representative and was marked sure. The name now ends before the representative, also after a bracket or a dash, and in English ("represented by"). A name that still holds a comma, a semicolon or a slash is marked to check; the role and the tax code of the party are not lowered. Contracts and invoices already read are read again on the next update.
+- Files: `fields/finders/party_name_end.py` (new), `party_lines.py`, `parties.py`, `contracts/parties.py`, `fields/base.py` (rules version 6), tuning family `confidentiality`, the two Contracts pictures, tests.
+- Fixed in review: the bracket form was still read whole and sure; a comma at the end of the first of two joined lines gave no doubt; a very long line took 3.2 s, now 0.14 s.
+- Measurements (tuning contracts): no wrong sure party name; names found in text PDFs 96.7 % (100 % before the new wording was added), in Word files 100 %.
+- Decisions: D-124.
+
 ## 2026-12-25 · M15-T17 Guides, README and pictures
 - What: both user guides explain contracts and invoices read from PDFs and scans: sure or to check, how to confirm, correct, reject and undo a value, what the totals include, and the new commands. The feature page, README and requirements say the same, and that the readings are not yet measured on real documents. All public pictures show the present app; a picture of the Contracts list is new, and the run stops when a tax code would show in it.
 - Files: `docs/user-guide*.md`, `docs/features.md`, `README.md`, `requirements/DocSearch.md`, `docs/img/gui/`, the screenshot skill (`guide_shots.py`) and its tests.

@@ -26,6 +26,7 @@ PERSONAL_ID: Final = "personal_id"  # 12-digit personal ID: no public check digi
 NO_CURRENCY: Final = "no_currency"  # an amount after a label, with no currency word
 LAYOUT_NAME: Final = "layout_name"  # a party name found by its label run, not a role line
 NO_ROLE: Final = "no_role"  # a party with no role heading, no "gọi là" line near its name
+NAME_CUT: Final = "name_cut"  # a party name may go on, or a field or a representative may follow it
 
 _LINE_RE: Final = re.compile(r"[^\r\n]+")
 _DIGITS: Final = "0123456789"
