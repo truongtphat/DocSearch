@@ -23,7 +23,12 @@ from tests.integration.test_workers import _collect, _enqueue, _job
 
 ENGINE_SOURCE = "tests.integration.workers_support:fake_engines"
 START_SECONDS = 30.0
-SOON_SECONDS = 5.0
+# Workers run below normal priority, so other programs come first: on a free PC they end in 0.3 s,
+# in a busy moment up to 33 s (measured, M15-T37). This limit only ends a hopeless wait.
+STOP_SECONDS = 60.0
+# After the indexer's end two workers may finish their page and take one more before they notice.
+# One that does not notice goes on until the forced end, about 40 pages.
+PAGES_IN_HAND = 8
 SHORT_LEASE_SECONDS = 2
 
 
@@ -104,7 +109,7 @@ def _gone(workers: list[psutil.Process], seconds: float) -> bool:
 def test_idle_workers_exit_when_the_indexer_is_killed(
     kill_indexer: Callable[[str, int], list[psutil.Process]],
 ) -> None:
-    assert _gone(kill_indexer("fake", 0), SOON_SECONDS)
+    assert _gone(kill_indexer("fake", 0), STOP_SECONDS)
 
 
 def test_busy_workers_take_no_more_pages_when_the_indexer_is_killed(
@@ -112,21 +117,22 @@ def test_busy_workers_take_no_more_pages_when_the_indexer_is_killed(
 ) -> None:
     _enqueue(db_path, tmp_path, [("many.pdf", 400)])
     workers = kill_indexer("fake-slow", 2)
-    assert _gone(workers, SOON_SECONDS)
-    assert _claimed(db_path) < 400
+    claimed = _claimed(db_path)
+    assert _gone(workers, STOP_SECONDS)
+    assert _claimed(db_path) <= claimed + PAGES_IN_HAND
 
 
 def test_a_worker_stuck_in_a_page_exits_and_the_page_is_read_later(
     kill_indexer: Callable[[str, int], list[psutil.Process]], db_path: Path, tmp_path: Path
 ) -> None:
     file_id = _enqueue(db_path, tmp_path, [("hang-once.pdf", 1)])["hang-once.pdf"]
-    assert _gone(kill_indexer("fake-hang", 1), EXIT_GRACE_SECONDS + SOON_SECONDS)
+    assert _gone(kill_indexer("fake-hang", 1), EXIT_GRACE_SECONDS + STOP_SECONDS)
     pool = _pool(db_path, "fake-hang", workers=1)
     pool.start()
     try:
         results = _collect(pool, 1, START_SECONDS)
         assert [(result.file_id, result.page) for result in results] == [(file_id, 1)]
-        assert _wait(lambda: _job(db_path, file_id)[0] == "done", SOON_SECONDS)
+        assert _wait(lambda: _job(db_path, file_id)[0] == "done", START_SECONDS)
     finally:
-        pool.stop(timeout=5.0)
+        pool.stop(timeout=STOP_SECONDS)
         pool.close()

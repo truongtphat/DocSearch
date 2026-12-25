@@ -5,25 +5,25 @@
 
 - **Updated:** 2026-12-25
 - **Milestone:** M15 – Contract and invoice fields
-- **Current task:** M15-T15
+- **Current task:** M15-T37
 - **Stage:** closing
   <!-- one of: briefing | ready | implementing | reviewing | fixing | closing | gate | pushing | blocked | milestone-done -->
 - **Last pushed:** M14 (tag M14-done, 2026-12-23)
 - **Fix round:** 0
-- **Base commit for current task:** 029f54e
-- **Last good commit:** 029f54e
-- **Last committed task:** M15-T15
-- **Uncommitted work expected:** M15-T15 files and its progress file
-- **Progress file:** docs/plan/progress/M15-T15.md
-- **Last check (`scripts/check.ps1`):** 14163 tests, 1329s: one part failed (scan reader stop time, 5 s limit, not touched by the task), run again alone: OK (M15-T15, 2026-12-25)
+- **Base commit for current task:** ee5ce5d
+- **Last good commit:** ee5ce5d
+- **Last committed task:** M15-T37
+- **Uncommitted work expected:** M15-T37: one test file, its brief and progress file
+- **Progress file:** docs/plan/progress/M15-T37.md
+- **Last check (`scripts/check.ps1`):** CHECK OK: 14164 tests, 1327s (M15-T37, 2026-12-25); after it only two waits of one test were raised, its part run again: OK
 - **Open review items:** none
 - **Waiting on owner:** contract check sheet reports/real/contract-check.xlsx, 15 real contracts (M15-T16); 3 finance staff for the usability session (M5-T12); Inno Setup 6 to compile the installer + clean 8 GB Windows VM, offline, firewall-log review (M6 gate gap); SumatraPDF update-check setting; review of Vietnamese UI text; banner wording; more real golden queries and corrected pages (D-048); default OCR mode D-002; licence page wording D-009; Vietnamese install text in user-guide.vi.md §1 (M9-T04); Vietnamese archive dialog texts ([archives] in vi.toml, M9-T10); Vietnamese archive guide text (user-guide.vi.md §8, §11, M9-T11); Vietnamese install text after D-074 (user-guide.vi.md §1 items 2–3, M9-T12); Vietnamese open-at-page text (user-guide.vi.md §1 items 4, 6 and §5, M9-T13); Vietnamese log and resource texts (user-guide.vi.md §7, §11; [activity] resources_* in vi.toml, M10-T07); the log from the second PC (D-077); Vietnamese search-option texts ([advanced] in vi.toml, M11-T07; browse texts, M11-T13; Advanced panel texts, M11-T14); a folder of real e-invoice XML under DOCSEARCH_REAL_DATA and a spot check of 20 real invoices at the M13 gate (D-085); review of the Vietnamese AI-agent texts ([agents] in vi.toml incl. the warnings and the short header "Dùng lần cuối", M12-T06); Vietnamese phrase-default text (user-guide.vi.md, Match list and OCR typos, M12-T14); Vietnamese MCP part of user-guide.vi.md §12 (M12-T10); Vietnamese shortcut and keyboard texts (user-guide.vi.md §11; settings.hotkey* in vi.toml, M14-T12); Vietnamese plain-word texts (copy table in docs/plan/briefs/M14/M14-T19.md, M14-T19)
-- **Next action:** commit M15-T15, then M15-T37
+- **Next action:** M15-T37: prove the test catches a reader that goes on, 20 runs, full check, close
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-25 – M15-T37 closed: the stop test of the scan readers no longer depends on how busy the PC is; no product change
 - 2026-12-25 – M15-T15 closed: contracts and PDF invoices for AI agents → D-123; no fix round, small clean-ups by the reviewer; the stop time of a scan reader missed its limit once → new task M15-T37
 - 2026-12-25 – M15-T36 closed: PDF invoices in the app → D-122; two fix rounds; one speed test missed its limit once under load, passed alone 4 times and in the final full check; CHECK OK: 14079 tests, 1452s
 - 2026-12-25 – M15-T34 closed: view model for PDF invoices in the app, screen unchanged; one fix round; CHECK OK: 13965 tests, 1036s
 - 2026-12-25 – 2026-12-25 – M15-T14 closed (v0.74.0): PDF invoices in the command line, JSON and export → D-121; one fix round; 13904 tests, one time-limit part run again alone: OK
-- 2026-12-25 – 2026-12-25 – M15-T35 closed: 3 realistic gate invoices, one fix round (too close to existing layouts); gate set not measured; CHECK OK: 13795 tests, 1144s

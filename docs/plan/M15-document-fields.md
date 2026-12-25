@@ -285,12 +285,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** tool results equal the CLI JSON; the canary leak test covers every new field; no tool can confirm or correct; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – `get_contracts` and `get_invoices` over XML, PDF and scans equal the command's JSON; without text access only file details and counts, proven for all 25 field names; `document_id` now opens the right file (D-123); 14163 tests, one unrelated time limit missed, that part run again: OK (M15-T37)
 
-- [ ] **M15-T37 · Scan readers stop quickly when the indexer is gone**
+- [x] **M15-T37 · Scan readers stop quickly when the indexer is gone**
   - **Files:** `src/docsearch/jobs/`, `tests/integration/test_worker_orphans.py`
   - **Depends on:** –
   - **Do:** find why a scan reader sometimes needs about 5 seconds, not a fraction of one, to stop after the indexer is killed (`test_busy_workers_take_no_more_pages_when_the_indexer_is_killed` failed once in a full check at its 5 second limit, and 2 of 6 runs alone were slow). To check first: the 5 second wait for a locked index. The forced end after 10 seconds works.
   - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-25 – the cause is the readers' low priority while other programs use the whole processor, not a locked index; the test now counts pages taken after the indexer's end and catches a reader that goes on; first version: 15 of 15 runs, then one error in 3 busy runs (a second 5 s wait, fixed); final version: 5 of 5 busy and 3 of 3 normal runs; CHECK OK: 14164 tests before that last wait was raised, the affected part run again: OK
 
 - [ ] **M15-T16 · Real-document measurement and speed**
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests

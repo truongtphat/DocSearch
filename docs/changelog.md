@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T37 A fair test for scan readers that lose the indexer
+- What: the test failed when other programs used the whole processor. It now checks that the readers take almost no new pages once the indexer is gone, and waits longer for their end. The program is unchanged: scan readers run at low priority on purpose.
+- Files: `tests/integration/test_worker_orphans.py`.
+- Measurements: a reader ends 0.3 s after the indexer on a free PC, 12 to 24 s with every core busy.
+
 ## 2026-12-25 · M15-T15 Contracts and PDF invoices for AI agents · v0.77.0
 - What: a connected AI app can list contracts with the new tool `get_contracts`, and `get_invoices` now covers invoices read from PDFs and scans, with their source and the number of values to check. On request each row carries every value read, its page and how sure it is. Filters and results equal the command line. An app without text access gets only the file name, the kind of document and counts; no tool can confirm or correct a value.
 - Files: `agent_tools/contracts_*.py`, `list_args.py`, `record_shape.py`, `invoices_*.py`, `mcp/server.py`, `docs/agent-tools.md`, both user guides, tests.
