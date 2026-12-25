@@ -299,7 +299,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M15-T17 · Guides, README and pictures**
+- [ ] **M15-T17 · Guides, README and pictures** _(in progress)_
   - **Files:** `docs/user-guide*.md`, `docs/features.md`, `README.md`, `docs/img/gui/`, `requirements/DocSearch.md`
   - **Depends on:** M15-T15
   - **Do:** explain levels, confirming and what totals include (VI + EN); re-record the demo pictures on the showcase archive.
