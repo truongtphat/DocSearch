@@ -980,6 +980,7 @@ Template:
 - **Gate layouts (owner, 2026-12-25):** the agent of M15-T33 judged 3 of the 4 gate invoices unlike real ones. The owner agreed to replace those 3 with realistic layouts, drawn by an agent that has not read the rules, with the targets unchanged (M15-T35). The reader had not been measured on the gate set at that time.
 - **Consequences:** recognition is solved on these layouts, but the gate target for text (recall 0.97) is not reached on unseen ones: buyer tax code, total, subtotal, serial and number are missed at times. A second look at the errors would use up the set, so it is a new round with new layouts or real invoices of the owner.
 - **Note:** a search by the orchestrator printed about ten code lines of the unseen layouts (labels before the amount in words) before the rules were written. They were not used and not passed on.
+- **Note (M15-T15):** a search by the agent that wrote the AI-agent tools printed some code lines of the unseen layouts (amount formatting). That task does not touch the reading rules, and that agent does no work on them.
 
 ## D-121 · Numbers of invoices on the command line, and version 2 of the invoice JSON
 - **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-083, D-114, D-119.
@@ -1002,3 +1003,14 @@ Template:
   - Contracts and invoices share one pane for fields and answers, so both work with the same keys.
   - Rejected: a second window for the page (staff would lose the place in the list), smaller text.
 - **Consequences:** to read the totals, close the open PDF invoice. The Contracts screen still shows its totals with a contract open.
+
+## D-123 · What an AI agent gets from contracts and PDF invoices
+- **Date:** 2026-12-25 · **Status:** Accepted (orchestrator). Extends D-086, D-087, D-121.
+- **Context:** the number, date and currency of an XML invoice are file details for an agent app without text access. In a contract or a PDF invoice the same values are read from the document's text.
+- **Decision:**
+  - Without text access a contract or PDF invoice gives the file name, the kind of document, its ids, the number of values to check and of copies. Every value read from the text, and the failed checks, need text access; their keys are absent, not `null`.
+  - `document_id` is always the file that `read_page` can open (`null` for an XML invoice without a PDF); `ref` and `contract_id` are the numbers of the command line. Before, `document_id` of an invoice was its own number, which `read_page` took for another file.
+  - One switch, `with_fields`, adds the values read, instead of a second tool per kind of document.
+  - The filters work at both access levels, as they already did for XML invoices.
+  - Rejected: a tool that confirms or corrects a value (a person must do that).
+- **Consequences:** an agent app that kept invoice numbers from `document_id` must use `ref`. An app without text access can still learn from a filter whether something matches (for example a party name it already knows), as with a search.

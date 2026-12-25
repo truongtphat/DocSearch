@@ -24,25 +24,27 @@ from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.domain.agent import AgentAccess
 from docsearch.index.db import IndexConnection
 from docsearch.services.indexing import open_default_index
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch_testkit.einvoice_gen import EInvoiceSet
 from tests.support.cli_env import ENV_CONFIG
 from tests.support.invoice_index import Truth, index_dataset, load_truth
 
 TOTAL_INVOICES: Final = 22
 TOP_DETAILS_KEYS: Final = frozenset({"total_count", "page", "page_size", "invoices"})
-ROW_DETAILS_KEYS: Final = frozenset(
+COMMON_ROW_KEYS: Final = frozenset(
     {
+        "document_type",
+        "ref",
+        "source",
         "document_id",
         "file_name",
-        "form",
-        "serial",
-        "number",
-        "issue_date",
-        "currency",
-        "flags",
         "has_pdf",
+        "to_check",
+        "copies",
     }
+)
+XML_ONLY_ROW_KEYS: Final = frozenset(
+    {"form", "serial", "number", "issue_date", "currency", "flags"}
 )
 BAD_ARGUMENTS: Final[list[dict[str, object]]] = [
     {"period": "forever"},
@@ -86,7 +88,7 @@ def truth(isolated_data_dir: Path, tmp_path_factory: pytest.TempPathFactory) -> 
 
 @pytest.fixture(scope="module")
 def registry(truth: tuple[Truth, ...]) -> ToolRegistry:
-    service = InvoiceService(open_default_index, today=date.today, index_exists=lambda: True)
+    service = InvoiceListService(open_default_index, today=date.today, index_exists=lambda: True)
     return ToolRegistry([InvoicesTool(service)])
 
 
@@ -100,25 +102,22 @@ def _rows(result: ToolResult) -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", result.data["invoices"])
 
 
-def _ids(result: ToolResult) -> list[int]:
-    return [int(row["document_id"]) for row in _rows(result)]
+def _refs(result: ToolResult) -> list[str]:
+    """The refs of the rows: ``12`` for an XML invoice, the id the list shows (M15-T14)."""
+    return [str(row["ref"]) for row in _rows(result)]
 
 
 def _cli(*args: str) -> dict[str, Any]:
-    """The JSON of ``docsearch invoices list``; exit 5 (no match) still prints the JSON.
-
-    The tool lists XML invoices only until M15-T15, so the command is asked for that source alone.
-    """
-    result = CliRunner().invoke(app, ["--json", "invoices", "list", "--source", "xml", *args])
+    """The JSON of ``docsearch invoices list``; exit 5 (no match) still prints the JSON."""
+    result = CliRunner().invoke(app, ["--json", "invoices", "list", *args])
     return cast("dict[str, Any]", json.loads(result.stdout))
 
 
-def _xml_totals(cli: dict[str, Any]) -> list[dict[str, Any]]:
-    """The CLI totals without the two counts of PDF invoices, which must be 0 for XML ones."""
-    lines = cast("list[dict[str, Any]]", cli["totals"])
-    for line in lines:
-        assert (line["to_check"], line["copies"]) == (0, 0)
-    return [{k: v for k, v in line.items() if k not in ("to_check", "copies")} for line in lines]
+def _expected_row_keys(row: dict[str, Any]) -> frozenset[str]:
+    """The keys a details row must have: the eight common ones, and six more for an XML row."""
+    if row["source"] == "xml":
+        return COMMON_ROW_KEYS | XML_ONLY_ROW_KEYS
+    return COMMON_ROW_KEYS
 
 
 def _cases(truth: tuple[Truth, ...]) -> dict[str, tuple[list[str], dict[str, object]]]:
@@ -208,7 +207,7 @@ def test_details_rows_have_only_the_non_content_fields(
     assert set(result.data) == TOP_DETAILS_KEYS
     assert result.data["total_count"] == TOTAL_INVOICES
     for row in _rows(result):
-        assert set(row) == ROW_DETAILS_KEYS
+        assert set(row) == _expected_row_keys(row)
         assert "content" not in row
         assert "\\" not in str(row["file_name"]) and "/" not in str(row["file_name"])
     text = json.dumps(result.data, ensure_ascii=False)
@@ -239,7 +238,7 @@ def test_text_rows_carry_the_document_content(
     assert result.text_returned is True
     by_id = {item.invoice_id: item.invoice for item in truth}
     for row in _rows(result):
-        invoice = by_id[int(row["document_id"])]
+        invoice = by_id[int(row["ref"])]
         content = cast("dict[str, Any]", row["content"])
         assert content["notice"] == DOCUMENT_CONTENT_NOTICE
         assert content["seller"] == invoice.seller.name
@@ -266,7 +265,7 @@ def test_text_result_equals_the_cli_json(
     cli = _cli(*cli_args)
     tool = _call(registry, tool_args)
     assert not tool.is_error
-    assert [row["id"] for row in cli["invoices"]] == _ids(tool)
+    assert [row["ref"] for row in cli["invoices"]] == _refs(tool)
     assert cli["total"] == tool.data["total_count"]
     for cli_row, tool_row in zip(cli["invoices"], _rows(tool), strict=True):
         content = cast("dict[str, Any]", tool_row["content"])
@@ -280,27 +279,27 @@ def test_text_result_equals_the_cli_json(
         assert cli_row["subtotal"] == content["subtotal"]
         assert cli_row["vat"] == content["vat"]
         assert cli_row["total"] == content["total"]
-    assert _xml_totals(cli) == cast("dict[str, Any]", tool.data["content"])["totals"]
+    assert cli["totals"] == cast("dict[str, Any]", tool.data["content"])["totals"]
 
 
 def test_details_and_text_list_the_same_invoices(registry: ToolRegistry) -> None:
     details = _call(registry, {"limit": 50}, AgentAccess.DETAILS)
     text = _call(registry, {"limit": 50}, AgentAccess.TEXT)
-    assert _ids(details) == _ids(text)
+    assert _refs(details) == _refs(text)
     assert details.count == text.count == TOTAL_INVOICES
 
 
 def test_pages_join_to_the_full_list(registry: ToolRegistry) -> None:
-    full = _ids(_call(registry, {"limit": 50}, AgentAccess.DETAILS))
-    joined: list[int] = []
+    full = _refs(_call(registry, {"limit": 50}, AgentAccess.DETAILS))
+    joined: list[str] = []
     page = 1
     while True:
         result = _call(registry, {"limit": 3, "page": page}, AgentAccess.DETAILS)
         assert result.data["page"] == page
-        ids = _ids(result)
-        if not ids:
+        refs = _refs(result)
+        if not refs:
             break
-        joined += ids
+        joined += refs
         page += 1
     assert joined == full
     assert len(full) == TOTAL_INVOICES
@@ -318,7 +317,7 @@ def test_no_index_gives_an_empty_result() -> None:
     def never_connect() -> IndexConnection:
         raise AssertionError("no index file, so nothing may be opened")
 
-    service = InvoiceService(never_connect, today=date.today, index_exists=lambda: False)
+    service = InvoiceListService(never_connect, today=date.today, index_exists=lambda: False)
     result = ToolRegistry([InvoicesTool(service)]).call("get_invoices", {}, AgentAccess.TEXT)
     assert not result.is_error
     assert result.data["total_count"] == 0

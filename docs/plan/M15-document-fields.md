@@ -278,11 +278,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the default lists all sources, in parity with the command; keyboard and both languages work; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the Invoices tab lists XML, PDF and scan invoices with a source filter and answers PDF values beside their page, on a pane shared with contracts; totals hidden while a record is open (D-122); two fix rounds; 14079 tests OK
 
-- [ ] **M15-T15 · Agent tools** _(in progress)_
+- [x] **M15-T15 · Agent tools**
   - **Files:** `src/docsearch/agent_tools/`, `docs/agent-tools.md`, tests
   - **Depends on:** M15-T09, M15-T14
   - **Do:** a read-only `get_contracts` tool and the source and level in `get_invoices`, behind the M12 access rules; without text access only file details, document type and counts of fields to check.
   - **Done when:** tool results equal the CLI JSON; the canary leak test covers every new field; no tool can confirm or correct; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – `get_contracts` and `get_invoices` over XML, PDF and scans equal the command's JSON; without text access only file details and counts, proven for all 25 field names; `document_id` now opens the right file (D-123); 14163 tests, one unrelated time limit missed, that part run again: OK (M15-T37)
+
+- [ ] **M15-T37 · Scan readers stop quickly when the indexer is gone**
+  - **Files:** `src/docsearch/jobs/`, `tests/integration/test_worker_orphans.py`
+  - **Depends on:** –
+  - **Do:** find why a scan reader sometimes needs about 5 seconds, not a fraction of one, to stop after the indexer is killed (`test_busy_workers_take_no_more_pages_when_the_indexer_is_killed` failed once in a full check at its 5 second limit, and 2 of 6 runs alone were slow). To check first: the 5 second wait for a locked index. The forced end after 10 seconds works.
+  - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T16 · Real-document measurement and speed**
@@ -301,7 +308,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T36
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T37
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

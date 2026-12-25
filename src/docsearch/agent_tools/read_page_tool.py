@@ -36,7 +36,7 @@ def _schema() -> dict[str, object]:
                 "type": "integer",
                 "minimum": 1,
                 "maximum": MAX_DOCUMENT_ID,
-                "description": "Document id, as returned by search_documents.",
+                "description": "The document_id of a search, invoice or contract result.",
             },
             "page": {
                 "type": "integer",

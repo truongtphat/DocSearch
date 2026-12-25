@@ -81,7 +81,12 @@ def test_mcp_off_refuses_with_the_enable_hint(world: World) -> None:
 
 def test_mcp_off_lists_only_the_file_details_tools(world: World) -> None:
     session = build_session(world.db, world.access)
-    assert _tool_names(session) == ["search_documents", "index_status", "get_invoices"]
+    assert _tool_names(session) == [
+        "search_documents",
+        "index_status",
+        "get_invoices",
+        "get_contracts",
+    ]
 
 
 def test_pending_app_gets_the_approve_hint(world: World) -> None:

@@ -346,8 +346,11 @@ Rules:
 docsearch.agent_tools/    interface layer: Tool protocol + registry, input schemas, result shaping
                           (relative folder, untrusted-content label, size caps); M12 tools:
                           search_documents, read_page, index_status – thin adapters over services/,
-                          same results as CLI and GUI. Later milestones add theirs (get_invoices M13-T16,
-                          checks M16).
+                          same results as CLI and GUI. get_invoices (M13-T16; XML, PDF and scan
+                          since M15-T15) and get_contracts (M15-T15) list documents over
+                          InvoiceListService and ContractService (D-123); shared arguments in
+                          list_args.py, field values in record_shape.py. No answer service is
+                          reachable from here (tested). Checks follow in M16.
 docsearch.mcp/            interface layer above agent_tools: MCP over stdio only (newline-delimited
                           JSON-RPC 2.0, stdlib, no listener). Two eras (D-088): 2026-07-28 (`_meta` on
                           every request, server/discover) and 2025-11-25 (initialize, ping). framing

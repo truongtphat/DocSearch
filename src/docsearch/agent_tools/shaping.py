@@ -58,6 +58,14 @@ _FIXED_KEYS: Final = frozenset(
         "currency",
         "flags",
         "has_pdf",
+        # the list tools (M15-T15): the kind of document, its ref, its counts and its contracts;
+        # a text value of a row (a party, a number, a field) is only ever under ``content``
+        "document_type",
+        "ref",
+        "to_check",
+        "copies",
+        "contracts",
+        "contract_id",
         # index status
         "indexed",
         "files_by_state",

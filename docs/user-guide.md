@@ -281,7 +281,7 @@ The filters are the same as in the tab. Add `--json` before `invoices` (for exam
 
 ### AI agents
 
-An AI agent app that you allowed to use DocSearch can list invoices with the `get_invoices` tool, using the same filters as `invoices list`. An app that may only see file details gets the file name, the form, the serial, the number, the date, the currency and the problems. It does not get the names of the parties, the tax codes, the amounts or the lines. These are document text, and they are sent only to an app that you allowed to see document text (see section 13).
+An AI agent app that you allowed to use DocSearch can list invoices with the `get_invoices` tool, from e-invoice files, from PDF files and from scans, using the same filters as `invoices list`. It can list contracts with the `get_contracts` tool, using the same filters as `contracts list`. An app that may only see file details gets the file name, the kind of document and the number of values still to check. For an e-invoice it also gets the form, the serial, the number, the date, the currency and the problems. For a contract or a PDF or scan invoice, the values are read from the text of the file, so the app gets only the file name, the kind of document and the number of values to check. It does not get the names of the parties, the tax codes, the amounts, the numbers or the other values. These are document text, and they are sent only to an app that you allowed to see document text (see section 13).
 
 ## 9. Extract archives (.zip, .7z, .rar)
 
@@ -375,7 +375,7 @@ Archives that DocSearch could not extract are listed with the count **Failed** i
 <!-- owner review: agent apps (MCP) -->
 ### AI agent apps (MCP) – recommended
 
-MCP (Model Context Protocol) is a standard that lets an AI agent app on your PC ask DocSearch to search. DocSearch then acts as a read-only tool server for that app. It talks only to the app that starts it, it has no network port, and it is off until you turn it on. The agent gets four read-only tools: `search_documents` (search or list files), `read_page` (one page of text, only with text access), `index_status` (counts only) and `get_invoices` (list the e-invoices; parties and amounts only with text access).
+MCP (Model Context Protocol) is a standard that lets an AI agent app on your PC ask DocSearch to search. DocSearch then acts as a read-only tool server for that app. It talks only to the app that starts it, it has no network port, and it is off until you turn it on. The agent gets five read-only tools: `search_documents` (search or list files), `read_page` (one page of text, only with text access), `index_status` (counts only), `get_invoices` (list the invoices: e-invoices, and invoices read from PDF files and scans; parties and amounts only with text access) and `get_contracts` (list the contracts; their numbers, dates, parties and values only with text access).
 
 Read this warning before you turn it on. It is shown in the app too:
 

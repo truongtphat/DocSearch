@@ -292,7 +292,7 @@ Bộ lọc giống trên tab. Thêm `--json` trước `invoices` (ví dụ `docs
 
 ### Tác nhân AI
 
-Ứng dụng tác nhân AI mà bạn đã cho phép dùng DocSearch có thể liệt kê hóa đơn bằng công cụ `get_invoices`, với cùng bộ lọc như `invoices list`. Ứng dụng chỉ được xem thông tin tệp sẽ nhận tên tệp, mẫu, ký hiệu, số, ngày, loại tiền và lỗi. Nó không nhận tên các bên, mã số thuế, số tiền hay dòng hàng. Đó là nội dung tài liệu, và chỉ được gửi cho ứng dụng mà bạn cho phép xem nội dung tài liệu (xem mục 13).
+Ứng dụng tác nhân AI mà bạn đã cho phép dùng DocSearch có thể liệt kê hóa đơn bằng công cụ `get_invoices`, từ tệp hóa đơn điện tử, từ tệp PDF và từ bản quét, với cùng bộ lọc như `invoices list`. Nó có thể liệt kê hợp đồng bằng công cụ `get_contracts`, với cùng bộ lọc như `contracts list`. Ứng dụng chỉ được xem thông tin tệp sẽ nhận tên tệp, loại tài liệu và số giá trị còn cần kiểm tra. Với hóa đơn điện tử, nó còn nhận mẫu, ký hiệu, số, ngày, loại tiền và lỗi. Với hợp đồng, hóa đơn PDF hoặc bản quét, các giá trị được đọc từ nội dung tệp, nên ứng dụng chỉ nhận tên tệp, loại tài liệu và số giá trị cần kiểm tra. Nó không nhận tên các bên, mã số thuế, số tiền, số hợp đồng hay các giá trị khác. Đó là nội dung tài liệu, và chỉ được gửi cho ứng dụng mà bạn cho phép xem nội dung tài liệu (xem mục 13).
 
 ## 9. Giải nén tệp nén (.zip, .7z, .rar)
 
@@ -391,7 +391,7 @@ Các tệp nén mà DocSearch không giải nén được được liệt kê v�
 
 MCP (Model Context Protocol) là một chuẩn cho phép ứng dụng tác nhân AI trên máy bạn yêu cầu DocSearch tìm kiếm. Khi đó DocSearch đóng vai trò máy chủ công cụ chỉ đọc cho ứng dụng đó. Nó chỉ nói chuyện với ứng dụng đã khởi động nó, không mở cổng mạng, và tắt cho tới khi bạn bật.
 
-Tác nhân nhận bốn công cụ chỉ đọc: `search_documents` (tìm hoặc liệt kê tệp), `read_page` (một trang chữ, chỉ khi được phép xem nội dung), `index_status` (chỉ số đếm) và `get_invoices` (liệt kê hóa đơn điện tử; tên các bên và số tiền chỉ khi được phép xem nội dung).
+Tác nhân nhận năm công cụ chỉ đọc: `search_documents` (tìm hoặc liệt kê tệp), `read_page` (một trang chữ, chỉ khi được phép xem nội dung), `index_status` (chỉ số đếm), `get_invoices` (liệt kê hóa đơn điện tử, hóa đơn đọc từ tệp PDF và bản quét; tên các bên và số tiền chỉ khi được phép xem nội dung) và `get_contracts` (liệt kê hợp đồng; số, ngày, các bên và giá trị chỉ khi được phép xem nội dung).
 
 Hãy đọc cảnh báo này trước khi bật. Ứng dụng cũng hiển thị đúng nội dung này:
 

@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T15 Contracts and PDF invoices for AI agents · v0.77.0
+- What: a connected AI app can list contracts with the new tool `get_contracts`, and `get_invoices` now covers invoices read from PDFs and scans, with their source and the number of values to check. On request each row carries every value read, its page and how sure it is. Filters and results equal the command line. An app without text access gets only the file name, the kind of document and counts; no tool can confirm or correct a value.
+- Files: `agent_tools/contracts_*.py`, `list_args.py`, `record_shape.py`, `invoices_*.py`, `mcp/server.py`, `docs/agent-tools.md`, both user guides, tests.
+- Fixed: `document_id` of an invoice was the invoice's own number, so `read_page` could open another document. It is now the PDF or scan to open; the invoice's number is `ref`.
+- Decisions: D-123.
+
 ## 2026-12-25 · M15-T36 PDF invoices in the app · v0.76.0
 - What: the Invoices tab lists XML invoices and invoices read from PDFs and scans together, with a source column, source boxes, "Only invoices to check", and the amounts still to check counted beside the totals. An invoice read from a PDF opens with its fields, how sure each one is and why, and its page beside it; a value can be confirmed, corrected, rejected or undone with buttons or keys, as for contracts. Long file names and copy paths no longer push the pane sideways, on the Contracts screen too.
 - Files: `gui/views/record_detail_pane.py` (shared with contracts), `record_pane_*.py`, `answer_bar.py`, `invoice_record_pane.py`, `invoice_record_header.py`, `invoice_detail_area.py`, `invoice_*.py`, `page_pane_layout.py`, `gui/widgets/flow_layout.py`, `name_label.py`, `text_wrap.py`, the screenshot skill, tests.

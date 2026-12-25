@@ -21,6 +21,7 @@ from tests.integration.agents._agent_index import (
     Reply,
     all_markers,
     audit_messages,
+    canary_markers,
     file_log_lines,
     hits_of_reply,
     is_error_reply,
@@ -83,6 +84,39 @@ def test_details_list_finds_the_invoice_without_its_text(agent_index: AgentIndex
     assert invoices, "the invoice canary must be indexed, or the leak check proves nothing"
     assert INVOICE_CANARY not in json.dumps(listed, ensure_ascii=False)
     assert "content" not in json.dumps(invoices, ensure_ascii=False)
+
+
+def test_both_canary_records_are_listed_at_details(agent_index: AgentIndex) -> None:
+    """The guard of the record leaks: both canary records are listed at details."""
+    session, _, _ = session_for(agent_index, allow_text=False)
+    contracts = _structured(session, "get_contracts", {"limit": 50})
+    listed_contracts = {row["contract_id"] for row in cast("list[object]", contracts["contracts"])}
+    assert agent_index.canaries.contract_id in listed_contracts
+    invoices = _structured(session, "get_invoices", {"limit": 50, "source": "pdf"})
+    refs = {row["ref"] for row in cast("list[object]", invoices["invoices"])}
+    assert f"r{agent_index.canaries.record_id}" in refs
+
+
+def test_text_client_with_fields_gets_every_canary_marker_inside_content(
+    agent_index: AgentIndex,
+) -> None:
+    """Every field of both canary records reaches a text client, only inside content."""
+    session, _, _ = session_for(agent_index, allow_text=True)
+    replies = run_calls(session, standard_calls(agent_index))
+    markers = canary_markers()
+    inside = markers_in("\n".join(strings_inside_document_content(replies)), markers)
+    assert set(inside) == set(markers)
+    for reply in replies:
+        outside = "\n".join(strings_outside_document_content(reply))
+        assert markers_in(outside, markers) == []
+
+
+def _structured(session: McpSession, name: str, arguments: dict[str, object]) -> dict[str, object]:
+    """The structured data of one tool call, with its id as the request id."""
+    reply = session.handle(tool_call(name, arguments, id=901))
+    assert reply is not None
+    result = cast("dict[str, object]", reply["result"])
+    return cast("dict[str, object]", result["structuredContent"])
 
 
 def test_no_marker_in_errors(agent_index: AgentIndex) -> None:

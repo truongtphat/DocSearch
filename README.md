@@ -66,7 +66,8 @@ DocSearch includes a **Model Context Protocol (MCP) tool server**, so an AI agen
 | `search_documents` | Files, folders, pages and dates for a query, with the same options and results as the app and command line |
 | `read_page` | The text of one page, only if you allowed document text for that app |
 | `index_status` | How many files are indexed, and what is still being read |
-| `get_invoices` | The e-invoices in your folders, with the same filters as the command line; names and amounts only if the app may read document text |
+| `get_invoices` | The invoices in your folders (e-invoices, and invoices read from PDF files and scans), with the same filters as the command line; names and amounts only if the app may read document text |
+| `get_contracts` | The contracts in your folders, with the same filters as the command line; numbers, dates, parties and values only if the app may read document text |
 
 **You stay in control:**
 

@@ -35,7 +35,9 @@ ACTIVITY_HEADER_KEYS: Final = (
     "agents.activity_col_tool",
     "agents.activity_col_access",
 )
-KNOWN_TOOLS: Final = frozenset({"search_documents", "read_page", "get_invoices", "index_status"})
+KNOWN_TOOLS: Final = frozenset(
+    {"search_documents", "read_page", "get_invoices", "index_status", "get_contracts"}
+)
 TIME_FORMAT: Final = "%Y-%m-%d %H:%M:%S"
 
 

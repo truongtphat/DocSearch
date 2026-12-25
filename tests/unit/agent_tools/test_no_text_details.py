@@ -20,7 +20,8 @@ from docsearch.agent_tools.base import ToolResult
 from docsearch.config.settings import Settings
 from docsearch.domain.agent import AgentAccess
 from docsearch.domain.search_spec import MatchType
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.contracts import ContractService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService
@@ -58,7 +59,8 @@ def _registry(db: Path) -> ToolRegistry:
         pages=PageTextService(connect=connect_to(db)),
         status=StatusService(connect=connect_to(db), exists=lambda: True),
         roots=ROOTS,
-        invoices=InvoiceService(connect_to(db), today=date.today, index_exists=lambda: True),
+        invoices=InvoiceListService(connect_to(db), today=date.today, index_exists=lambda: True),
+        contracts=ContractService(connect_to(db), index_exists=lambda: True),
     )
 
 

@@ -29,8 +29,9 @@ from docsearch.mcp.protocol import (
 )
 from docsearch.mcp.session import McpSession
 from docsearch.services.agent_access import AgentAccessService
+from docsearch.services.contracts import ContractService
 from docsearch.services.indexing import open_default_index
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchService
 from docsearch.services.status import StatusService, default_index_exists
@@ -62,9 +63,10 @@ def build_session(config_file: Path | None = None) -> McpSession:
         pages=PageTextService(),
         status=StatusService(),
         roots=settings.roots,
-        invoices=InvoiceService(
+        invoices=InvoiceListService(
             open_default_index, today=date.today, index_exists=default_index_exists
         ),
+        contracts=ContractService(open_default_index, index_exists=default_index_exists),
     )
     access = AgentAccessService(
         load=lambda: load_settings(config_file),

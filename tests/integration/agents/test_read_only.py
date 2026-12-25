@@ -18,8 +18,8 @@ from tests.integration.agents._agent_index import (
 )
 from tests.unit.mcp._mcp_support import EXAMPLE_AGENT, modern, result_of, tool_call
 
-DETAILS_TOOLS = ["search_documents", "index_status", "get_invoices"]
-TEXT_TOOLS = ["search_documents", "read_page", "index_status", "get_invoices"]
+DETAILS_TOOLS = ["search_documents", "index_status", "get_invoices", "get_contracts"]
+TEXT_TOOLS = ["search_documents", "read_page", "index_status", "get_invoices", "get_contracts"]
 FIRST_TEXT_FILE = "canary_text_01.pdf"
 
 

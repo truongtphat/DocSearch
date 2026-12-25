@@ -36,6 +36,8 @@ TOOL_TITLES: Final[dict[str, str]] = {
     "search_documents": "Search documents",
     "read_page": "Read a page",
     "index_status": "Index status",
+    "get_invoices": "List invoices",
+    "get_contracts": "List contracts",
 }
 TOOL_ANNOTATIONS: Final[dict[str, object]] = {
     "readOnlyHint": True,

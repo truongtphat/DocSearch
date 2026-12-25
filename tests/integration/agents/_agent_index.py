@@ -15,7 +15,7 @@ import random
 import sqlite3
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Final
@@ -24,16 +24,30 @@ import pytest
 
 from docsearch.agent_tools import DOCUMENT_CONTENT_NOTICE, build_registry
 from docsearch.config.settings import AgentSettings, Settings
+from docsearch.domain import document_lists as lists
 from docsearch.domain.agent import WARNING_VERSION
-from docsearch.domain.enums import FileState, RunKind, TextSource
+from docsearch.domain.document_fields import (
+    DocumentField,
+    DocumentRecord,
+    DocumentType,
+    FieldLevel,
+    FieldValue,
+    ReadField,
+    RecordSource,
+    TextSpan,
+)
+from docsearch.domain.enums import FileKind, FileState, RunKind, TextSource
+from docsearch.domain.models import FileRecord
 from docsearch.extractors import builtin_registry
 from docsearch.index.db import IndexConnection
+from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.mcp.limits import CallRateLimiter
 from docsearch.mcp.session import McpSession
 from docsearch.ocr.base import OcrResult, OcrSettings
 from docsearch.services.agent_access import AgentAccessService
+from docsearch.services.contracts import ContractService
 from docsearch.services.indexing import IndexingService
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.page_text import PageTextService
 from docsearch.services.search import SearchResult, SearchService
 from docsearch.services.status import StatusService
@@ -69,14 +83,50 @@ LOG_LOGGER: Final = "docsearch"
 Reply = dict[str, object]
 
 
+CONTRACT_CANARY: Final = "zqcontractcanary"
+RECORD_CANARY: Final = "zqrecordcanary"
+CONTRACT_FILE: Final = "canary_contract_01.pdf"
+RECORD_FILE: Final = "canary_record_01.pdf"
+CONTRACT_BASE: Final = 9_100_000  # the amounts of the contract canary: 9100000.37, 9100001.37, ...
+RECORD_BASE: Final = 9_200_000  # the amounts of the PDF-invoice canary: 9200000.37, ...
+CONTRACT_DAY: Final = date(2031, 6, 1)
+RECORD_DAY: Final = date(2032, 6, 1)
+AMOUNT_CENTS: Final = ".37"
+# Every field name of the domain, so a field added there is in both canary records (and is
+# checked by the leak tests). Dates and amounts get values no other document holds.
+FIELD_NAMES: Final = tuple(
+    sorted(
+        value for name, value in vars(lists).items() if name.isupper() and isinstance(value, str)
+    )
+)
+DATE_NAMES: Final = frozenset(
+    {lists.SIGNING_DATE, lists.START_DATE, lists.END_DATE, lists.ISSUE_DATE}
+)
+AMOUNT_NAMES: Final = frozenset(
+    {lists.CONTRACT_VALUE, lists.SUBTOTAL, lists.VAT_TOTAL, lists.TOTAL}
+)
+
+
+@dataclass(frozen=True, slots=True)
+class CanaryRecords:
+    """The ids of the two canary records: a contract, and a PDF invoice (for the list tools)."""
+
+    contract_id: int
+    record_id: int
+
+
 @dataclass(frozen=True, slots=True)
 class AgentIndex:
-    """The indexed corpus: the index database, the document folder, the truth and the settings."""
+    """The indexed corpus: the index database, the document folder, the truth and the settings.
+
+    ``canaries`` holds the two records stored directly for the leak tests (see ``_pass_canaries``).
+    """
 
     db: Path
     docs: Path
     truth: AgentCorpus
     settings: Settings
+    canaries: CanaryRecords
 
 
 class TruthOcrEngine(FakeEngine):
@@ -115,9 +165,107 @@ def build_agent_index(root: Path) -> AgentIndex:
     _pass_one(db, settings)
     _pass_invoices(db, settings, docs)
     _pass_two(db, settings, truth)
-    index = AgentIndex(db=db, docs=docs, truth=truth, settings=settings)
+    canaries = _pass_canaries(db, docs)
+    index = AgentIndex(db=db, docs=docs, truth=truth, settings=settings, canaries=canaries)
     _check_indexed(index)
     return index
+
+
+def canary_values(canary: str, base: int, day: date) -> dict[str, FieldValue]:
+    """One value per field name: a date, an amount or a text with the canary, all of them new."""
+    values: dict[str, FieldValue] = {}
+    for offset, name in enumerate(FIELD_NAMES):
+        if name in DATE_NAMES:
+            values[name] = day + timedelta(days=offset)
+        elif name in AMOUNT_NAMES:
+            values[name] = Decimal(f"{base + offset}{AMOUNT_CENTS}")
+        else:
+            values[name] = f"{canary} {name}"
+    return values
+
+
+def canary_markers() -> tuple[str, ...]:
+    """Every marker of the two canary records as the tools print it: canaries, ISO days, amounts."""
+    markers: list[str] = [CONTRACT_CANARY, RECORD_CANARY]
+    for canary, base, day in (
+        (CONTRACT_CANARY, CONTRACT_BASE, CONTRACT_DAY),
+        (RECORD_CANARY, RECORD_BASE, RECORD_DAY),
+    ):
+        for value in canary_values(canary, base, day).values():
+            if isinstance(value, date):
+                markers.append(value.isoformat())
+            elif isinstance(value, Decimal):
+                markers.append(f"{value:f}")
+    return tuple(markers)
+
+
+def _canary_fields(canary: str, base: int, day: date) -> tuple[DocumentField, ...]:
+    """Every field name of the domain, each read as a sure value on page 1 of the file."""
+    fields: list[DocumentField] = []
+    for name, value in canary_values(canary, base, day).items():
+        read = ReadField(
+            name=name,
+            raw=f"{canary} {name}",
+            value=value,
+            page=1,
+            level=FieldLevel.SURE,
+            span=TextSpan(0, 1),
+        )
+        fields.append(DocumentField(read))
+    return tuple(fields)
+
+
+def _store_canary(
+    uow: UnitOfWork, root_id: int, docs: Path, name: str, record: DocumentRecord
+) -> int:
+    """A placeholder file and its stored record; returns the record id."""
+    content_hash = hashlib.sha256(name.encode("utf-8")).hexdigest()
+    file = uow.files.add(
+        root_id,
+        FileRecord(
+            path=docs / name,
+            size=1,
+            mtime_ns=1,
+            kind=FileKind.PDF,
+            state=FileState.COMPLETE,
+            hash=content_hash,
+        ),
+    )
+    assert file.id is not None
+    uow.fields.replace_for_file(file.id, content_hash, record)
+    stored = uow.fields.get_by_file(file.id)
+    assert stored is not None
+    return stored.id
+
+
+def _pass_canaries(db: Path, docs: Path) -> CanaryRecords:
+    """Store one contract and one PDF-invoice record directly (as ``add_invoice_type_record``).
+
+    Each holds every field name of the domain, with a canary in its text, a date and an amount
+    that no other document has. The files are placeholders: the records are what the tools read.
+    Written after the last indexing pass, so no pass reads them again.
+    """
+    conn = connect_to(db)()
+    try:
+        with UnitOfWork(conn) as uow:
+            root_id = uow.files.ensure_root(docs)
+            contract = DocumentRecord(
+                doc_type=DocumentType.CONTRACT,
+                source=RecordSource.TEXT,
+                rules_version=1,
+                fields=_canary_fields(CONTRACT_CANARY, CONTRACT_BASE, CONTRACT_DAY),
+            )
+            record = DocumentRecord(
+                doc_type=DocumentType.INVOICE,
+                source=RecordSource.TEXT,
+                rules_version=1,
+                fields=_canary_fields(RECORD_CANARY, RECORD_BASE, RECORD_DAY),
+            )
+            contract_id = _store_canary(uow, root_id, docs, CONTRACT_FILE, contract)
+            record_id = _store_canary(uow, root_id, docs, RECORD_FILE, record)
+    finally:
+        conn.close()
+    return CanaryRecords(contract_id=contract_id, record_id=record_id)
 
 
 def _pass_one(db: Path, settings: Settings) -> None:
@@ -168,7 +316,7 @@ def _pass_invoices(db: Path, settings: Settings, docs: Path) -> None:
 
 def all_markers(index: AgentIndex) -> tuple[str, ...]:
     """Every canary the leak suites look for: the corpus markers and the invoice canary."""
-    return (*index.truth.markers, INVOICE_CANARY)
+    return (*index.truth.markers, INVOICE_CANARY, *canary_markers())
 
 
 def _pass_two(db: Path, settings: Settings, truth: AgentCorpus) -> None:
@@ -221,7 +369,8 @@ def session_for(
         pages=PageTextService(connect=connect),
         status=StatusService(connect=connect, exists=lambda: True),
         roots=index.settings.roots,
-        invoices=InvoiceService(connect, today=date.today, index_exists=lambda: True),
+        invoices=InvoiceListService(connect, today=date.today, index_exists=lambda: True),
+        contracts=ContractService(connect, index_exists=lambda: True),
     )
     session = McpSession(registry, access, limiter=CallRateLimiter(max_calls=SUITE_CALL_LIMIT))
     return session, access, store
@@ -253,6 +402,14 @@ def standard_calls(index: AgentIndex) -> list[dict[str, object]]:
         tool_call("get_invoices", {"min_total": "1000", "max_total": "900000000", "limit": 50}),
         tool_call("get_invoices", {"min_total": "many"}),
         tool_call("get_invoices", {"period": "forever"}),
+        tool_call("get_invoices", {"source": "pdf", "limit": 50}),
+        tool_call("get_invoices", {"source": "scan", "limit": 50, "with_fields": True}),
+        tool_call("get_invoices", {"limit": 50, "with_fields": True}),
+        tool_call("get_invoices", {"source": "csv"}),
+        tool_call("get_contracts", {"limit": 50}),
+        tool_call("get_contracts", {"limit": 50, "with_fields": True}),
+        tool_call("get_contracts", {"sort": "value-desc", "needs_checking": True}),
+        tool_call("get_contracts", {"min_value": "many"}),
     ]
     return [_with_id(request, number) for number, request in enumerate(requests, start=1)]
 

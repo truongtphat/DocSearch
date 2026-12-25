@@ -603,6 +603,7 @@ tool_search_documents = "Search documents"
 tool_read_page = "Read a page"
 tool_get_invoices = "Invoices"
 tool_index_status = "Reading status"
+tool_get_contracts = "Contracts"
 tool_unknown = "Unknown tool"
 
 [invoices]

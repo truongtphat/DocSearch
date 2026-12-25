@@ -605,6 +605,7 @@ tool_search_documents = "Tìm tài liệu"
 tool_read_page = "Đọc một trang"
 tool_get_invoices = "Hóa đơn"
 tool_index_status = "Trạng thái đọc tệp"
+tool_get_contracts = "Hợp đồng"
 tool_unknown = "Công cụ không rõ"
 
 [invoices]
