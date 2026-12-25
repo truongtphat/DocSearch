@@ -278,7 +278,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the default lists all sources, in parity with the command; keyboard and both languages work; screenshots reviewed; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the Invoices tab lists XML, PDF and scan invoices with a source filter and answers PDF values beside their page, on a pane shared with contracts; totals hidden while a record is open (D-122); two fix rounds; 14079 tests OK
 
-- [ ] **M15-T15 · Agent tools**
+- [ ] **M15-T15 · Agent tools** _(in progress)_
   - **Files:** `src/docsearch/agent_tools/`, `docs/agent-tools.md`, tests
   - **Depends on:** M15-T09, M15-T14
   - **Do:** a read-only `get_contracts` tool and the source and level in `get_invoices`, behind the M12 access rules; without text access only file details, document type and counts of fields to check.
