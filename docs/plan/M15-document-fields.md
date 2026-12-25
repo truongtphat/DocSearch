@@ -299,16 +299,23 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M15-T17 · Guides, README and pictures** _(in progress)_
+- [x] **M15-T17 · Guides, README and pictures**
   - **Files:** `docs/user-guide*.md`, `docs/features.md`, `README.md`, `docs/img/gui/`, `requirements/DocSearch.md`
   - **Depends on:** M15-T15
   - **Do:** explain levels, confirming and what totals include (VI + EN); re-record the demo pictures on the showcase archive.
   - **Done when:** frames looked at; hygiene and docs tests pass; `scripts/check.ps1` passes.
+  - **Result:** 2026-12-25 – both guides, the feature page, README and requirements describe contracts and invoices read from PDFs and scans, how sure a value is, the answers and what the totals include; all public pictures taken again and looked at, the Contracts picture is new and stops on a tax code; review corrected which PDF invoices enter a total; CHECK OK: 14168 tests before that text correction, guide and hygiene tests run again: OK; one screenshot test missed its time limit while another program used the whole processor, run again alone: OK
+
+- [ ] **M15-T38 · Party names without the representative**
+  - **Files:** `src/docsearch/fields/`, `src/docsearch_testkit/` (tuning contracts only), tests
+  - **Depends on:** –
+  - **Do:** a line such as "Bên A (bên cho thuê): Công ty ..., do bà ..., Giám đốc, đại diện." gives a party name that takes in the representative, and it is marked sure (seen on the showcase lease, M15-T17). End the name before the representative, or mark it "to check" (as D-118 does for invoice names); add the wording to a tuning family; raise the rules version so stored fields are read again.
+  - **Done when:** the showcase lease gives both company names alone or marked to check; no wrong sure name on the tuning families, recall not lower; held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T37
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T38
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

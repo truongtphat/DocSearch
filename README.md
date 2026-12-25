@@ -17,6 +17,7 @@ DocSearch is a free desktop app for Windows. It reads your PDF, Word and Excel f
 - Type without accents: `hop dong` finds `hợp đồng`.
 - Amounts, dates and tax codes match however they are written: `1500000` = `1.500.000`; `15/03/2024` = `2024-03-15`.
 - **Vietnamese e-invoices:** the official XML of each e-invoice is read exactly as written, linked to its PDF, checked for figures that do not add up, and listed in an **Invoices** tab with totals and an Excel export.
+- **Contracts and invoices from PDFs and scans:** the values are read by rules. Every value shows its page and whether it is sure or needs a check; you confirm or correct it, and the totals count only settled values.
 - Only new or changed files are read again, in the background.
 - A simple app (Vietnamese or English) and a command line for IT that gives the same results.
 - **A readable log:** the app's Log window and `docsearch-cli logs` show what DocSearch did, and **Save for support** packs the recent logs into one file to send. The log never holds document text.
@@ -80,7 +81,7 @@ Setup for Claude Desktop, Claude Code and other MCP clients: [Connect an AI agen
 
 ## Status
 
-In development. The desktop app, the command line, the installer and the MCP tool server work; they have not yet been tried by real finance staff. Reading Vietnamese e-invoices works; field extraction from PDFs and scans comes next.
+In development. The desktop app, the command line, the installer and the MCP tool server work; they have not yet been tried by real finance staff. Reading Vietnamese e-invoices works. Contracts and invoices are read from PDF files and scans, and contracts also from Word files; every value shows its page and how sure it is. This has **not yet been measured on real documents**.
 
 ## More
 

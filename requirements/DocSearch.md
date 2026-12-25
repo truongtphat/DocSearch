@@ -154,7 +154,15 @@ Showing 1–10 of 23.  Open: docsearch open 1   More: --page 2
 - XML is untrusted input: no DTDs or entities, size and depth limits. Other XML files are counted by the survey and not indexed.
 - An **Invoices** tab and `docsearch invoices list|show|export` give the same filters (seller, buyer, tax code, amount range, period, flagged only), totals per currency and an Excel export.
 - AI agents get invoices through a `get_invoices` MCP tool; parties, tax codes and amounts only for agent apps allowed to see document text.
-- Field extraction from PDFs and scans without XML follows in M15.
+
+## Contract and invoice fields (M15, D-114)
+
+- What is read: contracts from PDF files, scans and Word files (number, title, signing and end dates, duration, value, currency, parties with role, name and tax code, payment terms); invoices from PDF files and scans without XML (form, serial, number, issue date, seller and buyer, subtotal, VAT, total, amount in words, currency). The values are read by rules from the stored text, never guessed; the rules are not checked against the owner's real documents yet.
+- Levels: every value is `sure` or `check`, with the reasons. A value that needs a check is shown as such and is never added to a total.
+- Answers: a person confirms, corrects, rejects or undoes a value. The answer is stored in DocSearch; the file is never changed. An answer belongs to the content it was given for and is shared by its copies. When the file changes, the value is read again and the old answer does not carry over. A party's answer applies only to the value the person saw.
+- Totals: only sure, confirmed or corrected values are added; the rest is counted beside the totals. A contract needs a settled value and currency; a PDF or scan invoice needs a settled serial, number, seller tax code, total and currency, and a settled subtotal and VAT when they were read (D-119). A contract or PDF invoice with copies counts once. A PDF is hidden while its XML invoice is listed, and an amount is not summed when copies disagree on it.
+- AI agents: `get_contracts`, and `get_invoices` for PDF and scan records. Without text access an agent gets file details, ids and counts only; values come only with text access (D-123).
+- Accuracy is not claimed here. It is measured on synthetic layouts that the rule writers did not see, and on hand-checked real contracts and invoices, once the owner supplies them.
 
 ## Easy to use for finance and accounting staff
 

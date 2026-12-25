@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T17 Guides, README and pictures
+- What: both user guides explain contracts and invoices read from PDFs and scans: sure or to check, how to confirm, correct, reject and undo a value, what the totals include, and the new commands. The feature page, README and requirements say the same, and that the readings are not yet measured on real documents. All public pictures show the present app; a picture of the Contracts list is new, and the run stops when a tax code would show in it.
+- Files: `docs/user-guide*.md`, `docs/features.md`, `README.md`, `requirements/DocSearch.md`, `docs/img/gui/`, the screenshot skill (`guide_shots.py`) and its tests.
+- Fixed in review: the guides said that every sure amount is added to the totals; an invoice read from a PDF is added only when its serial, number, seller tax code, currency and amounts are all settled.
+- Found: a party name can take in the representative and still be marked sure → new task M15-T38.
+
 ## 2026-12-25 · M15-T37 A fair test for scan readers that lose the indexer
 - What: the test failed when other programs used the whole processor. It now checks that the readers take almost no new pages once the indexer is gone, and waits longer for their end. The program is unchanged: scan readers run at low priority on purpose.
 - Files: `tests/integration/test_worker_orphans.py`.

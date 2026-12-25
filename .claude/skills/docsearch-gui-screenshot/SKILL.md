@@ -37,17 +37,21 @@ are never committed. Work folders are deleted at the end unless `--keep`; an int
 ## Public README and user-guide pictures, demo GIFs (D-095, D-108, D-112)
 Recorded on a fictional office archive made to be read (`showcase_text.py`), not on the test corpus. Real OCR and
 the real background indexer run, so set `TESSDATA_PREFIX`; without it the scanned file is left out (a note says so).
-- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/readme_shots.py --out docs/img/gui`
+- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/readme_shots.py --out docs/img/gui --work-parent C:/Demo/readme`
   (`readme-search`, `readme-word-preview`, `readme-overview`; 1920x1080)
-- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py --out docs/img/gui/readme-demo.gif`
+- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/demo_gif.py --out docs/img/gui/readme-demo.gif --work-parent C:/Demo/gif`
   ("hop dong" typed, results, then a PDF, a Word and a scanned preview; `--lang`, `--width 1200`)
-- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/guide_shots.py --out docs/img/gui --lang en`
-  and again with `--lang vi` (`guide-search`, `-overview`, `-invoices`, `-log`). Never select an invoice there: its
-  details show tax codes. Then compare the example numbers in both user guides with the pictures.
+- `.venv\Scripts\python .claude/skills/docsearch-gui-screenshot/scripts/guide_shots.py --out docs/img/gui --lang en --work-parent C:/Demo/en`
+  and again with `--lang vi --work-parent C:/Demo/vi` (`guide-search`, `-overview`, `-invoices`, `-contracts`, `-log`).
+  The Overview shows the work folder: use a neutral `--work-parent`, never a folder under the user profile. The archive
+  holds e-invoices, three PDF invoices with no XML (tuning layouts the reader reads) and a damaged file. The contract
+  picture opens the main lease with a value to check. `assert_no_tax_code` stops the run when a tax code would show.
+  Never select an invoice there: its details show tax codes. Then compare the example numbers in both user guides with
+  the pictures, and remove the empty work folders you made.
 
 To run them at the same time give each its own `--work-parent` (default `C:/Demo`). Look at the pictures before
 committing. A new document: add a `Doc` to `showcase_text.py`; no tax codes, phone numbers or real names.
-MCP demo GIF: [references/mcp-demo.md](references/mcp-demo.md). Debugging: [references/debugging.md](references/debugging.md).
+MCP demo GIF: [references/mcp-demo.md](references/mcp-demo.md) (re-record only when its frames change). Debugging: [references/debugging.md](references/debugging.md).
 
 ## Tests
 `.venv\Scripts\python -m pytest .claude/skills/docsearch-gui-screenshot -q` (arguments, scale and `-dark`

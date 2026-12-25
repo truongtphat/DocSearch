@@ -221,23 +221,89 @@ The options are:
 
 The command ends with code 0 when entries are shown, with code 5 when no entry matches (a message on the error output says so), and with code 2 when an option is not valid. With `--follow`, it ends with code 0 when you press Ctrl+C. The log folder is `%LOCALAPPDATA%\DocSearch\logs`; `docsearch-cli logs --folder` prints it.
 
-## 8. Invoices (e-invoices)
+## 8. Invoices and contracts
 
 <!-- owner review: e-invoices -->
+<!-- owner review: contracts and PDF invoices -->
 
-Vietnamese e-invoices (hóa đơn điện tử) are read from their XML files: the seller, the buyer, the tax codes, the number, the date, the items, the VAT and the totals. The values are copied exactly as the file writes them. DocSearch does not read the numbers of an invoice from a PDF or a scan, so no OCR is used for invoices. The invoices can also be found by the normal search, by number, seller or tax code.
+The **Invoices** tab has a switch with two lists: **Invoices** and **Contracts**. Click the one you want.
 
 ![Invoices tab](img/gui/guide-invoices-en.png)
 
+Three kinds of file give values:
+
+- E-invoice files (XML) are read exactly as the file writes them: the seller, the buyer, the tax codes, the number, the date, the items, the VAT and the totals. The values are copied, not guessed.
+- PDF files and scans of invoices and contracts, and Word files of contracts, are *read* by DocSearch. A reading can be wrong. Compare every value with the page before you use it. Word files are read for contracts only; an invoice needs a PDF or a scan.
+- How often a reading is wrong has not been measured on real documents yet. A value marked **Sure** is not a guarantee.
+
 ### The Invoices tab
 
-1. Select the **Invoices** tab in the top bar.
-2. Set the filters: **Seller**, **Buyer**, **Tax code**, **Total from** and **Total to**, **Issued from** and **Issued to**, **Quick period**, **Currency** and **Only invoices with problems**. Click **More filters** to show them all, and **Fewer filters** to hide some. Click **Reset** to clear them.
+1. Select the **Invoices** tab in the top bar, and keep the switch on **Invoices**.
+2. Set the filters at the top: **Seller**, **Buyer**, **Tax code**, **Only invoices with problems** and **Only invoices to check** (the invoices with a value still to check). Click **More filters** to show the rest: **Total from** and **Total to**, **Issued from** and **Issued to**, **Quick period**, **Currency**, and the row **Sources** with the boxes **XML**, **PDF** and **Scan**. Untick a box to hide that kind. Click **Fewer filters** to hide them again, and **Reset** to clear them.
 3. Choose the order in **Sort by**: **Newest first** (the default), **Oldest first**, **Highest total first**, **Lowest total first** or **Seller name**.
-4. Click an invoice to see its details: the fields, the **Lines**, the **VAT rates**, the **Totals**, the **Total in words**, the **Problems** and the **PDF**.
-5. Under the list, one line for each currency gives the number of invoices, the subtotal, the VAT and the total of the invoices that match the filters.
+4. Each row has a **Source** column (XML, PDF or Scan), a **To check** column with the number of values still to check, and a **Copies** column.
+5. Click an invoice to see its details: the fields, the **Lines**, the **VAT rates**, the **Totals**, the **Total in words**, the **Problems** and the **PDF**. For an invoice read from a PDF or a scan, the details show **What DocSearch read** (see "Is the value right?" below).
 6. The buttons **Open PDF**, **Open XML** and **Show in folder** open the linked PDF, the XML file or its folder.
-7. Click **Export to Excel…** to save the matching invoices to an Excel file with three sheets: Invoices, Lines and Flags. Amounts and dates are numbers and dates in Excel, not text.
+7. Click **Export to Excel…** to save the matching invoices to an Excel file with three sheets: Invoices, Lines and Flags. When the list holds invoices read from PDFs or scans, a fourth sheet, Fields, is added. Amounts and dates are numbers and dates in Excel, not text.
+
+### The Contracts list
+
+![Contracts list with a contract open](img/gui/guide-contracts-en.png)
+
+1. Click **Contracts** in the switch of the **Invoices** tab.
+2. Set the filters at the top: **Party**, **Tax code** and **Only contracts to check**. Click **More filters** to show the rest: **Value from** and **Value to**, **Signed from** and **Signed to**, **Ends from** and **Ends to**, and **Currency**. Click **Fewer filters** to hide them again, and **Reset** to clear them.
+3. Choose the order in **Sort by**: **Newest first** (the default), **Oldest first**, **Highest value first**, **Lowest value first** or **Ends soonest first**.
+4. Each row shows the **Signed** date, the **Number**, the **Parties**, the **Value** and the **To check** count. The **Currency**, the **Ends** date and the **Copies** count are in the details.
+5. Click a contract to see its details: its number and title, where it was read (**Text in the file**, **Scanned pages** or **Word file**), its copies, and **What DocSearch read**.
+6. Under the list, one line for each currency gives the number of contracts, their total and how many have a value to check.
+7. Click **Export to Excel…** to save the matching contracts to an Excel file, `contracts.xlsx`, with two sheets: **Contracts** (one row for each contract) and **Fields** (each value with its state and its page).
+
+### Is the value right? Sure or to check
+
+Each value has a state:
+
+- **Sure**: DocSearch found no reason for doubt. This is not a guarantee: a sure value can still be wrong.
+- **To check**: DocSearch found a reason for doubt. Look at the page before you use the value.
+- **Confirmed**: a person has confirmed the value.
+- **Corrected**: a person has typed the right value.
+- **Rejected**: a person has said the value must not be used.
+
+Under the state, **Why** gives one line that says the reason, for example *The value is after a known label.* or *Another place on the page gives a different value.* Each field shows its page, for example Page 2. The page is shown beside the fields, and the value is marked on it. When a value was corrected, **DocSearch read** shows what was read and **Value in use** shows the value that counts.
+
+### Confirm, correct, reject, undo
+
+Choose a field with the mouse, or with **Up** and **Down**. Then use the buttons or the keys:
+
+- **Confirm** (key **C**): the value DocSearch read is used, and it is marked **Confirmed**.
+- **Correct** (key **E**): a box **New value** opens. Type the right value and press Enter to save it. Esc closes the box without saving.
+- **Reject** (key **R**): the value is marked **Rejected**. It counts in no list, no total and no export.
+- **Undo** (key **U**): the answer is removed, and the value as read is used again.
+
+How to write the values:
+
+- A date as DD/MM/YYYY, for example 04/03/2026. The year must be from 1990 to 2100.
+- An amount as a plain number, for example 1250000 or 1250000.50. At most two decimal places, and no minus sign.
+- A currency as three letters, for example VND or EUR.
+- A tax code with 10 or 13 digits. Spaces, dots or a hyphen may separate them.
+
+What you should know about your answers:
+
+- An answer is stored in DocSearch. The file is never changed.
+- An answer belongs to the content of the file, and every copy with the same content shares it.
+- If the file changes, DocSearch reads it again. Answers given to the old content no longer apply, so the values must be checked again.
+- If DocSearch read the value again after you looked at it, it refuses your answer and says *The value was read again since you saw it. Look at it again first.*
+- After an update of DocSearch, a party's answer may be asked again when the value now read is different.
+
+### What the totals include
+
+- Only settled values are added. A value is settled when it is an XML value, a **Sure** value, a **Confirmed** value or a **Corrected** value. A **To check** value and a **Rejected** value are not added.
+- A contract is added when its value and its currency are both settled.
+- An invoice read from a PDF or a scan is added only when its serial, its number, the seller's tax code, its total and its currency are all settled, and also the subtotal and the VAT when they were read. So a total marked **Sure** can still be left out: check the other values of that invoice.
+- A value that is not settled is shown with a mark ` ?` after it. Its tooltip says that it is left out until it is checked.
+- The amounts still to check are counted beside the totals, for example *VND: amounts to check, not added to the totals: 3*.
+- A copy is counted once. Copies of the same contract or invoice count one time in the totals. When copies of an invoice disagree on an amount, they count as one amount to check, and nothing is added for them.
+- An invoice with a total but no currency is not in the totals. The line under the list says how many there are.
+- While a PDF or scan invoice is open with its page, the totals are hidden. Close the invoice to see them again.
 
 ### The linked PDF
 
@@ -250,9 +316,11 @@ Many e-invoices also have a PDF copy. DocSearch links each XML file to its PDF:
 
 The link is updated when the XML file or the PDF changes.
 
+A PDF that belongs to an XML invoice is hidden from the list while that XML invoice is listed, so the invoice does not count twice. Without the XML file, the PDF is listed again as a PDF invoice.
+
 ### Problems: what each flag means
 
-Each invoice is checked by eight rules. A failed rule is shown in the **Problems** list with a plain sentence, and the invoice is marked in the list. A problem does not prove that an invoice is false. It means that the figures on the invoice do not agree with each other or with the rules. DocSearch never corrects a figure.
+Each e-invoice is checked by eight rules. A failed rule is shown in the **Problems** list with a plain sentence, and the invoice is marked in the list. A problem does not prove that an invoice is false. It means that the figures on the invoice do not agree with each other or with the rules. DocSearch never corrects a figure.
 
 | Flag | What it means | What to do |
 | --- | --- | --- |
@@ -271,17 +339,30 @@ DocSearch records whether an invoice carries a digital signature. The detail of 
 
 ### Command line
 
-The same invoices are available in the command line. `docsearch-cli invoices list` lists the invoices that match the filters, with the totals per currency. `docsearch-cli invoices show` shows one invoice, with its fields, items, rates, flags and PDF, by the ID that `list` prints. `docsearch-cli invoices export` writes the matching invoices to an Excel file.
+The same lists are available in the command line.
 
-- `docsearch-cli invoices list --period this-quarter --flagged` lists this quarter's invoices that have problems.
-- `docsearch-cli invoices show 12` shows invoice 12.
-- `docsearch-cli invoices export invoices.xlsx --min 1000000 --currency VND` saves the invoices of at least 1,000,000 VND to a file.
+- `docsearch-cli contracts list` lists the contracts that match the filters, with totals per currency. `--needs-checking` keeps only the contracts with a value or date to check.
+- `docsearch-cli contracts show ID` shows one contract: its number, title, file, and every field with its page and state. The ID is the one that `contracts list` prints, or the path of the file.
+- `docsearch-cli contracts export FILE.xlsx` writes the matching contracts to an Excel file, with the Contracts and Fields sheets.
+- `docsearch-cli fields confirm REF FIELD`, `fields correct REF FIELD VALUE`, `fields reject REF FIELD` and `fields undo REF FIELD` answer one value, as the buttons do. REF is the contract ID from `contracts list`, `r1` (see below), or the path of the file. FIELD is the name that `contracts show` or `invoices show` prints, for example `contract_value` or `party_name`. Use `--position 2` for the second party. The command always names the document it changed.
+- In the invoice commands, `12` is an XML invoice, and `r1` is an invoice read from a PDF or a scan. An XML invoice cannot be answered, because its values come from the XML file.
+- `docsearch-cli invoices list` lists the invoices that match the filters, with totals per currency. `--source xml`, `--source pdf` or `--source scan` lists only that kind; repeat the option for more. `--needs-checking` keeps only the PDF and scan invoices with a value to check.
+- `docsearch-cli invoices show 12` shows invoice 12, and `docsearch-cli invoices show r1` shows the invoice read from a PDF or scan.
+- `docsearch-cli invoices export invoices.xlsx` writes the matching invoices to an Excel file.
 
-The filters are the same as in the tab. Add `--json` before `invoices` (for example `docsearch-cli --json invoices list`) to print the result as data for a script. The command ends with code 0 when invoices are found, with code 5 when none match the filters, and with code 2 when a filter is not valid.
+Examples:
+
+- `docsearch-cli contracts list --needs-checking` lists the contracts with a value or date to check.
+- `docsearch-cli fields confirm r1 total` confirms the total of invoice r1.
+- `docsearch-cli invoices list --source pdf --needs-checking` lists the PDF invoices to check.
+
+The filters are the same as in the tabs. Add `--json` before the command (for example `docsearch-cli --json invoices list`) to print the result as data for a script. The invoice JSON has version 2, because a value read from a PDF can be missing (`null`). A command ends with code 0 when results are found, with code 5 when none match the filters, and with code 2 when a filter or a value is not valid.
 
 ### AI agents
 
-An AI agent app that you allowed to use DocSearch can list invoices with the `get_invoices` tool, from e-invoice files, from PDF files and from scans, using the same filters as `invoices list`. It can list contracts with the `get_contracts` tool, using the same filters as `contracts list`. An app that may only see file details gets the file name, the kind of document and the number of values still to check. For an e-invoice it also gets the form, the serial, the number, the date, the currency and the problems. For a contract or a PDF or scan invoice, the values are read from the text of the file, so the app gets only the file name, the kind of document and the number of values to check. It does not get the names of the parties, the tax codes, the amounts, the numbers or the other values. These are document text, and they are sent only to an app that you allowed to see document text (see section 13).
+An AI agent app that you allowed to use DocSearch can list invoices with the `get_invoices` tool, from e-invoice files, from PDF files and from scans, using the same filters as `invoices list`. It can list contracts with the `get_contracts` tool, using the same filters as `contracts list`.
+
+An app that may only see file details gets the file name, the kind of document, the ids of the record and of its file, the number of values to check and the number of copies. For an e-invoice it also gets the form, the serial, the number, the date, the currency and the problems. For a contract or a PDF or scan invoice, the values are read from the text of the file, so the app does not get them. It does not get the names of the parties, the tax codes, the amounts, the numbers or the other values. These are document text, and they are sent only to an app that you allowed to see document text (see section 13).
 
 ## 9. Extract archives (.zip, .7z, .rar)
 

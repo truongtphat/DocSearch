@@ -232,23 +232,89 @@ Các tùy chọn:
 
 Lệnh kết thúc với mã 0 khi có mục được hiện, với mã 5 khi không mục nào khớp (kèm một thông báo ngắn), và với mã 2 khi một tùy chọn không hợp lệ. Khi có `--follow`, lệnh kết thúc với mã 0 khi bạn nhấn Ctrl+C. Thư mục nhật ký là `%LOCALAPPDATA%\DocSearch\logs`; `docsearch-cli logs --folder` in ra thư mục này.
 
-## 8. Hóa đơn điện tử
+## 8. Hóa đơn và hợp đồng
 
 <!-- owner review: e-invoices -->
+<!-- owner review: contracts and PDF invoices -->
 
-Hóa đơn điện tử được đọc từ tệp XML của chúng: người bán, người mua, mã số thuế, số hóa đơn, ngày lập, các dòng hàng, thuế GTGT và tổng tiền. Giá trị được chép đúng như tệp ghi. DocSearch không đọc số liệu của hóa đơn từ tệp PDF hay tệp scan, nên không dùng OCR cho hóa đơn. Hóa đơn cũng có thể tìm bằng tìm kiếm thường, theo số hóa đơn, tên người bán hoặc mã số thuế.
+Tab **Hóa đơn** có một nút chuyển với hai danh sách: **Hóa đơn** và **Hợp đồng**. Bấm danh sách bạn muốn xem.
 
 ![Tab Hóa đơn](img/gui/guide-invoices.png)
 
+Có ba loại tệp cho ra giá trị:
+
+- Tệp hóa đơn điện tử (XML) được đọc đúng như tệp ghi: người bán, người mua, mã số thuế, số hóa đơn, ngày lập, các dòng hàng, thuế GTGT và tổng tiền. Giá trị được chép lại, không phải đoán.
+- Tệp PDF và bản quét của hóa đơn và hợp đồng, và tệp Word của hợp đồng, được DocSearch *đọc* giá trị. Việc đọc có thể sai. Hãy so từng giá trị với trang gốc trước khi dùng. Tệp Word chỉ được đọc cho hợp đồng; hóa đơn cần tệp PDF hoặc bản quét.
+- Việc đọc sai bao nhiêu lần chưa được đo trên tài liệu thật. Giá trị ghi **Chắc chắn** không phải là bảo đảm.
+
 ### Tab Hóa đơn
 
-1. Chọn tab **Hóa đơn** trên thanh trên cùng.
-2. Đặt bộ lọc: **Người bán**, **Người mua**, **Mã số thuế**, **Tổng tiền từ** và **Tổng tiền đến**, **Ngày lập từ** và **Ngày lập đến**, **Khoảng thời gian**, **Tiền tệ** và **Chỉ hóa đơn có lỗi**. Bấm **Thêm bộ lọc** để hiện đủ, **Ẩn bớt bộ lọc** để ẩn bớt. Bấm **Đặt lại** để xóa hết.
+1. Chọn tab **Hóa đơn** trên thanh trên cùng, và để nút chuyển ở **Hóa đơn**.
+2. Đặt bộ lọc ở trên: **Người bán**, **Người mua**, **Mã số thuế**, **Chỉ hóa đơn có lỗi** và **Chỉ hóa đơn cần kiểm tra** (các hóa đơn còn giá trị cần xem). Bấm **Thêm bộ lọc** để hiện các mục còn lại: **Tổng tiền từ** và **Tổng tiền đến**, **Ngày lập từ** và **Ngày lập đến**, **Khoảng thời gian**, **Tiền tệ**, và hàng **Nguồn** với các ô **XML**, **PDF** và **Bản quét**. Bỏ đánh dấu một ô để ẩn loại đó. Bấm **Ẩn bớt bộ lọc** để ẩn lại, và **Đặt lại** để xóa hết.
 3. Chọn thứ tự trong **Sắp xếp theo**: **Mới nhất trước** (mặc định), **Cũ nhất trước**, **Tổng tiền cao nhất trước**, **Tổng tiền thấp nhất trước** hoặc **Tên người bán**.
-4. Bấm một hóa đơn để xem chi tiết: các trường, **Các dòng hàng**, **Thuế suất GTGT**, **Tổng cộng**, **Tổng tiền bằng chữ**, **Các lỗi phát hiện** và **PDF**.
-5. Dưới danh sách, mỗi loại tiền có một dòng cho biết số hóa đơn, tiền hàng, thuế GTGT và tổng tiền của các hóa đơn khớp bộ lọc.
-6. Các nút **Mở PDF**, **Mở XML** và **Hiện trong thư mục** mở tệp PDF được liên kết, tệp XML hoặc thư mục chứa tệp đó.
-7. Bấm **Xuất ra Excel…** để lưu các hóa đơn khớp bộ lọc vào tệp Excel gồm ba trang: Invoices, Lines và Flags. Số tiền và ngày là số và ngày trong Excel, không phải chữ.
+4. Mỗi dòng có cột **Nguồn** (XML, PDF hoặc Bản quét), cột **Cần kiểm tra** với số giá trị còn phải xem, và cột **Bản sao**.
+5. Bấm một hóa đơn để xem chi tiết: các trường, **Các dòng hàng**, **Thuế suất GTGT**, **Tổng cộng**, **Tổng tiền bằng chữ**, **Các lỗi phát hiện** và **PDF**. Với hóa đơn đọc từ tệp PDF hoặc bản quét, chi tiết có **Thông tin đã đọc** (xem phần "Giá trị có đúng không?" bên dưới).
+6. Các nút **Mở PDF**, **Mở XML** và **Hiện trong thư mục** mở tệp PDF được liên kết, tệp XML hoặc thư mục chứa tệp.
+7. Bấm **Xuất ra Excel…** để lưu các hóa đơn khớp bộ lọc vào tệp Excel gồm ba trang: Invoices, Lines và Flags. Khi danh sách có hóa đơn đọc từ PDF hoặc bản quét, thêm trang thứ tư là Fields. Số tiền và ngày là số và ngày trong Excel, không phải chữ.
+
+### Danh sách hợp đồng
+
+![Danh sách hợp đồng với một hợp đồng đang mở](img/gui/guide-contracts.png)
+
+1. Bấm **Hợp đồng** trên nút chuyển của tab **Hóa đơn**.
+2. Đặt bộ lọc ở trên: **Bên**, **Mã số thuế** và **Chỉ hợp đồng cần kiểm tra**. Bấm **Thêm bộ lọc** để hiện các mục còn lại: **Giá trị từ** và **Giá trị đến**, **Ký từ ngày** và **Ký đến ngày**, **Hết hạn từ ngày** và **Hết hạn đến ngày**, và **Tiền tệ**. Bấm **Bớt bộ lọc** để ẩn lại, và **Đặt lại** để xóa hết.
+3. Chọn thứ tự trong **Sắp xếp theo**: **Mới nhất trước** (mặc định), **Cũ nhất trước**, **Giá trị cao nhất trước**, **Giá trị thấp nhất trước** hoặc **Hết hạn sớm nhất trước**.
+4. Mỗi dòng hiện ngày **Ngày ký**, **Số**, **Các bên**, **Giá trị** và số **Cần kiểm tra**. **Tiền tệ**, ngày **Hết hạn** và số **Bản sao** nằm trong phần chi tiết.
+5. Bấm một hợp đồng để xem chi tiết: số và tiêu đề, nơi đọc được (**Chữ trong tệp**, **Trang quét** hoặc **Tệp Word**), các bản sao, và **Thông tin đã đọc**.
+6. Dưới danh sách, mỗi loại tiền có một dòng cho biết số hợp đồng, tổng giá trị và số hợp đồng có giá trị cần kiểm tra.
+7. Bấm **Xuất ra Excel…** để lưu các hợp đồng khớp bộ lọc vào tệp Excel `hopdong.xlsx`, với hai trang: Contracts (mỗi hợp đồng một dòng) và Fields (từng giá trị kèm trạng thái và trang).
+
+### Giá trị có đúng không? Chắc chắn hay cần kiểm tra
+
+Mỗi giá trị có một trạng thái:
+
+- **Chắc chắn**: DocSearch không thấy lý do nào để nghi ngờ. Đây không phải là bảo đảm: một giá trị chắc chắn vẫn có thể sai.
+- **Cần kiểm tra**: DocSearch thấy có lý do để nghi ngờ. Hãy xem trang trước khi dùng giá trị.
+- **Đã xác nhận**: người dùng đã xác nhận giá trị.
+- **Đã sửa**: người dùng đã nhập giá trị đúng.
+- **Đã bác bỏ**: người dùng đã cho biết giá trị không được dùng.
+
+Dưới trạng thái, mục **Lý do** ghi một dòng nói vì sao, ví dụ *Giá trị nằm sau một nhãn quen thuộc.* hoặc *Một chỗ khác trên trang ghi giá trị khác.* Mỗi mục ghi trang của nó, ví dụ Trang 2. Trang hiện cạnh các mục, và giá trị được đánh dấu trên trang. Khi một giá trị đã được sửa, **DocSearch đã đọc** cho biết giá trị đọc được và **Giá trị đang dùng** cho biết giá trị được tính.
+
+### Xác nhận, sửa, bác bỏ, hoàn tác
+
+Chọn một mục bằng chuột, hoặc bằng phím Lên và phím Xuống. Sau đó dùng nút hoặc phím:
+
+- **Xác nhận** (phím **C**): dùng đúng giá trị DocSearch đã đọc, và ghi là **Đã xác nhận**.
+- **Sửa** (phím **E**): mở ô **Giá trị mới**. Nhập giá trị đúng rồi nhấn Enter để lưu. Esc đóng ô mà không lưu.
+- **Bác bỏ** (phím **R**): giá trị được ghi **Đã bác bỏ**. Nó không được tính trong danh sách, tổng tiền hay bản xuất nào.
+- **Hoàn tác** (phím **U**): câu trả lời bị xóa, và giá trị đọc được lại được dùng.
+
+Cách viết giá trị:
+
+- Ngày viết dạng DD/MM/YYYY, ví dụ 04/03/2026. Năm phải từ 1990 đến 2100.
+- Số tiền viết bằng số thường, ví dụ 1250000 hoặc 1250000.50. Tối đa hai chữ số thập phân, không có dấu âm.
+- Tiền tệ viết bằng ba chữ cái, ví dụ VND hoặc EUR.
+- Mã số thuế có 10 hoặc 13 chữ số. Có thể cách nhau bằng khoảng trắng, dấu chấm hoặc gạch ngang.
+
+Điều cần biết về câu trả lời:
+
+- Câu trả lời được lưu trong DocSearch. Tệp gốc không bao giờ bị thay đổi.
+- Câu trả lời gắn với nội dung của tệp, và mọi bản sao có cùng nội dung dùng chung nó.
+- Nếu tệp thay đổi, DocSearch đọc lại tệp. Câu trả lời cho nội dung cũ không còn áp dụng, nên phải kiểm tra lại các giá trị.
+- Nếu DocSearch đã đọc lại giá trị sau khi bạn xem nó, DocSearch từ chối câu trả lời và ghi *Giá trị đã được đọc lại sau khi bạn xem. Hãy xem lại trước.*
+- Sau khi DocSearch được cập nhật, câu trả lời về một bên có thể được hỏi lại khi giá trị đọc được đã khác.
+
+### Các tổng tiền gồm những gì
+
+- Chỉ giá trị đã chốt mới được cộng. Một giá trị đã chốt là giá trị XML, giá trị **Chắc chắn**, giá trị **Đã xác nhận** hoặc giá trị **Đã sửa**. Giá trị **Cần kiểm tra** và **Đã bác bỏ** không được cộng.
+- Một hợp đồng được cộng khi giá trị và tiền tệ của nó đều đã chốt.
+- Hóa đơn đọc từ tệp PDF hoặc bản quét chỉ được cộng khi ký hiệu, số hóa đơn, mã số thuế người bán, tổng tiền và tiền tệ đều đã chốt, kể cả tiền hàng và thuế GTGT nếu đọc được. Vì vậy một tổng tiền ghi **Chắc chắn** vẫn có thể chưa được cộng: hãy kiểm tra các giá trị khác của hóa đơn đó.
+- Giá trị chưa chốt có dấu ` ?` theo sau. Chú thích của dấu này cho biết nó không được tính cho đến khi kiểm tra.
+- Các số tiền còn cần kiểm tra được đếm bên cạnh tổng, ví dụ *VND: số tiền cần kiểm tra, không tính vào tổng: 3*.
+- Mỗi bản sao được đếm một lần. Các bản sao của cùng một hợp đồng hoặc hóa đơn chỉ tính một lần trong tổng. Khi các bản sao của một hóa đơn có số tiền khác nhau, chúng được tính là một số tiền cần kiểm tra, và không cộng số nào của chúng.
+- Hóa đơn có tổng tiền nhưng không có tiền tệ không nằm trong tổng. Dòng dưới danh sách cho biết có bao nhiêu hóa đơn như vậy.
+- Khi một hóa đơn PDF hoặc bản quét đang mở cùng trang của nó, các tổng tiền bị ẩn. Hãy đóng hóa đơn để xem lại.
 
 ### Tệp PDF được liên kết
 
@@ -261,9 +327,11 @@ Nhiều hóa đơn điện tử cũng có bản PDF. DocSearch liên kết mỗi
 
 Liên kết được cập nhật khi tệp XML hoặc tệp PDF thay đổi.
 
+Tệp PDF của một hóa đơn XML bị ẩn khỏi danh sách khi hóa đơn XML đó đang được liệt kê, nên hóa đơn không bị đếm hai lần. Khi không có tệp XML, tệp PDF lại được liệt kê như một hóa đơn PDF.
+
 ### Lỗi: mỗi mục nghĩa là gì
 
-Mỗi hóa đơn được kiểm tra theo tám quy tắc. Quy tắc không đạt được ghi trong danh sách **Các lỗi phát hiện** bằng một câu dễ hiểu, và hóa đơn được đánh dấu trong danh sách. Có lỗi không có nghĩa là hóa đơn là giả. Nó cho biết các số trên hóa đơn không khớp với nhau hoặc với quy tắc. DocSearch không bao giờ sửa một số liệu nào.
+Mỗi hóa đơn điện tử được kiểm tra theo tám quy tắc. Quy tắc không đạt được ghi trong danh sách **Các lỗi phát hiện** bằng một câu dễ hiểu, và hóa đơn được đánh dấu trong danh sách. Có lỗi không có nghĩa là hóa đơn là giả. Nó cho biết các số trên hóa đơn không khớp với nhau hoặc với quy tắc. DocSearch không bao giờ sửa một số liệu nào.
 
 | Mục | Nghĩa là | Nên làm gì |
 | --- | --- | --- |
@@ -282,17 +350,30 @@ DocSearch ghi nhận hóa đơn có chữ ký số hay không. Chi tiết của 
 
 ### Dòng lệnh
 
-Các hóa đơn này cũng có trên dòng lệnh. `docsearch-cli invoices list` liệt kê các hóa đơn khớp bộ lọc, kèm tổng tiền theo từng loại tiền. `docsearch-cli invoices show` xem một hóa đơn gồm các trường, dòng hàng, thuế suất, lỗi và PDF, theo mã số (ID) mà `list` in ra. `docsearch-cli invoices export` ghi các hóa đơn khớp bộ lọc ra tệp Excel.
+Các danh sách này cũng có trên dòng lệnh.
 
-- `docsearch-cli invoices list --period this-quarter --flagged` liệt kê hóa đơn quý này có lỗi.
-- `docsearch-cli invoices show 12` xem hóa đơn 12.
-- `docsearch-cli invoices export invoices.xlsx --min 1000000 --currency VND` lưu các hóa đơn từ 1.000.000 VND trở lên ra tệp.
+- `docsearch-cli contracts list` liệt kê các hợp đồng khớp bộ lọc, kèm tổng theo từng loại tiền. `--needs-checking` chỉ giữ các hợp đồng có giá trị hoặc ngày cần kiểm tra.
+- `docsearch-cli contracts show ID` xem một hợp đồng: số, tiêu đề, tệp, và từng mục kèm trang và trạng thái. ID là số mà `contracts list` in ra, hoặc đường dẫn của tệp.
+- `docsearch-cli contracts export FILE.xlsx` ghi các hợp đồng khớp bộ lọc ra tệp Excel, với trang Contracts và trang Fields.
+- `docsearch-cli fields confirm REF FIELD`, `fields correct REF FIELD VALUE`, `fields reject REF FIELD` và `fields undo REF FIELD` trả lời một giá trị, giống các nút. REF là mã hợp đồng từ `contracts list`, `r1` (xem dưới), hoặc đường dẫn của tệp. FIELD là tên mà `contracts show` hoặc `invoices show` in ra, ví dụ `contract_value` hoặc `party_name`. Dùng `--position 2` cho bên thứ hai. Lệnh luôn nêu tài liệu nó đã thay đổi.
+- Trong các lệnh hóa đơn, `12` là hóa đơn XML, còn `r1` là hóa đơn đọc từ tệp PDF hoặc bản quét. Không trả lời được hóa đơn XML, vì giá trị của nó lấy từ tệp XML.
+- `docsearch-cli invoices list` liệt kê các hóa đơn khớp bộ lọc, kèm tổng theo từng loại tiền. `--source xml`, `--source pdf` hoặc `--source scan` chỉ liệt kê loại đó; lặp lại tùy chọn để thêm loại. `--needs-checking` chỉ giữ các hóa đơn PDF và bản quét có giá trị cần kiểm tra.
+- `docsearch-cli invoices show 12` xem hóa đơn 12, và `docsearch-cli invoices show r1` xem hóa đơn đọc từ tệp PDF hoặc bản quét.
+- `docsearch-cli invoices export invoices.xlsx` ghi các hóa đơn khớp bộ lọc ra tệp Excel.
 
-Bộ lọc giống trên tab. Thêm `--json` trước `invoices` (ví dụ `docsearch-cli --json invoices list`) để in kết quả dạng dữ liệu cho script. Lệnh kết thúc với mã 0 khi tìm thấy hóa đơn, mã 5 khi không hóa đơn nào khớp bộ lọc, và mã 2 khi một bộ lọc không hợp lệ.
+Ví dụ:
+
+- `docsearch-cli contracts list --needs-checking` liệt kê các hợp đồng có giá trị hoặc ngày cần kiểm tra.
+- `docsearch-cli fields confirm r1 total` xác nhận tổng tiền của hóa đơn r1.
+- `docsearch-cli invoices list --source pdf --needs-checking` liệt kê các hóa đơn PDF cần kiểm tra.
+
+Bộ lọc giống trên tab. Thêm `--json` trước lệnh (ví dụ `docsearch-cli --json invoices list`) để in kết quả dạng dữ liệu cho script. JSON của hóa đơn có phiên bản 2, vì một giá trị đọc từ PDF có thể thiếu (`null`). Lệnh kết thúc với mã 0 khi tìm thấy kết quả, với mã 5 khi không có gì khớp bộ lọc, và với mã 2 khi một bộ lọc hoặc một giá trị không hợp lệ.
 
 ### Tác nhân AI
 
-Ứng dụng tác nhân AI mà bạn đã cho phép dùng DocSearch có thể liệt kê hóa đơn bằng công cụ `get_invoices`, từ tệp hóa đơn điện tử, từ tệp PDF và từ bản quét, với cùng bộ lọc như `invoices list`. Nó có thể liệt kê hợp đồng bằng công cụ `get_contracts`, với cùng bộ lọc như `contracts list`. Ứng dụng chỉ được xem thông tin tệp sẽ nhận tên tệp, loại tài liệu và số giá trị còn cần kiểm tra. Với hóa đơn điện tử, nó còn nhận mẫu, ký hiệu, số, ngày, loại tiền và lỗi. Với hợp đồng, hóa đơn PDF hoặc bản quét, các giá trị được đọc từ nội dung tệp, nên ứng dụng chỉ nhận tên tệp, loại tài liệu và số giá trị cần kiểm tra. Nó không nhận tên các bên, mã số thuế, số tiền, số hợp đồng hay các giá trị khác. Đó là nội dung tài liệu, và chỉ được gửi cho ứng dụng mà bạn cho phép xem nội dung tài liệu (xem mục 13).
+Ứng dụng tác nhân AI mà bạn đã cho phép dùng DocSearch có thể liệt kê hóa đơn bằng công cụ `get_invoices`, từ tệp hóa đơn điện tử, từ tệp PDF và từ bản quét, với cùng bộ lọc như `invoices list`. Nó có thể liệt kê hợp đồng bằng công cụ `get_contracts`, với cùng bộ lọc như `contracts list`.
+
+Ứng dụng chỉ được xem thông tin tệp sẽ nhận tên tệp, loại tài liệu, mã nhận diện của bản ghi và của tệp, số giá trị cần kiểm tra và số bản sao. Với hóa đơn điện tử, nó còn nhận mẫu, ký hiệu, số, ngày, loại tiền và lỗi. Với hợp đồng, hóa đơn PDF hoặc bản quét, các giá trị được đọc từ nội dung tệp, nên ứng dụng không nhận được chúng. Nó không nhận tên các bên, mã số thuế, số tiền, số hợp đồng hay các giá trị khác. Đó là nội dung tài liệu, và chỉ được gửi cho ứng dụng mà bạn cho phép xem nội dung tài liệu (xem mục 13).
 
 ## 9. Giải nén tệp nén (.zip, .7z, .rar)
 
