@@ -26,7 +26,7 @@ from PySide6.QtWidgets import QAbstractItemView, QHeaderView, QTableView, QWidge
 
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.theme import TOKENS
-from docsearch.gui.viewmodels.invoice_views import InvoiceRow, TotalsRow
+from docsearch.gui.viewmodels.invoice_views import InvoiceRowView, TotalsRow
 from docsearch.gui.widgets.plain_table import apply_plain_table
 
 LIST_COLUMN_KEYS: Final = (
@@ -70,7 +70,7 @@ def totals_text(catalog: Catalog, totals: Sequence[TotalsRow]) -> str:
     )
 
 
-def _cell(row: InvoiceRow, column: int) -> str:
+def _cell(row: InvoiceRowView, column: int) -> str:
     cells = (
         row.date_text,
         row.number_text,
@@ -90,9 +90,9 @@ class InvoiceListModel(QAbstractTableModel):
     def __init__(self, catalog: Catalog, parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._catalog = catalog
-        self._rows: tuple[InvoiceRow, ...] = ()
+        self._rows: tuple[InvoiceRowView, ...] = ()
 
-    def set_rows(self, rows: Sequence[InvoiceRow]) -> None:
+    def set_rows(self, rows: Sequence[InvoiceRowView]) -> None:
         """Show ``rows`` instead of the rows before; the same rows change nothing."""
         new_rows = tuple(rows)
         if new_rows == self._rows:
@@ -101,7 +101,7 @@ class InvoiceListModel(QAbstractTableModel):
         self._rows = new_rows
         self.endResetModel()
 
-    def row_at(self, row: int) -> InvoiceRow:
+    def row_at(self, row: int) -> InvoiceRowView:
         """The row shown at position ``row``."""
         return self._rows[row]
 
@@ -157,7 +157,7 @@ class InvoiceListModel(QAbstractTableModel):
             last = self.index(len(self._rows) - 1, len(LIST_COLUMN_KEYS) - 1)
             self.dataChanged.emit(self.index(0, 0), last)
 
-    def _tooltip(self, row: InvoiceRow, column: int) -> str | None:
+    def _tooltip(self, row: InvoiceRowView, column: int) -> str | None:
         if column == FLAGS_COLUMN and row.flag_count:
             return self._catalog.t("invoices.flags_tip", count=row.flag_count)
         if column == PDF_COLUMN:

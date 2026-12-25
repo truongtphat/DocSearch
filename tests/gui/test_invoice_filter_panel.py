@@ -27,7 +27,7 @@ from docsearch.gui.viewmodels.invoice_filters import (
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.invoice_filter_panel import DEBOUNCE_MS, InvoiceFilterPanel
 from tests.gui.search_fakes import english_catalog, sync_runner
-from tests.gui.test_invoices_vm import FakeInvoiceSource, FakeOpener, summary
+from tests.gui.test_invoices_vm import FakeAnswers, FakeInvoiceSource, FakeOpener, summary
 
 pytestmark = pytest.mark.gui
 
@@ -44,7 +44,9 @@ def _panel(
 ) -> tuple[InvoiceFilterPanel, InvoicesViewModel, FakeInvoiceSource]:
     text = english_catalog() if catalog is None else catalog
     source = FakeInvoiceSource(ROWS)
-    vm = InvoicesViewModel(source, FakeOpener(), text, runner=sync_runner, page_size=PAGE)
+    vm = InvoicesViewModel(
+        source, FakeAnswers(), FakeOpener(), text, runner=sync_runner, page_size=PAGE
+    )
     panel = InvoiceFilterPanel(vm, text)
     qtbot.addWidget(panel)
     panel.show()

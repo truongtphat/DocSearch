@@ -7,6 +7,7 @@ raises. Only the class name of an error is logged, never a path, an amount or a 
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Final, Protocol
@@ -77,16 +78,31 @@ class ListingSource[Q: DataclassInstance](Protocol):
 
 
 def export_outcome[Q: DataclassInstance](
-    source: ListingSource[Q], query: Q, target: Path, *, overwrite: bool
+    source: ListingSource[Q],
+    query: Q,
+    target: Path,
+    *,
+    overwrite: bool,
+    probe: Callable[[Q], Q] | None = None,
 ) -> ExportOutcome:
-    """Write every row of ``query`` to ``target``; nothing is written when none matches."""
+    """Write every row of ``query`` to ``target``; nothing is written when none matches.
+
+    ``probe`` gives the one-row query of the emptiness check; by default the query's ``limit``
+    is set to one (the invoice list keeps its limit in its base query, so it passes its own).
+    """
     try:
-        if source.list(replace(query, limit=_PROBE_LIMIT)).total == 0:
+        if source.list(_probe(query, probe)).total == 0:
             return ExportOutcome(error=ERROR_EXPORT_EMPTY)
         return ExportOutcome(count=source.export_xlsx(query, target, overwrite=overwrite))
     except DocSearchError as exc:
         log_failure(exc)
         return ExportOutcome(error=_export_error(exc))
+
+
+def _probe[Q: DataclassInstance](query: Q, probe: Callable[[Q], Q] | None) -> Q:
+    if probe is not None:
+        return probe(query)
+    return replace(query, limit=_PROBE_LIMIT)
 
 
 def _export_error(exc: DocSearchError) -> str:

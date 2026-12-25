@@ -64,6 +64,19 @@ def flag_sentence(catalog: Catalog, flag: InvoiceFlag, *, currency: str | None =
     return text
 
 
+_ANSWER_KEYS: Final[Mapping[str, str]] = {
+    "contracts.answer_no_index": "invoices.answer_no_index",
+    "contracts.answer_unknown_record": "invoices.answer_unknown_record",
+}
+
+
+def invoice_answer_key(key: str | None) -> str | None:
+    """The invoice text of a refused answer; the two that say "contract" have their own text."""
+    if key is None:
+        return None
+    return _ANSWER_KEYS.get(key, key)
+
+
 def pdf_note(catalog: Catalog, pdf_link: str) -> str:
     """Words for how an invoice found its PDF; an unknown value reads as "No PDF found"."""
     return catalog.t(_PDF_KEYS.get(pdf_link, "invoices.pdf_none"))

@@ -1,8 +1,9 @@
 """CLI and app parity for the invoices list (M13-T12).
 
 ``docsearch invoices list --json`` and ``InvoicesViewModel`` read the same synthetic e-invoice set
-through the same ``InvoiceService``. Every case is given once as command-line arguments and once as
-the view model's filter state. For each case the ordered invoice ids, the total count, the totals
+through the same ``InvoiceListService`` (XML source only, M15-T34). Every case is given once as
+command-line arguments and once as the view model's filter state. For each case the ordered refs,
+the total count, the totals
 per currency and the empty result (exit 5 in the CLI, no rows in the view) must agree.
 
 The expected values are never computed here: both sides are read from their own output. The
@@ -16,7 +17,7 @@ from __future__ import annotations
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Self
@@ -32,8 +33,9 @@ from docsearch.domain.invoice import InvoiceSort
 from docsearch.domain.search_spec import Period
 from docsearch.gui.viewmodels.invoice_filters import InvoiceFilterState
 from docsearch.gui.viewmodels.invoices_vm import PAGE_SIZE, InvoicesViewModel
+from docsearch.services.field_answers import FieldAnswerService
 from docsearch.services.indexing import open_default_index
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.text.amounts import format_amount
 from docsearch_testkit.einvoice_gen import EInvoiceSet
 from tests.gui.search_fakes import english_catalog, sync_runner
@@ -41,6 +43,7 @@ from tests.support.cli_env import ENV_CONFIG
 from tests.support.invoice_index import Truth, index_dataset, load_truth
 
 TOTAL_INVOICES = 22
+NOW = datetime(2026, 6, 1, 9, 0, tzinfo=UTC)
 NO_SUCH_SELLER = "no such seller in the set"
 
 
@@ -63,9 +66,9 @@ class Case:
 
 @dataclass(frozen=True, slots=True)
 class Outcome:
-    """What one side shows: ordered ids, total, totals per currency as text, and the empty flag."""
+    """What one side shows: ordered refs, total, totals per currency as text, and the empty flag."""
 
-    ids: tuple[int, ...]
+    refs: tuple[str, ...]
     total: int
     page: int
     totals: tuple[tuple[str, int, str, str, str], ...]
@@ -121,8 +124,10 @@ def frozen_today(truth: tuple[Truth, ...]) -> Iterator[type[_FrozenDate]]:
 
 
 @pytest.fixture(scope="module")
-def service(frozen_today: type[_FrozenDate]) -> InvoiceService:
-    return InvoiceService(open_default_index, today=frozen_today.today, index_exists=lambda: True)
+def service(frozen_today: type[_FrozenDate]) -> InvoiceListService:
+    return InvoiceListService(
+        open_default_index, today=frozen_today.today, index_exists=lambda: True
+    )
 
 
 def _period_case(period: Period) -> Case:
@@ -226,10 +231,10 @@ def _cli_outcome(runner: CliRunner, case: Case) -> tuple[Outcome, int]:
     # asks the command for the XML source alone; the mixed list is tested in tests/cli.
     result = runner.invoke(app, ["--json", "invoices", "list", "--source", "xml", *case.cli])
     payload: dict[str, Any] = json.loads(result.stdout)
-    ids = tuple(int(row["id"]) for row in payload["invoices"])
+    refs = tuple(str(row["ref"]) for row in payload["invoices"])
     totals = tuple(_cli_totals_text(line) for line in payload["totals"])
     outcome = Outcome(
-        ids=ids,
+        refs=refs,
         total=int(payload["total"]),
         page=int(payload["offset"]) // case.size,
         totals=totals,
@@ -250,10 +255,11 @@ def _cli_totals_text(line: dict[str, Any]) -> tuple[str, int, str, str, str]:
     )
 
 
-def _vm_outcome(service: InvoiceService, case: Case) -> tuple[Outcome, int]:
+def _vm_outcome(service: InvoiceListService, case: Case) -> tuple[Outcome, int]:
     """The list the view model shows for the case, and the exit code the CLI must give."""
+    answers = FieldAnswerService(open_default_index, index_exists=lambda: True, now=lambda: NOW)
     vm = InvoicesViewModel(
-        service, _NoOpener(), english_catalog(), runner=sync_runner, page_size=case.size
+        service, answers, _NoOpener(), english_catalog(), runner=sync_runner, page_size=case.size
     )
     vm.set_filters(case.state)
     for _ in range(case.page):
@@ -262,7 +268,7 @@ def _vm_outcome(service: InvoiceService, case: Case) -> tuple[Outcome, int]:
     assert vm.error is None, case.name
     view = vm.current
     outcome = Outcome(
-        ids=tuple(row.id for row in view.rows),
+        refs=tuple(row.row_ref for row in view.rows),
         total=view.total,
         page=view.page,
         totals=tuple(
@@ -276,7 +282,7 @@ def _vm_outcome(service: InvoiceService, case: Case) -> tuple[Outcome, int]:
 
 
 def test_every_case_gives_the_same_invoices_totals_and_empty_result(
-    service: InvoiceService, cases: tuple[Case, ...]
+    service: InvoiceListService, cases: tuple[Case, ...]
 ) -> None:
     runner = CliRunner()
     mismatches: list[str] = []
@@ -288,9 +294,9 @@ def test_every_case_gives_the_same_invoices_totals_and_empty_result(
     assert mismatches == [], f"{len(mismatches)} of {len(cases)} cases differ: {mismatches}"
 
 
-def test_the_cases_are_meaningful(service: InvoiceService, cases: tuple[Case, ...]) -> None:
+def test_the_cases_are_meaningful(service: InvoiceListService, cases: tuple[Case, ...]) -> None:
     """Most cases must find invoices; otherwise the comparison proves little."""
-    with_rows = [case.name for case in cases if _vm_outcome(service, case)[0].ids]
+    with_rows = [case.name for case in cases if _vm_outcome(service, case)[0].refs]
     assert len(with_rows) >= 10, with_rows
     assert any(_vm_outcome(service, case)[0].empty for case in cases)
 
@@ -302,10 +308,10 @@ def test_the_cases_cover_every_period_and_sort(cases: tuple[Case, ...]) -> None:
 
 
 def test_the_sort_cases_really_order_the_rows_differently(
-    service: InvoiceService, cases: tuple[Case, ...]
+    service: InvoiceListService, cases: tuple[Case, ...]
 ) -> None:
     """Without this the sort cases could all return one order and prove nothing about sorting."""
-    orders = {_vm_outcome(service, case)[0].ids for case in cases if case.sort is not None}
+    orders = {_vm_outcome(service, case)[0].refs for case in cases if case.sort is not None}
     assert len(orders) >= 3
 
 

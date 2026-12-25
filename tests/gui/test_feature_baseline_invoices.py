@@ -24,6 +24,7 @@ from tests.gui.baseline_support import indexed, world  # noqa: F401 - pytest fix
 from tests.gui.search_fakes import (
     english_catalog,
 )
+from tests.gui.test_invoices_vm import FakeAnswers
 from tests.support.cli_env import ENV_CONFIG
 from tests.support.invoice_index import Truth, index_dataset, load_truth
 
@@ -36,7 +37,7 @@ pytestmark = pytest.mark.gui
 InvoicesViewModel = locate("invoices_vm")
 
 
-InvoiceSearch = locate("invoice_service")
+InvoiceSearch = locate("invoice_list_service")
 
 
 @dataclass(frozen=True, slots=True)
@@ -74,7 +75,7 @@ def test_invoices_filters_sort_totals_and_export(
     invoice_truth = invoice_world.truth
     today = max(item.invoice.issue_date for item in invoice_truth)
     service = InvoiceSearch(open_default_index, today=lambda: today, index_exists=lambda: True)
-    vm = InvoicesViewModel(service, _NoOpener(), english_catalog(), runner=run_now)
+    vm = InvoicesViewModel(service, FakeAnswers(), _NoOpener(), english_catalog(), runner=run_now)
 
     vm.refresh()
     everything = vm.current.total

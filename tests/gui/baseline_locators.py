@@ -61,6 +61,7 @@ FEATURES: dict[str, Locator] = {
     "hotkey_modifiers": Locator("docsearch.platform.hotkey", "SEARCH_MODIFIERS"),
     "invoices_vm": Locator("docsearch.gui.viewmodels.invoices_vm", "InvoicesViewModel"),
     "invoice_service": Locator("docsearch.services.invoices", "InvoiceService"),
+    "invoice_list_service": Locator("docsearch.services.invoice_list", "InvoiceListService"),
 }
 
 

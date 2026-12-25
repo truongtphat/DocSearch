@@ -226,7 +226,9 @@ class InvoiceDetailPane(QScrollArea):
     # --- drawing ---------------------------------------------------------------------------
     def redraw(self) -> None:
         """Show the selected invoice (from the view model) or the hint; buttons follow it."""
-        view = self._vm.selected
+        # A PDF or scan record has its own pane (M15-T36); until then the pane shows the hint.
+        selected = self._vm.selected
+        view = selected if isinstance(selected, InvoiceDetailView) else None
         self._hint.setVisible(view is None)
         self._body.setVisible(view is not None)
         self._draw_buttons(view)

@@ -40,7 +40,7 @@ from tests.gui.search_fakes import (
     sync_runner,
 )
 from tests.gui.test_app_shell import _settings_factory, _window
-from tests.gui.test_invoices_page import FakeInvoiceSource, FakeOpener, _rows
+from tests.gui.test_invoices_page import FakeAnswers, FakeInvoiceSource, FakeOpener, _rows
 from tests.gui.test_main_window_summary import FakeProblems, FakeRuns
 from tests.gui.test_overview_page import FakeShell, _report
 
@@ -72,7 +72,7 @@ def _full_window(qtbot: QtBot, catalog: Catalog) -> MainWindow:
     )
     shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
     invoices = InvoicesViewModel(
-        FakeInvoiceSource(_rows()), FakeOpener(), catalog, runner=sync_runner
+        FakeInvoiceSource(_rows()), FakeAnswers(), FakeOpener(), catalog, runner=sync_runner
     )
     window = MainWindow(
         search,

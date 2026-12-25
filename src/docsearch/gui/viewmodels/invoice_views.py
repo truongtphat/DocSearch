@@ -1,33 +1,54 @@
-"""Plain values the invoices view shows (M13-T10): one list row, totals, and a detail in full.
+"""Plain values the invoices view shows (M13-T10, M15-T34): one list row, totals, an XML invoice.
 
 Each builder turns one domain value into strings the view can show as they are. Amounts are
-formatted here (money text, the same as the CLI); no value is computed or summed here.
+formatted here (money text, the same as the CLI); no value is computed or summed here. A missing
+text is an empty text, and the number of a row is written as the command writes it (``-`` for a
+missing part). The record view is in ``invoice_record_views``.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from decimal import Decimal
+from types import MappingProxyType
+from typing import Final
 
-from docsearch.domain.invoice import (
-    CurrencyTotals,
-    EInvoice,
-    InvoiceLine,
-    InvoiceSummary,
-    Party,
-    RateSummary,
-)
+from docsearch.domain.invoice import EInvoice, InvoiceLine, Party, RateSummary
+from docsearch.domain.invoice_list import InvoiceListTotals, InvoiceRow, InvoiceSource
 from docsearch.domain.invoice_query import InvoiceDetail
+from docsearch.domain.invoice_record import ref_of
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.invoice_text import amount_text, flag_sentence, pdf_note
 from docsearch.text.amounts import format_amount
 
+NO_CELL: Final = "-"
+_SOURCE_KEYS: Final[MappingProxyType[InvoiceSource, str]] = MappingProxyType(
+    {
+        InvoiceSource.XML: "invoices.source_xml",
+        InvoiceSource.PDF: "invoices.source_pdf",
+        InvoiceSource.SCAN: "invoices.source_scan",
+    }
+)
+
+
+def source_key_of(source: InvoiceSource) -> str:
+    """The catalog key of the name of a source: XML, PDF or Scan."""
+    return _SOURCE_KEYS[source]
+
 
 @dataclass(frozen=True, slots=True)
-class InvoiceRow:
-    """One row of the list. ``flag_badge`` is "!" when the invoice has a failed check."""
+class InvoiceRowView:
+    """One row of the list.
+
+    ``row_ref`` is the ref of the row (``12`` for XML, ``r12`` for a record): the identity of the
+    row, never the bare ``id``. ``settled`` is False when the amount is left out of the totals;
+    ``to_check`` counts the fields still to check and ``copies`` the other files of the group.
+    """
 
     id: int
+    row_ref: str
+    source_key: str
     date_text: str
     number_text: str
     seller: str
@@ -37,6 +58,9 @@ class InvoiceRow:
     flag_count: int
     flag_badge: str
     has_pdf: bool
+    settled: bool
+    to_check: int
+    copies: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,18 +72,24 @@ class TotalsRow:
     subtotal_text: str
     vat_text: str
     total_text: str
+    to_check: int = 0
+    copies: int = 0
 
 
 @dataclass(frozen=True, slots=True)
 class InvoiceListView:
-    """What the list shows: one page of rows, the totals, and whether a read is running."""
+    """What the list shows: one page of rows, the totals, and whether a read is running.
 
-    rows: tuple[InvoiceRow, ...] = ()
+    ``without_currency`` counts the records with a total and no currency; they are in no totals row.
+    """
+
+    rows: tuple[InvoiceRowView, ...] = ()
     total: int = 0
     page: int = 0
     page_count: int = 1
     totals: tuple[TotalsRow, ...] = ()
     loading: bool = False
+    without_currency: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -94,9 +124,13 @@ class RateView:
 
 @dataclass(frozen=True, slots=True)
 class InvoiceDetailView:
-    """One invoice in full, ready for the view. ``flags`` are plain sentences."""
+    """One XML invoice in full, ready for the view. ``flags`` are plain sentences.
+
+    ``ref`` is the text of the list row's ``row_ref`` (the bare id, as ``ref_of`` gives it).
+    """
 
     id: int
+    ref: str
     kind: str
     number_text: str
     date_text: str
@@ -116,25 +150,50 @@ class InvoiceDetailView:
     can_open_pdf: bool
 
 
-def row_of(item: InvoiceSummary) -> InvoiceRow:
-    """The list row of one invoice summary."""
-    flags = len(item.flag_codes)
-    return InvoiceRow(
-        id=item.id,
-        date_text=item.issue_date.isoformat(),
-        number_text=f"{item.form}/{item.serial}/{item.number}",
-        seller=item.seller_name,
-        buyer=item.buyer_name,
-        total_text=format_amount(item.total, item.currency),
-        currency=item.currency,
+def number_text_of(form: str | None, serial: str | None, number: str | None) -> str:
+    """Form, serial and number with a slash; a missing part is ``-``, as the command writes it."""
+    return "/".join(NO_CELL if part is None else part for part in (form, serial, number))
+
+
+def _or_empty(text: str | None) -> str:
+    return "" if text is None else text
+
+
+def _iso_or_empty(day: date | None) -> str:
+    return "" if day is None else day.isoformat()
+
+
+def total_text_of(total: Decimal | None, currency: str | None) -> str:
+    """The total of a row: money text; a plain decimal without a currency; empty when missing."""
+    if total is None:
+        return ""
+    return f"{total:f}" if currency is None else format_amount(total, currency)
+
+
+def row_of(row: InvoiceRow) -> InvoiceRowView:
+    """The list row of one domain row (an XML invoice, a PDF or a scan record)."""
+    flags = len(row.flag_codes)
+    return InvoiceRowView(
+        id=row.id,
+        row_ref=ref_of(row),
+        source_key=source_key_of(row.source),
+        date_text=_iso_or_empty(row.issue_date),
+        number_text=number_text_of(row.form, row.serial, row.number),
+        seller=_or_empty(row.seller_name),
+        buyer=_or_empty(row.buyer_name),
+        total_text=total_text_of(row.total, row.currency),
+        currency=_or_empty(row.currency),
         flag_count=flags,
         flag_badge="!" if flags else "",
-        has_pdf=item.pdf_file_id is not None,
+        has_pdf=row.pdf_file_id is not None,
+        settled=row.settled,
+        to_check=row.check_count,
+        copies=row.copies,
     )
 
 
-def totals_row(totals: CurrencyTotals) -> TotalsRow:
-    """The totals row of one currency."""
+def totals_row(totals: InvoiceListTotals) -> TotalsRow:
+    """The totals row of one currency, as the service counted it."""
     cur = totals.currency
     return TotalsRow(
         currency=cur,
@@ -142,6 +201,8 @@ def totals_row(totals: CurrencyTotals) -> TotalsRow:
         subtotal_text=format_amount(totals.subtotal, cur),
         vat_text=format_amount(totals.vat_total, cur),
         total_text=format_amount(totals.total, cur),
+        to_check=totals.to_check,
+        copies=totals.copies,
     )
 
 
@@ -189,13 +250,14 @@ def _rates(catalog: Catalog, invoice: EInvoice) -> tuple[RateView, ...]:
 
 
 def detail_view(detail: InvoiceDetail, catalog: Catalog) -> InvoiceDetailView:
-    """The whole invoice as the view shows it, with plain flag sentences."""
+    """The whole XML invoice as the view shows it, with plain flag sentences."""
     stored = detail.stored
     inv = stored.invoice
     cur = inv.currency
     signature_note = catalog.t("invoices.signature_not_verified") if inv.signature_present else ""
     return InvoiceDetailView(
         id=stored.id,
+        ref=str(stored.id),
         kind=inv.kind.value,
         number_text=f"{inv.form}/{inv.serial}/{inv.number}",
         date_text=inv.issue_date.isoformat(),

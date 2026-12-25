@@ -1,59 +1,55 @@
-"""The Invoices tab's view model (M13-T10): filters, one page of rows, totals, selection, actions.
-
-No Qt. The view model uses only the injected invoice source (``InvoiceService``), the file opener
-(``OpenService``) and the catalog. Index work goes through the injected runner. A read that
-finishes after a newer one has started is dropped. Failures never reach the view as exceptions:
-``error`` and ``filter_error`` hold catalog keys, and a success sets ``notice``.
+"""The Invoices tab's view model (M13-T10, M15-T34): filters, a page of XML and record rows, totals,
+selection, answers and actions. No Qt. The page read, the selection and the answer flow live in
+their own modules. Index work goes through the injected runner; a read that a newer one has
+overtaken is dropped. Failures never reach the view as exceptions: they become catalog keys.
 """
 
 from __future__ import annotations
 
-import math
 from collections.abc import Callable
-from dataclasses import dataclass, replace
+from dataclasses import replace
 from pathlib import Path
 from typing import Final
 
 from docsearch.common.observable import Observable
-from docsearch.domain.invoice_query import InvoiceDetail, InvoiceQuery
+from docsearch.domain.document_fields import ReadField
+from docsearch.domain.invoice_list import InvoiceListQuery
+from docsearch.domain.invoice_record import InvoiceRef
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.viewmodels.background import Runner, guarded, run_now
+from docsearch.gui.viewmodels.contract_answer_flow import AnswerFlow
+from docsearch.gui.viewmodels.contract_ports import ContractAnswers, FieldKey
 from docsearch.gui.viewmodels.invoice_actions import ExportOutcome, export_outcome, open_error
-from docsearch.gui.viewmodels.invoice_filters import (
-    FilterRefusedError,
-    InvoiceFilterState,
-    query_of,
+from docsearch.gui.viewmodels.invoice_filters import InvoiceFilterState, query_of
+from docsearch.gui.viewmodels.invoice_list_reader import probe_of, read_page, unpaged
+from docsearch.gui.viewmodels.invoice_ports import InvoiceListSource, InvoiceOpener
+from docsearch.gui.viewmodels.invoice_selection import (
+    ERROR_READ,
+    InvoiceSelection,
+    InvoiceViewAny,
+    folder_path_of,
+    pdf_path_of,
+    xml_path_of,
 )
-from docsearch.gui.viewmodels.invoice_ports import InvoiceOpener, InvoiceSource
-from docsearch.gui.viewmodels.invoice_views import (
-    InvoiceDetailView,
-    InvoiceListView,
-    detail_view,
-    row_of,
-    totals_row,
-)
+from docsearch.gui.viewmodels.invoice_text import invoice_answer_key
+from docsearch.gui.viewmodels.invoice_views import InvoiceListView
+from docsearch.gui.viewmodels.typed_filters import FilterRefusedError
 
 PAGE_SIZE: Final = 50
-ERROR_READ: Final = "invoices.error_read"
-ERROR_GONE: Final = "invoices.error_gone"
 NOTICE_EXPORTED: Final = "invoices.exported"
-
-
-@dataclass(frozen=True, slots=True)
-class _Shown:
-    """The result of ``show``: None inside when the invoice no longer exists."""
-
-    detail: InvoiceDetail | None
+NOTICE_ANSWERED: Final = "invoices.answered"
 
 
 class InvoicesViewModel:
-    """The invoices tab: filters, a page of the list, totals, one selected invoice, actions."""
+    """The invoices tab: filters, a page of the list, totals, one selected invoice, answers."""
 
     def __init__(
         self,
-        source: InvoiceSource,
+        source: InvoiceListSource,
+        answers: ContractAnswers,
         opener: InvoiceOpener,
         catalog: Catalog,
+        *,
         runner: Runner = run_now,
         page_size: int = PAGE_SIZE,
     ) -> None:
@@ -64,16 +60,33 @@ class InvoicesViewModel:
         self._size = page_size
         self._filters = InvoiceFilterState()
         self._filter_error: str | None = None
-        self._query = InvoiceQuery(limit=page_size)
+        self._query: InvoiceListQuery = query_of(self._filters, page_size)
         self._generation = 0
-        self._detail_generation = 0
         self._current = InvoiceListView()
-        self._detail: InvoiceDetail | None = None
-        self._selected: InvoiceDetailView | None = None
         self._error: str | None = None
         self._notice: str | None = None
         self._notice_count = 0
         self._changed: Observable[None] = Observable()
+        self._selection = InvoiceSelection(
+            source,
+            catalog,
+            runner,
+            error=self._set_selection_error,
+            gone=self.refresh,
+            publish=self._publish,
+        )
+        self._flow = AnswerFlow(
+            answers,
+            runner,
+            field_of=self._selection.field,
+            selected_id=lambda: self._selection.record_id,
+            reread_list=lambda: self._load(self._current.page),
+            reread_detail=self._selection.load_record,
+            notice=self._answer_notice,
+            publish=self._publish,
+        )
+
+    # Properties
 
     @property
     def filters(self) -> InvoiceFilterState:
@@ -91,9 +104,14 @@ class InvoicesViewModel:
         return self._current
 
     @property
-    def selected(self) -> InvoiceDetailView | None:
-        """The selected invoice in full, or None."""
-        return self._selected
+    def selected(self) -> InvoiceViewAny | None:
+        """The selected invoice in full (an XML invoice or a record), or None."""
+        return self._selection.view
+
+    @property
+    def selected_ref(self) -> InvoiceRef | None:
+        """The ref of the selected invoice (``12`` or ``r12``), or None."""
+        return self._selection.ref
 
     @property
     def error(self) -> str | None:
@@ -109,6 +127,26 @@ class InvoicesViewModel:
     def notice_count(self) -> int:
         """The ``{count}`` of :attr:`notice`."""
         return self._notice_count
+
+    @property
+    def answering(self) -> bool:
+        """True while an answer runs; a second answer is ignored meanwhile."""
+        return self._flow.answering
+
+    @property
+    def answer_text(self) -> str:
+        """The value typed for a correction that was refused; kept until one works."""
+        return self._flow.text
+
+    @property
+    def answer_error(self) -> str | None:
+        """Catalog key of the last refused answer (the invoice text of it), or None."""
+        return invoice_answer_key(self._flow.error)
+
+    @property
+    def answer_error_key(self) -> FieldKey | None:
+        """The field the refused answer was about, or None."""
+        return self._flow.error_key
 
     def subscribe(self, callback: Callable[[], None]) -> Callable[[], None]:
         """Call ``callback`` after any of the properties changed; returns an unsubscribe."""
@@ -130,7 +168,7 @@ class InvoicesViewModel:
         self._load(0)
 
     def reset_filters(self) -> None:
-        """Back to the default filters: every invoice, newest first."""
+        """Back to the default filters: every invoice of the default sources, newest first."""
         self.set_filters(InvoiceFilterState())
 
     def refresh(self) -> None:
@@ -147,9 +185,6 @@ class InvoicesViewModel:
         if self._current.page > 0:
             self._load(self._current.page - 1)
 
-    def _paged(self, page: int) -> InvoiceQuery:
-        return replace(self._query, offset=page * self._size)
-
     def _load(self, page: int) -> None:
         self._generation += 1
         generation = self._generation
@@ -157,24 +192,8 @@ class InvoicesViewModel:
         self._publish()
         query = self._query
         self._runner(
-            lambda: guarded(lambda: self._read_list(query, page)),
+            lambda: guarded(lambda: read_page(self._source, query, page, self._size)),
             lambda result: self._apply_list(generation, result),
-        )
-
-    def _read_list(self, query: InvoiceQuery, page: int) -> InvoiceListView:
-        first = self._source.list(self._paged(page))
-        page_count = max(1, math.ceil(first.total / self._size))
-        number = min(page, page_count - 1)
-        items = first.items
-        if number != page:
-            items = self._source.list(self._paged(number)).items
-        totals = self._source.totals(replace(query, offset=0))
-        return InvoiceListView(
-            rows=tuple(row_of(item) for item in items),
-            total=first.total,
-            page=number,
-            page_count=page_count,
-            totals=tuple(totals_row(total) for total in totals),
         )
 
     def _apply_list(self, generation: int, result: InvoiceListView | None) -> None:
@@ -191,74 +210,66 @@ class InvoicesViewModel:
 
     # Selection
 
-    def select(self, invoice_id: int | None) -> None:
-        """Load one invoice in full; None clears the selection."""
-        self._detail_generation += 1
-        generation = self._detail_generation
-        if invoice_id is None:
-            self._drop_selection()
-            self._publish()
-            return
-        self._runner(
-            lambda: guarded(lambda: _Shown(self._source.show(invoice_id))),
-            lambda result: self._apply_detail(generation, result),
-        )
+    def select(self, ref: InvoiceRef | None) -> None:
+        """Load one invoice in full (``ref``: XML or record); None clears the selection."""
+        self._flow.forget()
+        self._selection.select(ref)
 
-    def _apply_detail(self, generation: int, result: _Shown | None) -> None:
-        if generation != self._detail_generation:
-            return
-        if result is None:
-            self._drop_selection()
-            self._error = ERROR_READ
-        elif result.detail is None:
-            self._drop_selection()
-            self._error = ERROR_GONE
-            self._publish()
-            self.refresh()
-            return
-        else:
-            self._detail = result.detail
-            self._selected = detail_view(result.detail, self._catalog)
-            self._error = None
-        self._publish()
+    def passage_of(self, key: FieldKey) -> tuple[Path, ReadField] | None:
+        """The file and the read field of a field of the selected record, or None (M15-T26)."""
+        field = self._selection.read_field(key)
+        path = self._selection.path
+        return None if field is None or path is None else (path, field)
 
-    def _drop_selection(self) -> None:
-        self._detail = None
-        self._selected = None
+    # Answers to a field of the selected record (the flow is in contract_answer_flow)
 
-    # Actions on the selected invoice
+    def confirm(self, key: FieldKey) -> None:
+        """Use the value as read, marked confirmed; a no-op for an XML invoice."""
+        self._flow.confirm(key)
+
+    def correct(self, key: FieldKey, text: str) -> None:
+        """Store ``text`` as the value in use; a refusal keeps ``text`` for the person to fix."""
+        self._flow.correct(key, text)
+
+    def reject(self, key: FieldKey) -> None:
+        """Reject the value as read: it then counts nowhere."""
+        self._flow.reject(key)
+
+    def undo(self, key: FieldKey) -> None:
+        """Remove the answer: the value as read is in use again."""
+        self._flow.undo(key)
+
+    def _answer_notice(self, saved: bool) -> None:
+        self._notice = NOTICE_ANSWERED if saved else None
+        self._notice_count = 0
+
+    # Open and export
 
     def open_pdf(self) -> None:
-        """Open the linked PDF at page 1; a no-op without a selection or a PDF."""
-        if self._detail is None or self._detail.pdf_path is None:
-            return
-        self._open(self._detail.pdf_path, in_folder=False)
+        """Open the linked PDF (or the record's file) at page 1; a no-op without one."""
+        self._open_path(pdf_path_of(self._selection.detail), in_folder=False)
 
     def open_xml(self) -> None:
-        """Open the e-invoice XML with the default app; a no-op without a selection."""
-        if self._detail is not None:
-            self._open(self._detail.xml_path, in_folder=False)
+        """Open the e-invoice XML with the default app; a no-op without an XML selection."""
+        self._open_path(xml_path_of(self._selection.detail), in_folder=False)
 
     def show_in_folder(self) -> None:
-        """Select the XML file in Explorer; a no-op without a selection."""
-        if self._detail is not None:
-            self._open(self._detail.xml_path, in_folder=True)
+        """Select the file of the selection in Explorer; a no-op without a selection."""
+        self._open_path(folder_path_of(self._selection.detail), in_folder=True)
 
-    def _open(self, path: Path, *, in_folder: bool) -> None:
-        self._set_error(open_error(self._opener, path, in_folder=in_folder))
-
-    # Export
+    def _open_path(self, path: Path | None, *, in_folder: bool) -> None:
+        if path is not None:
+            self._set_error(open_error(self._opener, path, in_folder=in_folder))
 
     def export(self, target: Path, *, overwrite: bool = False) -> None:
         """Write every invoice matching the current filters (not only this page) to ``target``."""
-        query = replace(self._query, offset=0)
+        query = unpaged(self._query)
         self._runner(
-            lambda: self._export_job(query, target, overwrite),
+            lambda: export_outcome(
+                self._source, query, target, overwrite=overwrite, probe=probe_of
+            ),
             self._apply_export,
         )
-
-    def _export_job(self, query: InvoiceQuery, target: Path, overwrite: bool) -> ExportOutcome:
-        return export_outcome(self._source, query, target, overwrite=overwrite)
 
     def _apply_export(self, result: ExportOutcome) -> None:
         if result.error is not None:
@@ -271,6 +282,9 @@ class InvoicesViewModel:
         self._publish()
 
     # Helpers
+
+    def _set_selection_error(self, key: str | None) -> None:
+        self._error = key
 
     def _set_error(self, key: str | None) -> None:
         self._error = key

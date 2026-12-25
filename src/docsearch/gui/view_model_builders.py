@@ -32,10 +32,12 @@ from docsearch.services.status import default_index_exists
 def build_invoices_view_model(container: Container, catalog: Catalog) -> InvoicesViewModel:
     """The Invoices tab's view model (M13-T11): the invoice service, and the opener of the files.
 
-    It reads the index only when the tab is first shown (the view calls ``refresh``).
+    It reads the index only when the tab is first shown (the view calls ``refresh``). The list
+    holds the XML invoices and the PDF and scan records (M15-T34); the answers are the contracts'.
     """
     return InvoicesViewModel(
-        source=container.invoices,
+        source=container.invoice_list,
+        answers=container.field_answers,
         opener=container.opening,
         catalog=catalog,
         runner=PoolRunner(),

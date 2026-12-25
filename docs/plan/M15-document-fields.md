@@ -264,12 +264,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** results with source XML equal the M13 results; totals tests with unchecked records; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – `invoices list|show|export` cover XML invoices and invoices read from PDFs and scans, with `--source` and `--needs-checking`; amounts to check are marked and counted beside the totals, never added; `fields` answers them by `r12` or path; list JSON version 2; one fix round, and the parity test of the agent tool asks for XML invoices until M15-T15 → D-121
 
-- [ ] **M15-T34 · PDF invoices in the app: view model**
+- [x] **M15-T34 · PDF invoices in the app: view model**
   - **Files:** `src/docsearch/gui/viewmodels/`, `src/docsearch/gui/i18n/`, `tests/gui/`, `tests/parity/`
   - **Depends on:** M15-T14
   - **Do:** the invoices view model reads the combined list with a source filter, "needs checking" and totals as in the command, shows a PDF record in full and answers its fields as for contracts. The screen still lists XML invoices only (split from the screen, M15-T36, as M15-T11 and M15-T23 were).
   - **Done when:** the parity test covers all sources; the screen is unchanged with the default filters; texts in both languages; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-25 – the invoices view model reads the combined list, shows a PDF record in full and answers its fields with the shared answer flow; parity with the command for every source, before and after an answer; the screen still lists XML invoices only until M15-T36; one fix round (double click while an invoice loads); 13965 tests OK
 
 - [ ] **M15-T36 · PDF invoices in the app: screen**
   - **Files:** `src/docsearch/gui/views/`, `tests/gui/`, the screenshot skill

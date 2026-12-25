@@ -25,8 +25,10 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from docsearch.domain.invoice_record import parse_ref
 from docsearch.gui.i18n import Catalog
 from docsearch.gui.object_names import INVOICE_EXPORT, INVOICE_NEXT, INVOICE_PREV, named
+from docsearch.gui.viewmodels.invoice_views import InvoiceDetailView
 from docsearch.gui.viewmodels.invoices_vm import InvoicesViewModel
 from docsearch.gui.views.invoice_detail import InvoiceDetailPane
 from docsearch.gui.views.invoice_filter_panel import InvoiceFilterPanel
@@ -220,12 +222,12 @@ class InvoicesPage(QWidget):
         self.message_label.setVisible(True)
 
     def _draw_selection(self) -> None:
-        selected = self._vm.selected
+        selected = self._vm.selected_ref
         if selected is None:
             self.table.clearSelection()
             return
         for position, row in enumerate(self._vm.current.rows):
-            if row.id == selected.id:
+            if parse_ref(row.row_ref) == selected:
                 self.table.selectRow(position)
                 return
 
@@ -249,21 +251,23 @@ class InvoicesPage(QWidget):
         if not indexes:
             self._act(lambda: self._vm.select(None))
             return
-        self._act(lambda: self._vm.select(self._model.row_at(indexes[0].row()).id))
+        ref = parse_ref(self._model.row_at(indexes[0].row()).row_ref)
+        self._act(lambda: self._vm.select(ref))
 
     def _clear_selection(self) -> None:
         self.table.clearSelection()
 
     def _on_double_clicked(self, index: QModelIndex) -> None:
+        """Open the PDF only when the row is the invoice loaded now, not one still being read."""
         row = self._model.row_at(index.row())
-        selected = self._vm.selected
-        if selected is not None and selected.id == row.id:
+        loaded = self._vm.selected
+        if loaded is not None and row.row_ref == loaded.ref:
             self._act(self._vm.open_pdf)
 
     def _show_menu(self, position: QPoint) -> None:
         selected = self._vm.selected
         self._menu_pdf.setEnabled(selected is not None and selected.can_open_pdf)
-        self._menu_xml.setEnabled(selected is not None)
+        self._menu_xml.setEnabled(isinstance(selected, InvoiceDetailView))
         self._menu_folder.setEnabled(selected is not None)
         self._menu.popup(position)
 

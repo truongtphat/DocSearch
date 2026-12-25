@@ -38,7 +38,7 @@ def _page(
     invoices_source = FakeInvoiceSource((summary(1), summary(2)))
     contracts_source = FakeContractSource((detail_of(1), detail_of(2)))
     invoices = InvoicesViewModel(
-        invoices_source, FakeOpener(), text, runner=sync_runner, page_size=PAGE
+        invoices_source, FakeAnswers(), FakeOpener(), text, runner=sync_runner, page_size=PAGE
     )
     contracts = (
         ContractsViewModel(

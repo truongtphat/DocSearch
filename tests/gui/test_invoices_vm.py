@@ -24,7 +24,16 @@ from docsearch.domain.invoice import (
     RateSummary,
     StoredInvoice,
 )
-from docsearch.domain.invoice_query import InvoiceDetail, InvoicePage, InvoiceQuery
+from docsearch.domain.invoice_list import (
+    InvoiceListPage,
+    InvoiceListQuery,
+    InvoiceListTotals,
+    InvoiceListTotalsReport,
+    InvoiceRow,
+    InvoiceSource,
+)
+from docsearch.domain.invoice_query import InvoiceDetail, InvoiceQuery
+from docsearch.domain.invoice_record import InvoiceRecordDetail, InvoiceRef, RefKind
 from docsearch.domain.search_spec import Period
 from docsearch.gui.viewmodels.background import Runner
 from docsearch.gui.viewmodels.invoice_filters import InvoiceFilterState
@@ -114,8 +123,58 @@ def detail(invoice_id: int, *, with_pdf: bool = True) -> InvoiceDetail:
     return InvoiceDetail(stored=stored, xml_path=XML, pdf_path=PDF if with_pdf else None)
 
 
+def xml(invoice_id: int) -> InvoiceRef:
+    """The ref of XML invoice ``invoice_id`` (``12``; the record ``r12`` is another ref)."""
+    return InvoiceRef(RefKind.XML, invoice_id)
+
+
+def xml_row(item: InvoiceSummary) -> InvoiceRow:
+    """The row of the combined list for one XML invoice summary (always settled)."""
+    return InvoiceRow(
+        source=InvoiceSource.XML,
+        id=item.id,
+        file_id=item.file_id,
+        form=item.form,
+        serial=item.serial,
+        number=item.number,
+        issue_date=item.issue_date,
+        seller_name=item.seller_name,
+        seller_tax_code=item.seller_tax_code,
+        buyer_name=item.buyer_name,
+        buyer_tax_code=item.buyer_tax_code,
+        currency=item.currency,
+        subtotal=item.subtotal,
+        vat_total=item.vat_total,
+        total=item.total,
+        settled=True,
+        flag_codes=item.flag_codes,
+        pdf_file_id=item.pdf_file_id,
+    )
+
+
+def list_totals(totals: tuple[CurrencyTotals, ...]) -> InvoiceListTotalsReport:
+    """The totals report of the given XML totals (nothing to check, no copies)."""
+    lines = tuple(
+        InvoiceListTotals(
+            currency=line.currency,
+            count=line.count,
+            subtotal=line.subtotal,
+            vat_total=line.vat_total,
+            total=line.total,
+            to_check=0,
+            copies=0,
+        )
+        for line in totals
+    )
+    return InvoiceListTotalsReport(lines=lines, without_currency=0)
+
+
 class FakeInvoiceSource:
-    """Serves the rows whose seller contains ``query.seller``; records every call."""
+    """The list service's read side: serves the XML rows whose seller contains ``query.seller``.
+
+    ``records`` are PDF and scan rows of the combined list (domain rows, given by the tests). Every
+    call records the base query (the M13 filters, sort and paging), so the assertions read it.
+    """
 
     def __init__(
         self,
@@ -126,48 +185,96 @@ class FakeInvoiceSource:
         error: Exception | None = None,
         show_error: Exception | None = None,
         export_error: Exception | None = None,
+        records: tuple[InvoiceRow, ...] = (),
+        record_details: dict[int, InvoiceRecordDetail] | None = None,
+        totals_report: InvoiceListTotalsReport | None = None,
     ) -> None:
         self.rows = list(rows)
         self.details = dict(details or {})
         self.totals_rows = totals
+        self.totals_report = totals_report
+        self.sources_read: list[frozenset[InvoiceSource]] = []
         self.error = error
         self.show_error = show_error
         self.export_error = export_error
+        self.records = records
+        self.record_details = dict(record_details or {})
         self.list_queries: list[InvoiceQuery] = []
         self.totals_queries: list[InvoiceQuery] = []
         self.shown: list[int] = []
+        self.shown_records: list[int] = []
         self.exports: list[tuple[InvoiceQuery, Path, bool]] = []
 
-    def _matching(self, query: InvoiceQuery) -> list[InvoiceSummary]:
-        if query.seller is None:
-            return list(self.rows)
-        return [row for row in self.rows if query.seller in row.seller_name]
+    def _matching(self, query: InvoiceListQuery) -> list[InvoiceRow]:
+        combined = [xml_row(row) for row in self.rows] + list(self.records)
+        combined = [row for row in combined if row.source in query.sources]
+        if query.needs_checking:
+            combined = [row for row in combined if row.source is not InvoiceSource.XML]
+            combined = [row for row in combined if row.check_count > 0]
+        if query.base.seller is None:
+            return combined
+        return [row for row in combined if query.base.seller in (row.seller_name or "")]
 
-    def list(self, query: InvoiceQuery) -> InvoicePage:
-        self.list_queries.append(query)
+    def list(self, query: InvoiceListQuery) -> InvoiceListPage:
+        self.list_queries.append(query.base)
+        self.sources_read.append(query.sources)
         if self.error is not None:
             raise self.error
         matching = self._matching(query)
-        items = tuple(matching[query.offset : query.offset + query.limit])
-        return InvoicePage(items=items, total=len(matching), offset=query.offset)
+        offset, limit = query.base.offset, query.base.limit
+        items = tuple(matching[offset : offset + limit])
+        return InvoiceListPage(items=items, total=len(matching), offset=offset)
 
-    def totals(self, query: InvoiceQuery) -> tuple[CurrencyTotals, ...]:
-        self.totals_queries.append(query)
+    def totals(self, query: InvoiceListQuery) -> InvoiceListTotalsReport:
+        self.totals_queries.append(query.base)
         if self.error is not None:
             raise self.error
-        return self.totals_rows
+        if self.totals_report is not None:
+            return self.totals_report
+        return list_totals(self.totals_rows)
 
-    def show(self, invoice_id: int) -> InvoiceDetail | None:
+    def show_xml(self, invoice_id: int) -> InvoiceDetail | None:
         self.shown.append(invoice_id)
         if self.show_error is not None:
             raise self.show_error
         return self.details.get(invoice_id)
 
-    def export_xlsx(self, query: InvoiceQuery, target: Path, *, overwrite: bool = False) -> int:
-        self.exports.append((query, target, overwrite))
+    def show_record(self, record_id: int) -> InvoiceRecordDetail | None:
+        self.shown_records.append(record_id)
+        if self.show_error is not None:
+            raise self.show_error
+        return self.record_details.get(record_id)
+
+    def export_xlsx(self, query: InvoiceListQuery, target: Path, *, overwrite: bool = False) -> int:
+        self.exports.append((query.base, target, overwrite))
         if self.export_error is not None:
             raise self.export_error
         return len(self._matching(query))
+
+
+class FakeAnswers:
+    """The answer service's side the view model uses: every answer is recorded, none is refused."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, int, object]] = []
+
+    def confirm(self, record_id: int, key: tuple[str, int], *, seen: object = None) -> object:
+        self.calls.append(("confirm", record_id, key))
+        raise DocSearchError("the default fake answers nothing")
+
+    def correct(
+        self, record_id: int, key: tuple[str, int], text: str, *, seen: object = None
+    ) -> object:
+        self.calls.append(("correct", record_id, key))
+        raise DocSearchError("the default fake answers nothing")
+
+    def reject(self, record_id: int, key: tuple[str, int], *, seen: object = None) -> object:
+        self.calls.append(("reject", record_id, key))
+        raise DocSearchError("the default fake answers nothing")
+
+    def undo(self, record_id: int, key: tuple[str, int]) -> object:
+        self.calls.append(("undo", record_id, key))
+        raise DocSearchError("the default fake answers nothing")
 
 
 class FakeOpener:
@@ -193,7 +300,12 @@ def make_vm(
 ) -> tuple[InvoicesViewModel, FakeOpener]:
     fake_opener = opener if opener is not None else FakeOpener()
     vm = InvoicesViewModel(
-        source, fake_opener, english_catalog(), runner=runner, page_size=page_size
+        source,
+        FakeAnswers(),
+        fake_opener,
+        english_catalog(),
+        runner=runner,
+        page_size=page_size,
     )
     return vm, fake_opener
 
@@ -213,6 +325,14 @@ def test_default_query_has_no_filters_and_first_page() -> None:
     assert (query.total_min, query.total_max, query.period) == (None, None, None)
     assert (query.date_from, query.date_to, query.flagged_only) == (None, None, False)
     assert (query.sort, query.offset, query.limit) == (InvoiceSort.DATE_DESC, 0, 2)
+
+
+def test_default_filters_list_only_the_xml_invoices() -> None:
+    source = FakeInvoiceSource(FIVE)
+    vm, _ = make_vm(source)
+    vm.refresh()
+    assert source.sources_read[-1] == frozenset({InvoiceSource.XML})
+    assert InvoiceFilterState().sources == frozenset({InvoiceSource.XML})
 
 
 @pytest.mark.parametrize(
@@ -408,7 +528,7 @@ def test_subscribers_are_told_after_a_change() -> None:
 def test_selection_shows_the_invoice_in_full() -> None:
     source = FakeInvoiceSource(FIVE, details={1: detail(1)})
     vm, _ = make_vm(source)
-    vm.select(1)
+    vm.select(xml(1))
     view = vm.selected
     assert view is not None
     assert (view.number_text, view.date_text, view.currency) == (
@@ -435,8 +555,8 @@ def test_stale_detail_result_is_dropped() -> None:
     runner = DeferredRunner()
     source = FakeInvoiceSource(FIVE, details={1: detail(1), 2: detail(2)})
     vm, _ = make_vm(source, runner=runner)
-    vm.select(1)
-    vm.select(2)
+    vm.select(xml(1))
+    vm.select(xml(2))
     runner.run_at(1)
     runner.run_at(0)
     assert vm.selected is not None
@@ -446,7 +566,7 @@ def test_stale_detail_result_is_dropped() -> None:
 def test_vanished_invoice_sets_gone_and_refreshes_the_list() -> None:
     source = FakeInvoiceSource(FIVE)
     vm, _ = make_vm(source)
-    vm.select(9)
+    vm.select(xml(9))
     assert vm.selected is None
     assert vm.error == "invoices.error_gone"
     assert len(source.list_queries) == 1
@@ -454,21 +574,21 @@ def test_vanished_invoice_sets_gone_and_refreshes_the_list() -> None:
 
 def test_show_failure_sets_read_error() -> None:
     vm, _ = make_vm(FakeInvoiceSource(FIVE, show_error=DocSearchError("boom")))
-    vm.select(1)
+    vm.select(xml(1))
     assert vm.selected is None
     assert vm.error == "invoices.error_read"
 
 
 def test_clearing_the_selection() -> None:
     vm, _ = make_vm(FakeInvoiceSource(FIVE, details={1: detail(1)}))
-    vm.select(1)
+    vm.select(xml(1))
     vm.select(None)
     assert vm.selected is None
 
 
 def test_detail_without_pdf_cannot_open_pdf() -> None:
     vm, _ = make_vm(FakeInvoiceSource(FIVE, details={1: detail(1, with_pdf=False)}))
-    vm.select(1)
+    vm.select(xml(1))
     assert vm.selected is not None
     assert vm.selected.can_open_pdf is False
     assert vm.selected.pdf_note == "No PDF found"
@@ -479,7 +599,7 @@ def test_detail_without_pdf_cannot_open_pdf() -> None:
 
 def test_open_pdf_xml_and_folder_call_the_opener_with_the_right_path() -> None:
     vm, opener = make_vm(FakeInvoiceSource(FIVE, details={1: detail(1)}))
-    vm.select(1)
+    vm.select(xml(1))
     vm.open_pdf()
     vm.open_xml()
     vm.show_in_folder()
@@ -490,7 +610,7 @@ def test_open_pdf_xml_and_folder_call_the_opener_with_the_right_path() -> None:
 def test_moved_file_sets_error_moved() -> None:
     opener = FakeOpener(error=FileMovedError("moved", path=XML))
     vm, _ = make_vm(FakeInvoiceSource(FIVE, details={1: detail(1)}), opener=opener)
-    vm.select(1)
+    vm.select(xml(1))
     vm.open_xml()
     assert vm.error == "error.moved"
 
@@ -498,7 +618,7 @@ def test_moved_file_sets_error_moved() -> None:
 def test_other_open_failure_sets_error_action_and_success_clears_it() -> None:
     opener = FakeOpener(error=DocSearchError("boom"))
     vm, _ = make_vm(FakeInvoiceSource(FIVE, details={1: detail(1)}), opener=opener)
-    vm.select(1)
+    vm.select(xml(1))
     vm.open_pdf()
     assert vm.error == "error.action"
     opener.error = None
@@ -512,7 +632,7 @@ def test_open_without_selection_or_pdf_does_nothing() -> None:
     vm.open_xml()
     vm.show_in_folder()
     assert opener.calls == []
-    vm.select(1)
+    vm.select(xml(1))
     vm.open_pdf()
     assert opener.calls == []
     vm.open_xml()
@@ -577,13 +697,24 @@ def test_read_error_while_exporting_sets_error_export_without_raising() -> None:
 def test_service_error_is_never_raised_out_of_the_view_model() -> None:
     vm, _ = make_vm(FakeInvoiceSource(FIVE, error=DocSearchError("boom")))
     vm.refresh()
-    vm.select(1)
+    vm.select(xml(1))
     vm.export(TARGET)
     assert vm.error == "error.export"
 
 
 @pytest.mark.parametrize(
-    "module", ["invoices_vm", "invoice_actions", "invoice_filters", "invoice_views", "invoice_text"]
+    "module",
+    [
+        "invoices_vm",
+        "invoice_actions",
+        "invoice_filters",
+        "invoice_views",
+        "invoice_text",
+        "invoice_selection",
+        "invoice_record_views",
+        "invoice_list_reader",
+        "field_views",
+    ],
 )
 def test_invoice_view_modules_have_no_qt_import(module: str) -> None:
     root = Path(__file__).resolve().parents[2]

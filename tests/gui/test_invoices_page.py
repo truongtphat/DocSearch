@@ -36,7 +36,7 @@ from docsearch.gui.views.invoices_page import InvoicesPage
 from docsearch.gui.views.main_window import TAB_INVOICES, MainWindow
 from docsearch.services.daemon import DaemonState
 from docsearch.services.export import ExportError, TargetExistsError
-from docsearch.services.invoices import InvoiceService
+from docsearch.services.invoice_list import InvoiceListService
 from docsearch.services.status import StatusService
 from docsearch.text.amounts import format_amount
 from tests.gui.search_fakes import (
@@ -46,9 +46,11 @@ from tests.gui.search_fakes import (
     english_catalog,
     sync_runner,
 )
+from tests.gui.test_invoice_records_vm import ALL, path_of, record, record_detail
 from tests.gui.test_invoices_vm import (
     PDF,
     XML,
+    FakeAnswers,
     FakeInvoiceSource,
     FakeOpener,
     detail,
@@ -67,17 +69,17 @@ ChooseFile = Callable[[QWidget], Path | None]
 
 
 @pytest.fixture(scope="module")
-def invoice_service(tmp_path_factory: pytest.TempPathFactory) -> InvoiceService:
-    """The real service over the synthetic e-invoice set, indexed once for this module."""
+def invoice_service(tmp_path_factory: pytest.TempPathFactory) -> InvoiceListService:
+    """The real list service over the synthetic e-invoice set, indexed once for this module."""
     base = tmp_path_factory.mktemp("invoices_page")
     connect = migrated_connector(base / "index.db")
     index_dataset(base / "docs", connect)
-    return InvoiceService(connect, today=lambda: TODAY, index_exists=lambda: True)
+    return InvoiceListService(connect, today=lambda: TODAY, index_exists=lambda: True)
 
 
 def _page(
     qtbot: QtBot,
-    source: FakeInvoiceSource | InvoiceService,
+    source: FakeInvoiceSource | InvoiceListService,
     *,
     catalog: Catalog | None = None,
     runner: Runner = sync_runner,
@@ -87,7 +89,9 @@ def _page(
 ) -> tuple[InvoicesPage, InvoicesViewModel, FakeOpener]:
     text = english_catalog() if catalog is None else catalog
     fake_opener = FakeOpener() if opener is None else opener
-    vm = InvoicesViewModel(source, fake_opener, text, runner=runner, page_size=PAGE_SIZE)
+    vm = InvoicesViewModel(
+        source, FakeAnswers(), fake_opener, text, runner=runner, page_size=PAGE_SIZE
+    )
     page = InvoicesPage(vm, text, choose_file=choose)
     qtbot.addWidget(page)
     if show:
@@ -308,6 +312,51 @@ def test_double_click_on_another_row_than_the_loaded_one_opens_nothing(qtbot: Qt
     assert opener.calls == []
 
 
+def test_double_click_while_a_chosen_invoice_loads_opens_nothing_then_the_new_one_opens(
+    qtbot: QtBot,
+) -> None:
+    """Invoice 1 is loaded, row 2 is chosen but its read has not ended: a double click on row 2
+    must not open the PDF of invoice 1. When the read ends, it opens the PDF of invoice 2."""
+    runner = DeferredRunner()
+    source = FakeInvoiceSource(_rows(), details={1: detail(1), 2: detail(2)})
+    page, _vm, opener = _page(qtbot, source, runner=runner)
+    runner.run_at(0)  # the list
+    page.table.selectRow(0)
+    runner.run_at(0)  # invoice 1 loaded
+    page.table.selectRow(1)  # invoice 2 chosen, not read yet
+    page.table.doubleClicked.emit(page.table.model().index(1, 2))
+    assert opener.calls == []
+    runner.run_at(0)  # invoice 2 loaded
+    page.table.doubleClicked.emit(page.table.model().index(1, 2))
+    assert opener.calls == [(PDF, 1, False)]
+
+
+def test_double_click_on_a_record_while_the_xml_invoice_is_loaded_opens_nothing(
+    qtbot: QtBot,
+) -> None:
+    """XML 12 is loaded, record r12 (the same number) is chosen: the double click on r12 must not
+    open the PDF of the XML invoice; once r12 is loaded it opens the record's file."""
+    runner = DeferredRunner()
+    source = FakeInvoiceSource(
+        (summary(12),),
+        details={12: detail(12)},
+        records=(record(12),),
+        record_details={12: record_detail(12)},
+    )
+    page, vm, opener = _page(qtbot, source, runner=runner)
+    runner.run_at(0)  # the list with XML invoices only
+    vm.set_filters(ALL)
+    runner.run_at(0)  # the list with the record too
+    page.table.selectRow(0)  # XML 12
+    runner.run_at(0)
+    page.table.selectRow(1)  # r12 chosen, not read yet
+    page.table.doubleClicked.emit(page.table.model().index(1, 2))
+    assert opener.calls == []
+    runner.run_at(0)  # r12 loaded
+    page.table.doubleClicked.emit(page.table.model().index(1, 2))
+    assert opener.calls == [(path_of(12), 1, False)]
+
+
 def test_context_menu_entries_follow_the_selection(qtbot: QtBot) -> None:
     source = FakeInvoiceSource(_rows(), details=_details())
     page, _vm, opener = _page(qtbot, source)
@@ -326,7 +375,7 @@ def test_context_menu_entries_follow_the_selection(qtbot: QtBot) -> None:
 
 
 def test_export_writes_the_file_and_shows_the_notice(
-    qtbot: QtBot, invoice_service: InvoiceService, tmp_path: Path
+    qtbot: QtBot, invoice_service: InvoiceListService, tmp_path: Path
 ) -> None:
     target = tmp_path / "invoices.xlsx"
     page, vm, _opener = _page(qtbot, invoice_service, choose=lambda host: target)
@@ -476,7 +525,9 @@ def _window(qtbot: QtBot, source: FakeInvoiceSource) -> tuple[MainWindow, Invoic
         launcher=no_launch, state=lambda: DaemonState.STOPPED, stop=lambda: None
     )
     shell = ShellViewModel(status=StatusService(exists=lambda: False), indexer=indexer)
-    vm = InvoicesViewModel(source, FakeOpener(), text, runner=sync_runner, page_size=PAGE_SIZE)
+    vm = InvoicesViewModel(
+        source, FakeAnswers(), FakeOpener(), text, runner=sync_runner, page_size=PAGE_SIZE
+    )
     window = MainWindow(search, shell, text, invoices=vm)
     qtbot.addWidget(window)
     window.show()

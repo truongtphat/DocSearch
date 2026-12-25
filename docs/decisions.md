@@ -990,4 +990,4 @@ Template:
   - The JSON of `invoices list` has its own version, now 2, because values of a PDF may be missing (`null`). The other commands stay at version 1.
   - Export: the present columns keep their place; Source, Settled, To check, Copies and File follow, and the sheet Fields is added only when the file holds invoices read from PDFs.
   - Rejected: renumbering both kinds into one range (numbers people noted would change).
-- **Consequences:** scripts that read `invoices list --json` must accept `null` values, or ask for `--source xml`. Until M15-T34 the app lists XML invoices only.
+- **Consequences:** scripts that read `invoices list --json` must accept `null` values, or ask for `--source xml`. Until M15-T36 the app lists XML invoices only (M15-T34 prepares its view model).
