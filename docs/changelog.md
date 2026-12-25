@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-25 · M15-T35 Realistic gate invoices
+- What: the 3 gate invoices that looked like no real invoice are replaced by realistic ones, one of them with two pages. New tests check on every draw that the required contents are printed and that every printed value has its truth. The first drafts were too close to existing layouts and were drawn again; by the review of the agent that drew them, each now differs from all 34 tuning and unseen families in at least 3 of 5 aspects.
+- Files: `src/docsearch_testkit/invoice_gate.py`, `invoice_gate_more.py`, `invoice_gate_third.py`, tests.
+- Not measured: the reader has not been run on the gate set; that happens in M15-T18. The targets are unchanged.
+- Decisions: D-120.
+
 ## 2026-12-25 · M15-T33 Complete truth for the unseen and gate invoices
 - What: an agent that had not read the reading rules compared every page of the unseen and gate invoices with its truth and added 28 printed values that were missing. A test now checks that every printed form, serial, date and currency is in the truth.
 - Files: `src/docsearch_testkit/invoice_held_out_2.py`, `invoice_held_out_3.py`, tests.

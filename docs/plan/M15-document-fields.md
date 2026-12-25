@@ -250,12 +250,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** a test checks that every printed form, serial, number and currency is in the truth; PDF bytes are identical; both results stand in D-120; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – 2026-12-25 – 28 printed values added to the truth of the unseen invoices, none missing in the gate set; a date is required only where one is printed; documents byte-identical. Same rules measured again: text precision 1.000 and recall 0.909, scans precision 0.94 and recall 0.78, no wrong sure value; 3 of 4 gate invoices look unreal (M15-T35); no fix round → D-120
 
-- [ ] **M15-T35 · Realistic gate invoices**
+- [x] **M15-T35 · Realistic gate invoices**
   - **Files:** `src/docsearch_testkit/invoice_gate*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
   - **Depends on:** M15-T33
   - **Do:** an agent that has not read the reading rules replaces the 3 gate invoices no real invoice looks like (D-120) with realistic ones, each with a complete truth. The realistic gate invoice and the look-alike stay. The gate targets do not change, and nothing is measured before M15-T18.
   - **Done when:** every gate invoice prints the contents an invoice must have, with a test; the other documents are byte-identical; the orchestrator has not seen the layouts; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-25 – 2026-12-25 – 3 unreal gate invoices replaced by realistic ones (one with two pages), required contents tested on every draw; first drafts were too close to existing layouts and were redrawn; other documents byte-identical; the reader was not run on the gate set, targets unchanged; one fix round → D-120
 
 - [ ] **M15-T14 · PDF invoices in the command line, JSON and export**
   - **Files:** `src/docsearch/services/invoice_list.py`, `invoice_records.py`, `invoice_export.py`, `src/docsearch/cli/commands/invoices_*.py`, `fields_cmd.py`, `docs/cli-json.md`, tests
