@@ -53,7 +53,7 @@ Today a watcher pass is followed by the field pass but **not** by OCR; new scans
   - **Files:** `tests/performance/rss.py`, `tests/performance/test_start_memory.py`, `tests/performance/test_ocr_memory.py`, `docs/decisions.md`, `docs/dev-guide.md`
   - **Depends on:** M15-T29
   - **Do:**
-    - Record the owner's decision for this milestone as the next free `D-NNN` (`docsearch-record-change`); put its number here and in the roadmap.
+    - The owner's decision for this milestone is recorded: D-125 (2026-12-27).
     - Extend `PeakRss` with peak private memory and a split by process kind (main, worker, Tesseract). Existing attributes keep their meaning.
     - `test_start_memory.py`: start a fresh interpreter for each of `docsearch.cli.app`, `docsearch.mcp`, `docsearch.jobs.worker_proc`, `docsearch.gui.app`; print memory in use, private memory and seconds. Only prints for now; the limit comes with T02. Target under 30 s in total.
     - The OCR memory test prints the split and the peak; its limit stays 1.5 GiB. Run it 3 times.
@@ -149,7 +149,7 @@ T01 first. Then T02 (small, large effect), T03 → T04, and T05 → T06. T07 whe
 
 ## Inputs from the owner
 
-- [ ] Confirm this plan: a rest of 5 minutes while watching works, and Python stays. Blocks M23-T01.
+- [x] Confirm this plan: a rest of 5 minutes while watching works, and Python stays. Done 2026-12-27 (D-125).
 - More corrected scanned pages with coloured stamps would make T04 firmer (today 3 pages, D-048). Not blocking.
 
 ## Results

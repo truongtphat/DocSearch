@@ -1024,3 +1024,12 @@ Template:
   - A doubt of the name lowers the name only, not the role or the tax code of the party.
   - Rejected: cutting at every comma ("Sản xuất, Thương mại" is one name).
 - **Consequences:** some right names need one more click. When "đại diện" is split over two lines and the party is named only by "(sau đây gọi là ...)", the party can be missed; it is not read wrong.
+
+## D-125 · M23: the indexer rests 5 minutes while watching works, and Python stays
+- **Date:** 2026-12-27 · **Status:** Accepted (owner).
+- **Context:** an idle indexer makes about 119 full passes an hour although folder watching is on, and DocSearch reserves more memory than it needs on an 8 GB PC (figures in `docs/plan/M23-lower-memory.md`).
+- **Decision:**
+  - Milestone M23 is confirmed as planned and starts after M15 is finished.
+  - The rest between full passes is 5 minutes while watching works and every source folder is attached; otherwise it stays 30 seconds.
+  - Python stays. Rejected: a rewrite in Rust (the memory is in page images, Tesseract, MuPDF and Qt, which stay the same).
+- **Consequences:** a change that Windows does not report to the watcher can be noticed up to 5 minutes later. Using one OCR worker when memory is low is not part of this decision.

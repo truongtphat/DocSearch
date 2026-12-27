@@ -22,8 +22,8 @@
 
 ## Recent history (last 5, newest first)
 
+- 2026-12-27 – owner confirmed the M23 plan → D-125; M15-T16 still waits for the contract sheet (nothing marked yet)
 - 2026-12-26 – M15-T38 closed: a party name ends before its representative → D-124; one fix round; all other M15 tasks but T16 (owner) and the gate are done
 - 2026-12-25 – M15-T17 closed: guides, README and pictures for contracts and PDF invoices; no fix round, the text on totals corrected by the reviewer; new task M15-T38
 - 2026-12-25 – M15-T37 closed: the stop test of the scan readers no longer depends on how busy the PC is; no product change
 - 2026-12-25 – M15-T15 closed: contracts and PDF invoices for AI agents → D-123; no fix round, small clean-ups by the reviewer; the stop time of a scan reader missed its limit once → new task M15-T37
-- 2026-12-25 – M15-T36 closed: PDF invoices in the app → D-122; two fix rounds; one speed test missed its limit once under load, passed alone 4 times and in the final full check; CHECK OK: 14079 tests, 1452s

@@ -116,7 +116,7 @@ Search inside 5,000+ PDFs (including scans) and Word files, Vietnamese with or w
 - **Says how sure it is:** each field shows where it was found on the page; an uncertain one is shown for a person to confirm, never counted as certain.
 - **Accuracy gate:** precision and recall per field on test layouts not used while writing the rules, and on hand-checked real contracts.
 
-**M23 · Lower memory use and a quieter indexer** – planned in detail: [plan/M23-lower-memory.md](plan/M23-lower-memory.md); follows M15
+**M23 · Lower memory use and a quieter indexer** – planned in detail: [plan/M23-lower-memory.md](plan/M23-lower-memory.md) (D-125); follows M15
 - **Lighter while reading scans:** less memory for each page, with the same reading accuracy, also on pages with coloured stamps; searchable copies keep their colours.
 - **Lighter at rest:** every DocSearch process reserves far less memory, and the indexer rests longer while folder watching works. New files are still noticed at once.
 
