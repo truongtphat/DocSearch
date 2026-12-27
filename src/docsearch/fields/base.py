@@ -33,7 +33,8 @@ from docsearch.domain.preview import WordBox
 # 4: invoices without XML are read (M15-T27).
 # 5: invoices read wider layouts: spaced amounts, summaries, short labels, scans (M15-T30).
 # 6: a party name ends before its representative (M15-T38).
-RULES_VERSION: Final = 6
+# 7: labels before a tab, bidder and investor headings, wrapped addresses (M15-T39).
+RULES_VERSION: Final = 7
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

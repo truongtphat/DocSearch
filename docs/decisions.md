@@ -1043,3 +1043,13 @@ Template:
   - The agent commands and the tool table are only in `integrations/agents/mcp/README.md` and `docs/agent-tools.md`; the command line example is only in `docs/features.md`.
   - `readme-mcp-demo.gif` shows a question, a real `search_documents` reply and an answer. The chat window is drawn and the answer is written in the script, since no AI model is called; the GIF says so, and the recorder stops when the quoted sentence no longer holds the answer's facts. It uses text access, which the README says is off by default.
 - **Consequences:** `mcp_demo_gif.py` rewritten, drawing in the new `mcp_demo_draw.py`.
+
+## D-127 · Headings of bidders and investors, and lines that wrap, in contracts
+- **Date:** 2026-12-28 · **Status:** Accepted (orchestrator). Extends D-116, D-124.
+- **Context:** in the first measurement on real contracts, 22 of 60 Word values were missed: labels with a tab before the colon, headings such as "Nhà thầu (Bên bán):", and a term written in an article heading (M15-T39).
+- **Decision:**
+  - "Nhà thầu", "Chủ đầu tư", "Bên mời thầu", "Nhà cung cấp", "Đơn vị cung cấp" and "Khách hàng" start a party only when a bracket with a role follows: "(Bên bán)" or "(sau đây gọi là Bên A)". Without it the line is no heading; a signature line such as "Khách hàng (ký, ghi rõ họ tên):" gives no party.
+  - The role is the one in the bracket; when the bracket holds only a letter, it is the word before it ("Chủ đầu tư").
+  - A letter names one party in the whole page: a later "BÊN A" above a signature is no new party.
+  - A line below an unfinished address or bank line is no party name, unless it starts with a word for an organisation or stands in capitals below a line that does not.
+- **Consequences:** a company whose name starts with none of these words, directly below an address without a full stop, can be missed; it is not read wrong.

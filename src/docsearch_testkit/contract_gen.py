@@ -31,6 +31,7 @@ from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_parts import Draft, DraftField, Family, collapse
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_wide_bid import WIDE_CONTRACTS as BID_CONTRACTS
 from docsearch_testkit.contract_wide_build import WIDE_CONTRACTS as BUILD_CONTRACTS
 from docsearch_testkit.contract_wide_cover import WIDE_CONTRACTS as COVER_CONTRACTS
 from docsearch_testkit.contract_wide_learn import WIDE_CONTRACTS as LEARN_CONTRACTS
@@ -64,6 +65,7 @@ WIDE_CONTRACTS: Final[tuple[Family, ...]] = (
     *COVER_CONTRACTS,
     *LEARN_CONTRACTS,
     *TECH_CONTRACTS,
+    *BID_CONTRACTS,
 )
 # Wide families (M15-T20) come after the gate, so no existing document changes its bytes.
 ALL_FAMILIES: Final[tuple[Family, ...]] = (

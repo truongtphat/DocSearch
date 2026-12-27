@@ -2,6 +2,7 @@
 
 A label line ("Địa chỉ: ...", "Người đại diện: ...", or a few words and a colon) is never a name.
 A name ends before its representative and before the next field; its doubts are its own (M15-T38).
+The role headings are in ``party_headings`` (M15-T39), re-exported here.
 A plausible name starts with a word for an organisation or a person, is all capitals, or has a
 capital at the start of each of its first words, so that a sentence of an article is no name.
 Pure, no I/O. Never log the text passed in.
@@ -15,13 +16,16 @@ from typing import Final
 
 from docsearch.fields.base import PageText
 from docsearch.fields.finders.base import NAME_CUT, Line, strip_span
+from docsearch.fields.finders.party_headings import Heading, role_heading
 from docsearch.fields.finders.party_name_end import (
     Representative,
     find_representative,
     has_inner_mark,
 )
 from docsearch.fields.matching import fold, starts_with_any
-from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, ENGLISH_PARTY, OTHER_KINDS
+from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, OTHER_KINDS
+
+__all__ = ["Heading", "role_heading"]  # re-exported: the rules moved to party_headings (M15-T39)
 
 PARTY_LABEL_LINES: Final[tuple[str, ...]] = (
     "địa chỉ",
@@ -40,18 +44,6 @@ PARTY_LABEL_LINES: Final[tuple[str, ...]] = (
 )
 KEY_LABEL_LINES: Final[tuple[str, ...]] = ("địa chỉ", "trụ sở", "mã số thuế", "đại diện")
 _NUMBERING_RE: Final = re.compile(r"\s*(?:[-•*\u2013]|\d{1,2}[.)]|[IVXivx]{1,4}[.)])\s+")
-_HEADING_RE: Final = re.compile(
-    r"(?P<lead>dai dien\s+)?(?P<role>(?:ben|nguoi(?!\s+(?:dai dien|lien he|ky)\b))"
-    r"(?:\s+[a-z0-9]+){1,4}"
-    r"(?:\s*\((?:ben|nguoi)[^()]{1,40}\))?)\s*(?=:|\(|$)"
-)
-# English headings of a party: "The Seller:", "Party A:".
-_ENGLISH_HEADING_RE: Final = re.compile(rf"(?P<role>{ENGLISH_PARTY})\s*(?=:|\(|$)")
-# A role heading with a letter and a description: "Bên A (Bên giao thầu)" is "Bên giao thầu".
-_LETTER_THEN_ROLE_RE: Final = re.compile(
-    r"(?:bên|người)\s+[^\s()]{1,3}\s*\(((?:bên|người)[^()]{1,40})\)$", re.IGNORECASE
-)
-_ROLE_WORD_RE: Final = re.compile(r"(?<!\w)(?:ben|nguoi)(?!\w)")
 # The role of "(sau đây gọi là "Bên B")": quotes around the role are not part of it.
 _QUOTES: Final = "\"“”'"
 GIVEN_ROLE_RE: Final = re.compile(
@@ -70,8 +62,6 @@ _ANY_LABEL_WORDS: Final = 5
 _NAME_LABEL_RE: Final = re.compile(
     r"(?:ten(?:\s+[a-z]+){0,4}|name|don vi|ho va ten|ho ten|ong\s*[/(]\s*ba\s*\)?|ong|ba)\s*:\s*"
 )
-# A representative after "Đại diện bên A:" is a person, not the party.
-_PERSON_RE: Final = re.compile(r"\s*:?\s*(?:ong|ba)(?!\w)")
 # First words of an organisation or of a person with a title.
 _NAME_STARTS: Final[tuple[str, ...]] = (
     "công ty",
@@ -92,15 +82,22 @@ _NAME_STARTS: Final[tuple[str, ...]] = (
     "ông",
     "bà",
 )
+# Strong words of an organisation: a name that starts with one is never the end of a wrapped
+# address or bank line (M15-T39).
+NAME_STRONG_STARTS: Final[tuple[str, ...]] = (
+    "công ty",
+    "tổng công ty",
+    "tập đoàn",
+    "doanh nghiệp",
+    "hợp tác xã",
+    "bệnh viện",
+    "trường",
+    "ủy ban",
+    "ban quản lý",
+    "hộ kinh doanh",
+)
 _MAX_NAME_CHARS: Final = 150
 _NAME_HEAD_WORDS: Final = 4
-
-
-@dataclass(frozen=True, slots=True)
-class Heading:
-    role: str
-    start: int  # absolute offset of the role
-    rest: int  # absolute offset of the text after the ":" (the line end when there is none)
 
 
 @dataclass(frozen=True, slots=True)
@@ -111,6 +108,33 @@ class Name:
     end: int
     doubts: tuple[str, ...] = ()  # doubts of the name only: the role is not lowered by them
     cut: bool = False  # a representative was cut off after the name: it is never joined
+
+
+# The start of an address or bank line whose value may wrap onto the next line (M15-T39).
+WRAP_LABELS: Final[tuple[str, ...]] = (
+    "địa chỉ",
+    "trụ sở",
+    "tài khoản",
+    "số tài khoản",
+    "tại ngân hàng",
+)
+
+
+def wraps_label_line(above: Line, name_line: Line) -> bool:
+    """True when ``name_line`` is the wrapped end of the address or bank line ``above``.
+
+    All of these must hold: ``above`` starts with an address or account label and has a value
+    after its colon; it does not end with "." or ";"; ``name_line`` does not start with a strong
+    word of an organisation; and it is not in capitals below a line that is not in capitals.
+    """
+    _label, colon, value = above.text.partition(":")
+    if not starts_with_any(above.text, WRAP_LABELS) or not colon or not value.strip():
+        return False
+    if above.text.rstrip().endswith((".", ";")):
+        return False
+    if starts_with_any(name_line.text, NAME_STRONG_STARTS):
+        return False
+    return not (is_caps(name_line.text) and not is_caps(above.text))
 
 
 def strip_numbering(line: Line) -> Line:
@@ -159,49 +183,6 @@ def is_plausible_name(text: str) -> bool:
 def is_name_line(line: Line) -> bool:
     """A line that may hold a name: letters, not a label, not a role heading."""
     return _has_letter(line.text) and not is_label(line) and role_heading(line) is None
-
-
-def _after_colon(text: str, pos: int) -> int:
-    """Offset after the ":" that follows a role, with white space; the end when there is none."""
-    j = pos
-    while j < len(text) and text[j].isspace():
-        j += 1
-    if j >= len(text) or text[j] != ":":
-        return len(text)
-    j += 1
-    while j < len(text) and text[j].isspace():
-        j += 1
-    return j
-
-
-def _heading_match(folded: str) -> re.Match[str] | None:
-    return _HEADING_RE.match(folded) or _ENGLISH_HEADING_RE.match(folded)
-
-
-def _described(role: str) -> str:
-    """The descriptive role of "Bên A (Bên giao thầu)"; any other role is kept as written."""
-    described = _LETTER_THEN_ROLE_RE.match(role)
-    return role if described is None else described.group(1).strip()
-
-
-def role_heading(line: Line) -> Heading | None:
-    """The role heading at the start of a line (numbering removed), or None.
-
-    The role is the descriptive one: "BÊN A (BÊN GIAO HÀNG)" is "BÊN GIAO HÀNG". A role with a
-    letter only ("Bên A:") stays as written.
-    """
-    folded = fold(line.text)
-    match = _heading_match(folded)
-    if match is None:
-        return None
-    lead = match.groupdict().get("lead")
-    if lead is not None and _PERSON_RE.match(folded, match.end("role")) is not None:
-        return None
-    role = _described(line.text[match.start("role") : match.end("role")].rstrip())
-    if len(_ROLE_WORD_RE.findall(fold(role.split("(")[0]))) > 1:
-        return None
-    rest = _after_colon(line.text, match.end("role"))
-    return Heading(role, line.start, line.start + rest)
 
 
 def _next_field_cut(page: PageText, start: int, end: int) -> int:

@@ -1,9 +1,9 @@
 """Label finder (M15-T05): the passage that follows a label such as "Ngày ký:" or "MST".
 
-A label matches with the ``contains_words`` tolerance and must end at ":", ".", a space or the
-line end. Where two labels match the same place, the longer label wins and gives the only hit.
-The value is the text after the label on the same line, or the next non-blank line when nothing
-follows the label. Pure, no I/O. Never log the text passed in.
+A label matches with the ``contains_words`` tolerance and must end at ":", ".", a space, a tab
+or the line end. Where two labels match the same place, the longer label wins and gives the only
+hit. The value is the text after the label on the same line, or the next non-blank line when
+nothing follows the label. Pure, no I/O. Never log the text passed in.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from docsearch.fields.base import PageText
 from docsearch.fields.finders.base import Line, page_lines_at, strip_span
 from docsearch.fields.matching import phrase_hits
 
-_LABEL_END: str = ":. "
+_LABEL_END: str = ":. \t"
 _VALUE_START: str = " \t:."
 _BREAKS: str = ":;,."
 

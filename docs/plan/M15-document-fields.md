@@ -294,7 +294,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T16 · Real-document measurement and speed**
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
-  - **Depends on:** M15-T14, M15-T20, M15-T40
+  - **Depends on:** M15-T14, M15-T20, M15-T40, M15-T41
   - **First measurement (2026-12-27, rules version 6, 15 real files, 14 different; truth filled in by an AI agent from the documents and confirmed by the owner):** sure precision 0.969 (63 of 65, target 0.95 met); all read values precision 0.709, recall 0.521; text 18 of 18 values right, Word 38 of 60, scans 17 of 62 with 30 wrong or not in the document; one of 15 is not a contract but was read as one. After M15-T39 and T40 these files are no longer unseen, so the later figures say less about other contracts.
   - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
@@ -314,12 +314,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the showcase lease gives both company names alone or marked to check; no wrong sure name on the tuning families, recall not lower; held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** 2026-12-26 – both company names of the showcase lease are read alone and sure; no wrong sure party name on the tuning contracts; text recall 1.0 to 0.967 because the new wording made the set harder (one name lost to a line break, not read wrong), floor 0.95 kept; held-out and gate layouts not opened; D-124. Full check: 14185 tests, 6 failed while another project used the whole PC, all 6 passed when run again on the same code
 
-- [ ] **M15-T39 · Labels with a tab, bidder and investor headings, performance period**
+- [x] **M15-T39 · Labels with a tab, bidder and investor headings, performance period**
   - **Files:** `src/docsearch/fields/`, `src/docsearch_testkit/` (tuning contracts only), tests
   - **Depends on:** –
   - **Do:** three causes explain every value missed in the 6 real Word contracts (first measurement of M15-T16, 2026-12-27): a tab or spaces between a label and its colon hide the tax code; a party heading such as "Nhà thầu (Bên bán):" or "Chủ đầu tư (Bên mua):" is not known; "Thời gian thực hiện hợp đồng: 180 ngày" is not read as a duration. Read all three; the role is the "Bên ..." in the brackets. Add the wordings to a tuning family; raise the rules version. Trying the three on the real files gave 60 of 60 Word values right instead of 38, but on scans the heading alone made sure values worse (9 right and 2 wrong became 5 and 6): on scans a party found this way must not make a wrong value sure.
   - **Done when:** the new wordings are read in text and Word tuning contracts; no wrong sure value on the tuning families, recall not lower; measured again on the real contracts by the orchestrator (counts only): Word at least 58 of 60 right, sure precision of all real files not lower than 0.969; held-out and gate layouts not opened; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-28 – bidder and investor headings, labels with a tab, and terms in article headings are read; the wrapped end of an address or bank line is no party. Real contracts, the files the rules were written from (counts only): Word 60 of 60 right (38 before), text 18 of 18, scans 24 of 62 (17 before), sure values 83 of 83 right. Tuning recall text 0.985, Word 1.000, scans 0.932, no wrong sure value. Review also fixed a signature line read as a party and a signer read as a third party; one fix round; D-127. The slow tuning test of confidentiality has failed since M15-T38 and gets its own task (T41). Full check: 14237 tests, 2 of 66 parts failed on time limits while the PC was busy, both passed when run again on the same code
 
 - [ ] **M15-T40 · Parties and headings of scanned contracts**
   - **Files:** `src/docsearch/fields/`, `src/docsearch_testkit/` (tuning contracts only), tests
@@ -328,9 +328,16 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** no address or bank line becomes a party on the tuning scans; a guarantee letter is refused (tuning look-alike); measured again on the real contracts (counts only) with fewer wrong values and no wrong sure value; held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** _–_
 
+- [ ] **M15-T41 · A role in brackets that wraps onto the next line**
+  - **Files:** `src/docsearch/fields/finders/`, tests
+  - **Depends on:** M15-T39
+  - **Do:** the slow tuning test of the family `confidentiality` has failed since M15-T38 (text recall 0.667, floor 0.80): the line "<name>, do ông ..., Giám đốc, đại diện (sau đây gọi là "Bên B")" wraps before or inside the bracket, and the party is missed. Read a bracket that ends on the next line. The daily check leaves slow tests out, so a task that changes reading rules must also run `tests/accuracy/test_contract_fields.py`; write that into the review checklist.
+  - **Done when:** every test of `tests/accuracy/test_contract_fields.py` passes with its floors unchanged; no wrong sure value on the tuning families; real contracts not lower than after M15-T40 (counts only); held-out and gate layouts not opened; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T40
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T41
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

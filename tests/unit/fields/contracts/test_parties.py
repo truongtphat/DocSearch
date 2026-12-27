@@ -209,3 +209,28 @@ def test_comma_in_the_name_lowers_the_name_only() -> None:
         tax_plain.level,
         tax_plain.reasons,
     )
+
+
+def test_two_headings_with_wrapped_address_and_bank_line_keep_their_tax_codes() -> None:
+    # M15-T39: each address and bank line wraps; each tax code belongs to its own party.
+    text = "\n".join(
+        [
+            "Chủ đầu tư (Bên A): BỆNH VIỆN DEMO",
+            "Địa chỉ: 12 Phố Ví Dụ, Thành phố Hồ Chí",
+            "Minh, Việt Nam.",
+            "Tài khoản: 000111 Tại Ngân hàng Demo \u2013",
+            "chi nhánh Cà Mau.",
+            "Điện thoại: 000 000 0000",
+            f"Mã số thuế: {TAX_SELLER}",
+            "Nhà thầu (Bên bán): CÔNG TY DEMO MỘT",
+            "Địa chỉ: 34 Phố Ví Dụ, Quận Demo, Thành phố Hồ Chí",
+            "Minh, Việt Nam.",
+            "Tài khoản: 000222 Tại Ngân hàng Demo \u2013",
+            "chi nhánh Cà Mau.",
+            "Điện thoại: 000 000 1111",
+            f"Mã số thuế: {TAX_BUYER}",
+        ]
+    )
+    fields = read_fields(text)
+    assert party_names(fields) == {0: "BỆNH VIỆN DEMO", 1: "CÔNG TY DEMO MỘT"}
+    assert party_tax_codes(fields) == {0: TAX_SELLER, 1: TAX_BUYER}

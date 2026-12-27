@@ -6,6 +6,7 @@ import pytest
 
 from docsearch.fields.base import PageText
 from docsearch.fields.finders import PartyBlock, find_parties
+from docsearch.fields.finders.party_headings import bidder_letter
 
 
 def _parties(text: str) -> tuple[PartyBlock, ...]:
@@ -253,3 +254,127 @@ def test_a_dash_before_the_cut_is_not_part_of_the_name() -> None:
     (party,) = _parties(text)
     span = text[party.name_span.start : party.name_span.end]
     assert (party.name, span) == ("Công ty Demo Một", "Công ty Demo Một")
+
+
+# M15-T39 step 3: bidder and investor headings, "Nhà thầu (Bên bán): ..." and similar.
+BIDDER_ROWS: tuple[tuple[str, list[tuple[str, str]]], ...] = (
+    ("Nhà thầu (Bên bán): CÔNG TY DEMO MỘT\n", [("Bên bán", "CÔNG TY DEMO MỘT")]),
+    ("Chủ đầu tư (Bên mua): BỆNH VIỆN DEMO\n", [("Bên mua", "BỆNH VIỆN DEMO")]),
+    ("Chủ đầu tư (Bên A): BỆNH VIỆN DEMO\n", [("Chủ đầu tư", "BỆNH VIỆN DEMO")]),
+    (
+        "Chủ đầu tư (sau đây gọi là Bên A):\nTên chủ đầu tư: BỆNH VIỆN DEMO\n",
+        [("Chủ đầu tư", "BỆNH VIỆN DEMO")],
+    ),
+    ("Nhà thầu (Bên bán) có trách nhiệm giao hàng.\n", []),
+    ("Nhà thầu: CÔNG TY DEMO MỘT\n", []),
+)
+
+
+@pytest.mark.parametrize(("text", "expected"), BIDDER_ROWS)
+def test_bidder_and_investor_headings_give_the_descriptive_role(
+    text: str, expected: list[tuple[str, str]]
+) -> None:
+    assert _pairs(text) == expected
+
+
+def test_bracket_letter_and_representative_letter_are_one_party() -> None:
+    text = "Chủ đầu tư (Bên A): BỆNH VIỆN DEMO\nĐại diện bên A:\nBS Nguyễn Văn Mẫu\n"
+    assert _pairs(text) == [("Chủ đầu tư", "BỆNH VIỆN DEMO")]
+
+
+# M15-T39 step 4: a name line that continues an address or bank line above it is no party.
+WRAPPED_ROWS: tuple[tuple[str, bool], ...] = (
+    ("Địa chỉ: 12 Phố Ví Dụ, Thành phố Hồ Chí\nMinh, Việt Nam.\n", False),
+    ("Tài khoản: 000111 Tại Ngân hàng Demo \u2013\nchi nhánh Cà Mau.\n", False),
+    ("Địa chỉ: 12 Phố Ví Dụ, Tỉnh\nBà Mẫu - Ví Dụ\n", False),
+    ("Địa chỉ: 12 Phố Ví Dụ\nCông ty TNHH Demo Hai\n", True),
+    ("Địa chỉ: 12 Phố Ví Dụ\nHTX DEMO HAI\n", True),
+    ("Địa chỉ: 12 Phố Ví Dụ.\nÔng Nguyễn Văn Mẫu\n", True),
+)
+
+
+@pytest.mark.parametrize(("above_and_name", "is_party"), WRAPPED_ROWS)
+def test_a_wrapped_line_above_a_label_run_is_no_party_name(
+    above_and_name: str, is_party: bool
+) -> None:
+    text = above_and_name + "Điện thoại: 000 000 0000\nMã số thuế: 0101234567\n"
+    parties = _parties(text)
+    assert len(parties) == (1 if is_party else 0)
+
+
+# M15-T39 fix round 1: a bracket holds a role, else the line is no heading (signatures).
+SIGNATURE_ROWS: tuple[str, ...] = (
+    "Khách hàng (ký, ghi rõ họ tên):\nNGUYỄN VĂN MẪU\n",
+    "NHÀ THẦU (Ký tên, đóng dấu)\nNGUYỄN VĂN MẪU\n",
+)
+
+
+@pytest.mark.parametrize("text", SIGNATURE_ROWS)
+def test_a_signature_bracket_gives_no_party(text: str) -> None:
+    assert _pairs(text) == []
+
+
+LONG_FORM_ROWS: tuple[tuple[str, list[tuple[str, str]]], ...] = (
+    (
+        "Chủ đầu tư (sau đây gọi là Bên mua): BỆNH VIỆN DEMO\n",
+        [("Bên mua", "BỆNH VIỆN DEMO")],
+    ),
+    (
+        'Chủ đầu tư (sau đây gọi là "Bên A"): BỆNH VIỆN DEMO\n',
+        [("Chủ đầu tư", "BỆNH VIỆN DEMO")],
+    ),
+    (
+        "Chủ đầu tư (sau đây gọi tắt là Bên A): BỆNH VIỆN DEMO\n",
+        [("Chủ đầu tư", "BỆNH VIỆN DEMO")],
+    ),
+)
+
+
+@pytest.mark.parametrize(("text", "expected"), LONG_FORM_ROWS)
+def test_long_form_bracket_gives_the_descriptive_role(
+    text: str, expected: list[tuple[str, str]]
+) -> None:
+    assert _pairs(text) == expected
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        "Đại diện bên A:\nBS Nguyễn Văn Mẫu\n",
+        "BÊN A:\nNGUYỄN VĂN MẪU\n",
+        "BÊN A\nNGUYỄN VĂN MẪU\n",
+    ],
+)
+def test_long_form_letter_and_a_later_letter_are_one_party(second: str) -> None:
+    text = "Chủ đầu tư (sau đây gọi là Bên A): BỆNH VIỆN DEMO\n" + second
+    assert _pairs(text) == [("Chủ đầu tư", "BỆNH VIỆN DEMO")]
+
+
+@pytest.mark.parametrize(
+    ("heading", "letter"),
+    [
+        ("Chủ đầu tư (sau đây gọi là Bên A):", "a"),
+        ('Chủ đầu tư (sau đây gọi là "Bên A"):', "a"),
+        ("Chủ đầu tư (sau đây gọi tắt là Bên A):", "a"),
+        ("Chủ đầu tư (Bên A):", "a"),
+        ("Chủ đầu tư (sau đây gọi là Bên mua):", ""),
+        ("Khách hàng (ký, ghi rõ họ tên):", ""),
+    ],
+)
+def test_bidder_letter_of_the_long_and_short_forms(heading: str, letter: str) -> None:
+    assert bidder_letter(heading) == letter
+
+
+@pytest.mark.parametrize(
+    ("heading", "role"),
+    [
+        ("Bên A (Bên mua): CÔNG TY DEMO MỘT\n", "Bên mua"),
+        ("Bên A (Bên mua)\nCÔNG TY DEMO MỘT\n", "Bên mua"),
+        ("Chủ đầu tư (Bên A)\nCÔNG TY DEMO MỘT\n", "Chủ đầu tư"),
+    ],
+)
+@pytest.mark.parametrize("signature", ["BÊN A", "ĐẠI DIỆN BÊN A"])
+def test_a_bare_signature_heading_is_no_new_party(heading: str, role: str, signature: str) -> None:
+    # The heading line has no colon: the letter ends at the line end, not at the block end.
+    text = heading + "Mã số thuế: 0101234567\n" + signature + "\nNGUYỄN VĂN MẪU\n"
+    assert _pairs(text) == [(role, "CÔNG TY DEMO MỘT")]

@@ -93,3 +93,23 @@ def test_period_fields_carry_page_and_span_of_their_passage() -> None:
         assert field is not None
         assert field.span is not None
         assert text[field.span.start : field.span.end] == field.raw
+
+
+# M15-T39 step 5: the label of the term may follow an article number and say "thực hiện hợp đồng".
+@pytest.mark.parametrize(
+    ("line", "value"),
+    [
+        ("ĐIỀU 7. Thời gian thực hiện hợp đồng: 180 ngày", "180 ngày"),
+        ("Điều 7: Thời gian thực hiện hợp đồng: 180 ngày", "180 ngày"),
+        ("Thời gian thực hiện hợp đồng: 180 ngày", "180 ngày"),
+        ("Thời gian thực hiện hợp đồng: theo từng đơn hàng", None),
+        ("Thời gian thanh toán: 30 ngày", None),
+    ],
+)
+def test_term_label_with_article_number_and_contract_wording(line: str, value: str | None) -> None:
+    field = by_name(read_fields(_with_line(line)), DURATION)
+    if value is None:
+        assert field is None
+    else:
+        assert field is not None
+        assert (field.value, field.level) == (value, FieldLevel.SURE)

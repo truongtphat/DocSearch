@@ -2,9 +2,10 @@
 
 A start date stands after "từ ngày" (or "có hiệu lực từ ngày"), an end date after "đến ngày",
 "kết thúc ngày" or "đến hết ngày", on a line that names a term or a validity. A line about a
-payment or a delivery is never a period. A duration is a line that begins "Thời hạn:" and holds
-only "12 tháng" (optionally "kể từ ngày ký") as written; a term inside a sentence is read too, but
-stays ``check``. No end date is computed. Pure, no I/O.
+payment or a delivery is never a period. A duration is a line that begins "Thời hạn:" or "Thời gian
+thực hiện hợp đồng:" (after an article number such as "Điều 7." when there is one) and holds only
+"12 tháng" (optionally "kể từ ngày ký") as written; a term inside a sentence is read too, but stays
+``check``. No end date is computed. Pure, no I/O.
 """
 
 from __future__ import annotations
@@ -39,9 +40,11 @@ _END_RE: Final = re.compile(
     + r")\s*$"
 )
 # Folded text (see ``fields.matching.fold``): accents are gone.
-# "Thời hạn:", "Thời hạn hợp đồng:", "Thời hạn bảo hiểm:" (not a payment term), "Thời gian ...:".
+# "Thời hạn:", "Thời hạn hợp đồng:", "Thời hạn bảo hiểm:" (not a payment term), "Thời gian ...:",
+# "Thời gian thực hiện hợp đồng:", and "Điều 7. " or "Điều 7: " before any of them (M15-T39).
 _DURATION_LABEL_RE: Final = re.compile(
-    r"(?:thoi han(?:\s+(?!thanh toan)[a-z]+){0,2}|thoi gian thuc hien)\s*:"
+    r"(?:dieu\s+\d{1,3}\s*[.:]\s*)?"
+    r"(?:thoi han(?:\s+(?!thanh toan)[a-z]+){0,2}|thoi gian thuc hien(?:\s+hop dong)?)\s*:"
 )
 _DURATION_VALUE_RE: Final = re.compile(
     r"\d{1,3}\s+(?:thang|nam|ngay)(?:\s+ke tu ngay\s+(?:ky|co hieu luc))?"

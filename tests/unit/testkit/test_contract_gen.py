@@ -291,9 +291,10 @@ def test_cli_writes_the_set_and_prints_the_count(
 ) -> None:
     code = main(["contracts", "--out", str(tmp_path / "set"), "--per-family", "1", "--scans", "1"])
     assert code == 0
-    # Tuning: 16 contract and 7 look-alike families; held out: 3 contract and 2 look-alike
-    # families. Each family gives a PDF, a Word file and one scan.
-    assert "generated 84 files (48 tuning, 9 held out, 27 look-alikes)" in capsys.readouterr().out
+    # Tuning: 17 contract and 7 look-alike families; held out: 3 contract and 2 look-alike
+    # families. Each family gives a PDF, a Word file and one scan. The bid family (M15-T39)
+    # adds one tuning contract family: 3 more files.
+    assert "generated 87 files (51 tuning, 9 held out, 27 look-alikes)" in capsys.readouterr().out
 
 
 def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

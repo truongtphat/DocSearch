@@ -54,6 +54,14 @@ def test_failed_check_digit_gives_a_doubt() -> None:
     assert [(item.value, item.doubts) for item in items] == [(code, (CHECK_DIGIT_FAILED,))]
 
 
+def test_label_followed_by_a_tab_still_gives_the_code() -> None:
+    code = _code(valid=True)
+    items = _codes(f"Mã số thuế\t: {code}\n")
+    assert [(item.value, item.doubts) for item in items] == [(code, ())]
+    items = _codes(f"MST\t{code}\n")
+    assert [(item.value, item.doubts) for item in items] == [(code, ())]
+
+
 def test_branch_code_and_spaced_code_are_canonical_values() -> None:
     code = _code(valid=True)
     branch = _codes(f"Tax code: {code}-001\n")

@@ -9,7 +9,8 @@ of such a party comes from a heading above the name, else a "gọi là Bên ..."
 role is "" and the doubts say so. Numbering and bullets are not part of a name. A label line is
 never a name, a blank form line is never a name, and a role already taken is not a new party.
 A name ends before its representative ("do bà ...", see ``party_name_end``); a cut name is never
-joined with the next line (M15-T38).
+joined with the next line (M15-T38). A bidder heading ("Nhà thầu (Bên bán): X") gives its party
+(M15-T39), and a name line that is the wrapped end of an address or bank line above it is no party.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ from docsearch.fields.finders.base import (
     page_lines_at,
     strip_span,
 )
+from docsearch.fields.finders.party_headings import bidder_letter
 from docsearch.fields.finders.party_lines import (
     GIVEN_ROLE_RE,
     KEY_LABEL_LINES,
@@ -39,6 +41,7 @@ from docsearch.fields.finders.party_lines import (
     read_name,
     role_heading,
     strip_numbering,
+    wraps_label_line,
 )
 from docsearch.fields.finders.party_name_end import joins_with_mark
 from docsearch.fields.matching import fold, starts_with_any
@@ -187,6 +190,8 @@ def _run_block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBloc
     name_line = lines[index - 1]
     if not is_name_line(name_line):
         return None
+    if index >= 2 and wraps_label_line(lines[index - 2], name_line):
+        return None
     found = read_name(page, name_line.start, name_line.end)
     if found is None:
         return None
@@ -235,9 +240,11 @@ def _letter(block: PartyBlock) -> str:
 
     A role keeps its letter when the heading names the descriptive role: "Bên B" and
     "Bên nhận thầu" are one party. A representative line ("Đại diện bên B:") is no new party.
+    A bidder heading keeps the letter in its bracket: "Chủ đầu tư (Bên A)" (M15-T39).
     """
-    match = _LETTER_RE.match(fold(block.raw.strip()))
-    return "" if match is None else match.group(1)
+    raw = block.raw.strip().partition("\n")[0]  # the heading line, without a name below it
+    match = _LETTER_RE.match(fold(raw))
+    return bidder_letter(raw) if match is None else match.group(1)
 
 
 def _unique(blocks: list[PartyBlock]) -> tuple[PartyBlock, ...]:

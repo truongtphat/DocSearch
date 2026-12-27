@@ -12,6 +12,14 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T39 Bidder and investor headings, labels with a tab, terms in article headings · v0.77.2
+- What: contracts that name their parties as "Nhà thầu (Bên bán):" or "Chủ đầu tư (Bên mua):" are read, tax codes are found when a tab stands before the colon, and "Thời gian thực hiện hợp đồng: 180 ngày" gives the duration. The wrapped end of an address or bank line is no longer taken for a party. Contracts and invoices already read are read again on the next update.
+- Files: `fields/finders/party_headings.py` (new, moved out of `party_lines.py`), `party_lines.py`, `parties.py`, `labels.py`, `contracts/period.py`, `fields/base.py` (rules version 7), tuning family `bid_supply`, tests.
+- Fixed in review: a signature line "Khách hàng (ký, ghi rõ họ tên):" became a party; the signer below a bare "BÊN A" became a third party marked sure (older than this task, also with "Bên A (Bên mua):").
+- Measurements (15 real contracts, which the rules were written from): Word 60 of 60 values right (38 before), text 18 of 18, scans 24 of 62 (17 before); sure values 83 of 83 right (63 of 65 before).
+- Found: a slow test of the tuning family `confidentiality` has failed since M15-T38; the daily check leaves slow tests out → new task M15-T41.
+- Decisions: D-127.
+
 ## 2026-12-27 · A clearer README
 - What: the README starts with one demo, a short table of what the app does and a new AI demo (a question, the clause found, an answer with its page). Both demos have the same size. Setup commands and the tool list are only in the docs.
 - Files: `README.md`, `docs/features.md`, `integrations/agents/mcp/README.md`, `docs/img/gui/readme-demo.gif`, `readme-mcp-demo.gif`, the screenshot skill (`mcp_demo_gif.py`, new `mcp_demo_draw.py`, `demo_gif.py`) and its tests.
