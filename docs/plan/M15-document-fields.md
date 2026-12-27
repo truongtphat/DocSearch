@@ -292,9 +292,10 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the cause is the readers' low priority while other programs use the whole processor, not a locked index; the test now counts pages taken after the indexer's end and catches a reader that goes on; first version: 15 of 15 runs, then one error in 3 busy runs (a second 5 s wait, fixed); final version: 5 of 5 busy and 3 of 3 normal runs; CHECK OK: 14164 tests before that last wait was raised, the affected part run again: OK
 
-- [ ] **M15-T16 · Real-document measurement and speed** _(blocked: waits for the owner's checked contract sheet)_
+- [ ] **M15-T16 · Real-document measurement and speed**
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
-  - **Depends on:** M15-T14, M15-T20
+  - **Depends on:** M15-T14, M15-T20, M15-T40
+  - **First measurement (2026-12-27, rules version 6, 15 real files, 14 different; truth filled in by an AI agent from the documents and confirmed by the owner):** sure precision 0.969 (63 of 65, target 0.95 met); all read values precision 0.709, recall 0.521; text 18 of 18 values right, Word 38 of 60, scans 17 of 62 with 30 wrong or not in the document; one of 15 is not a contract but was read as one. After M15-T39 and T40 these files are no longer unseen, so the later figures say less about other contracts.
   - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
   - **Result:** _–_
@@ -313,9 +314,23 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the showcase lease gives both company names alone or marked to check; no wrong sure name on the tuning families, recall not lower; held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** 2026-12-26 – both company names of the showcase lease are read alone and sure; no wrong sure party name on the tuning contracts; text recall 1.0 to 0.967 because the new wording made the set harder (one name lost to a line break, not read wrong), floor 0.95 kept; held-out and gate layouts not opened; D-124. Full check: 14185 tests, 6 failed while another project used the whole PC, all 6 passed when run again on the same code
 
+- [ ] **M15-T39 · Labels with a tab, bidder and investor headings, performance period**
+  - **Files:** `src/docsearch/fields/`, `src/docsearch_testkit/` (tuning contracts only), tests
+  - **Depends on:** –
+  - **Do:** three causes explain every value missed in the 6 real Word contracts (first measurement of M15-T16, 2026-12-27): a tab or spaces between a label and its colon hide the tax code; a party heading such as "Nhà thầu (Bên bán):" or "Chủ đầu tư (Bên mua):" is not known; "Thời gian thực hiện hợp đồng: 180 ngày" is not read as a duration. Read all three; the role is the "Bên ..." in the brackets. Add the wordings to a tuning family; raise the rules version. Trying the three on the real files gave 60 of 60 Word values right instead of 38, but on scans the heading alone made sure values worse (9 right and 2 wrong became 5 and 6): on scans a party found this way must not make a wrong value sure.
+  - **Done when:** the new wordings are read in text and Word tuning contracts; no wrong sure value on the tuning families, recall not lower; measured again on the real contracts by the orchestrator (counts only): Word at least 58 of 60 right, sure precision of all real files not lower than 0.969; held-out and gate layouts not opened; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T40 · Parties and headings of scanned contracts**
+  - **Files:** `src/docsearch/fields/`, `src/docsearch_testkit/` (tuning contracts only), tests
+  - **Depends on:** M15-T39
+  - **Do:** on the 7 real scans 17 values are right, 30 wrong or not in the document, 45 not right or missed (2026-12-27). Seen causes: the wrapped end of an address or of a bank branch is taken for a party name, and tax codes then go to the wrong party (the 2 wrong sure values); a long contract number is cut; titles and names lose accents; a contract guarantee letter is read as a contract; the date of the main contract or of an attached authorisation is taken. Fix what rules can fix; what stays doubtful is marked to check. The more careful OCR model was tried and does not help (13 right instead of 15 on the same 10 pages, 6.2 s a page instead of 3.4 s).
+  - **Done when:** no address or bank line becomes a party on the tuning scans; a guarantee letter is refused (tuning look-alike); measured again on the real contracts (counts only) with fewer wrong values and no wrong sure value; held-out and gate layouts not opened; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T38
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T40
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_

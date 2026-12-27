@@ -94,7 +94,7 @@ These block specific tasks. Tick when received.
 - [ ] A copy of real e-invoice XML files (with their PDFs) in a folder under `DOCSEARCH_REAL_DATA` – blocks the real-data part of M13-T13 (D-085)
 - [ ] Spot check of 20 real invoices against their PDFs (sheet prepared by M13-T13) – needed for the M13 gate (D-085)
 - [x] Confirm D-114 (M15: contracts before invoices, a switch in the Invoices tab, no line items) – blocks M15-T01 – done 2026-12-23
-- [ ] About 15 real contracts with their fields checked by hand (on a sheet made after M15-T08) – blocks M15-T16
+- [x] About 15 real contracts with their fields checked (sheet filled in by Claude from the documents, looked over and confirmed by the owner) – blocks M15-T16 – done 2026-12-27
 - [x] Confirm the M23 plan (full check every 5 minutes instead of 30 seconds while folder watching works; Python stays) – blocks M23-T01 – done 2026-12-27 (D-125)
 - [ ] Review of the Vietnamese cloud-warning text for AI agents (M12-T06, D-086)
 - [x] An MCP agent app (e.g. Claude Desktop or Claude Code) on the owner's PC to connect at the M12 gate (D-086) – done 2026-12-16 with Claude Code
