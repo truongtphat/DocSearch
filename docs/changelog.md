@@ -12,6 +12,11 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-27 · A clearer README
+- What: the README starts with one demo, a short table of what the app does and a new AI demo (a question, the clause found, an answer with its page). Both demos have the same size. Setup commands and the tool list are only in the docs.
+- Files: `README.md`, `docs/features.md`, `integrations/agents/mcp/README.md`, `docs/img/gui/readme-demo.gif`, `readme-mcp-demo.gif`, the screenshot skill (`mcp_demo_gif.py`, new `mcp_demo_draw.py`, `demo_gif.py`) and its tests.
+- Decisions: D-126.
+
 ## 2026-12-26 · M15-T38 Party names without the representative · v0.77.1
 - What: a line such as "Bên A: Công ty ..., do bà ..., Giám đốc, đại diện." gave a party name that took in the representative and was marked sure. The name now ends before the representative, also after a bracket or a dash, and in English ("represented by"). A name that still holds a comma, a semicolon or a slash is marked to check; the role and the tax code of the party are not lowered. Contracts and invoices already read are read again on the next update.
 - Files: `fields/finders/party_name_end.py` (new), `party_lines.py`, `parties.py`, `contracts/parties.py`, `fields/base.py` (rules version 6), tuning family `confidentiality`, the two Contracts pictures, tests.

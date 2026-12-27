@@ -18,7 +18,7 @@ developer setup it is named `docsearch` instead. The examples below use `docsear
 
 Either in the app, or in a terminal:
 
-- **App:** open **Settings → AI agents**, click **Turn on…**, read the warning and tick **I understand**.
+- **App:** open **Settings → Connected AI apps**, click **Turn on…**, read the warning and tick **I understand**.
 - **Terminal:** run `docsearch-cli mcp enable`, read the warning and type `yes`. IT scripts can use
   `docsearch-cli mcp enable --accept-warning` after they have shown the warning to the user.
 
@@ -79,7 +79,7 @@ Choose one of the two levels:
 | **Approve** (file details) | File names, folders, pages, dates, text source and OCR confidence. No document text. |
 | **Allow text…** (with document text) | The same, plus highlighted snippets and whole pages. You confirm a second warning first. |
 
-- **App:** in **Settings → AI agents**, select the app and click **Approve** or **Allow text…**.
+- **App:** in **Settings → Connected AI apps**, select the app and click **Approve** or **Allow text…**.
   The app shows a badge in the top bar while any app waits for approval.
 - **Terminal:** `docsearch-cli mcp approve "<name>"`, or `docsearch-cli mcp approve "<name>" --allow-text`
   for document text. `docsearch-cli mcp clients` lists the apps and their state.
@@ -94,10 +94,10 @@ security boundary.
 
 ## 5. Revoke, disable or change
 
-- **Revoke one app:** in **Settings → AI agents**, select it and click **Revoke**. Terminal:
+- **Revoke one app:** in **Settings → Connected AI apps**, select it and click **Revoke**. Terminal:
   `docsearch-cli mcp revoke "<name>"`. Revoking also removes its document text access. The change
   applies to the next call.
-- **Turn off all agent access:** in **Settings → AI agents**, click **Turn off**. Terminal:
+- **Turn off all agent access:** in **Settings → Connected AI apps**, click **Turn off**. Terminal:
   `docsearch-cli mcp disable`. The approvals are kept, so turning access on again does not ask
   for them again.
 - **Change an app's level:** approve it again with the other level.

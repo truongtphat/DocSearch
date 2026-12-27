@@ -26,6 +26,10 @@ The [README](../README.md) gives the short version. This page lists everything D
 
 ### Screenshots
 
+Search results grouped by file, with the matching page beside them:
+
+![Search tab with a PDF preview](img/gui/readme-search.png)
+
 A Word result, shown in its original layout with the matches highlighted:
 
 ![Search tab with a Word file preview](img/gui/readme-word-preview.png)

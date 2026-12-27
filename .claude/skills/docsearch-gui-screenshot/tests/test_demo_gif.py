@@ -34,6 +34,14 @@ def test_scaled_never_enlarges() -> None:
     assert demo_gif.scaled(Image.new("RGB", (400, 300)), 960).size == (400, 300)
 
 
+def test_bordered_changes_only_the_edge() -> None:
+    image = Image.new("RGB", (40, 20), "white")
+    result = demo_gif.bordered(image)
+    assert result.size == image.size
+    assert result.getpixel((0, 0)) == result.getpixel((39, 19)) == demo_gif.BORDER
+    assert result.getpixel((1, 1)) == image.getpixel((0, 0)) == (255, 255, 255)
+
+
 def test_write_gif_writes_every_frame_with_its_duration(tmp_path: Path) -> None:
     frames = [
         demo_gif.Frame(Image.new("RGB", (40, 20), colour), ms)

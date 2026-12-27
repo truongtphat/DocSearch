@@ -1,4 +1,4 @@
-"""Tests for the README MCP demo GIF recorder: helpers, frames, one end-to-end run."""
+"""Tests for the README AI demo GIF recorder: helpers, frames, one end-to-end run."""
 
 from __future__ import annotations
 
@@ -6,63 +6,51 @@ import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PIL import Image, ImageSequence
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
-import mcp_demo_gif as demo  # noqa: E402 - the harness lives in ../scripts, not in a package
+import mcp_demo_draw as draw  # noqa: E402 - the harness lives in ../scripts, not in a package
+import mcp_demo_gif as demo  # noqa: E402
+
+from docsearch.common.errors import DocSearchError  # noqa: E402
 
 pytestmark = pytest.mark.gui
 
-SEARCH = {
-    "total": 4,
-    "hits": [
-        {"file_name": "a.pdf", "folder": "x", "page": 2},
-        {"file_name": "b.docx", "folder": "y", "page": 1},
-        {"file_name": "a.pdf", "folder": "x", "page": 1},
-        {"file_name": "a.pdf", "folder": "x", "page": 4},
-    ],
-}
-STATUS = {"files_by_state": {"complete": 3, "ocr_pending": 1}, "pages": 9}
+CLAUSE = "Nếu chậm thanh toán quá 15 ngày, chịu lãi 0,05% mỗi ngày."
 
 
-@pytest.mark.parametrize(
-    ("pages", "text"),
-    [([1], "page 1"), ([3, 1, 2], "pages 1-3"), ([5, 1, 2], "pages 1-2, 5"), ([2, 2], "page 2")],
-)
-def test_page_ranges(pages: list[int], text: str) -> None:
-    assert demo.page_ranges(pages) == text
+def _search(clause: str = CLAUSE) -> dict[str, Any]:
+    text = f"Trả đúng hạn. {clause} Điều 5."
+    start = text.index(clause) + 4
+    snippet = {"text": text, "highlights": [[start, start + 5]]}
+    hit = {"file_name": "a.pdf", "folder": "x", "page": 2, "snippet": snippet}
+    return {"total": 1, "hits": [hit]}
 
 
-def test_files_keep_rank_order_and_group_pages() -> None:
-    assert demo.files_of(SEARCH["hits"]) == [  # type: ignore[arg-type]
-        ("a.pdf", "x", "pages 1-2, 4"),
-        ("b.docx", "y", "page 1"),
-    ]
+@pytest.mark.parametrize(("start", "sentence"), [(0, "One two."), (9, "Three four."), (21, "Five")])
+def test_quoted_sentence_is_the_one_with_the_highlight(start: int, sentence: str) -> None:
+    snippet = {"text": "One two. Three four. Five", "highlights": [[start, start + 1]]}
+    assert demo.quoted_sentence(snippet) == sentence
 
 
-def test_answer_uses_only_the_replies() -> None:
-    text = demo.answer_text(SEARCH, STATUS)
-    assert text.startswith("I found 4 matching pages.")
-    assert "a.pdf (pages 1-2, 4); b.docx (page 1)" in text
-    assert "1 scanned file is still waiting for OCR" in text
+def test_chat_text_takes_file_page_and_quote_from_the_reply() -> None:
+    text = demo.chat_text(_search())
+    assert (text.file_name, text.place, text.quote) == ("a.pdf", "x · page 2", CLAUSE)
+    assert text.source == "Source: a.pdf, page 2"
 
 
-def test_answer_without_ocr_backlog_says_nothing_about_ocr() -> None:
-    status = {"files_by_state": {"complete": 3, "ocr_pending": 0}, "pages": 9}
-    assert "OCR" not in demo.answer_text(SEARCH, status)
+def test_an_answer_the_quote_does_not_support_is_refused() -> None:
+    with pytest.raises(DocSearchError, match="does not support"):
+        demo.chat_text(_search("Nếu chậm thanh toán thì báo trước."))
 
 
-def test_wrap_breaks_at_spaces() -> None:
-    assert demo.wrap("one two three four", 9) == ["one two", "three", "four"]
-    assert demo.wrap("", 9) == []
-
-
-def test_frames_have_the_window_size_and_end_with_a_long_hold() -> None:
-    frames = demo.build_frames(SEARCH, STATUS, demo.Canvas())
-    assert {f.image.size for f in frames} == {(demo.WIDTH, demo.HEIGHT)}
+def test_frames_have_the_size_of_the_other_demo_and_end_with_a_long_hold() -> None:
+    frames = demo.build_frames(demo.chat_text(_search()))
+    assert {f.image.size for f in frames} == {(1200, 675)}
     assert frames[-1].ms == demo.END_MS
 
 
@@ -83,6 +71,6 @@ def test_end_to_end_writes_a_gif_and_removes_the_work_folder(
     assert done.returncode == 0, done.stderr
     with Image.open(out) as gif:
         assert sum(1 for _ in ImageSequence.Iterator(gif)) >= 10
-        assert gif.size == (demo.WIDTH, demo.HEIGHT)
+        assert gif.size == (draw.WIDTH, draw.HEIGHT)
     assert list(work_parent.iterdir()) == []
     assert done.stdout.startswith("OK mcp.gif ")

@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import gui_shots as shots
@@ -41,6 +41,7 @@ START_MS = 1000  # the first frame
 TYPE_MS = 130  # each typed letter
 RESULTS_MS = 1800
 PREVIEW_MS = 2800
+BORDER = (203, 213, 225)  # so a white window has an edge on a white page
 EXIT_USAGE = 2
 
 
@@ -63,6 +64,14 @@ def scaled(image: Image.Image, width: int) -> Image.Image:
         return image
     height = round(image.height * width / image.width)
     return image.resize((width, height), Image.Resampling.LANCZOS)
+
+
+def bordered(image: Image.Image) -> Image.Image:
+    """``image`` with a thin border drawn over its outermost pixels."""
+    result = image.copy()
+    box = (0, 0, image.width - 1, image.height - 1)
+    ImageDraw.Draw(result).rectangle(box, outline=BORDER, width=1)
+    return result
 
 
 def _codes(image: Image.Image) -> np.ndarray:
@@ -167,7 +176,7 @@ def play(stage: Stage, width: int) -> list[Frame]:
         stage.select(name)
         shoot(PREVIEW_MS)
     # Scaled at the end: between two letters it would take long enough for a search to start.
-    return [Frame(scaled(f.image, width), f.ms) for f in frames]
+    return [Frame(bordered(scaled(f.image, width)), f.ms) for f in frames]
 
 
 def main(argv: Sequence[str] | None = None) -> int:

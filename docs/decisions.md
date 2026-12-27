@@ -1033,3 +1033,13 @@ Template:
   - The rest between full passes is 5 minutes while watching works and every source folder is attached; otherwise it stays 30 seconds.
   - Python stays. Rejected: a rewrite in Rust (the memory is in page images, Tesseract, MuPDF and Qt, which stay the same).
 - **Consequences:** a change that Windows does not report to the watcher can be noticed up to 5 minutes later. Using one OCR worker when memory is low is not part of this decision.
+
+## D-126 · The README shows two demos of one size; setup steps live in the docs
+- **Date:** 2026-12-27 · **Status:** Accepted (owner: the README looks bad, the pictures differ in width, it is unclear what the app does; show AI use as a GIF and move the flow to the docs).
+- **Context:** the first screen was a picture and a GIF of the same search, the features were a long list, and the AI part was a terminal, five commands and a tool table.
+- **Decision:**
+  - README order: name and links, search demo, a short "What it does" table, AI demo, three steps to start, privacy, status, links. This changes the layout of D-095, not its aim.
+  - Both GIFs are 1200x675 with a thin border and are shown at full width. The still search picture moves to `docs/features.md`.
+  - The agent commands and the tool table are only in `integrations/agents/mcp/README.md` and `docs/agent-tools.md`; the command line example is only in `docs/features.md`.
+  - `readme-mcp-demo.gif` shows a question, a real `search_documents` reply and an answer. The chat window is drawn and the answer is written in the script, since no AI model is called; the GIF says so, and the recorder stops when the quoted sentence no longer holds the answer's facts. It uses text access, which the README says is off by default.
+- **Consequences:** `mcp_demo_gif.py` rewritten, drawing in the new `mcp_demo_draw.py`.
