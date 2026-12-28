@@ -328,7 +328,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** no address or bank line becomes a party on the tuning scans; a guarantee letter is refused (tuning look-alike); measured again on the real contracts (counts only) with fewer wrong values and no wrong sure value; held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – damaged contract scans are read: joined role words, split contract numbers, lost accents of fixed phrases, a tax code at the top of the next page, all marked to check; the signing date is the one after "Hôm nay"; a guarantee letter is no contract. Real contracts, the files the rules were written from (counts only): scans 57 of 62 right (24 before) with 2 wrong, both to check; text 18 of 18, Word 60 of 60, sure values 91 of 91 right. Slow tuning tests: all pass but confidentiality (T41). Review fixed eight defects directly, no fix round; D-128. CHECK OK: 14315 tests
 
-- [ ] **M15-T41 · A role in brackets that wraps onto the next line**
+- [ ] **M15-T41 · A role in brackets that wraps onto the next line** _(in progress)_
   - **Files:** `src/docsearch/fields/finders/`, tests
   - **Depends on:** M15-T39
   - **Do:** the slow tuning test of the family `confidentiality` has failed since M15-T38 (text recall 0.667, floor 0.80): the line "<name>, do ông ..., Giám đốc, đại diện (sau đây gọi là "Bên B")" wraps before or inside the bracket, and the party is missed. Read a bracket that ends on the next line. The daily check leaves slow tests out, so a task that changes reading rules must also run `tests/accuracy/test_contract_fields.py`; write that into the review checklist.
