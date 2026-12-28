@@ -349,11 +349,18 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every contract prints what a contract must have, with a test; the tuning documents are byte-identical; the orchestrator has not seen the new layouts; the new held-out set is measured once (counts only); `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – 6 new unseen contracts and 2 look-alikes, written without knowing the rules; all 5 gate contracts lacked something a signed contract has and were replaced; the old unseen ones are tuning contracts, not learned yet. The truth of 105 party roles was brought to the convention of the tuning contracts. New unseen set, rules version 9: 35 of 42 recognised, look-alikes refused, text and Word recall 0.476, sure 89 of 114 right (0.781), scans recall 0.427; the gate set was not measured. New task M15-T46; D-130. CHECK OK: 14486 tests
 
-- [ ] **M15-T44 · Wider reading rules for contracts**
-  - **Files:** `src/docsearch/fields/`, tests
+- [ ] **M15-T44 · Wider reading rules for contracts: header and parties** _(in progress)_
+  - **Files:** `src/docsearch/fields/contracts/`, `src/docsearch/fields/finders/`, tests
   - **Depends on:** M15-T43, M15-T46
-  - **Do:** at the first gate measurement only 11 of 21 unseen contracts were recognised, recall was 0.21 and 3 of 26 sure values were wrong. Widen recognition, headings and labels on the layouts moved to the tuning set, sure values first: a wrong value must not be sure.
-  - **Done when:** the gate targets hold on the tuning set; the new held-out set is measured once afterwards and reported; no wrong sure value; look-alikes refused; the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
+  - **Do:** at the first gate measurement only 11 of 21 unseen contracts were recognised, recall was 0.21 and 3 of 26 sure values were wrong. On the 23 tuning contracts not learned yet the rules of version 9 give recall 0.496 and 53 of 343 sure values wrong, close to the unseen set. Widen recognition, number, signing date, and the role, name and tax code of the parties, sure values first: a wrong value must not be sure. Split in two on 2026-12-28; the values, payment terms and periods are M15-T47.
+  - **Done when:** on every tuning contract, learned or not, these fields have sure precision ≥ 0.98 and recall ≥ 0.95; look-alikes refused; the learned families and the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T47 · Wider reading rules for contracts: value, payment terms and period**
+  - **Files:** `src/docsearch/fields/contracts/`, tests, `src/docsearch_testkit/contract_gen.py`
+  - **Depends on:** M15-T44
+  - **Do:** 36 of the 53 wrong sure values are payment terms that take in the lines around them. Read the payment sentence alone, the value of a table or of a named sum, durations in words and digits and those until the duties are done, and dates in any usual form. Empty `NOT_LEARNED_YET`.
+  - **Done when:** the gate targets hold on the whole tuning set; the held-out set is measured once afterwards and reported; no wrong sure value; look-alikes refused; the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
   - **Result:** _–_
 
 - [x] **M15-T46 · Realistic tuning contracts**
@@ -372,7 +379,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T46
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T47
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **First measurement (2026-12-28, rules version 9, held-out layouts, counts only): not passed.** Contracts: 11 of 21 recognised, look-alikes 0 of 14 read; text and Word each precision 0.897, recall 0.211, sure 23 of 26 right (0.885); scans precision 0.571, recall 0.098, no sure value. Targets: sure 0.98, recall 0.85. Invoices: 24 of 24 recognised, look-alikes 0 of 8 read; text precision 1.000 and recall 0.909 (targets 0.99, 0.97); scans recall 0.779 (target 0.90), sure 42 of 42 right. The gate set was not opened, as it can be measured only once. Fix tasks: M15-T43 to M15-T45; the targets stay.
