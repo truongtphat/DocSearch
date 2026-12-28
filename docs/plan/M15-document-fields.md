@@ -292,7 +292,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the cause is the readers' low priority while other programs use the whole processor, not a locked index; the test now counts pages taken after the indexer's end and catches a reader that goes on; first version: 15 of 15 runs, then one error in 3 busy runs (a second 5 s wait, fixed); final version: 5 of 5 busy and 3 of 3 normal runs; CHECK OK: 14164 tests before that last wait was raised, the affected part run again: OK
 
-- [ ] **M15-T16 · Real-document measurement and speed**
+- [ ] **M15-T16 · Real-document measurement and speed** _(in progress)_
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
   - **Depends on:** M15-T14, M15-T20, M15-T40, M15-T41
   - **First measurement (2026-12-27, rules version 6, 15 real files, 14 different; truth filled in by an AI agent from the documents and confirmed by the owner):** sure precision 0.969 (63 of 65, target 0.95 met); all read values precision 0.709, recall 0.521; text 18 of 18 values right, Word 38 of 60, scans 17 of 62 with 30 wrong or not in the document; one of 15 is not a contract but was read as one. After M15-T39 and T40 these files are no longer unseen, so the later figures say less about other contracts.
