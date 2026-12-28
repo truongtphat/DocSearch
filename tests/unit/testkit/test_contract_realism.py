@@ -26,8 +26,10 @@ from docsearch_testkit.contract_gen import (
     generate_contracts,
 )
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_parts import NATIONAL_HEADER, Draft, DraftField, Family
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import (
     PARTY_NAME,
     PARTY_ROLE,
@@ -38,7 +40,7 @@ from docsearch_testkit.field_truth import (
 )
 from docsearch_testkit.look_alikes import (
     GUARANTEE_LOOK_ALIKES,
-    HELD_OUT_LOOK_ALIKES,
+    SECOND_LOOK_ALIKES,
     TUNING_LOOK_ALIKES,
 )
 
@@ -50,13 +52,14 @@ MIN_LINES = 15
 MAX_LINES = 40
 LOOK_ALIKE_FAMILIES: tuple[Family, ...] = (
     *TUNING_LOOK_ALIKES,
+    *SECOND_LOOK_ALIKES,
     *HELD_OUT_LOOK_ALIKES,
     *WIDE_LOOK_ALIKES,
     *GUARANTEE_LOOK_ALIKES,
 )
-TUNING_FAMILIES: tuple[Family, ...] = (*TUNING_CONTRACTS, *WIDE_CONTRACTS)
+TUNING_FAMILIES: tuple[Family, ...] = (*TUNING_CONTRACTS, *SECOND_CONTRACTS, *WIDE_CONTRACTS)
 CONTRACT_FAMILIES: dict[str, Family] = {
-    family.name: family for family in (*TUNING_CONTRACTS, *HELD_OUT_CONTRACTS)
+    family.name: family for family in (*TUNING_CONTRACTS, *SECOND_CONTRACTS, *HELD_OUT_CONTRACTS)
 }
 
 
@@ -197,12 +200,12 @@ def test_three_look_alikes_and_one_held_out_contract_carry_the_national_header()
         if _draft(family).paragraphs[: len(NATIONAL_HEADER)] == NATIONAL_HEADER
     ]
     assert len(with_header) >= 3
-    held_out_contracts = [
+    held_out_contracts = {
         family.name
         for family in HELD_OUT_CONTRACTS
         if _draft(family).paragraphs[: len(NATIONAL_HEADER)] == NATIONAL_HEADER
-    ]
-    assert held_out_contracts == ["freight"]
+    }
+    assert held_out_contracts == {"framework_supply", "software_development", "machine_rental"}
 
 
 def test_look_alike_scans_exist_and_carry_no_fields(scanned_set: ContractSet) -> None:
@@ -231,6 +234,7 @@ def test_scans_per_family_counts_look_alikes_too(scanned_set: ContractSet) -> No
     assert tuning == (
         len(TUNING_FAMILIES)
         + len(TUNING_LOOK_ALIKES)
+        + len(SECOND_LOOK_ALIKES)
         + len(WIDE_LOOK_ALIKES)
         + len(GUARANTEE_LOOK_ALIKES)
     )

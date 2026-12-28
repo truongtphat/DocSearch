@@ -259,13 +259,17 @@ def party_block(
     index: int,
     tax_first: bool = False,
     representative: str | None = None,
+    truth_role: str | None = None,
 ) -> None:
     """A party written as a block: role heading, name, then tax code and address on own lines.
 
     The name is its own paragraph below the heading; the tax code and the address are separate
     paragraphs, in the order ``tax_first`` says. A ``\\n`` in ``name`` is a hard break.
+    ``truth_role`` is the passage the role field records when it differs from the heading
+    (the party letter in brackets is left out, e.g. ``BÊN BÁN`` for ``BÊN BÁN (Bên A)``).
     """
-    builder.line(f"{role}:", text_field(PARTY_ROLE, role, index))
+    passage = role if truth_role is None else truth_role
+    builder.line(f"{role}:", text_field(PARTY_ROLE, passage, index))
     builder.line(name, text_field(PARTY_NAME, name, index))
     tax_line = f"Mã số thuế: {tax}"
     address_line = f"Địa chỉ: {address}"
@@ -277,3 +281,13 @@ def party_block(
         builder.line(tax_line, text_field(PARTY_TAX_CODE, tax, index))
     if representative is not None:
         builder.line(f"Đại diện: {representative}. Chức vụ: Giám đốc.")
+
+
+def signature_block(builder: DraftBuilder, roles: Sequence[str], note: str) -> None:
+    """Signature lines at the end of a contract: one paragraph per party, a line to sign on.
+
+    ``roles`` are the headings over the signatures, e.g. ``ĐẠI DIỆN BÊN A``; ``note`` is the
+    text under each heading (``(Ký và ghi rõ họ tên)`` or its English form).
+    """
+    for role in roles:
+        builder.line(f"{role}\n{note}")

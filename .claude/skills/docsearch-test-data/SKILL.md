@@ -44,20 +44,21 @@ Note new profiles, edge cases or query categories in the changelog entry of the 
 - Values: `einvoice_build.assemble` computes totals (a discount line nets its VAT rate's base before VAT; total = subtotal + VAT); tax codes are valid only in the output folder. Amounts in words: `vi_number_speller.spell`.
 - Byte-identical per seed (`pdf_bytes.py` fixes PDF dates and drops the trailer ID). Tests: `tests/unit/testkit/test_einvoice_gen.py` (reader and rules live in `einvoice_probe.py`).
 
-## Contracts and look-alikes (M15-T02)
+## Contracts and look-alikes (M15-T02, M15-T43)
 - `python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]` writes PDF, Word and scans under `tuning/` and `held_out/`, each with `<name>.fields.json` (`field_truth.py`).
-- **Never read or name the held-out families when writing rules** (`contract_held_out*.py`; guard: `test_held_out_guard.py`). New field names go in `field_truth.FIELD_KINDS` first. Realism rules: `test_contract_realism.py`.
+- **Never read or name held-out families when writing rules** (`contract_held_out*.py`; guard: `test_held_out_guard.py`). Field names: `field_truth.FIELD_KINDS` first. Realism: `test_contract_realism.py`; held-out and gate parts: `test_contract_held_out.py`.
+- `contract_gen.NOT_LEARNED_YET` lists families the reader has not learned; M15-T44 empties it.
 
 ## Invoices (M15-T19)
 - `python -m docsearch_testkit invoice-pdfs --out DIR [--seed 19] [--per-family 3] [--scans 1]` writes text PDFs and scans under `tuning/`, `held_out/` (`--gate`: `gate/` only), each with `<name>.fields.json`, and `invoice_set.json`.
-- Values come from `einvoice_build` (names, items, `assemble`, words); company tax codes fail the checksum on purpose (`invoice_content.failing_tax_code`).
+- Values come from `einvoice_build`; company tax codes fail the checksum on purpose (`invoice_content.failing_tax_code`).
 - `invoice_page.PageBuilder` refuses a field whose passage is not in its text, text outside the margins and overlapping texts. Held-out and gate layouts (`invoice_held_out*.py`, `invoice_gate*.py`) are never read when writing rules (guard: `test_held_out_guard.py`).
 - `invoice_gen.NOT_LEARNED_YET` lists the families the reader has not learned yet (M15-T30 empties it); `NOT_LIKE_REAL` the unrealistic ones; `NOT_COUNTED` both, which the target tests use.
-- Checks of a drawn document: `tests/unit/testkit/invoice_probe.py`; feature predicates: `invoice_features.py`. Scans are made with `scan_copy.make_scan`, shared with the contract set.
+- Checks of a drawn document: `tests/unit/testkit/invoice_probe.py`; predicates: `invoice_features.py`. Scans: `scan_copy.make_scan`.
 
 ## Realistic tuning invoices (M15-T32)
 - Twelve `real_*` families (`invoice_layouts_real*.py`) and three look-alikes (`invoice_look_alikes_real.py`), listed in `invoice_real_families.py` with feature tags (`REAL_TAGS`).
-- Shared blocks: `invoice_real_blocks.py`, `invoice_real_tables.py` (item table, totals), `invoice_real_parts.py` (grid, labels, dates).
+- Shared blocks: `invoice_real_blocks.py`, `invoice_real_tables.py`, `invoice_real_parts.py`.
 - Predicates: `invoice_features_real*.py`; contents and label order: `invoice_real_checks.py`; tests: `test_invoice_real_layouts.py`.
-- Each tag is in two or more families and shown on every draw; no value stands before its label; texts on one line keep a 3 pt gap.
+- Each tag is in two or more families and shown on every draw; a value never stands before its label.
 - Only names that do not fit wrap (no field on the second line). Field keys are unique per document.

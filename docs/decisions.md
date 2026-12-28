@@ -1075,3 +1075,13 @@ Template:
   - Real invoices without XML are not measured, as no real invoice PDFs with their XML were supplied.
   - Speed budgets are measured with nothing else running. On a busy PC the contract list of 50,000 records took up to 0.24 s with other programs running.
 - **Consequences:** new real contracts, checked before the rules see them, are needed for a fresh figure.
+
+## D-130 · Unseen contracts must look real before they judge the reader
+- **Date:** 2026-12-28 · **Status:** Accepted (owner chose to go on with the fix tasks; details by the orchestrator). Extends D-115, D-120.
+- **Context:** the first gate measurement of contracts gave recall 0.211 and sure precision 0.885 on layouts that lacked signature blocks and, in part, numbered articles.
+- **Decision:**
+  - The held-out and gate contracts were written again by an agent that had not read the reading rules, with the contents a signed contract has. The targets of the gate do not change.
+  - Their truth follows the conventions of the tuning contracts: the role is the descriptive one without the party letter; payment terms are one sentence without its label.
+  - On the new set recall is 0.476 and sure precision 0.781. The second figure is worse than on the old set: long contracts give the rules more chances to be wrong. "Sure" on a contract layout DocSearch has not met is not reliable yet, so M15 stays open.
+  - Before the rules are widened (M15-T44), realistic tuning contracts are written by an agent that has seen neither the rules nor the unseen set (M15-T46). Rules are written from those only.
+- **Consequences:** the new held-out set has been measured twice with the same rules, the second time after its truth was corrected. It is used once more after M15-T44.

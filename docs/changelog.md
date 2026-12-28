@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T43 Realistic unseen contracts
+- What: test data only. Six new unseen contracts and two look-alikes, written without knowing the reading rules; the old unseen ones are tuning contracts now. All five gate contracts lacked something a signed contract has (signatures, articles, a representative) and were replaced.
+- Files: `docsearch_testkit/contract_held_out*.py`, `contract_gate*.py`, `contract_tuning_second.py`, `contract_tuning_loan.py`, `contract_gen.py` (`NOT_LEARNED_YET`), tests, skill `docsearch-test-data`.
+- Fixed in review: the truth of 105 party roles followed another convention than the tuning contracts; clauses that did not fit their heading; tests that read every tuning contract leave out the families not learned yet.
+- Measurements (rules version 9, counts only): 35 of 42 unseen contracts recognised, look-alikes 0 of 14 read; text and Word recall 0.476, sure 89 of 114 right (0.781); scans recall 0.427, sure 4 of 4. The gate set was not measured.
+- Decisions: D-130.
+
 ## 2026-12-28 · M15-T16 Contracts measured on real documents, and for speed
 - What: one command scores the reader on the owner's checked contracts and prints counts only; another measures the contract list and the reading of fields. No change to the app.
 - Files: `tests/accuracy/test_real_contracts.py` (new), `docs/dev-guide.md`.

@@ -30,8 +30,10 @@ from docsearch_testkit.__main__ import main
 from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_gen import ContractFile, ContractSet, generate_contracts
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_parts import CLAUSES, CLOSING, NATIONAL_HEADER, Family
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import (
     APPENDIX_OF,
     CONTRACT_VALUE,
@@ -45,7 +47,7 @@ from docsearch_testkit.field_truth import (
     Split,
     read_fields,
 )
-from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import SECOND_LOOK_ALIKES, TUNING_LOOK_ALIKES
 
 PER_FAMILY: Final = 2
 SEED: Final = 15
@@ -283,13 +285,14 @@ def test_families_carry_their_shape(gate_set: ContractSet) -> None:
         assert DURATION in _names(truth) and END_DATE not in _names(truth)
         assert all(field.raw.isascii() for field in truth.fields if field.name == PAYMENT_TERMS)
     for truth in by_family["gt_subcontract"]:
-        assert START_DATE in _names(truth) and END_DATE not in _names(truth)
+        assert START_DATE in _names(truth) and END_DATE in _names(truth)
         assert CONTRACT_VALUE in _names(truth)
     for truth in by_family["gt_partnership"]:
         assert CONTRACT_VALUE not in _names(truth) and END_DATE not in _names(truth)
     for truth in by_family["gt_amendment"]:
         assert APPENDIX_OF in _names(truth)
-        assert not any(f.name == PARTY_TAX_CODE and f.index == 1 for f in truth.fields)
+        # M15-T43: both parties are companies with a tax code (no person without one).
+        assert any(f.name == PARTY_TAX_CODE and f.index == 1 for f in truth.fields)
 
 
 def _segments(text: str) -> set[str]:
@@ -322,7 +325,14 @@ def _family_sentences(families: tuple[Family, ...]) -> dict[str, set[str]]:
 def test_no_long_sentence_is_shared_with_tuning_or_held_out() -> None:
     others: set[str] = set()
     for sentences in _family_sentences(
-        (*TUNING_CONTRACTS, *HELD_OUT_CONTRACTS, *TUNING_LOOK_ALIKES, *HELD_OUT_LOOK_ALIKES)
+        (
+            *TUNING_CONTRACTS,
+            *SECOND_CONTRACTS,
+            *HELD_OUT_CONTRACTS,
+            *TUNING_LOOK_ALIKES,
+            *SECOND_LOOK_ALIKES,
+            *HELD_OUT_LOOK_ALIKES,
+        )
     ).values():
         others |= sentences
     exempt = _segments("\n".join((*NATIONAL_HEADER, *CLAUSES, CLOSING)))

@@ -1,43 +1,50 @@
-"""Held-out families of the synthetic contracts (M15-T02): used only to measure, never to tune.
+"""Held-out contracts of the synthetic set (M15-T43): used only to measure, never to tune.
 
-Rules and tests of product code must not name this module or these families (guard test
-``tests/unit/testkit/test_held_out_guard.py``). Labels here are not used by the tuning families:
-at least three field labels per family are new. Traps marked in the plan are present here:
-other amounts (loan), other dates (freight legal basis, loan ID card), a duration instead of an
-end date (freight), and a law number that looks like a contract number (freight).
+Rules and tests of product code must not name these modules or families (guard test
+``tests/unit/testkit/test_held_out_guard.py``). The families of this module and of
+``contract_held_out_more`` and ``contract_held_out_last`` are written from general knowledge of
+Vietnamese contracts; their shared text is in ``contract_held_out_text``.
 """
 
 from __future__ import annotations
 
 import random
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal
 from typing import Final
 
 from docsearch_testkit import corpus
-from docsearch_testkit.contract_held_out_loan import loan
+from docsearch_testkit.contract_held_out_last import LAST_CONTRACTS
+from docsearch_testkit.contract_held_out_more import MORE_CONTRACTS
+from docsearch_testkit.contract_held_out_text import (
+    GENERAL_TOPICS,
+    VI_CLOSING,
+    VI_NOTE,
+    pick_topics,
+)
 from docsearch_testkit.contract_parts import (
     CONTRACT,
     CONTRACT_YEARS,
     Draft,
     DraftBuilder,
     Family,
-    add_clauses,
+    add_article,
     add_national_header,
     contract_number,
     date_field,
     party_block,
     random_date,
     random_vnd,
+    signature_block,
     text_field,
-    usd_text,
     value_field,
     vnd_text,
-    words_usd,
+    words_vnd,
     written_date,
     year_end,
 )
 from docsearch_testkit.field_truth import (
+    APPENDIX_OF,
     CONTRACT_NUMBER,
     CONTRACT_VALUE,
     CURRENCY,
@@ -54,135 +61,194 @@ from docsearch_testkit.field_truth import (
 )
 
 HELD_OUT: Final = Split.HELD_OUT
-LAW_TEXT: Final = "Luật số 91/2015/QH13"
-TRANSPORT_PAYMENT: Final = (
-    "Bên gửi hàng trả đủ cước trong vòng 10 ngày sau khi nhận đủ chứng từ giao nhận hợp lệ."
+FRAMEWORK_BASIS: Final = (
+    "Căn cứ Bộ luật Dân sự số 91/2015/QH13 ngày 24 tháng 11 năm 2015, Luật Thương mại số "
+    "36/2005/QH11 ngày 14 tháng 6 năm 2005 và nhu cầu mua vật tư thường xuyên của bên A, hai bên "
+    "thỏa thuận ký hợp đồng khung với các nội dung sau đây."
 )
-BILINGUAL_PAYMENT: Final = (
-    "Party B shall pay the fee within thirty (30) days after receiving a valid invoice."
+FRAMEWORK_PAYMENT: Final = (
+    "Bên B thanh toán cho từng đơn hàng trong vòng 30 ngày kể từ ngày nhận đủ hàng và hóa đơn giá "
+    "trị gia tăng hợp lệ."
 )
-LOAN_PAYMENT: Final = (
-    "Bên vay trả nợ gốc và lãi theo từng kỳ, đúng ngày đã thỏa thuận trong lịch trả nợ."
+APPENDIX_PAYMENT: Final = (
+    "Bên B thanh toán hằng quý, trong vòng mười lăm ngày kể từ ngày nhận biên bản xác nhận khối "
+    "lượng bảo trì có chữ ký của hai bên."
 )
-ENGLISH_CLAUSES: Final[tuple[str, ...]] = (
-    "1. Scope: Party A shall maintain the equipment listed in Appendix 1 at the sites agreed "
-    "in writing.",
-    "2. Response: Party A shall attend a reported fault within one working day of the report.",
-    "3. Records: Party A shall keep a written log of each visit and give a copy to Party B.",
-    "4. Access: Party B shall give Party A safe access to the equipment during working hours.",
-    "5. Warranty: spare parts fitted by Party A carry the warranty stated in Appendix 2.",
-    "6. Confidentiality: each party keeps the other party's technical data confidential.",
+APPENDIX_ITEMS: Final[tuple[str, ...]] = (
+    "Bảo trì định kỳ hệ thống điện",
+    "Kiểm tra và hiệu chỉnh thiết bị đo",
+    "Vệ sinh và bôi trơn dây chuyền",
+    "Thay thế vật tư hao mòn theo định mức",
 )
+PROVIDER_ROLE: Final = "BÊN A (BÊN CUNG CẤP DỊCH VỤ)"
+CLIENT_ROLE: Final = "BÊN B (KHÁCH HÀNG)"
 
 
-def freight(rng: random.Random) -> Draft:
-    """Road freight. Traps: a law number and a legal-basis date; duration without end date."""
-    b = DraftBuilder("freight", HELD_OUT, CONTRACT)
+def framework_supply(rng: random.Random) -> Draft:
+    """Framework contract for supplies: a national header, a long legal basis, a value estimate."""
+    b = DraftBuilder("framework_supply", HELD_OUT, CONTRACT)
     add_national_header(b)
-    title = "HỢP ĐỒNG VẬN CHUYỂN HÀNG HÓA ĐƯỜNG BỘ"
+    title = "HỢP ĐỒNG KHUNG MUA BÁN VẬT TƯ"
     b.line(title, text_field(TITLE, title))
     signed = random_date(rng, CONTRACT_YEARS)
-    number = contract_number(rng, signed.year, "VTHD-TV")
-    b.line(f"Mã hợp đồng vận tải: {number}", text_field(CONTRACT_NUMBER, number))
-    licence_date = written_date(random_date(rng, (2019, 2020)), long_form=False)
+    number = contract_number(rng, signed.year, "HĐK-VT")
+    b.line(f"Số: {number}", text_field(CONTRACT_NUMBER, number))
+    place = written_date(signed, long_form=False)
+    b.line(f"Lập tại Thành phố Ví Dụ, ngày {place.text}.", date_field(SIGNING_DATE, place))
+    b.line(FRAMEWORK_BASIS)
+    _framework_parties(b, rng)
+    add_article(b, 1, "Đối tượng và cách đặt hàng")
     b.line(
-        f"Căn cứ {LAW_TEXT} và giấy phép kinh doanh vận tải bằng xe ô tô được cấp ngày "
-        f"{licence_date.text}, các bên ký kết hợp đồng này."
+        "Bên A bán và bên B mua các loại vật tư theo danh mục và đơn giá ghi trong từng đơn đặt "
+        "hàng; mỗi đơn có số thứ tự riêng và là một phần không tách rời của hợp đồng này."
     )
-    signed_text = written_date(signed, long_form=True)
+    add_article(b, 2, "Giá trị ước tính và thời hạn")
+    _framework_value(b, rng)
+    start = written_date(signed + timedelta(days=30), long_form=False)
     b.line(
-        f"Ký kết tại Thành phố Ví Dụ vào {signed_text.text}.",
-        date_field(SIGNING_DATE, signed_text),
+        f"Hợp đồng có hiệu lực từ ngày {start.text} và có thời hạn hai mươi bốn (24) tháng kể từ "
+        "ngày đó.",
+        date_field(START_DATE, start),
+        text_field(DURATION, "hai mươi bốn (24) tháng"),
     )
-    sender = corpus.company_name(rng)
-    sender_tax = corpus.fake_mst(rng)
+    acceptance = pick_topics(rng, ("acceptance",), 1)
+    records = pick_topics(rng, ("records",), 1)
+    clauses = pick_topics(rng, GENERAL_TOPICS, 8)
+    add_article(b, 3, "Giao hàng và nghiệm thu")
+    b.line(acceptance[0])
+    b.line(records[0])
+    add_article(b, 4, "Thanh toán")
+    b.line(f"Thanh toán: {FRAMEWORK_PAYMENT}", text_field(PAYMENT_TERMS, FRAMEWORK_PAYMENT))
+    add_article(b, 5, "Điều khoản chung")
+    for clause in clauses:
+        b.line(clause)
+    b.line(VI_CLOSING)
+    signature_block(b, ("ĐẠI DIỆN BÊN BÁN", "ĐẠI DIỆN BÊN MUA"), VI_NOTE)
+    return b.build()
+
+
+def _framework_parties(b: DraftBuilder, rng: random.Random) -> None:
+    seller = corpus.company_name(rng)
+    seller_tax = corpus.fake_mst(rng)
     b.line(
-        f'{sender} (sau đây gọi là "Bên gửi hàng").',
-        text_field(PARTY_NAME, sender, 0),
-        text_field(PARTY_ROLE, "Bên gửi hàng", 0),
-    )
-    b.line(f"Mã số thuế: {sender_tax}.", text_field(PARTY_TAX_CODE, sender_tax, 0))
-    b.line(f"Địa chỉ: {corpus.address(rng)}.")
-    carrier = corpus.company_name(rng)
-    carrier_tax = corpus.fake_mst(rng)
-    party_block(b, "BÊN VẬN TẢI", carrier, carrier_tax, corpus.address(rng), index=1)
-    start = signed + timedelta(days=10)
-    start_text = written_date(start, long_form=False)
-    b.line(
-        f"Ngày bắt đầu vận chuyển: {start_text.text}.",
-        date_field(START_DATE, start_text),
+        f"BÊN BÁN (Bên A): {seller}.",
+        text_field(PARTY_ROLE, "BÊN BÁN", 0),
+        text_field(PARTY_NAME, seller, 0),
     )
     b.line(
-        "Thời hạn vận chuyển: 6 tháng kể từ ngày ký.",
-        text_field(DURATION, "6 tháng kể từ ngày ký"),
+        f"Mã số thuế: {seller_tax}; địa chỉ trụ sở: {corpus.address(rng)}.",
+        text_field(PARTY_TAX_CODE, seller_tax, 0),
     )
-    total = random_vnd(rng, 80_000_000, 150_000_000)
+    b.line(f"Đại diện: {corpus.person_name(rng)}, Tổng giám đốc.")
+    buyer = corpus.company_name(rng)
+    buyer_tax = corpus.spaced_mst(corpus.fake_mst(rng))
+    b.line("BÊN MUA (Bên B):", text_field(PARTY_ROLE, "BÊN MUA", 1))
+    b.line(buyer, text_field(PARTY_NAME, buyer, 1))
+    b.line(
+        f"Địa chỉ: {corpus.address(rng)}. Mã số thuế: {buyer_tax}.",
+        text_field(PARTY_TAX_CODE, buyer_tax, 1),
+    )
+    b.line(f"Đại diện: {corpus.person_name(rng)}, Giám đốc.")
+
+
+def _framework_value(b: DraftBuilder, rng: random.Random) -> None:
+    total = random_vnd(rng, 1_200_000_000, 2_600_000_000)
     amount = vnd_text(total, "đồng")
     b.line(
-        f"Cước vận chuyển trọn gói: {amount}.",
+        f"Giá trị ước tính của hợp đồng khung là {amount} (Bằng chữ: {words_vnd(total)}), chưa "
+        "bao gồm thuế giá trị gia tăng.",
         value_field(CONTRACT_VALUE, Decimal(total), amount),
         value_field(CURRENCY, "VND", "đồng"),
     )
-    b.line(
-        f"Điều kiện thanh toán: {TRANSPORT_PAYMENT}",
-        text_field(PAYMENT_TERMS, TRANSPORT_PAYMENT),
-    )
-    add_clauses(b, rng, rng.randint(12, 14))
-    return b.build()
 
 
-def maintenance_bilingual(rng: random.Random) -> Draft:
-    """Maintenance contract with Vietnamese and English labels; names and totals in USD."""
-    b = DraftBuilder("maintenance_bilingual", HELD_OUT, CONTRACT)
-    title = "MAINTENANCE SERVICE CONTRACT / HỢP ĐỒNG BẢO TRÌ THIẾT BỊ"
+APPENDIX_MONTHS: Final = 12  # the price list runs from the start date to the end date
+
+
+def price_appendix(rng: random.Random) -> Draft:
+    """Price appendix to a maintenance contract: the main number, two parties, a price list."""
+    b = DraftBuilder("price_appendix", HELD_OUT, CONTRACT)
+    title = "PHỤ LỤC SỐ 03 - BẢNG GIÁ DỊCH VỤ BẢO TRÌ"
     b.line(title, text_field(TITLE, title))
-    number = f"{rng.randint(1, 99):03d}/2026/BT-EN"
-    b.line(f"Contract No. / Mã số hợp đồng: {number}", text_field(CONTRACT_NUMBER, number))
-    signed = written_date(random_date(rng, CONTRACT_YEARS), long_form=False)
-    b.line(f"Date of signing / Ngày ký: {signed.text}.", date_field(SIGNING_DATE, signed))
-    provider = corpus.company_name(rng)
-    provider_tax = corpus.fake_mst(rng)
+    main = contract_number(rng, 2025, "HĐBT-TV")
     b.line(
-        f"Party A (service provider) / Bên cung ứng: {provider}, tax code / MST: {provider_tax}.",
-        text_field(PARTY_ROLE, "Party A (service provider)", 0),
-        text_field(PARTY_NAME, provider, 0),
-        text_field(PARTY_TAX_CODE, provider_tax, 0),
+        f"Phụ lục này bổ sung bảng giá cho hợp đồng số {main} đã ký giữa các bên.",
+        text_field(APPENDIX_OF, main),
     )
-    client = rng.choice(corpus.EN_COMPANIES)
-    client_tax = corpus.spaced_mst(corpus.fake_mst(rng))
+    signed = random_date(rng, CONTRACT_YEARS)
+    signed_text = written_date(signed, long_form=True)
+    b.line(f"Thành phố Ví Dụ, {signed_text.text}.", date_field(SIGNING_DATE, signed_text))
+    _appendix_parties(b, rng)
+    add_article(b, 1, "Bảng giá")
+    monthly = 0
+    for position, item in enumerate(rng.sample(APPENDIX_ITEMS, 3), start=1):
+        visits = rng.randint(1, 4)
+        price = random_vnd(rng, 400_000, 2_500_000)
+        monthly += visits * price
+        b.line(
+            f"{position}. {item}: {visits} lần mỗi tháng, đơn giá {vnd_text(price, 'đồng')} "
+            "cho mỗi lần."
+        )
+    _appendix_value(b, monthly * APPENDIX_MONTHS)
+    add_article(b, 2, "Hiệu lực")
+    start = written_date(signed.replace(year=signed.year + 1, month=3, day=1), long_form=False)
+    end = written_date(year_end(start.value), long_form=False)
     b.line(
-        f"Party B (client) / Bên sử dụng: {client}, tax code / MST: {client_tax}.",
-        text_field(PARTY_ROLE, "Party B (client)", 1),
-        text_field(PARTY_NAME, client, 1),
-        text_field(PARTY_TAX_CODE, client_tax, 1),
+        f"Bảng giá có hiệu lực từ ngày {start.text} đến ngày {end.text}.",
+        date_field(START_DATE, start),
+        date_field(END_DATE, end),
     )
-    value = Decimal(f"{rng.randint(5000, 30000)}.00")
-    usd = usd_text(value)
-    b.line(
-        f"Total contract value / Tổng giá trị: {usd} ({words_usd(int(value))}).",
-        value_field(CONTRACT_VALUE, value, usd),
-        value_field(CURRENCY, "USD", "USD"),
-    )
-    start = date(signed.value.year + 1, 6, 1)
-    start_text = written_date(start, long_form=False)
-    end_text = written_date(year_end(start), long_form=False)
-    b.line(
-        f"Period / Thời gian: from {start_text.text} to {end_text.text}.",
-        date_field(START_DATE, start_text),
-        date_field(END_DATE, end_text),
-    )
-    b.line(
-        f"Payment terms / Điều kiện thanh toán: {BILINGUAL_PAYMENT}",
-        text_field(PAYMENT_TERMS, BILINGUAL_PAYMENT),
-    )
-    for clause in ENGLISH_CLAUSES:
+    add_article(b, 3, "Thanh toán")
+    b.line(f"Thanh toán: {APPENDIX_PAYMENT}", text_field(PAYMENT_TERMS, APPENDIX_PAYMENT))
+    add_article(b, 4, "Điều khoản thi hành")
+    for clause in pick_topics(rng, GENERAL_TOPICS, 9):
         b.line(clause)
-    add_clauses(b, rng, rng.randint(6, 8))
+    b.line("Phụ lục này có hiệu lực như hợp đồng chính và được lập thành hai bản.")
+    signature_block(b, ("ĐẠI DIỆN BÊN A", "ĐẠI DIỆN BÊN B"), VI_NOTE)
     return b.build()
+
+
+def _appendix_parties(b: DraftBuilder, rng: random.Random) -> None:
+    provider = corpus.company_name(rng)
+    client = corpus.company_name(rng)
+    while client == provider:
+        client = corpus.company_name(rng)
+    party_block(
+        b,
+        PROVIDER_ROLE,
+        provider,
+        corpus.fake_mst(rng),
+        corpus.address(rng),
+        index=0,
+        tax_first=True,
+        representative=corpus.person_name(rng),
+        truth_role="BÊN CUNG CẤP DỊCH VỤ",
+    )
+    party_block(
+        b,
+        CLIENT_ROLE,
+        client,
+        corpus.fake_mst(rng),
+        corpus.address(rng),
+        index=1,
+        representative=corpus.person_name(rng),
+        truth_role="KHÁCH HÀNG",
+    )
+
+
+def _appendix_value(b: DraftBuilder, total: int) -> None:
+    amount = vnd_text(total, "đồng")
+    b.line(
+        f"Tổng giá trị phụ lục trong mười hai tháng là {amount} (Bằng chữ: {words_vnd(total)}), "
+        "chưa gồm thuế giá trị gia tăng.",
+        value_field(CONTRACT_VALUE, Decimal(total), amount),
+        value_field(CURRENCY, "VND", "đồng"),
+    )
 
 
 HELD_OUT_CONTRACTS: Final[tuple[Family, ...]] = (
-    Family("freight", HELD_OUT, freight),
-    Family("maintenance_bilingual", HELD_OUT, maintenance_bilingual),
-    Family("loan", HELD_OUT, loan),
+    Family("framework_supply", HELD_OUT, framework_supply),
+    Family("price_appendix", HELD_OUT, price_appendix),
+    *MORE_CONTRACTS,
+    *LAST_CONTRACTS,
 )

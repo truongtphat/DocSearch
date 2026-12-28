@@ -4,9 +4,8 @@ Each one names a contract number in its text, has a date and an amount, and is w
 length of a real paper (15 to 40 lines). Each has ``doc_type`` None and no fields, so a rule that
 fires on the words "hợp đồng" alone is measured as wrong. Some look like contracts: they have
 parties in blocks, with fictional tax codes that fail the checksum, and numbered articles.
-Tuning: acceptance minutes, quotation, payment request, letter, guarantee letter (M15-T40).
-Held out: liquidation minutes,
-purchase order.
+Tuning: acceptance minutes, quotation, payment request, letter, guarantee letter (M15-T40),
+liquidation minutes and purchase order (moved from held out in M15-T43).
 """
 
 from __future__ import annotations
@@ -172,7 +171,7 @@ def letter(rng: random.Random) -> Draft:
 
 def liquidation_minutes(rng: random.Random) -> Draft:
     """Minutes that close a contract: titled with the word contract, two parties, articles."""
-    b = _builder("liquidation_minutes", Split.HELD_OUT)
+    b = _builder("liquidation_minutes", Split.TUNING)
     add_national_header(b)
     number = contract_number(rng, 2025, "HĐTL-TV")
     b.line("BIÊN BẢN THANH LÝ HỢP ĐỒNG")
@@ -200,8 +199,8 @@ def liquidation_minutes(rng: random.Random) -> Draft:
 
 
 def purchase_order(rng: random.Random) -> Draft:
-    """A purchase order under a framework contract, with two parties and an amount (held out)."""
-    b = _builder("purchase_order", Split.HELD_OUT)
+    """A purchase order under a framework contract, with two parties and an amount."""
+    b = _builder("purchase_order", Split.TUNING)
     number = contract_number(rng, 2026, "HĐKHUNG")
     b.line("ĐƠN ĐẶT HÀNG")
     b.line(f"Số: {rng.randint(10, 99)}/ĐĐH")
@@ -258,9 +257,9 @@ TUNING_LOOK_ALIKES: Final[tuple[Family, ...]] = (
     Family("payment_request", Split.TUNING, payment_request),
     Family("letter", Split.TUNING, letter),
 )
-HELD_OUT_LOOK_ALIKES: Final[tuple[Family, ...]] = (
-    Family("liquidation_minutes", Split.HELD_OUT, liquidation_minutes),
-    Family("purchase_order", Split.HELD_OUT, purchase_order),
+SECOND_LOOK_ALIKES: Final[tuple[Family, ...]] = (
+    Family("liquidation_minutes", Split.TUNING, liquidation_minutes),
+    Family("purchase_order", Split.TUNING, purchase_order),
 )
 
 

@@ -1,7 +1,7 @@
-"""Held-out loan agreement of the synthetic contracts (M15-T02): used only to measure.
+"""Loan agreement of the tuning families (M15-T43, moved from held out).
 
-Split from ``contract_held_out`` to keep both modules short. Labels are new (not in the tuning
-families). Traps: instalment and penalty amounts (no fields) and an ID card issue date. The
+Split from ``contract_tuning_second`` to keep both modules short. Traps: instalment and penalty
+amounts (no fields) and an ID card issue date. The
 borrower is a person with no tax code; the payment passage sits under its own article heading.
 """
 
@@ -51,7 +51,7 @@ LOAN_PAYMENT: Final = (
 
 def loan(rng: random.Random) -> Draft:
     """Loan agreement. Traps: instalment and penalty amounts; an ID card issue date."""
-    b = DraftBuilder("loan", Split.HELD_OUT, CONTRACT)
+    b = DraftBuilder("loan", Split.TUNING, CONTRACT)
     title = "HỢP ĐỒNG VAY TIỀN"
     b.line(title, text_field(TITLE, title))
     signed_date = random_date(rng, CONTRACT_YEARS)

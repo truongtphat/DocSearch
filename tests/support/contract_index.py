@@ -31,8 +31,8 @@ from docsearch.fields.contracts import ContractReader
 from docsearch.index.unit_of_work import UnitOfWork
 from docsearch.services.field_pass import FieldPass
 from docsearch.services.indexing import IndexingService
-from docsearch_testkit.contract_gen import generate_contracts
-from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, iter_fields
+from docsearch_testkit.contract_gen import NOT_LEARNED_YET, generate_contracts
+from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, fields_path, iter_fields
 from tests.support.invoice_index import Connect
 
 PER_FAMILY = 1
@@ -133,12 +133,24 @@ def _known(docs: Path, connect: Connect) -> tuple[KnownContract, ...]:
     return tuple(sorted(contracts, key=lambda item: item.record_id))
 
 
+def _write_learned_contracts(docs: Path) -> None:
+    """The tuning set in ``docs``, without the families the reader has not learned yet."""
+    written = generate_contracts(
+        docs, per_family=PER_FAMILY, scans_per_family=0, splits=(Split.TUNING,)
+    )
+    for item in written.files:
+        if item.family in NOT_LEARNED_YET:
+            path = docs / item.path
+            fields_path(path).unlink()
+            path.unlink()
+
+
 def index_contracts(docs: Path, connect: Connect) -> tuple[KnownContract, ...]:
     """Write the tuning families under ``docs``, index them and run the field pass on them.
 
     Returns the contracts of the set (look-alikes are not contracts and are left out).
     """
-    generate_contracts(docs, per_family=PER_FAMILY, scans_per_family=0, splits=(Split.TUNING,))
+    _write_learned_contracts(docs)
     IndexingService(Settings(roots=(docs / Split.TUNING.value,)), connect=connect).run(
         RunKind.MANUAL
     )

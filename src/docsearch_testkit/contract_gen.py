@@ -29,8 +29,10 @@ from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_parts import Draft, DraftField, Family, collapse
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.contract_wide_bid import WIDE_CONTRACTS as BID_CONTRACTS
 from docsearch_testkit.contract_wide_build import WIDE_CONTRACTS as BUILD_CONTRACTS
 from docsearch_testkit.contract_wide_cover import WIDE_CONTRACTS as COVER_CONTRACTS
@@ -44,7 +46,7 @@ from docsearch_testkit.docx_gen import write_simple_docx
 from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, write_fields
 from docsearch_testkit.look_alikes import (
     GUARANTEE_LOOK_ALIKES,
-    HELD_OUT_LOOK_ALIKES,
+    SECOND_LOOK_ALIKES,
     TUNING_LOOK_ALIKES,
 )
 from docsearch_testkit.pdf_bytes import text_pdf_bytes
@@ -57,8 +59,9 @@ LINES_PER_PAGE: Final = 40
 WRAP_WIDTH: Final = 72
 SET_FILE: Final = "contract_set.json"
 SCAN_FOLDER: Final = "scans"
-CONTRACT_FAMILIES: Final[tuple[Family, ...]] = TUNING_CONTRACTS + HELD_OUT_CONTRACTS
-LOOK_ALIKE_FAMILIES: Final[tuple[Family, ...]] = TUNING_LOOK_ALIKES + HELD_OUT_LOOK_ALIKES
+# The second tuning group (M15-T43) keeps its place: it was held out before, so its number is kept.
+CONTRACT_FAMILIES: Final[tuple[Family, ...]] = TUNING_CONTRACTS + SECOND_CONTRACTS
+LOOK_ALIKE_FAMILIES: Final[tuple[Family, ...]] = TUNING_LOOK_ALIKES + SECOND_LOOK_ALIKES
 DEFAULT_SPLITS: Final[tuple[Split, ...]] = (Split.TUNING, Split.HELD_OUT)
 # Gate families come last, so the numbers of the other families do not move.
 WIDE_CONTRACTS: Final[tuple[Family, ...]] = (
@@ -72,7 +75,7 @@ WIDE_CONTRACTS: Final[tuple[Family, ...]] = (
     *BID_CONTRACTS,
 )
 # Wide families (M15-T20) come after the gate, so no existing document changes its bytes.
-# The guarantee letter (M15-T40) is last: a family's number is its place here.
+# The guarantee letter (M15-T40) is after them; the new held-out families (M15-T43) are last.
 ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *CONTRACT_FAMILIES,
     *LOOK_ALIKE_FAMILIES,
@@ -81,6 +84,13 @@ ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *WIDE_CONTRACTS,
     *WIDE_LOOK_ALIKES,
     *GUARANTEE_LOOK_ALIKES,
+    *HELD_OUT_CONTRACTS,
+    *HELD_OUT_LOOK_ALIKES,
+)
+# Tuning families the reader has not learned yet: held out until M15-T43. The tests of the
+# reader leave them out. M15-T44 empties this list.
+NOT_LEARNED_YET: Final[tuple[str, ...]] = tuple(
+    family.name for family in (*SECOND_CONTRACTS, *SECOND_LOOK_ALIKES)
 )
 
 

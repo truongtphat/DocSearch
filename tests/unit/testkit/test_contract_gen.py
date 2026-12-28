@@ -28,7 +28,9 @@ from docsearch_testkit.contract_gen import (
     generate_contracts,
 )
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
+from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import (
     CONTRACT_VALUE,
     CURRENCY,
@@ -43,7 +45,7 @@ from docsearch_testkit.field_truth import (
 )
 from docsearch_testkit.look_alikes import (
     GUARANTEE_LOOK_ALIKES,
-    HELD_OUT_LOOK_ALIKES,
+    SECOND_LOOK_ALIKES,
     TUNING_LOOK_ALIKES,
 )
 from tests.unit.testkit.contract_probe import (
@@ -102,23 +104,28 @@ def test_another_seed_gives_other_bytes(tmp_path: Path, contract_set: ContractSe
 
 
 def test_families_and_split(contract_set: ContractSet) -> None:
+    # M15-T43: the second group (freight, bilingual maintenance, loan and two look-alikes) moved
+    # from held out to tuning; six new held-out contracts and two new look-alikes replace them.
     assert len(TUNING_CONTRACTS) == 5
-    assert len(HELD_OUT_CONTRACTS) == 3
+    assert len(SECOND_CONTRACTS) == 3
+    assert len(HELD_OUT_CONTRACTS) >= 6
     assert len(TUNING_LOOK_ALIKES) == 4
+    assert len(SECOND_LOOK_ALIKES) == 2
     assert len(HELD_OUT_LOOK_ALIKES) == 2
-    contract_families = len(TUNING_CONTRACTS) + len(HELD_OUT_CONTRACTS)
-    assert 3 * len(HELD_OUT_CONTRACTS) >= contract_families
     tuning = {item.family for item in contract_set.files if item.split is Split.TUNING}
     held = {item.family for item in contract_set.files if item.split is Split.HELD_OUT}
-    assert {family.name for family in TUNING_CONTRACTS} <= tuning
-    assert {family.name for family in HELD_OUT_CONTRACTS} <= held
-    assert {family.name for family in HELD_OUT_LOOK_ALIKES} <= held
+    moved = (*SECOND_CONTRACTS, *SECOND_LOOK_ALIKES)
+    assert {family.name for family in (*TUNING_CONTRACTS, *moved)} <= tuning
+    assert {family.name for family in (*HELD_OUT_CONTRACTS, *HELD_OUT_LOOK_ALIKES)} <= held
+    assert not {family.name for family in moved} & held
 
 
 def test_counts_by_split_and_source(contract_set: ContractSet) -> None:
     tuning_documents = (
         len(TUNING_CONTRACTS)
+        + len(SECOND_CONTRACTS)
         + len(TUNING_LOOK_ALIKES)
+        + len(SECOND_LOOK_ALIKES)
         + len(WIDE_CONTRACTS)
         + len(WIDE_LOOK_ALIKES)
         + len(GUARANTEE_LOOK_ALIKES)
@@ -243,6 +250,7 @@ def test_look_alikes_are_not_contracts(contract_set: ContractSet) -> None:
         family.name
         for family in (
             *TUNING_LOOK_ALIKES,
+            *SECOND_LOOK_ALIKES,
             *HELD_OUT_LOOK_ALIKES,
             *WIDE_LOOK_ALIKES,
             *GUARANTEE_LOOK_ALIKES,
@@ -304,10 +312,10 @@ def test_cli_writes_the_set_and_prints_the_count(
 ) -> None:
     code = main(["contracts", "--out", str(tmp_path / "set"), "--per-family", "1", "--scans", "1"])
     assert code == 0
-    # Tuning: 17 contract and 8 look-alike families; held out: 3 contract and 2 look-alike
-    # families. Each family gives a PDF, a Word file and one scan. The bid family (M15-T39)
-    # adds one tuning contract family: 3 more files.
-    assert "generated 90 files (51 tuning, 9 held out, 30 look-alikes)" in capsys.readouterr().out
+    # Tuning: 20 contract families (the five first, the three of M15-T43's second group and the
+    # twelve wide ones) and 10 look-alike families; held out: 6 contract and 2 look-alike
+    # families. Each family gives a PDF, a Word file and one scan: 38 families, 114 files.
+    assert "generated 114 files (60 tuning, 18 held out, 36 look-alikes)" in capsys.readouterr().out
 
 
 def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -325,8 +333,13 @@ def test_test_parsers_read_the_written_forms() -> None:
 
 
 # M15-T40 step 1: the guarantee letter is a look-alike, the last family of the set.
-def test_guarantee_letter_is_a_look_alike_at_the_end_of_the_set() -> None:
-    assert ALL_FAMILIES[-1] is GUARANTEE_LOOK_ALIKES[0]
+def test_guarantee_letter_is_a_look_alike_before_the_new_held_out_families() -> None:
+    # The new held-out families (M15-T43) come last, after the guarantee letter.
+    assert (
+        ALL_FAMILIES[-len(HELD_OUT_CONTRACTS) - len(HELD_OUT_LOOK_ALIKES) - 1]
+        is (GUARANTEE_LOOK_ALIKES[0])
+    )
+    assert ALL_FAMILIES[-1] is HELD_OUT_LOOK_ALIKES[-1]
     family = GUARANTEE_LOOK_ALIKES[0]
     assert (family.name, family.split) == ("guarantee_letter", Split.TUNING)
     draft = family.build(random.Random("15:guarantee_letter:0"))

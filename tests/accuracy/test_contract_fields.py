@@ -33,14 +33,20 @@ from docsearch.ocr.tesseract_engine import TesseractEngine
 from docsearch.services.field_pass import MAX_PAGES
 from docsearch.text.normalize import to_nfc
 from docsearch_testkit.contract_gen import (
+    NOT_LEARNED_YET,
     WIDE_CONTRACTS,
     WIDE_LOOK_ALIKES,
     ContractSet,
     generate_contracts,
 )
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
+from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import Split, iter_fields
-from docsearch_testkit.look_alikes import GUARANTEE_LOOK_ALIKES, TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import (
+    GUARANTEE_LOOK_ALIKES,
+    SECOND_LOOK_ALIKES,
+    TUNING_LOOK_ALIKES,
+)
 from tests.accuracy.field_support import to_expected
 
 PAGES_READ: Final = MAX_PAGES  # as the field pass does
@@ -52,9 +58,20 @@ FAMILY_RECALL: Final = 0.80
 SURE_PRECISION: Final = 0.98
 TYPE_PRECISION: Final = 0.98
 TUNING: Final = Split.TUNING.value
-CONTRACT_FAMILY_NAMES: Final = [family.name for family in (*TUNING_CONTRACTS, *WIDE_CONTRACTS)]
+CONTRACT_FAMILY_NAMES: Final = [
+    family.name
+    for family in (*TUNING_CONTRACTS, *SECOND_CONTRACTS, *WIDE_CONTRACTS)
+    if family.name not in NOT_LEARNED_YET
+]
 LOOK_ALIKE_FAMILY_NAMES: Final = [
-    family.name for family in (*TUNING_LOOK_ALIKES, *WIDE_LOOK_ALIKES, *GUARANTEE_LOOK_ALIKES)
+    family.name
+    for family in (
+        *TUNING_LOOK_ALIKES,
+        *SECOND_LOOK_ALIKES,
+        *WIDE_LOOK_ALIKES,
+        *GUARANTEE_LOOK_ALIKES,
+    )
+    if family.name not in NOT_LEARNED_YET
 ]
 
 
@@ -84,6 +101,8 @@ def _document(path: Path, source: RecordSource) -> DocumentText:
 def _pairs(root: Path) -> Iterator[DocumentPair]:
     registry = DocumentReaderRegistry((ContractReader(),))
     for path, truth in iter_fields(root):
+        if truth.family in NOT_LEARNED_YET:
+            continue
         doc = _document(path, truth.source)
         yield to_expected(truth), registry.read_document(doc)
 
@@ -105,7 +124,9 @@ def _tuning_text_pairs_by_family(root: Path, result: ContractSet) -> dict[str, l
     families = {
         root / item.path: item.family
         for item in result.files
-        if item.split is Split.TUNING and item.source is RecordSource.TEXT
+        if item.split is Split.TUNING
+        and item.source is RecordSource.TEXT
+        and item.family not in NOT_LEARNED_YET
     }
     registry = DocumentReaderRegistry((ContractReader(),))
     grouped: dict[str, list[DocumentPair]] = {}

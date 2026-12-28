@@ -22,6 +22,7 @@ from docsearch.extractors.docx import DocxExtractor
 from docsearch.extractors.pdf import PdfExtractor
 from docsearch.fields.base import DocumentText, PageText
 from docsearch.text.normalize import to_nfc
+from docsearch_testkit.contract_gen import NOT_LEARNED_YET
 from docsearch_testkit.field_truth import FieldTruth, Split, iter_fields
 
 # Only the first two pages are read by the readers, so only those are extracted here.
@@ -68,10 +69,13 @@ def tuning_documents(root: Path) -> Iterator[tuple[FieldTruth, DocumentText]]:
     """Yield ``(truth, text)`` for every tuning PDF and Word file under ``root``.
 
     ``root`` is a generated contract set. Only the tuning folder is read, and only files whose
-    text came from the text layer or from Word (scans are not read here).
+    text came from the text layer or from Word (scans are not read here). The families the reader
+    has not learned yet are left out.
     """
     for doc, truth in iter_fields(root / Split.TUNING.value):
         if truth.split is not Split.TUNING or truth.source not in _WORD_SOURCES:
+            continue
+        if truth.family in NOT_LEARNED_YET:
             continue
         pages = _page_texts(doc, truth.source)
         yield truth, DocumentText(source=truth.source, pages=pages)

@@ -1,9 +1,7 @@
-"""Tie families of the gate set (M15-T21): joint business and amendment.
+"""Tie families of the gate set (M15-T21, rewritten in M15-T43): a joint business agreement and an
+amendment.
 
-Partnership: national header, number above the title, a label-and-value list for each party
-(the order of the lines differs), ID card and licence dates in the text, no value and no end
-date. Amendment: an appendix that amends a main contract named by number, a quotation cited by
-number, the value only inside article 1, a party without a tax code, numbered articles.
+Names and tax codes come from ``corpus``; every sentence is written for this project.
 """
 
 from __future__ import annotations
@@ -14,17 +12,21 @@ from decimal import Decimal
 from typing import Final
 
 from docsearch_testkit import corpus
-from docsearch_testkit.contract_gate_text import GATE_CLOSING_VI, pick_vi_clauses
+from docsearch_testkit.contract_gate_clauses import pick_topics
+from docsearch_testkit.contract_gate_text import GATE_CLOSING_VI
 from docsearch_testkit.contract_parts import (
     CONTRACT,
     CONTRACT_YEARS,
     Draft,
     DraftBuilder,
+    add_article,
     add_national_header,
     contract_number,
     date_field,
+    party_block,
     random_date,
     random_vnd,
+    signature_block,
     text_field,
     value_field,
     vnd_text,
@@ -53,6 +55,9 @@ AMENDMENT_PAYMENT: Final = (
     "Bên A thanh toán đợt cuối trong vòng 45 ngày kể từ ngày bên B xuất hóa đơn hợp lệ; các điều "
     "khoản thanh toán khác giữ nguyên như hợp đồng chính."
 )
+PARTNERSHIP_SIGN_ROLES: Final = ("ĐẠI DIỆN BÊN THỨ NHẤT", "ĐẠI DIỆN BÊN THỨ HAI")
+AMENDMENT_SIGN_ROLES: Final = ("ĐẠI DIỆN BÊN A", "ĐẠI DIỆN BÊN B")
+SIGN_NOTE: Final = "(Ký và ghi rõ họ tên)"
 
 
 def partnership(rng: random.Random) -> Draft:
@@ -70,15 +75,26 @@ def partnership(rng: random.Random) -> Draft:
         date_field(SIGNING_DATE, signed_text),
     )
     b.line(
-        "Căn cứ Luật Doanh nghiệp số 21/2019/QH16 ngày 08 tháng 4 năm 2019 và giấy phép kinh "
+        "Căn cứ Luật Doanh nghiệp số 59/2020/QH14 ngày 17 tháng 6 năm 2020 và giấy phép kinh "
         "doanh số 00/GP-TEST cấp ngày 02/02/2021 của bên thứ nhất."
     )
     first = _first_party(b, rng)
     _second_party(b, rng, first)
+    add_article(b, 1, "Mục đích hợp tác")
+    b.line(
+        "Các bên cùng góp vốn, nhân lực và kinh nghiệm để khai thác một dự án kinh doanh chung, "
+        "không thành lập pháp nhân mới."
+    )
+    add_article(b, 2, "Góp vốn và phân chia kết quả")
     b.line(
         "Các bên không ghi giá trị cố định của hợp đồng; kết quả kinh doanh được chia theo tỷ lệ "
         "60% cho bên thứ nhất và 40% cho bên thứ hai."
     )
+    b.line(
+        f"Phân chia lợi nhuận: {PARTNERSHIP_PAYMENT}",
+        text_field(PAYMENT_TERMS, PARTNERSHIP_PAYMENT),
+    )
+    add_article(b, 3, "Thời hạn hợp tác")
     start_text = written_date(signed + timedelta(days=11), long_form=False)
     b.line(
         f"Thời điểm bắt đầu hợp tác là ngày {start_text.text}, sau khi các bên hoàn tất thủ tục "
@@ -88,13 +104,16 @@ def partnership(rng: random.Random) -> Draft:
     b.line(
         "Hợp đồng không xác định thời hạn; mỗi bên có thể chấm dứt bằng văn bản trước ba mươi ngày."
     )
-    b.line(
-        f"Phân chia lợi nhuận: {PARTNERSHIP_PAYMENT}",
-        text_field(PAYMENT_TERMS, PARTNERSHIP_PAYMENT),
-    )
-    for clause in pick_vi_clauses(rng, 10):
+    obligations = pick_topics(rng, ("records", "confidential"), 4)
+    general = pick_topics(rng, ("general", "notice", "amend"), 5)
+    add_article(b, 4, "Quyền và nghĩa vụ các bên")
+    for clause in obligations:
+        b.line(clause)
+    add_article(b, 5, "Điều khoản chung")
+    for clause in general:
         b.line(clause)
     b.line(GATE_CLOSING_VI)
+    signature_block(b, PARTNERSHIP_SIGN_ROLES, SIGN_NOTE)
     return b.build()
 
 
@@ -109,7 +128,6 @@ def _first_party(b: DraftBuilder, rng: random.Random) -> str:
         f"Người đại diện : {corpus.person_name(rng)}, CCCD số 000000000012, cấp ngày "
         "10 tháng 01 năm 2020."
     )
-    b.line("Số tài khoản : 000-111-222-333")
     return name
 
 
@@ -119,7 +137,6 @@ def _second_party(b: DraftBuilder, rng: random.Random, first: str) -> None:
         name = corpus.company_name(rng)
     tax = corpus.spaced_mst(corpus.fake_mst(rng))
     b.line("Vai trò : Bên thứ hai", text_field(PARTY_ROLE, "Bên thứ hai", 1))
-    b.line("Số tài khoản : 444-555-666-777")
     b.line(f"Tên đơn vị : {name}", text_field(PARTY_NAME, name, 1))
     b.line(f"Địa chỉ : {corpus.address(rng)}")
     b.line(f"Mã số thuế : {tax}", text_field(PARTY_TAX_CODE, tax, 1))
@@ -130,7 +147,7 @@ def _second_party(b: DraftBuilder, rng: random.Random, first: str) -> None:
 
 
 def amendment(rng: random.Random) -> Draft:
-    """Appendix that amends a main contract: value only in article 1, party without tax code."""
+    """Appendix that amends a main contract: value only in article 1, signatures at the end."""
     b = DraftBuilder("gt_amendment", Split.GATE, CONTRACT)
     title = "PHỤ LỤC ĐIỀU CHỈNH HỢP ĐỒNG"
     b.line(title, text_field(TITLE, title))
@@ -150,27 +167,39 @@ def amendment(rng: random.Random) -> Draft:
     _amendment_articles(b, rng, signed)
     signed_text = written_date(signed, long_form=False)
     b.line(f"Thành phố Ví Dụ, {signed_text.text}.", date_field(SIGNING_DATE, signed_text))
+    signature_block(b, AMENDMENT_SIGN_ROLES, SIGN_NOTE)
     return b.build()
 
 
 def _amendment_parties(b: DraftBuilder, rng: random.Random) -> None:
-    name = corpus.company_name(rng)
-    tax = corpus.spaced_mst(corpus.fake_mst(rng))
-    b.line("Bên A (bên giao):", text_field(PARTY_ROLE, "Bên A (bên giao)", 0))
-    b.line(name, text_field(PARTY_NAME, name, 0))
-    b.line(f"Mã số thuế: {tax}", text_field(PARTY_TAX_CODE, tax, 0))
-    b.line(f"Địa chỉ: {corpus.address(rng)}")
-    person = corpus.person_name(rng)
-    b.line("Bên B (cá nhân):", text_field(PARTY_ROLE, "Bên B (cá nhân)", 1))
-    b.line(
-        f"{person}, CCCD số 000000000034, cấp ngày 21 tháng 7 năm 2021, địa chỉ "
-        f"{corpus.address(rng)}.",
-        text_field(PARTY_NAME, person, 1),
+    giver = corpus.company_name(rng)
+    receiver = corpus.company_name(rng)
+    while receiver == giver:
+        receiver = corpus.company_name(rng)
+    party_block(
+        b,
+        "BÊN A (BÊN GIAO)",
+        giver,
+        corpus.spaced_mst(corpus.fake_mst(rng)),
+        corpus.address(rng),
+        index=0,
+        truth_role="BÊN GIAO",
+        representative=corpus.person_name(rng),
+    )
+    party_block(
+        b,
+        "BÊN B (BÊN NHẬN)",
+        receiver,
+        corpus.spaced_mst(corpus.fake_mst(rng)),
+        corpus.address(rng),
+        index=1,
+        truth_role="BÊN NHẬN",
+        representative=corpus.person_name(rng),
     )
 
 
 def _amendment_articles(b: DraftBuilder, rng: random.Random, signed: date) -> None:
-    b.line("1. Điều chỉnh giá trị và hiệu lực")
+    add_article(b, 1, "Điều chỉnh giá trị và hiệu lực")
     total = random_vnd(rng, 1_500_000_000, 3_000_000_000)
     amount = vnd_text(total, "đồng")
     b.line(
@@ -181,9 +210,9 @@ def _amendment_articles(b: DraftBuilder, rng: random.Random, signed: date) -> No
     )
     start = written_date(signed + timedelta(days=30), long_form=False)
     b.line(f"Phụ lục có hiệu lực từ ngày {start.text}.", date_field(START_DATE, start))
-    b.line("2. Thanh toán")
+    add_article(b, 2, "Thanh toán")
     b.line(AMENDMENT_PAYMENT, text_field(PAYMENT_TERMS, AMENDMENT_PAYMENT))
-    b.line("3. Hiệu lực và xử lý mâu thuẫn")
-    for clause in pick_vi_clauses(rng, 9):
+    add_article(b, 3, "Hiệu lực và xử lý mâu thuẫn")
+    for clause in pick_topics(rng, ("amend", "dispute", "general", "force", "notice"), 9):
         b.line(clause)
     b.line(GATE_CLOSING_VI)
