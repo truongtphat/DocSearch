@@ -28,6 +28,7 @@ from docsearch_testkit.contract_gen import (
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_parts import NATIONAL_HEADER, Draft, DraftField, Family
+from docsearch_testkit.contract_real_families import REAL_CONTRACTS, REAL_LOOK_ALIKES
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
 from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import (
@@ -56,8 +57,14 @@ LOOK_ALIKE_FAMILIES: tuple[Family, ...] = (
     *HELD_OUT_LOOK_ALIKES,
     *WIDE_LOOK_ALIKES,
     *GUARANTEE_LOOK_ALIKES,
+    *REAL_LOOK_ALIKES,
 )
-TUNING_FAMILIES: tuple[Family, ...] = (*TUNING_CONTRACTS, *SECOND_CONTRACTS, *WIDE_CONTRACTS)
+TUNING_FAMILIES: tuple[Family, ...] = (
+    *TUNING_CONTRACTS,
+    *SECOND_CONTRACTS,
+    *WIDE_CONTRACTS,
+    *REAL_CONTRACTS,
+)
 CONTRACT_FAMILIES: dict[str, Family] = {
     family.name: family for family in (*TUNING_CONTRACTS, *SECOND_CONTRACTS, *HELD_OUT_CONTRACTS)
 }
@@ -237,6 +244,7 @@ def test_scans_per_family_counts_look_alikes_too(scanned_set: ContractSet) -> No
         + len(SECOND_LOOK_ALIKES)
         + len(WIDE_LOOK_ALIKES)
         + len(GUARANTEE_LOOK_ALIKES)
+        + len(REAL_LOOK_ALIKES)
     )
     assert held == len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     contract_scans = [

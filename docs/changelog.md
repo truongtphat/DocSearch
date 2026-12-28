@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T46 Realistic tuning contracts
+- What: test data only. 18 contracts (sale, services, works, lease, transport, consulting, employment, framework, appendix; two of each) and 3 look-alikes, written by an agent told to open neither the reading rules nor the unseen contracts. The rules of M15-T44 are written from them.
+- Files: `docsearch_testkit/contract_real_*.py`, `contract_gen.py`, `tests/unit/testkit/test_contract_real.py`, `test_contract_real_rules.py`, skill `docsearch-test-data` (`references/real_contracts.md`).
+- Fixed in review: dates that contradicted the signing date, opening lines in the wrong order, party letters never introduced, a missing wage, missing signer names, four files over 300 lines.
+- Every feature stands in two or more contracts; the 420 other tuning files are byte-identical. The reader leaves the new contracts out of its scores until M15-T44.
+
 ## 2026-12-28 · M15-T43 Realistic unseen contracts
 - What: test data only. Six new unseen contracts and two look-alikes, written without knowing the reading rules; the old unseen ones are tuning contracts now. All five gate contracts lacked something a signed contract has (signatures, articles, a representative) and were replaced.
 - Files: `docsearch_testkit/contract_held_out*.py`, `contract_gate*.py`, `contract_tuning_second.py`, `contract_tuning_loan.py`, `contract_gen.py` (`NOT_LEARNED_YET`), tests, skill `docsearch-test-data`.

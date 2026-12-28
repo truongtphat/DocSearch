@@ -5,7 +5,7 @@ description: Add DocSearch test data – generated documents with ground truth (
 
 # Add test data
 
-**The repo is public:** all committed test data is synthetic and fictional (companies, people, addresses; tax codes that fail the MST checksum). Real samples, real queries and their reports never enter the repo.
+**The repo is public:** all committed test data is synthetic and fictional (companies, people, addresses; tax codes that fail the MST checksum). Real samples and their reports never enter it.
 
 All generators live in `src/docsearch_testkit/` (dev-only package, never shipped). Tests never commit large binaries; they generate into `tmp_path` or a cached `tests/.generated/` (git-ignored).
 
@@ -48,6 +48,7 @@ Note new profiles, edge cases or query categories in the changelog entry of the 
 - `python -m docsearch_testkit contracts --out DIR [--seed 15] [--per-family 3] [--scans 1]` writes PDF, Word and scans under `tuning/` and `held_out/`, each with `<name>.fields.json` (`field_truth.py`).
 - **Never read or name held-out families when writing rules** (`contract_held_out*.py`; guard: `test_held_out_guard.py`). Field names: `field_truth.FIELD_KINDS` first. Realism: `test_contract_realism.py`; held-out and gate parts: `test_contract_held_out.py`.
 - `contract_gen.NOT_LEARNED_YET` lists families the reader has not learned; M15-T44 empties it.
+- Realistic tuning contracts (M15-T46): `references/real_contracts.md`.
 
 ## Invoices (M15-T19)
 - `python -m docsearch_testkit invoice-pdfs --out DIR [--seed 19] [--per-family 3] [--scans 1]` writes text PDFs and scans under `tuning/`, `held_out/` (`--gate`: `gate/` only), each with `<name>.fields.json`, and `invoice_set.json`.

@@ -31,6 +31,7 @@ from docsearch_testkit.contract_gate import GATE_CONTRACTS, GATE_LOOK_ALIKES
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
 from docsearch_testkit.contract_parts import Draft, DraftField, Family, collapse
+from docsearch_testkit.contract_real_families import REAL_CONTRACTS, REAL_LOOK_ALIKES
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
 from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.contract_wide_bid import WIDE_CONTRACTS as BID_CONTRACTS
@@ -86,11 +87,15 @@ ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *GUARANTEE_LOOK_ALIKES,
     *HELD_OUT_CONTRACTS,
     *HELD_OUT_LOOK_ALIKES,
+    # The realistic tuning contracts (M15-T46) come last, so no other document changes.
+    *REAL_CONTRACTS,
+    *REAL_LOOK_ALIKES,
 )
 # Tuning families the reader has not learned yet: held out until M15-T43. The tests of the
-# reader leave them out. M15-T44 empties this list.
+# reader leave them out. M15-T44 empties this list. The realistic contracts (M15-T46) join it.
 NOT_LEARNED_YET: Final[tuple[str, ...]] = tuple(
-    family.name for family in (*SECOND_CONTRACTS, *SECOND_LOOK_ALIKES)
+    family.name
+    for family in (*SECOND_CONTRACTS, *SECOND_LOOK_ALIKES, *REAL_CONTRACTS, *REAL_LOOK_ALIKES)
 )
 
 

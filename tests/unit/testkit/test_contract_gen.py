@@ -29,6 +29,10 @@ from docsearch_testkit.contract_gen import (
 )
 from docsearch_testkit.contract_held_out import HELD_OUT_CONTRACTS
 from docsearch_testkit.contract_held_out_look import HELD_OUT_LOOK_ALIKES
+from docsearch_testkit.contract_real_families import (
+    REAL_FAMILIES,
+    REAL_LOOK_ALIKES,
+)
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
 from docsearch_testkit.contract_tuning_second import SECOND_CONTRACTS
 from docsearch_testkit.field_truth import (
@@ -129,6 +133,7 @@ def test_counts_by_split_and_source(contract_set: ContractSet) -> None:
         + len(WIDE_CONTRACTS)
         + len(WIDE_LOOK_ALIKES)
         + len(GUARANTEE_LOOK_ALIKES)
+        + len(REAL_FAMILIES)
     )
     held_documents = len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     assert contract_set.count(Split.TUNING, RecordSource.TEXT) == tuning_documents * PER_FAMILY
@@ -254,6 +259,7 @@ def test_look_alikes_are_not_contracts(contract_set: ContractSet) -> None:
             *HELD_OUT_LOOK_ALIKES,
             *WIDE_LOOK_ALIKES,
             *GUARANTEE_LOOK_ALIKES,
+            *REAL_LOOK_ALIKES,
         )
     }
     for item in look_alikes:
@@ -315,7 +321,9 @@ def test_cli_writes_the_set_and_prints_the_count(
     # Tuning: 20 contract families (the five first, the three of M15-T43's second group and the
     # twelve wide ones) and 10 look-alike families; held out: 6 contract and 2 look-alike
     # families. Each family gives a PDF, a Word file and one scan: 38 families, 114 files.
-    assert "generated 114 files (60 tuning, 18 held out, 36 look-alikes)" in capsys.readouterr().out
+    assert (
+        "generated 177 files (114 tuning, 18 held out, 45 look-alikes)" in capsys.readouterr().out
+    )
 
 
 def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -334,12 +342,14 @@ def test_test_parsers_read_the_written_forms() -> None:
 
 # M15-T40 step 1: the guarantee letter is a look-alike, the last family of the set.
 def test_guarantee_letter_is_a_look_alike_before_the_new_held_out_families() -> None:
-    # The new held-out families (M15-T43) come last, after the guarantee letter.
+    # The new held-out families (M15-T43) come after the guarantee letter; the realistic
+    # tuning families (M15-T46) come last, after the held-out ones.
     assert (
-        ALL_FAMILIES[-len(HELD_OUT_CONTRACTS) - len(HELD_OUT_LOOK_ALIKES) - 1]
+        ALL_FAMILIES[-len(REAL_FAMILIES) - len(HELD_OUT_CONTRACTS) - len(HELD_OUT_LOOK_ALIKES) - 1]
         is (GUARANTEE_LOOK_ALIKES[0])
     )
-    assert ALL_FAMILIES[-1] is HELD_OUT_LOOK_ALIKES[-1]
+    assert ALL_FAMILIES[-len(REAL_FAMILIES) - 1] is HELD_OUT_LOOK_ALIKES[-1]
+    assert ALL_FAMILIES[-1] is REAL_LOOK_ALIKES[-1]
     family = GUARANTEE_LOOK_ALIKES[0]
     assert (family.name, family.split) == ("guarantee_letter", Split.TUNING)
     draft = family.build(random.Random("15:guarantee_letter:0"))

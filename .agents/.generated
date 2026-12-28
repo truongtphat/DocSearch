@@ -20,4 +20,5 @@
 .agents/skills/docsearch-skill-authoring/SKILL.md
 .agents/skills/docsearch-task/SKILL.md
 .agents/skills/docsearch-test-data/SKILL.md
+.agents/skills/docsearch-test-data/references/real_contracts.md
 AGENTS.md
