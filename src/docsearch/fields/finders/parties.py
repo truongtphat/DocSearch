@@ -11,15 +11,15 @@ never a name, a blank form line is never a name, and a role already taken is not
 A name ends before its representative ("do bà ...", see ``party_name_end``); a cut name is never
 joined with the next line (M15-T38). A bidder heading ("Nhà thầu (Bên bán): X") gives its party
 (M15-T39), and a name line that is the wrapped end of an address or bank line above it is no party.
+A party line with a representative whose "(sau đây gọi là Bên B)" wraps onto the next line is one
+party on two lines (M15-T41).
 """
 
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
 from typing import Final
 
-from docsearch.domain.document_fields import TextSpan
 from docsearch.fields.base import PageText
 from docsearch.fields.finders.base import (
     LAYOUT_NAME,
@@ -27,8 +27,8 @@ from docsearch.fields.finders.base import (
     NO_ROLE,
     Line,
     page_lines_at,
-    strip_span,
 )
+from docsearch.fields.finders.party_blocks import PartyBlock, party_block
 from docsearch.fields.finders.party_headings import bidder_letter
 from docsearch.fields.finders.party_lines import (
     GIVEN_ROLE_RE,
@@ -39,6 +39,7 @@ from docsearch.fields.finders.party_lines import (
     is_label,
     is_name_line,
     read_name,
+    role_bracket_open,
     role_heading,
     strip_numbering,
     wraps_label_line,
@@ -46,32 +47,7 @@ from docsearch.fields.finders.party_lines import (
 from docsearch.fields.finders.party_name_end import joins_with_mark
 from docsearch.fields.matching import fold, starts_with_any
 
-
-@dataclass(frozen=True, slots=True)
-class PartyBlock:
-    """One party of the page.
-
-    Attributes:
-        role: The role as written, e.g. "Bên A" or "Người lao động"; "" when none was found.
-        name: The name, with line breaks replaced by single spaces.
-        page: 1-based page number.
-        span: Offsets of the party's lines in the page text (role or name line to the last line).
-        raw: The lines of the block exactly as written: ``page.text[span.start:span.end]``.
-        name_span: Offsets of the name in the page text; the text there equals the name apart
-            from line breaks, and from a comma, semicolon or slash between two joined lines.
-        doubts: Lower snake case codes saying why the party may be wrong; empty when none.
-        name_doubts: Doubts of the name only (such as ``name_cut``); they lower the name, not the
-            role or the tax code.
-    """
-
-    role: str
-    name: str
-    page: int
-    span: TextSpan
-    raw: str
-    name_span: TextSpan
-    doubts: tuple[str, ...] = ()
-    name_doubts: tuple[str, ...] = ()
+__all__ = ["PartyBlock", "find_parties"]  # PartyBlock moved to party_blocks (M15-T41)
 
 
 def _merged(*groups: tuple[str, ...]) -> tuple[str, ...]:
@@ -109,30 +85,6 @@ def _extend(page: PageText, lines: tuple[Line, ...], index: int, name: Name) -> 
     return name
 
 
-def _party(
-    page: PageText,
-    role: str,
-    name: Name,
-    doubts: tuple[str, ...] = (),
-    *,
-    start: int | None = None,
-    end: int | None = None,
-) -> PartyBlock:
-    """The block of a party: its span runs from ``start`` (default: the name) to ``end``."""
-    begin = name.start if start is None else start
-    first, stop = strip_span(page.text, begin, name.end if end is None else end)
-    return PartyBlock(
-        role=role,
-        name=name.text,
-        page=page.number,
-        span=TextSpan(first, stop),
-        raw=page.text[first:stop],
-        name_span=TextSpan(name.start, name.end),
-        doubts=doubts,
-        name_doubts=name.doubts,
-    )
-
-
 def _heading_block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBlock | None:
     """A party whose role heading starts line ``index``; the name is on the line or the next."""
     heading = role_heading(lines[index])
@@ -151,7 +103,7 @@ def _heading_block(page: PageText, lines: tuple[Line, ...], index: int) -> Party
     if found is None:
         return None
     name = _extend(page, lines, name_index, found)
-    return _party(page, found.role or heading.role, name, heading.doubts, start=heading.start)
+    return party_block(page, found.role or heading.role, name, heading.doubts, start=heading.start)
 
 
 def _heading_above(lines: tuple[Line, ...], index: int) -> str | None:
@@ -207,7 +159,7 @@ def _run_block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBloc
         or _goi_la_in(page, lines, index, end + 1 if end + 1 < len(lines) else end)
     )
     doubts = (LAYOUT_NAME,) if role else (LAYOUT_NAME, NO_ROLE)
-    return _party(page, role or "", found, doubts, end=lines[end].end)
+    return party_block(page, role or "", found, doubts, end=lines[end].end)
 
 
 def _parenthesis_block(page: PageText, line: Line) -> PartyBlock | None:
@@ -219,7 +171,33 @@ def _parenthesis_block(page: PageText, line: Line) -> PartyBlock | None:
     if found is None or "," in found.text:
         return None
     role = line.text[match.start("role") : match.end("role")]
-    return _party(page, role, found, end=line.end)
+    return party_block(page, role, found, end=line.end)
+
+
+def _wrapped_block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBlock | None:
+    """A party whose line ``index`` holds the name and whose role wraps onto line ``index + 1``.
+
+    The role "gọi là Bên B" may start on either line; its break becomes one space. The name is
+    read from line ``index`` up to the role, so it is cut before its representative (M15-T41).
+    A role that is complete on its own line, or a bracket that is never closed, does not wrap.
+    """
+    if index + 1 >= len(lines):
+        return None
+    first, second = lines[index], lines[index + 1]
+    if is_label(second) or role_heading(second) is not None:
+        return None
+    own = GIVEN_ROLE_RE.search(fold(first.text))
+    if own is not None and not role_bracket_open(own):
+        return None
+    joined = page.text[first.start : second.end]
+    match = GIVEN_ROLE_RE.search(fold(joined))
+    if match is None or match.end() != len(joined) or role_bracket_open(match):
+        return None
+    found = read_name(page, first.start, min(first.end, first.start + match.start()))
+    if found is None or not found.cut or "," in found.text:
+        return None
+    role = " ".join(joined[match.start("role") : match.end("role")].split())
+    return party_block(page, role, found, end=second.end)
 
 
 def _block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBlock | None:
@@ -228,7 +206,10 @@ def _block(page: PageText, lines: tuple[Line, ...], index: int) -> PartyBlock | 
     if heading is not None:
         return heading
     run = _run_block(page, lines, index)
-    return run if run is not None else _parenthesis_block(page, lines[index])
+    if run is not None:
+        return run
+    wrapped = _wrapped_block(page, lines, index)
+    return wrapped if wrapped is not None else _parenthesis_block(page, lines[index])
 
 
 # A role letter stands alone before its bracket, colon or line end: "Bên A", "Bên B (Bên ...)".

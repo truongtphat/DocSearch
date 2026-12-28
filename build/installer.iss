@@ -13,7 +13,7 @@
 ; current user only when the user approves.
 
 #define MyAppName "DocSearch"
-#define MyAppVersion "0.77.3"
+#define MyAppVersion "0.77.4"
 #define MyAppExe "DocSearch.exe"
 #define MyCliExe "docsearch-cli.exe"
 #define TaskName "DocSearch nightly check"

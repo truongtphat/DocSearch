@@ -397,3 +397,67 @@ def test_joined_role_heading_block_carries_the_doubt() -> None:
     block = _parties("Bênbán  : CÔNG TY DEMO MỘT\nMã số thuế: 1234567890\n")[0]
     assert (block.role, block.name) == ("Bên bán", "CÔNG TY DEMO MỘT")
     assert ROLE_JOINED in block.doubts
+
+
+# M15-T41: a party line whose representative bracket wraps onto the next line.
+TWO_LINE_TAX = "Mã số thuế: 1234567890"  # fictional, fails the check digit on purpose
+TWO_LINE_HEAD = "Công ty TNHH Demo Một, do ông Nguyễn Văn Mẫu, Giám đốc, đại diện"
+TWO_LINE_ROWS: tuple[tuple[str, str], ...] = (
+    (TWO_LINE_HEAD, '(sau đây gọi là "Bên B")'),
+    (
+        "Công ty TNHH Demo Một, do ông Nguyễn Văn Mẫu, Giám đốc, đại",
+        'diện (sau đây gọi là "Bên B")',
+    ),
+    (
+        "Công ty TNHH Demo Một, do ông Nguyễn Văn Mẫu, Giám đốc, đại diện (sau đây",
+        'gọi là "Bên B")',
+    ),
+    (
+        'Công ty TNHH Demo Một, do ông Nguyễn Văn Mẫu, Giám đốc, đại diện (sau đây gọi là "Bên',
+        'B")',
+    ),
+)
+
+
+@pytest.mark.parametrize(("first", "second"), TWO_LINE_ROWS)
+def test_party_line_wrapped_before_its_role_gives_the_party_once(first: str, second: str) -> None:
+    text = "\n".join([first, second, TWO_LINE_TAX])
+    (party,) = _parties(text)
+    assert (party.role, party.name) == ("Bên B", "Công ty TNHH Demo Một")
+    assert party.raw == first + "\n" + second
+
+
+def test_party_line_with_its_role_on_one_line_is_one_party() -> None:
+    text = "\n".join([TWO_LINE_HEAD + ' (sau đây gọi là "Bên B")', TWO_LINE_TAX])
+    assert _pairs(text) == [("Bên B", "Công ty TNHH Demo Một")]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        'Công ty TNHH Demo Một giao hàng tại kho,\n(sau đây gọi là "Bên B")\n' + TWO_LINE_TAX,
+        TWO_LINE_HEAD
+        + "\nHợp đồng này có hiệu lực.\n"
+        + '(sau đây gọi là "Bên B")\n'
+        + TWO_LINE_TAX,
+        TWO_LINE_HEAD + "\nĐịa chỉ: 12 Phố Ví Dụ\n" + '(sau đây gọi là "Bên B")\n' + TWO_LINE_TAX,
+    ],
+)
+def test_wrapped_role_without_a_representative_or_with_a_label_line_is_no_party(text: str) -> None:
+    assert _parties(text) == ()
+
+
+@pytest.mark.parametrize("name", ["CÔNG TY DEMO HAI", TWO_LINE_HEAD])
+def test_a_role_whose_bracket_is_never_closed_is_read_from_its_own_line(name: str) -> None:
+    text = f"{name} (sau đây gọi là Bên A\nvà các bên liên quan\n"
+    assert [party.role for party in _parties(text)] == ["Bên A"]
+
+
+def test_a_complete_role_does_not_take_the_role_of_the_next_line() -> None:
+    text = f"{TWO_LINE_HEAD} (gọi là Bên A)\n(sau đây gọi là Bên B)\n"
+    assert _pairs(text) == [("Bên A", "Công ty TNHH Demo Một")]
+
+
+def test_a_wrapped_role_has_one_space_for_a_windows_line_break() -> None:
+    text = f'{TWO_LINE_HEAD} (sau đây gọi là "Bên\r\nB")\r\n{TWO_LINE_TAX}'
+    assert _pairs(text) == [("Bên B", "Công ty TNHH Demo Một")]

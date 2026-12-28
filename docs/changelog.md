@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T41 A role in brackets that wraps onto the next line · v0.77.4
+- What: a party written as "Công ty ..., do ông ..., đại diện (sau đây gọi là "Bên B")" is read in a PDF when the bracket goes on onto the next line. Contracts and invoices already read are read again on the next update.
+- Files: `fields/finders/parties.py`, `party_lines.py`, `party_blocks.py` (new, the party record moved out of `parties.py`), `fields/base.py` (rules version 9), tests.
+- Fixed in review: a role whose bracket is never closed on its line, common on scans, was no longer read.
+- Measurements: every slow tuning test passes again, `confidentiality` too, with its floor unchanged; the 15 real contracts give the same counts as after M15-T40.
+- Decisions: none.
+
 ## 2026-12-28 · M15-T40 Contracts from damaged scans · v0.77.3
 - What: scanned contracts are read much better. A role written together ("Bênbán:"), a contract number split by spaces, lost accents in fixed words, and a tax code at the top of the next page are now read, always marked to check. The signing date is the one after "Hôm nay", not the date of an older contract. A bank's guarantee letter is no longer listed as a contract. Contracts and invoices already read are read again on the next update.
 - Files: `fields/contracts/scan_repair.py`, `signing.py` (new), `heading.py`, `parties.py`, `period.py`, `labels.py`, `fields/finders/`, `fields/titles.py`, `fields/base.py` (rules version 8), two reason texts in `en.toml` and `vi.toml`, look-alike family `guarantee_letter`, tests.

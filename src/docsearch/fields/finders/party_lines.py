@@ -200,6 +200,15 @@ def given_role(page: PageText, start: int, end: int) -> tuple[int, str | None]:
     return start + match.start(), role
 
 
+def role_bracket_open(match: re.Match[str]) -> bool:
+    """True when a bracket or a quote before the role of a ``GIVEN_ROLE_RE`` match is still open
+    at the end of the match, so that the role may go on onto the next line (M15-T41)."""
+    head = match.group()
+    tail = match.string[match.end("role") : match.end()]
+    opened = "(" in head or any(quote in head for quote in _QUOTES)
+    return opened and not any(ch in ")" + _QUOTES for ch in tail)
+
+
 def _name_cut(page: PageText, start: int, cut: int) -> tuple[int, Representative | None]:
     """Where the name ends in ``[start, cut)``: the earliest of a representative and a field.
 

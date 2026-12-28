@@ -351,3 +351,22 @@ def test_text_next_page_tax_code_is_no_party_tax() -> None:
     first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng", "Địa chỉ: Số 4 Đường Demo"])
     second = f"Mã số thuế: {TAX_SELLER}\nĐiều 1. Nội dung"
     assert party_tax_codes(read_fields(first, second)) == {}
+
+
+# M15-T41: the second party's representative bracket wraps onto the next line.
+def test_wrapped_second_party_keeps_its_name_role_and_tax_code() -> None:
+    text = "\n".join(
+        [
+            *SALE_HEADER,
+            "BÊN A:",
+            "Công ty TNHH Demo An Bình",
+            f"Mã số thuế: {TAX_SELLER}",
+            "Công ty Demo Hai, do ông Nguyễn Văn Mẫu, Giám đốc, đại",
+            'diện (sau đây gọi là "Bên B")',
+            f"Mã số thuế: {TAX_BUYER}",
+        ]
+    )
+    fields = read_fields(text)
+    assert party_roles(fields) == {0: "BÊN A", 1: "Bên B"}
+    assert party_names(fields) == {0: "Công ty TNHH Demo An Bình", 1: "Công ty Demo Hai"}
+    assert party_tax_codes(fields) == {0: TAX_SELLER, 1: TAX_BUYER}
