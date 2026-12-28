@@ -73,12 +73,14 @@ src/docsearch/
                  supporting signs; "no" when in doubt). finders/ (M15-T05: after_label, find_dates,
                  find_amounts, find_amount_in_words, find_tax_codes, find_numbers, find_parties
                  (party_blocks.py: the record of one party; party_name_end.py: a name ends before its representative, D-124; party_headings.py: role
-                 headings, also of bidders and investors, D-127); each find
+                 headings, also of bidders and investors, D-127; heading_parts.py, party_sentences.py, party_unique.py
+                 and fields/role_words.py: roles in every order, a party in one sentence, M15-T44, D-131); each find
                  has raw = its span and doubts), certainty.py (judge: sure or check with reasons; to_field).
                  contracts/ (M15-T08; scan_repair.py: values of damaged scans, always "check", and signing.py: the
                  signing date, M15-T40, D-128): ContractReader (the registered contract reader); context.py (finds of
                  each page, computed once), heading.py (title, contract number, appendix reference, signing
-                 date), parties.py (role, name, tax code by page order), value.py (value, currency), period.py
+                 date; number_read.py, number_line.py: the number), parties.py (role, name, tax code by page order;
+                 party_pairs.py: a missed other party, D-131), value.py (value, currency), period.py
                  (start, end, duration as written), payment.py (payment passage), labels.py (all label lists).
                  M15-T20 (RULES_VERSION 2): body headings carry a level (part, article, numbered clause) so a
                  passage runs to the next heading of the same or a higher level; numbered lines do not end a

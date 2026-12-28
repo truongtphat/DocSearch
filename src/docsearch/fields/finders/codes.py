@@ -132,7 +132,7 @@ def _overlaps(first: Found, second: Found) -> bool:
     return first.span.start < second.span.end and second.span.start < first.span.end
 
 
-def _document_number(page: PageText, start: int, end: int) -> Found | None:
+def document_number(page: PageText, start: int, end: int) -> Found | None:
     """The passage at ``[start, end)`` cut where a document number ends, if it holds a digit."""
     cut = _NUMBER_END_RE.search(fold(page.text[start:end]))
     stop = start + cut.start() if cut is not None else end
@@ -147,7 +147,7 @@ def find_numbers(page: PageText, labels: Sequence[str]) -> tuple[Found, ...]:
     """Document numbers written after one of ``labels``, kept as written, in page order."""
     found: list[Found] = []
     for hit in after_label(page, labels):
-        item = _document_number(page, hit.span.start, hit.span.end)
+        item = document_number(page, hit.span.start, hit.span.end)
         if item is not None:
             found.append(item)
     return tuple(found)

@@ -19,7 +19,11 @@ from docsearch.fields.finders import Found
 from docsearch.fields.matching import fold, starts_with_any
 from docsearch.fields.titles import ARTICLE_RE, PARTY_START
 
-_PLACE_DATE_RE: Final = re.compile(r"^[^,]{1,80},\s*ngay\b")  # on folded text
+_PLACE_DATE_RE: Final = re.compile(  # on folded text: "Thành phố X, ngày ..." or "X, 27/05/2026."
+    r"^[^,]{1,80},\s*(?:ngay\b|\d{1,2}[/.\-]\d{1,2}[/.\-]\d{4}\s*\.?$)"
+)
+# A line that starts with the signing label: "Ngày ký: ...", "Date of signing / ..." (M15-T44).
+_SIGNING_LABEL_RE: Final = re.compile(r"(?:ngay ky|date of signing)(?!\w)")
 _SIGNING_PHRASES_FOLDED: Final = tuple(p for p in SIGNING_PHRASES if p != "hôm nay")
 _HOM_NAY: Final = "hôm nay"
 # A line that is only a place and a date, or that speaks of this contract, ends a "Căn cứ"
@@ -37,7 +41,7 @@ def _is_signing_line(folded: str) -> bool:
         return True
     if has_word(folded, NOT_SIGNING_WORDS):
         return False
-    if _PLACE_DATE_RE.match(folded) is not None:
+    if _PLACE_DATE_RE.match(folded) is not None or _SIGNING_LABEL_RE.match(folded.strip()):
         return True
     return has_word(folded, _SIGNING_PHRASES_FOLDED)
 

@@ -23,6 +23,7 @@ from docsearch.gui.i18n import Catalog, load_catalog
 
 LANGUAGES: Final = ("en", "vi")
 READER_PACKAGE: Final = "docsearch.fields.invoices"
+CONTRACT_PACKAGE: Final = "docsearch.fields.contracts"
 # The shared reason modules; every module of the invoice reader package is read as well.
 SHARED_REASON_MODULES: Final = ("docsearch.fields.certainty", "docsearch.fields.finders.base")
 # Lower-case constants of the reader modules that are no reason: a folded word of a total ("cong"),
@@ -56,12 +57,13 @@ def _reader_field_names() -> tuple[str, ...]:
 
 
 def _reader_modules() -> Iterator[ModuleType]:
-    """Every module of the invoice reader package, found by ``pkgutil``, and the shared ones."""
+    """Every module of the two reader packages, found by ``pkgutil``, and the shared ones."""
     for name in SHARED_REASON_MODULES:
         yield importlib.import_module(name)
-    package = importlib.import_module(READER_PACKAGE)
-    for info in pkgutil.iter_modules(package.__path__):
-        yield importlib.import_module(f"{READER_PACKAGE}.{info.name}")
+    for reader in (READER_PACKAGE, CONTRACT_PACKAGE):
+        package = importlib.import_module(reader)
+        for info in pkgutil.iter_modules(package.__path__):
+            yield importlib.import_module(f"{reader}.{info.name}")
 
 
 def _is_reason_constant(attr: str, value: object) -> bool:
@@ -73,9 +75,10 @@ def _is_reason_constant(attr: str, value: object) -> bool:
 def _reason_codes() -> tuple[str, ...]:
     """The reason codes the readers can give: the lower-case string constants of their modules."""
     codes: set[str] = set()
+    field_names = {value for value in vars(document_lists).values() if isinstance(value, str)}
     for module in _reader_modules():
         for attr, value in vars(module).items():
-            if _is_reason_constant(attr, value):
+            if _is_reason_constant(attr, value) and value not in field_names:
                 codes.add(str(value))
     return tuple(sorted(codes))
 
@@ -95,7 +98,13 @@ def test_the_collected_names_and_codes_are_the_reader_ones(
 ) -> None:
     """Sanity of the collection itself: a broken collector would pass every text test."""
     assert {"invoice_number", "total", "currency", "amount_in_words"} <= set(field_names)
-    assert {"confident_words", "low_confidence", "name_cut", "scan_wording"} <= set(reason_codes)
+    assert {
+        "confident_words",
+        "low_confidence",
+        "name_cut",
+        "scan_wording",
+        "unpaired_party",
+    } <= set(reason_codes)
     assert "cong" not in reason_codes
 
 

@@ -60,7 +60,7 @@ def _extracted_pages(doc: Path, source: RecordSource) -> list[ExtractedPage]:
     return list(islice(PdfExtractor().iter_pages(doc), PAGES_READ))
 
 
-def _page_texts(doc: Path, source: RecordSource) -> tuple[PageText, ...]:
+def page_texts(doc: Path, source: RecordSource) -> tuple[PageText, ...]:
     pages = _extracted_pages(doc, source)
     return tuple(PageText(number=page.number, text=to_nfc(page.text or "")) for page in pages)
 
@@ -77,7 +77,7 @@ def tuning_documents(root: Path) -> Iterator[tuple[FieldTruth, DocumentText]]:
             continue
         if truth.family in NOT_LEARNED_YET:
             continue
-        pages = _page_texts(doc, truth.source)
+        pages = page_texts(doc, truth.source)
         yield truth, DocumentText(source=truth.source, pages=pages)
 
 

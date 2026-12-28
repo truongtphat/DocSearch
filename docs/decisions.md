@@ -1085,3 +1085,13 @@ Template:
   - On the new set recall is 0.476 and sure precision 0.781. The second figure is worse than on the old set: long contracts give the rules more chances to be wrong. "Sure" on a contract layout DocSearch has not met is not reliable yet, so M15 stays open.
   - Before the rules are widened (M15-T44), realistic tuning contracts are written by an agent that has seen neither the rules nor the unseen set (M15-T46). Rules are written from those only.
 - **Consequences:** the new held-out set has been measured twice with the same rules, the second time after its truth was corrected. It is used once more after M15-T44.
+
+## D-131 · A party is sure only when its heading is fully understood
+- **Date:** 2026-12-29 · **Status:** Accepted (orchestrator). Extends D-114, D-127, D-129.
+- **Context:** on realistic layouts 13 of 53 wrong sure values were roles read from a part of a heading, and a party that was missed moved the other one to first place.
+- **Decision:**
+  - A heading is split into letter, role and English half. The role is the descriptive part, in every order. English halves come from a closed list. Any other word gives the doubt `role_unclear`: the values are to be checked.
+  - When the first party read is B without A, or the only party read is not A, all values of the parties get the doubt `unpaired_party`.
+  - Roles that do not begin with "Bên" or "Người" stand in one list (`fields/role_words.py`), used by recognition, header and headings.
+  - One firm under two roles stays one party. "Khách hàng: <name>" on one line, without a letter, is no party: invoices and other papers print it too.
+- **Consequences:** a contract with an unusual heading shows more values to check. New roles are added to the list, not to a rule.

@@ -2,7 +2,7 @@
 
 The title is the title block of ``titles.py``, joined over its lines as written. The contract
 number is a labelled number in the header (before the first party, article or preamble sentence);
-an appendix has no contract number of its own and names the main contract instead. The signing
+an appendix names the main contract, and its own number must start its line. The signing
 date is a date on a line that names the signing, or a place and date line, before the first
 article, and not on a line of another paper. A "Căn cứ" paragraph has no signing line, and the
 date of a "Hôm nay" line comes first (M15-T40). Levels come only from ``judge``. Pure, no I/O.
@@ -16,7 +16,6 @@ from typing import Final
 
 from docsearch.domain.document_fields import ReadField, RecordSource
 from docsearch.domain.document_lists import APPENDIX_OF, CONTRACT_NUMBER, TITLE
-from docsearch.fields.base import PageText
 from docsearch.fields.certainty import judge, to_field
 from docsearch.fields.contracts.context import (
     ContractContext,
@@ -27,17 +26,21 @@ from docsearch.fields.contracts.labels import (
     BODY_START_WORDS,
     NUMBER_LABELS,
 )
+from docsearch.fields.contracts.number_read import (
+    TRAILING_TEXT,  # noqa: F401 re-exported (tests, GUI)
+    NumberScope,
+    number_candidates,
+)
 from docsearch.fields.contracts.scan_repair import (
     OCR_LETTER,
-    joined_number,
     number_key,
     repair_found,
-    repair_number,
 )
 from docsearch.fields.contracts.signing import read_signing_date
-from docsearch.fields.finders import Found, Line, find_numbers
+from docsearch.fields.finders import Found, Line
 from docsearch.fields.finders.base import make_found, strip_span
 from docsearch.fields.matching import fold, starts_with_any
+from docsearch.fields.role_words import ROLE_WORDS
 from docsearch.fields.titles import (
     ARTICLE_RE,
     NUMBER_LABEL_RE,
@@ -47,16 +50,7 @@ from docsearch.fields.titles import (
     title_block,
 )
 
-# A contract number is one run of characters ("12/2026/HĐMB-ABC", "HD.25.0012/X-1", "01/HĐKT"),
-# with at most one space at a slash or a hyphen. It holds a digit, a letter and a separator.
-_NUMBER_RUN_RE: Final = re.compile(r"[^\s/\-]*(?:\s?[/\-]\s?[^\s/\-]+)*")
-_SEPARATOR_RE: Final = re.compile(r"[/.\-]")
-# A number of digits only ("2026-0098") is a contract number; a date with separators is not.
-_DATE_RE: Final = re.compile(r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}")
-_BLANK_RE: Final = re.compile(r"\.{2,}|[\u2026_]")  # a form that is not filled in
-TRAILING_TEXT: Final = "trailing_text"  # doubt: more words follow the number on its line
 _COLLAPSE_RE: Final = re.compile(r"\s+")
-_STOP_CHARS: Final = ".,;:"
 
 
 def _collapse(text: str) -> str:
@@ -75,9 +69,10 @@ def title_group(ctx: ContractContext) -> Group | None:
 def _body_starts(source: RecordSource, group: Group) -> tuple[str, ...]:
     """The words that end the header. In a scanned appendix a "Căn cứ" line stays in the header
     (M15-T40): it names the main contract again. In a contract it names laws and other papers."""
+    parties = PARTY_START + ROLE_WORDS
     if source is RecordSource.SCAN and group is Group.APPENDIX:
-        return PARTY_START + tuple(word for word in BODY_START_WORDS if word != "căn cứ")
-    return PARTY_START + BODY_START_WORDS
+        return parties + tuple(word for word in BODY_START_WORDS if word != "căn cứ")
+    return parties + BODY_START_WORDS
 
 
 def _header_end(ctx: ContractContext) -> tuple[int, int] | None:
@@ -142,71 +137,21 @@ def _single(name: str, found: Found, ctx: ContractContext, *, labelled: bool) ->
     return to_field(name, found, level, reasons)
 
 
-def _in_header(ctx: ContractContext, found: Found) -> bool:
-    """True when ``found`` is on page 1, inside the header."""
-    span = _header_end(ctx)
-    return span is not None and found.page == 1 and span[0] <= found.span.start < span[1]
-
-
-def _without_stop(found: Found, page: PageText) -> Found:
-    """The number without the full stop or comma that ends the sentence it stands in."""
-    stop = found.span.end
-    while stop > found.span.start and page.text[stop - 1] in _STOP_CHARS:
-        stop -= 1
-    if stop == found.span.end:
-        return found
-    return make_found(
-        page.text[found.span.start : stop], page, found.span.start, stop, found.doubts
-    )
-
-
-def _is_number(run: str) -> bool:
-    """True when ``run`` can be a contract number: a digit, a separator, not blank, not a date."""
-    return (
-        run[:1].isalnum()  # "...../HĐKT-01": the number itself is still blank
-        and _BLANK_RE.search(run) is None
-        and _SEPARATOR_RE.search(run) is not None
-        and any(ch.isdigit() for ch in run)
-        and not (not any(ch.isalpha() for ch in run) and _DATE_RE.fullmatch(run) is not None)
-    )
-
-
-def _number_run(found: Found, page: PageText, source: RecordSource) -> Found | None:
-    """The number itself: the first run of ``found``, or None when it is no contract number.
-
-    Words after the run (an address such as "12/3A Nguyễn Trãi") give the doubt ``trailing_text``.
-    On a scan the pieces OCR split apart are one number (M15-T40): the whole passage is the run.
-    """
-    joined = joined_number(found.raw) if source is RecordSource.SCAN else None
-    if joined is not None:
-        return found if _is_number(joined) else None
-    match = _NUMBER_RUN_RE.match(found.raw)
-    run = "" if match is None else match.group()
-    if not _is_number(run):
-        return None
-    if len(run) == len(found.raw):
-        return found
-    start = found.span.start
-    return make_found(run, page, start, start + len(run), (*found.doubts, TRAILING_TEXT))
-
-
-def _number_candidates(ctx: ContractContext, labels: Sequence[str]) -> list[Found]:
-    first = ctx.first()
-    if first is None:
-        return []
-    kept: list[Found] = []
-    for item in find_numbers(first.page, labels):
-        run = _number_run(_without_stop(item, first.page), first.page, ctx.source)
-        if run is not None and _in_header(ctx, run):
-            kept.append(repair_number(_without_stop(run, first.page), ctx.source))
-    return kept
+def _number_candidates(
+    ctx: ContractContext, labels: Sequence[str], opts: NumberScope | None = None
+) -> list[Found]:
+    """The numbers of the header after ``labels``, in page order."""
+    return number_candidates(ctx, labels, opts or NumberScope(), _header_end(ctx))
 
 
 def read_contract_number(ctx: ContractContext) -> list[ReadField]:
-    """The labelled number of the contract in the header. An appendix has none of its own."""
-    if title_group(ctx) is not Group.CONTRACT:
+    """The labelled number of the contract in the header. An appendix reads its own number only
+    when the number starts its line (M15-T44); its main contract is read by ``read_appendix_of``."""
+    group = title_group(ctx)
+    if group not in (Group.CONTRACT, Group.APPENDIX):
         return []
-    candidates = _number_candidates(ctx, NUMBER_LABELS)
+    scope = NumberScope(multi_word=True, line_start=group is Group.APPENDIX)
+    candidates = _number_candidates(ctx, NUMBER_LABELS, scope)
     if not candidates:
         return []
     main, rivals = candidates[0], candidates[1:]

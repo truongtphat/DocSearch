@@ -109,6 +109,13 @@ class _Line(Enum):
     TEXT = "text"  # an ordinary line: a title candidate
 
 
+# A licence or registration line of a letterhead: its label, then a number (folded, M15-T44).
+_LICENCE_LINE_RE: Final = re.compile(
+    r"(?:gpkd|gcn|gcndkkd|dkkd|msdn|giay phep|giay chung nhan|ma so doanh nghiep)(?!\w)"
+    r"[^\d]{0,60}\d"
+)
+
+
 @dataclass(frozen=True, slots=True)
 class TitleHead:
     """The title that the search found.
@@ -230,12 +237,17 @@ def _line_group(raw: str) -> Group | None:
     return groups[0] if groups else None
 
 
+def _is_licence_line(folded: str) -> bool:
+    """A numbered licence or registration line of a letterhead ("GPKD số: 55/GP"): no title."""
+    return _LICENCE_LINE_RE.match(folded) is not None
+
+
 def _above(lines: tuple[str, ...], position: int) -> str | None:
     """The nearest line above the title that is not noise, when it is an all-capital title line
     that is not a letterhead. Such a line may be the first part of another title."""
     for raw in reversed(lines[:position]):
         kind = _classify(raw)
-        if kind is _Line.SKIP:
+        if kind is _Line.SKIP or _is_licence_line(fold(raw)):
             continue
         is_candidate = kind is _Line.TEXT and _is_capitals(raw) and len(raw.split()) >= 2
         if is_candidate and not starts_with_any(fold(raw), LETTERHEAD_START):

@@ -23,6 +23,7 @@ from docsearch.fields.finders.party_name_end import (
     has_inner_mark,
 )
 from docsearch.fields.matching import fold, starts_with_any
+from docsearch.fields.role_words import NAME_STRONG_STARTS
 from docsearch.fields.titles import APPENDIX_KIND, CONTRACT_KIND, OTHER_KINDS
 
 __all__ = ["Heading", "role_heading"]  # re-exported: the rules moved to party_headings (M15-T39)
@@ -52,9 +53,16 @@ GIVEN_ROLE_RE: Final = re.compile(
     r"\s*\)?\s*[.;]?\s*$"
 )
 _NEXT_FIELD_RE: Final = re.compile(
-    r"[.,;]\s*(?:dia chi|dai dien|chuc vu|ma so thue|dien thoai|tai khoan|tru so|email|fax)(?!\w)"
+    r"[.,;]\s*(?:dia chi|dai dien|chuc vu|ma so thue|mst|tax\s+code|dien thoai|tai khoan|tru so"
+    r"|email|fax)(?!\w)|[.,;]\s*tax\s*$"  # "tax" at the line end: "code" is on the next line
 )
 _TRAILING_NAME_CHARS: Final = " ,;:.-\u2013"  # a dash before a cut is no part of the name
+# A full stop after a legal ending is part of the name: "Sample Harbor Ltd." (M15-T44).
+_LEGAL_END_DOT_RE: Final = re.compile(r"\b(?:ltd|inc|llc|jsc|corp)\.$", re.IGNORECASE)
+# The start of an address (folded): a district, a ward, a commune, a town, a number, a street.
+_ADDRESS_START_RE: Final = re.compile(
+    r"(?:huyen|quan|phuong|xa|thi tran|thi xa|thanh pho|tinh)(?!\w)|so\s+\d|duong(?!\w)"
+)
 # A few words and a colon: a label the rules do not know ("Số CCCD: ...").
 _ANY_LABEL_RE: Final = re.compile(r"[^\W\d_][^:]{0,40}:")
 _ANY_LABEL_WORDS: Final = 5
@@ -81,20 +89,6 @@ _NAME_STARTS: Final[tuple[str, ...]] = (
     "hộ kinh doanh",
     "ông",
     "bà",
-)
-# Strong words of an organisation: a name that starts with one is never the end of a wrapped
-# address or bank line (M15-T39).
-NAME_STRONG_STARTS: Final[tuple[str, ...]] = (
-    "công ty",
-    "tổng công ty",
-    "tập đoàn",
-    "doanh nghiệp",
-    "hợp tác xã",
-    "bệnh viện",
-    "trường",
-    "ủy ban",
-    "ban quản lý",
-    "hộ kinh doanh",
 )
 _MAX_NAME_CHARS: Final = 150
 _NAME_HEAD_WORDS: Final = 4
@@ -219,6 +213,10 @@ def _name_cut(page: PageText, start: int, cut: int) -> tuple[int, Representative
     return stop, (rep if rep is not None and stop == rep.offset else None)
 
 
+def _ends_with_legal_dot(text: str) -> bool:
+    return text.endswith(".") and _LEGAL_END_DOT_RE.search(fold(text)) is not None
+
+
 def read_name(page: PageText, start: int, end: int) -> Name | None:
     """The name in ``[start, end)``: no trailing role text, representative, punctuation or label.
 
@@ -234,6 +232,8 @@ def read_name(page: PageText, start: int, end: int) -> Name | None:
     if label is not None:
         begin += label.end()
     while stop > begin and page.text[stop - 1] in _TRAILING_NAME_CHARS:
+        if _ends_with_legal_dot(page.text[begin:stop]):
+            break
         stop -= 1
     begin, stop = strip_span(page.text, begin, stop)
     if begin >= stop or not _has_letter(page.text[begin:stop]):
@@ -241,8 +241,10 @@ def read_name(page: PageText, start: int, end: int) -> Name | None:
     if starts_with_any(page.text[begin:stop], PARTY_LABEL_LINES):
         return None
     name_text = " ".join(page.text[begin:stop].split())
-    if not is_plausible_name(name_text):
-        return None
+    if not is_plausible_name(name_text) or _ADDRESS_START_RE.match(fold(name_text)) is not None:
+        return None  # an address part ("Huyện Mẫu, ...") is never a name (M15-T44)
     doubtful = rep is not None and not rep.sure
-    doubts = (NAME_CUT,) if doubtful or has_inner_mark(name_text) else ()
+    # a text with an open bracket is cut (M15-T44): the name may go on after the bracket
+    open_bracket = name_text.count("(") > name_text.count(")")
+    doubts = (NAME_CUT,) if doubtful or open_bracket or has_inner_mark(name_text) else ()
     return Name(name_text, role, begin, stop, doubts=doubts, cut=rep is not None)

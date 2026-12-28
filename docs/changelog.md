@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-29 · M15-T44 Wider reading rules for contracts: header and parties · v0.77.6
+- What: more contracts are recognised, and the number, signing date and parties are read on the usual Vietnamese layouts: a number above the title, a date in digits, roles in every order ("BÊN A - BÊN BÁN", "BÊN MUA (Bên B)", "Chủ đầu tư"), a party in one sentence. A heading that is only partly understood, or a party read alone that is not party A, is to be checked, never sure. Rules version 10, so contracts are read again.
+- Files: `fields/role_words.py`, `finders/{heading_parts,party_sentences,party_unique}.py`, `contracts/{number_line,number_read,party_pairs}.py` (new), `finders/{parties,party_headings,party_lines}.py`, `contracts/{heading,parties,signing}.py`, `doc_type.py`, `titles.py`, texts for two new reasons.
+- Fixed in review: any unaccented text in a heading was taken for an English role and was sure; a missed party moved the other to first place; a licence line above the title made the contract refused; long contracts were read 15% slower (now as before).
+- Measurements on the 23 tuning contracts not learned before, text: all 69 recognised (65 before), values found 0.75 (0.50), wrong sure values 39 of 536 (53 of 343), none of them in these fields. Real contracts as in M15-T16: 135 of 140 values, all sure values right. Contract list p95 0.14 s.
+- Decisions: D-131.
+
 ## 2026-12-28 · M15-T46 Realistic tuning contracts
 - What: test data only. 18 contracts (sale, services, works, lease, transport, consulting, employment, framework, appendix; two of each) and 3 look-alikes, written by an agent told to open neither the reading rules nor the unseen contracts. The rules of M15-T44 are written from them.
 - Files: `docsearch_testkit/contract_real_*.py`, `contract_gen.py`, `tests/unit/testkit/test_contract_real.py`, `test_contract_real_rules.py`, skill `docsearch-test-data` (`references/real_contracts.md`).

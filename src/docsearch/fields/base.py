@@ -36,7 +36,9 @@ from docsearch.domain.preview import WordBox
 # 7: labels before a tab, bidder and investor headings, wrapped addresses (M15-T39).
 # 8: scanned damaged contracts: parties, headings, fixed phrases, next-page tax codes (M15-T40).
 # 9: a party whose "(sau đây gọi là Bên B)" wraps onto the next line (M15-T41).
-RULES_VERSION: Final = 9
+# 10: the role of a heading is the descriptive one in every order; a partly known heading is
+#     check; a number label above the title or after "Mã hợp đồng" (M15-T44).
+RULES_VERSION: Final = 10
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

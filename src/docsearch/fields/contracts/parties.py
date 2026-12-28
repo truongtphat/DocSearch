@@ -23,6 +23,7 @@ from docsearch.domain.document_lists import PARTY_NAME, PARTY_ROLE, PARTY_TAX_CO
 from docsearch.fields.certainty import judge, to_field
 from docsearch.fields.contracts.context import ContractContext, PageFinds
 from docsearch.fields.contracts.labels import ROLE_LETTER_SUFFIX
+from docsearch.fields.contracts.party_pairs import UNPAIRED, is_unpaired, party_letter
 from docsearch.fields.contracts.scan_repair import repair_found
 from docsearch.fields.finders import Found, PartyBlock
 from docsearch.fields.finders.base import LAYOUT_NAME, make_found
@@ -54,6 +55,8 @@ def _all_parties(ctx: ContractContext) -> list[_Party]:
     """The parties named before the first article, each once: the first mention wins.
 
     Party words in the articles and the signature block repeat the parties; they are no new ones.
+    A role-less mention of a firm (the letterhead) is replaced by the party that names the firm
+    with its role (M15-T44).
     """
     kept: list[_Party] = []
     seen: set[str] = set()
@@ -66,10 +69,20 @@ def _all_parties(ctx: ContractContext) -> list[_Party]:
                 keys.add(f"role {fold(block.role)}")
             if not keys & seen:
                 kept.append(_Party(pf, block))
+            elif block.role:
+                _replace_roleless(kept, _Party(pf, block))
             seen |= keys
         if pf.first_article is not None:
             break
     return kept
+
+
+def _replace_roleless(kept: list[_Party], item: _Party) -> None:
+    """Replace the role-less party of the same firm that stands before ``item`` (M15-T44)."""
+    for index, earlier in enumerate(kept):
+        if not earlier.block.role and fold(earlier.block.name) == fold(item.block.name):
+            kept[index] = item
+            return
 
 
 def _limit(parties: list[_Party]) -> list[_Party]:
@@ -79,6 +92,16 @@ def _limit(parties: list[_Party]) -> list[_Party]:
     return [
         _Party(item.page, replace(item.block, doubts=(*item.block.doubts, MANY_PARTIES)))
         for item in parties[:KEPT_WHEN_MANY]
+    ]
+
+
+def _unpaired(parties: list[_Party]) -> list[_Party]:
+    """The parties with the doubt ``unpaired_party`` when they are read unpaired (M15-T44)."""
+    if not is_unpaired([party_letter(item.block) for item in parties]):
+        return parties
+    return [
+        _Party(item.page, replace(item.block, doubts=(*item.block.doubts, UNPAIRED)))
+        for item in parties
     ]
 
 
@@ -220,7 +243,7 @@ def _read_tax(
 def read_parties(ctx: ContractContext) -> list[ReadField]:
     """The role, name and tax code of every party, by page order."""
     named = _all_parties(ctx)
-    parties = _limit(named)
+    parties = _unpaired(_limit(named))
     owned = _tax_owners(ctx, parties)
     if len(parties) == len(named):  # else the last party of a page may be one left out
         _next_page_taxes(ctx, parties, owned)
@@ -231,6 +254,6 @@ def read_parties(ctx: ContractContext) -> list[ReadField]:
             fields.append(role)
         fields.append(_read_name(ctx, item, index))
         if index in owned:
-            extra = (MANY_PARTIES,) if MANY_PARTIES in item.block.doubts else ()
+            extra = tuple(d for d in item.block.doubts if d in (MANY_PARTIES, UNPAIRED))
             fields.append(_read_tax(ctx, owned[index], index, extra))
     return fields

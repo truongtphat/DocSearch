@@ -17,6 +17,7 @@ from typing import Final
 
 from docsearch.fields.base import DocumentText, PageText
 from docsearch.fields.matching import contains_words, fold, starts_with_any
+from docsearch.fields.role_words import ROLE_WORDS
 from docsearch.fields.titles import (
     AGREEMENT_KIND,
     ARTICLE_RE,
@@ -36,9 +37,10 @@ APPENDIX_WINDOW: Final = 11
 SIGNING_PHRASES: Final = ("hom nay", "ky ket", "lap tai", "made on", "signed on")
 # A party line: an optional number, a role at the start, the name before a colon or a bracket
 # (folded). English party headings: see ``ENGLISH_PARTY``.
+_ROLE_WORD_ALT: Final = "|".join(re.escape(fold(word)) for word in ROLE_WORDS)
 PARTY_LABEL_RE: Final = re.compile(
     r"^(?:\d{1,2}[.)]\s*|[ivx]{1,4}[.)]\s*)?"
-    rf"(?:(?:ben|nguoi)\b[^:(]{{0,60}}|{ENGLISH_PARTY}\s*)[:(]"
+    rf"(?:(?:ben|nguoi)\b[^:(]{{0,60}}|(?:{_ROLE_WORD_ALT})\b[^:(]{{0,60}}|{ENGLISH_PARTY}\s*)[:(]"
 )
 # A capitals line that is only a role heading, with no colon: "I. BÊN THUÊ DỊCH VỤ".
 PARTY_HEADING_ONLY_RE: Final = re.compile(
@@ -53,6 +55,8 @@ CONTRACT_SIGNS_NEEDED: Final = 2
 APPENDIX_SIGNS_NEEDED: Final = 1
 PARTY_SIGN: Final = "party"
 _DIGIT_RE: Final = re.compile(r"\d")
+# A number label of a contract, other than "Số": "Mã hợp đồng:", "Contract No." (M15-T44).
+_NUMBER_SIGN_RE: Final = re.compile(r"(?:ma (?:so )?(?:hop dong|ho so)|contract no)(?!\w)")
 
 
 class _Title(Enum):
@@ -93,7 +97,8 @@ def _line_signs(raw: str, folded: str) -> set[str]:
     if ARTICLE_RE.match(folded):
         signs.add("article")
     if NUMBER_LABEL_RE.match(folded) or (
-        _DIGIT_RE.search(raw) and contains_words(raw, "hop dong so")
+        _DIGIT_RE.search(raw)
+        and (contains_words(raw, "hop dong so") or _NUMBER_SIGN_RE.match(folded))
     ):
         signs.add("number")
     if any(contains_words(raw, phrase) for phrase in SIGNING_PHRASES):

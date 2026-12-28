@@ -349,12 +349,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every contract prints what a contract must have, with a test; the tuning documents are byte-identical; the orchestrator has not seen the new layouts; the new held-out set is measured once (counts only); `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – 6 new unseen contracts and 2 look-alikes, written without knowing the rules; all 5 gate contracts lacked something a signed contract has and were replaced; the old unseen ones are tuning contracts, not learned yet. The truth of 105 party roles was brought to the convention of the tuning contracts. New unseen set, rules version 9: 35 of 42 recognised, look-alikes refused, text and Word recall 0.476, sure 89 of 114 right (0.781), scans recall 0.427; the gate set was not measured. New task M15-T46; D-130. CHECK OK: 14486 tests
 
-- [ ] **M15-T44 · Wider reading rules for contracts: header and parties** _(in progress)_
+- [x] **M15-T44 · Wider reading rules for contracts: header and parties**
   - **Files:** `src/docsearch/fields/contracts/`, `src/docsearch/fields/finders/`, tests
   - **Depends on:** M15-T43, M15-T46
   - **Do:** at the first gate measurement only 11 of 21 unseen contracts were recognised, recall was 0.21 and 3 of 26 sure values were wrong. On the 23 tuning contracts not learned yet the rules of version 9 give recall 0.496 and 53 of 343 sure values wrong, close to the unseen set. Widen recognition, number, signing date, and the role, name and tax code of the parties, sure values first: a wrong value must not be sure. Split in two on 2026-12-28; the values, payment terms and periods are M15-T47.
   - **Done when:** on every tuning contract, learned or not, these fields have sure precision ≥ 0.98 and recall ≥ 0.95; look-alikes refused; the learned families and the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-29 – recognition, number, signing date and parties read on realistic layouts. On the 23 tuning contracts not learned before (text): 69 of 69 recognised, number and signing date all found, no wrong sure value in these fields, one firm under two roles missed; all fields 0.75 found (0.50 before). Look-alikes refused; learned families unchanged; real contracts 135 of 140, all sure values right; reading as fast as before. Rules version 10; D-131. CHECK OK: 14965 tests
 
 - [ ] **M15-T47 · Wider reading rules for contracts: value, payment terms and period**
   - **Files:** `src/docsearch/fields/contracts/`, tests, `src/docsearch_testkit/contract_gen.py`
