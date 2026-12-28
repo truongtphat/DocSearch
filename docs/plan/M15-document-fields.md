@@ -292,9 +292,9 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the cause is known from a measurement and fixed, or the limit of the test follows from the design, with the reason written down; 20 runs of the test pass; `scripts/check.ps1` passes.
   - **Result:** 2026-12-25 – the cause is the readers' low priority while other programs use the whole processor, not a locked index; the test now counts pages taken after the indexer's end and catches a reader that goes on; first version: 15 of 15 runs, then one error in 3 busy runs (a second 5 s wait, fixed); final version: 5 of 5 busy and 3 of 3 normal runs; CHECK OK: 14164 tests before that last wait was raised, the affected part run again: OK
 
-- [ ] **M15-T16 · Real-document measurement and speed** _(in progress)_
+- [ ] **M15-T16 · Real-document measurement and speed**
   - **Files:** `tests/accuracy/`, `tests/performance/`, `docs/decisions.md`, tests
-  - **Depends on:** M15-T14, M15-T20, M15-T40, M15-T41
+  - **Depends on:** M15-T14, M15-T20, M15-T40, M15-T41, M15-T42
   - **First measurement (2026-12-27, rules version 6, 15 real files, 14 different; truth filled in by an AI agent from the documents and confirmed by the owner):** sure precision 0.969 (63 of 65, target 0.95 met); all read values precision 0.709, recall 0.521; text 18 of 18 values right, Word 38 of 60, scans 17 of 62 with 30 wrong or not in the document; one of 15 is not a contract but was read as one. After M15-T39 and T40 these files are no longer unseen, so the later figures say less about other contracts.
   - **Do:** run the harness on the owner's checked contracts, and on invoices with XML when supplied; measure the list query, the field pass per file and memory; record the certainty limits as a decision. If real numbers miss the target, add fix tasks; the target is not lowered silently.
   - **Done when:** aggregate results recorded here; speed and memory budgets met; `scripts/check.ps1` passes.
@@ -335,9 +335,16 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every test of `tests/accuracy/test_contract_fields.py` passes with its floors unchanged; no wrong sure value on the tuning families; real contracts not lower than after M15-T40 (counts only); held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – a role in brackets that goes on onto the next line gives its party, with name, role and tax code. All 30 tests of the slow contract accuracy file pass, confidentiality too, floors unchanged. Real contracts (counts only) as after T40: scans 57 of 62 right, text 18 of 18, Word 60 of 60, no wrong sure value. Review fixed one loss directly: a role whose bracket is never closed is still read; no fix round. The review checklist now names the slow accuracy tests. CHECK OK: 14330 tests
 
+- [ ] **M15-T42 · Fast contract list with a party filter or "needs checking"** _(in progress)_
+  - **Files:** `src/docsearch/index/field_filters.py`, `src/docsearch/index/migrations/`, `tests/performance/test_contract_speed.py`, tests
+  - **Depends on:** –
+  - **Do:** the first speed measurement of M15-T16 on 50,000 contracts misses the budget: p95 0.30 to 0.35 s instead of 0.2 s. The page is quick; the count behind it is not: about 0.31 s with a party filter, which looks up the parties once per contract, and 0.18 s with "needs checking", which has no index. Collect the matching contracts once, and add an index. Tried by the orchestrator: p95 0.08 s in three runs.
+  - **Done when:** p95 < 0.2 s for 50,000 contracts with every sort and filter; the same rows, order and counts as before; an index of the version before opens with its records and answers kept; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T41
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T42
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **Result:** _–_
