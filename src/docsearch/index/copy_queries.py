@@ -23,8 +23,11 @@ GROUP_KEY = "COALESCE(r.copy_key, 'hash:' || r.content_hash)"
 
 # How many other records of the same type are copies of record ``r``. Keyed records count the
 # same key (index document_records_copy); keyless ones count the same hash among keyless records.
+# The keyless branch names its index: without statistics, the planner picks document_records_copy
+# (all keyless records of the type, read for each row) once document_records_check exists (M15-T42).
 COPY_COUNT = (
     "CASE WHEN r.copy_key IS NULL THEN (SELECT COUNT(*) FROM document_records o "
+    "INDEXED BY document_records_hash "
     "WHERE o.doc_type = r.doc_type AND o.copy_key IS NULL AND o.content_hash = r.content_hash "
     "AND o.id <> r.id) ELSE (SELECT COUNT(*) FROM document_records o "
     "WHERE o.doc_type = r.doc_type AND o.copy_key = r.copy_key AND o.id <> r.id) END"

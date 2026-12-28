@@ -106,7 +106,7 @@ def test_upgrade_keeps_records_answers_and_invoices_and_clears_the_reads(tmp_pat
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == 16
+        assert current_version(upgraded) == 17
         assert upgraded.execute("SELECT COUNT(*) FROM document_records").fetchone() == (2,)
         assert upgraded.execute("SELECT COUNT(*) FROM invoices").fetchone() == (1,)
         assert upgraded.execute("SELECT COUNT(*) FROM field_reads").fetchone() == (0,)

@@ -15,7 +15,7 @@ from docsearch.index.migrate import (
 )
 from tests.unit.search._index_seed import add_file, local_ns, make_page
 
-SCHEMA_VERSION = 16
+SCHEMA_VERSION = 17
 
 
 def _trigram_rowids(conn: IndexConnection, gram: str) -> list[int]:

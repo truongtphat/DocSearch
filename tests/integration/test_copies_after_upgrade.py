@@ -56,11 +56,17 @@ def _undo_version_16(conn: sqlite3.Connection) -> None:
     conn.execute("DROP TABLE invoice_record_flags")
 
 
+def _undo_version_17(conn: sqlite3.Connection) -> None:
+    """Remove what migration 0017 added: the check index."""
+    conn.execute("DROP INDEX document_records_check")
+
+
 def _back_to_version_13(db: Path) -> None:
     conn = connect(db)
     try:
         conn.execute("DROP INDEX document_records_copy")
         conn.execute("ALTER TABLE document_records DROP COLUMN copy_key")
+        _undo_version_17(conn)
         _undo_version_16(conn)
         _undo_version_15(conn)
         conn.execute("PRAGMA user_version = 13")

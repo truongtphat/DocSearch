@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T42 Fast contract list with a party filter or "needs checking" · v0.77.5
+- What: the contract list answers quickly in a large archive when it is filtered by a party or by "needs checking". The index is updated by itself when the app starts; no file is read again.
+- Files: `index/field_filters.py` (matching parties collected once), `index/copy_queries.py` (names its index), migration `0017_record_check_index.sql`, new speed test `tests/performance/test_contract_speed.py`, tests.
+- Measurements (50,000 generated contracts, 60 queries, two runs): p95 0.09 and 0.10 s, before 0.30 and 0.35 s (budget 0.2 s); totals 0.3 s; reading the fields 59 to 62 ms a file, peak memory 137 MiB. The invoice list stays at 0.05 to 0.06 s.
+- Decisions: none.
+
 ## 2026-12-28 · M15-T41 A role in brackets that wraps onto the next line · v0.77.4
 - What: a party written as "Công ty ..., do ông ..., đại diện (sau đây gọi là "Bên B")" is read in a PDF when the bracket goes on onto the next line. Contracts and invoices already read are read again on the next update.
 - Files: `fields/finders/parties.py`, `party_lines.py`, `party_blocks.py` (new, the party record moved out of `parties.py`), `fields/base.py` (rules version 9), tests.

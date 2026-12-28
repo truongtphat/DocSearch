@@ -335,12 +335,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** every test of `tests/accuracy/test_contract_fields.py` passes with its floors unchanged; no wrong sure value on the tuning families; real contracts not lower than after M15-T40 (counts only); held-out and gate layouts not opened; `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – a role in brackets that goes on onto the next line gives its party, with name, role and tax code. All 30 tests of the slow contract accuracy file pass, confidentiality too, floors unchanged. Real contracts (counts only) as after T40: scans 57 of 62 right, text 18 of 18, Word 60 of 60, no wrong sure value. Review fixed one loss directly: a role whose bracket is never closed is still read; no fix round. The review checklist now names the slow accuracy tests. CHECK OK: 14330 tests
 
-- [ ] **M15-T42 · Fast contract list with a party filter or "needs checking"** _(in progress)_
+- [x] **M15-T42 · Fast contract list with a party filter or "needs checking"**
   - **Files:** `src/docsearch/index/field_filters.py`, `src/docsearch/index/migrations/`, `tests/performance/test_contract_speed.py`, tests
   - **Depends on:** –
   - **Do:** the first speed measurement of M15-T16 on 50,000 contracts misses the budget: p95 0.30 to 0.35 s instead of 0.2 s. The page is quick; the count behind it is not: about 0.31 s with a party filter, which looks up the parties once per contract, and 0.18 s with "needs checking", which has no index. Collect the matching contracts once, and add an index. Tried by the orchestrator: p95 0.08 s in three runs.
   - **Done when:** p95 < 0.2 s for 50,000 contracts with every sort and filter; the same rows, order and counts as before; an index of the version before opens with its records and answers kept; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2026-12-28 – the matching contracts are collected once and "needs checking" has an index (migration 0017). 50,000 contracts, 60 queries, two runs: p95 0.09 and 0.10 s (0.30 and 0.35 s before, budget 0.2 s), totals 0.3 s, reading the fields 59 to 62 ms a file, peak memory 137 MiB; the invoice list stays at 0.05 to 0.06 s. Rows, order and counts as before; an index of version 16 keeps its records and answers and reads nothing again. No fix round. CHECK OK: 14333 tests
 
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)

@@ -158,6 +158,38 @@ def test_name_and_tax_must_match_the_same_party(conn: sqlite3.Connection) -> Non
     assert _filtered(conn, {"party": "hoa lan", "tax_code": TAX_A}) == set()
 
 
+def test_a_contract_with_two_matching_parties_is_listed_and_counted_once(
+    conn: sqlite3.Connection,
+) -> None:
+    _seed(conn)
+    file_id = add_file(conn, "Synthetic/HD-M.pdf", "hash-HD-M")
+    store(
+        conn,
+        file_id,
+        "hash-HD-M",
+        contract(
+            text_read("contract_number", "HD-M"),
+            amount_read("contract_value", Decimal("700")),
+            text_read("currency", "VND"),
+            text_read("party_name", "Công ty Bạch Tuyết", index=0),
+            text_read("party_tax_code", TAX_A, index=0),
+            text_read("party_name", "Công ty Sông Hồng", index=1),
+            text_read("party_tax_code", TAX_B, index=1),
+        ),
+    )
+    repo = UnitOfWork(conn).fields
+    # The name of party 0 and the name of party 1 each list the contract, once.
+    assert _filtered(conn, {"party": "bach tuyet"}) == {"HD-M"}
+    assert _filtered(conn, {"party": "song hong"}) == {"HD-M"}
+    assert _filtered(conn, {"party": "song hong", "tax_code": TAX_B}) == {"HD-M"}
+    # Party 1 has the name, party 0 the tax code: not the same party, so not listed.
+    assert _filtered(conn, {"party": "song hong", "tax_code": TAX_A}) == set()
+    criteria = DocumentCriteria(party="song hong")
+    assert repo.count(criteria) == 1
+    vnd = {item.currency: item for item in repo.totals(criteria)}["VND"]
+    assert (vnd.count, vnd.total) == (1, Decimal("700"))
+
+
 def test_sorts_put_nulls_last_and_break_ties_by_id(conn: sqlite3.Connection) -> None:
     _seed(conn)
     everything = DocumentCriteria()

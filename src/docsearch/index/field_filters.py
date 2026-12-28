@@ -52,7 +52,12 @@ class FieldCriteria:
 
 
 def _party_condition(criteria: FieldCriteria, parts: list[str], params: list[object]) -> None:
-    """One ``EXISTS`` over the parties: a name and a tax code must match the same party."""
+    """One party condition: a name and a tax code must match the same party.
+
+    The ids of the records with such a party come from one subquery, collected once for the
+    statement. A correlated ``EXISTS`` would look the parties up again for every record, and
+    the count of a long list is that lookup repeated for each record.
+    """
     conditions: list[str] = []
     values: list[object] = []
     if criteria.party_key is not None:
@@ -64,7 +69,7 @@ def _party_condition(criteria: FieldCriteria, parts: list[str], params: list[obj
     if not conditions:
         return
     parts.append(
-        "EXISTS (SELECT 1 FROM document_parties p WHERE p.record_id = r.id AND "
+        "r.id IN (SELECT p.record_id FROM document_parties p WHERE "
         + " AND ".join(conditions)
         + ")"
     )

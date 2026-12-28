@@ -75,7 +75,7 @@ def test_upgrade_keeps_records_and_answers_and_asks_for_a_read_of_every_file(
 
     upgraded = open_migrated_index(db_path)
     try:
-        assert current_version(upgraded) == len(steps) == 16
+        assert current_version(upgraded) == len(steps) == 17
         assert _count(upgraded, "document_records") == 1
         assert _count(upgraded, "field_answers") == 1
         assert _count(upgraded, "field_reads") == 0
