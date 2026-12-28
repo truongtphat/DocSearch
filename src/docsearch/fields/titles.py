@@ -50,6 +50,9 @@ OTHER_KINDS: Final = (
     "bao gia",  # quotation
     "bao cao",  # report
     "giay uy quyen",  # power of attorney
+    "bao lanh",  # guarantee letter (bảo lãnh): a bank's promise, it names a contract only
+    "thu bao lanh",  # guarantee letter, with the word "thư" (letter)
+    "chung thu bao lanh",  # guarantee certificate (chứng thư bảo lãnh)
     "hoa don",  # invoice
     "phieu",  # slip or form
     "minutes",  # English minutes

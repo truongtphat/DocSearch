@@ -1053,3 +1053,14 @@ Template:
   - A letter names one party in the whole page: a later "BÊN A" above a signature is no new party.
   - A line below an unfinished address or bank line is no party name, unless it starts with a word for an organisation or stands in capitals below a line that does not.
 - **Consequences:** a company whose name starts with none of these words, directly below an address without a full stop, can be missed; it is not read wrong.
+
+## D-128 · Values of damaged contract scans are repaired, and always marked "to check"
+- **Date:** 2026-12-28 · **Status:** Accepted (orchestrator). Extends D-116, D-118.
+- **Context:** on the real scans OCR drops accents, splits numbers with spaces and writes role words together. Before M15-T40 24 of 62 scan values were right (M15-T40).
+- **Decision:**
+  - A value of a scan may be repaired: a split contract number is joined, "HD" is read as "HĐ", fixed phrases such as "cổ phần" get their accents, and a time unit may have one wrong letter. The repaired value is always to check, and the passage is kept as the scan has it.
+  - Only phrases from a fixed list are repaired. A proper name stays as read, even when it is clearly wrong.
+  - Text PDFs and Word files are never repaired.
+  - For every kind of file: a guarantee letter is no contract; a line about an authorisation gives no period; the date after "Hôm nay" goes before other dates, and a date in a "Căn cứ" paragraph is not the signing date.
+  - Rejected: guessing a handwritten or unreadable date from other dates in the document.
+- **Consequences:** a rare company name that contains the words of a fixed phrase can get accents it does not have; the user sees the passage and the page beside it.

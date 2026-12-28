@@ -3,7 +3,8 @@
 A role heading starts a line: "Bên A:", "Người mua:", "Party A:", "Đại diện bên A:". The role is
 the descriptive one when the heading gives it in brackets ("Bên A (Bên giao thầu)"). A bidder or
 investor heading ("Nhà thầu (Bên bán):", "Chủ đầu tư (Bên A):") is read after the two others
-(M15-T39). Pure, no I/O.
+(M15-T39). A role written as one word before a colon ("Bênbán:") is read with the doubt
+``role_joined`` (M15-T40). Pure, no I/O.
 Never log the text passed in.
 """
 
@@ -13,7 +14,7 @@ import re
 from dataclasses import dataclass
 from typing import Final
 
-from docsearch.fields.finders.base import Line
+from docsearch.fields.finders.base import ROLE_JOINED, Line
 from docsearch.fields.matching import fold
 from docsearch.fields.titles import ENGLISH_PARTY
 
@@ -55,6 +56,21 @@ _BIDDER_HEADING_RE: Final = re.compile(
     + _BRACKET_ROLE
     + r"\s*(?=:|$)"
 )
+# A role written as one word before a colon, from the closed list (M15-T40): "Bênbán  :".
+# The folded word maps to the role as written: "ban" to "bán", "A" and "B" stay letters.
+_JOINED_HEADING_RE: Final = re.compile(
+    r"ben(?P<word>ban|mua|cho\s?thue|thue|giao|nhan|a|b)(?=\s*:)"
+)
+_JOINED_ROLE_WORDS: Final[dict[str, str]] = {
+    "ban": "bán",
+    "mua": "mua",
+    "chothue": "cho thuê",
+    "thue": "thuê",
+    "giao": "giao",
+    "nhan": "nhận",
+    "a": "A",
+    "b": "B",
+}
 # A descriptive role in the bracket: "Bên bán" is one; "Bên A" (a letter) is not.
 _DESCRIBED_INNER_RE: Final = re.compile(r"\s*(?:ben|nguoi)\s+\S{2,}")
 _LETTER_INNER_RE: Final = re.compile(r"\s*(?:ben|nguoi)\s+([a-z0-9])\s*")
@@ -65,6 +81,7 @@ class Heading:
     role: str
     start: int  # absolute offset of the role
     rest: int  # absolute offset of the text after the ":" (the line end when there is none)
+    doubts: tuple[str, ...] = ()  # the role is read from a heading that is not as usual
 
 
 def _after_colon(text: str, pos: int) -> int:
@@ -115,6 +132,16 @@ def bidder_letter(text: str) -> str:
     return "" if letter is None else letter.group(1)
 
 
+def _joined_heading(line: Line, folded: str) -> Heading | None:
+    """A role written as one word and a colon: "Bênbán  : X" is the role "Bên bán", with a doubt."""
+    match = _JOINED_HEADING_RE.match(folded)
+    if match is None:
+        return None
+    word = _JOINED_ROLE_WORDS[re.sub(r"\s", "", match.group("word"))]
+    rest = _after_colon(line.text, match.end())
+    return Heading(f"Bên {word}", line.start, line.start + rest, (ROLE_JOINED,))
+
+
 def role_heading(line: Line) -> Heading | None:
     """The role heading at the start of a line (numbering removed), or None.
 
@@ -124,7 +151,7 @@ def role_heading(line: Line) -> Heading | None:
     folded = fold(line.text)
     match = _heading_match(folded)
     if match is None:
-        return _bidder_heading(line, folded)
+        return _joined_heading(line, folded) or _bidder_heading(line, folded)
     lead = match.groupdict().get("lead")
     if lead is not None and _PERSON_RE.match(folded, match.end("role")) is not None:
         return None

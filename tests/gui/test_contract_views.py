@@ -45,7 +45,7 @@ from docsearch.fields.certainty import (
     UNCONFIRMED_SCAN,
 )
 from docsearch.fields.contracts.heading import OCR_LETTER, TRAILING_TEXT
-from docsearch.fields.contracts.parties import MANY_PARTIES
+from docsearch.fields.contracts.parties import MANY_PARTIES, NEXT_PAGE
 from docsearch.fields.contracts.payment import LONG_PASSAGE, OPEN_PASSAGE
 from docsearch.fields.finders.base import (
     AMBIGUOUS_DATE,
@@ -56,6 +56,7 @@ from docsearch.fields.finders.base import (
     NO_CURRENCY,
     NO_ROLE,
     PERSONAL_ID,
+    ROLE_JOINED,
     SPACING_REPAIRED,
 )
 from docsearch.gui.i18n import discover_languages
@@ -103,6 +104,7 @@ READER_REASONS = (
     TRAILING_TEXT,
     OCR_LETTER,
     MANY_PARTIES,
+    NEXT_PAGE,
     LONG_PASSAGE,
     OPEN_PASSAGE,
     AMBIGUOUS_DATE,
@@ -114,6 +116,7 @@ READER_REASONS = (
     NO_CURRENCY,
     LAYOUT_NAME,
     NO_ROLE,
+    ROLE_JOINED,
 )
 STATES = ("sure", "check", "confirmed", "corrected", "rejected")
 SOURCES = ("text", "scan", "word")

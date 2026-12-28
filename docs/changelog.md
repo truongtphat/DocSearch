@@ -12,6 +12,13 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T40 Contracts from damaged scans · v0.77.3
+- What: scanned contracts are read much better. A role written together ("Bênbán:"), a contract number split by spaces, lost accents in fixed words, and a tax code at the top of the next page are now read, always marked to check. The signing date is the one after "Hôm nay", not the date of an older contract. A bank's guarantee letter is no longer listed as a contract. Contracts and invoices already read are read again on the next update.
+- Files: `fields/contracts/scan_repair.py`, `signing.py` (new), `heading.py`, `parties.py`, `period.py`, `labels.py`, `fields/finders/`, `fields/titles.py`, `fields/base.py` (rules version 8), two reason texts in `en.toml` and `vi.toml`, look-alike family `guarantee_letter`, tests.
+- Fixed in review: a "Căn cứ" line without a full stop hid the signing date after it; a law number became the contract number of a scan without one; words after a number were joined to it; the two new reasons had no text in the app; with more than six parties a tax code on the next page went to the wrong one; a date split by spaces was joined to a contract number; a name in decomposed letters was garbled.
+- Measurements (15 real contracts, which the rules were written from): scans 57 of 62 values right (24 before), 2 wrong and both to check; all files 135 of 140 right; 91 of 91 sure values right. Three handwritten signing dates stay empty.
+- Decisions: D-128.
+
 ## 2026-12-28 · M15-T39 Bidder and investor headings, labels with a tab, terms in article headings · v0.77.2
 - What: contracts that name their parties as "Nhà thầu (Bên bán):" or "Chủ đầu tư (Bên mua):" are read, tax codes are found when a tab stands before the colon, and "Thời gian thực hiện hợp đồng: 180 ngày" gives the duration. The wrapped end of an address or bank line is no longer taken for a party. Contracts and invoices already read are read again on the next update.
 - Files: `fields/finders/party_headings.py` (new, moved out of `party_lines.py`), `party_lines.py`, `parties.py`, `labels.py`, `contracts/period.py`, `fields/base.py` (rules version 7), tuning family `bid_supply`, tests.

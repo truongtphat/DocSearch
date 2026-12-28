@@ -6,7 +6,7 @@ import pytest
 
 from docsearch.fields.base import PageText
 from docsearch.fields.matching import contains_words, fold
-from docsearch.fields.titles import title_block
+from docsearch.fields.titles import Group, find_title, title_block
 from docsearch.text.normalize import to_nfc
 
 NATIONAL_HEADER = "CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM\nĐộc lập - Tự do - Hạnh phúc\n"
@@ -79,3 +79,18 @@ def test_contains_words_accepts_one_error_in_a_long_word(line: str, phrase: str)
 )
 def test_contains_words_refuses_near_misses_it_must_refuse(line: str, phrase: str) -> None:
     assert not contains_words(line, phrase)
+
+
+@pytest.mark.parametrize(
+    ("line", "group"),
+    [
+        ("BAO LANH THUC HIEN HOP DONG", Group.OTHER),
+        ("THƯ BẢO LÃNH", Group.OTHER),
+        ("CHỨNG THƯ BẢO LÃNH", Group.OTHER),
+        ("HỢP ĐỒNG BẢO LÃNH", Group.CONTRACT),
+    ],
+)
+def test_guarantee_letter_titles_are_no_contract_title(line: str, group: Group) -> None:
+    head = find_title(_page(line))
+    assert head is not None
+    assert head.group is group

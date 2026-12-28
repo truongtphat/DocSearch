@@ -4,7 +4,8 @@ Each one names a contract number in its text, has a date and an amount, and is w
 length of a real paper (15 to 40 lines). Each has ``doc_type`` None and no fields, so a rule that
 fires on the words "hợp đồng" alone is measured as wrong. Some look like contracts: they have
 parties in blocks, with fictional tax codes that fail the checksum, and numbered articles.
-Tuning: acceptance minutes, quotation, payment request, letter. Held out: liquidation minutes,
+Tuning: acceptance minutes, quotation, payment request, letter, guarantee letter (M15-T40).
+Held out: liquidation minutes,
 purchase order.
 """
 
@@ -222,6 +223,35 @@ def purchase_order(rng: random.Random) -> Draft:
     return b.build()
 
 
+def guarantee_letter(rng: random.Random) -> Draft:
+    """A bank guarantee letter for a contractor: letterhead, a "bảo lãnh" title, a validity.
+
+    It names a contract and two companies in its body, but its title is its own kind (M15-T40).
+    The bank and the companies are fictional.
+    """
+    b = _builder("guarantee_letter", Split.TUNING)
+    b.line("NGÂN HÀNG DEMO AN BÌNH - CHI NHÁNH VÍ DỤ")
+    b.line(f"Địa chỉ: {corpus.address(rng)}")
+    b.line("BẢO LÃNH THỰC HIỆN HỢP ĐỒNG")
+    b.line(f"Số: {contract_number(rng, 2026, 'BL-DEMO')}")
+    b.line(f"Thành phố Ví Dụ, {_date_line(rng)}.")
+    b.line(f"Kính gửi: {corpus.company_name(rng)}.")
+    number = contract_number(rng, 2026, "HĐ-XD")
+    b.line(f"Căn cứ hợp đồng số {number} giữa chủ đầu tư và nhà thầu đã ký kết.")
+    b.line(
+        f"Ngân hàng chúng tôi bảo lãnh cho {corpus.company_name(rng)}, sau đây gọi là Nhà thầu, "
+        f"thực hiện đúng hợp đồng số {number}."
+    )
+    amount = random_vnd(rng, 20_000_000, 90_000_000)
+    b.line(f"Số tiền bảo lãnh: {vnd_text(amount, 'đồng')}.")
+    b.line(f"Bảo lãnh này có hiệu lực trong 150 ngày kể từ ngày {_short_date(rng)}.")
+    for clause in pick_clauses(rng, 6):
+        b.line(clause)
+    b.line("Ngân hàng cam kết thanh toán trong vòng bảy ngày khi nhận được yêu cầu hợp lệ.")
+    b.line(f"Đại diện ngân hàng: {corpus.person_name(rng)}.")
+    return b.build()
+
+
 TUNING_LOOK_ALIKES: Final[tuple[Family, ...]] = (
     Family("acceptance_minutes", Split.TUNING, acceptance_minutes),
     Family("quotation", Split.TUNING, quotation),
@@ -231,4 +261,9 @@ TUNING_LOOK_ALIKES: Final[tuple[Family, ...]] = (
 HELD_OUT_LOOK_ALIKES: Final[tuple[Family, ...]] = (
     Family("liquidation_minutes", Split.HELD_OUT, liquidation_minutes),
     Family("purchase_order", Split.HELD_OUT, purchase_order),
+)
+
+
+GUARANTEE_LOOK_ALIKES: Final[tuple[Family, ...]] = (
+    Family("guarantee_letter", Split.TUNING, guarantee_letter),
 )

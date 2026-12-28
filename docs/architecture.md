@@ -75,7 +75,8 @@ src/docsearch/
                  (party_name_end.py: a name ends before its representative, D-124; party_headings.py: role
                  headings, also of bidders and investors, D-127); each find
                  has raw = its span and doubts), certainty.py (judge: sure or check with reasons; to_field).
-                 contracts/ (M15-T08): ContractReader (the registered contract reader); context.py (finds of
+                 contracts/ (M15-T08; scan_repair.py: values of damaged scans, always "check", and signing.py: the
+                 signing date, M15-T40, D-128): ContractReader (the registered contract reader); context.py (finds of
                  each page, computed once), heading.py (title, contract number, appendix reference, signing
                  date), parties.py (role, name, tax code by page order), value.py (value, currency), period.py
                  (start, end, duration as written), payment.py (payment passage), labels.py (all label lists).

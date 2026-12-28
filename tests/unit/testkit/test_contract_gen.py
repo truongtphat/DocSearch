@@ -8,6 +8,7 @@ use the generator's formatting. Text comes from PyMuPDF (PDF) and the product Wo
 
 from __future__ import annotations
 
+import random
 import re
 from datetime import date
 from decimal import Decimal
@@ -20,6 +21,7 @@ from docsearch.domain.document_fields import DocumentType, RecordSource
 from docsearch.text.tax_code import is_valid_tax_code
 from docsearch_testkit.__main__ import main
 from docsearch_testkit.contract_gen import (
+    ALL_FAMILIES,
     WIDE_CONTRACTS,
     WIDE_LOOK_ALIKES,
     ContractSet,
@@ -39,7 +41,11 @@ from docsearch_testkit.field_truth import (
     fields_path,
     read_fields,
 )
-from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import (
+    GUARANTEE_LOOK_ALIKES,
+    HELD_OUT_LOOK_ALIKES,
+    TUNING_LOOK_ALIKES,
+)
 from tests.unit.testkit.contract_probe import (
     AMOUNT_RE,
     CURRENCY_OF,
@@ -115,6 +121,7 @@ def test_counts_by_split_and_source(contract_set: ContractSet) -> None:
         + len(TUNING_LOOK_ALIKES)
         + len(WIDE_CONTRACTS)
         + len(WIDE_LOOK_ALIKES)
+        + len(GUARANTEE_LOOK_ALIKES)
     )
     held_documents = len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     assert contract_set.count(Split.TUNING, RecordSource.TEXT) == tuning_documents * PER_FAMILY
@@ -233,7 +240,13 @@ def test_look_alikes_are_not_contracts(contract_set: ContractSet) -> None:
     root = contract_set.root
     look_alikes = [item for item in contract_set.files if item.doc_type is None]
     assert {item.family for item in look_alikes} == {
-        family.name for family in (*TUNING_LOOK_ALIKES, *HELD_OUT_LOOK_ALIKES, *WIDE_LOOK_ALIKES)
+        family.name
+        for family in (
+            *TUNING_LOOK_ALIKES,
+            *HELD_OUT_LOOK_ALIKES,
+            *WIDE_LOOK_ALIKES,
+            *GUARANTEE_LOOK_ALIKES,
+        )
     }
     for item in look_alikes:
         assert _truth_of(root, item) == ()
@@ -291,10 +304,10 @@ def test_cli_writes_the_set_and_prints_the_count(
 ) -> None:
     code = main(["contracts", "--out", str(tmp_path / "set"), "--per-family", "1", "--scans", "1"])
     assert code == 0
-    # Tuning: 17 contract and 7 look-alike families; held out: 3 contract and 2 look-alike
+    # Tuning: 17 contract and 8 look-alike families; held out: 3 contract and 2 look-alike
     # families. Each family gives a PDF, a Word file and one scan. The bid family (M15-T39)
     # adds one tuning contract family: 3 more files.
-    assert "generated 87 files (51 tuning, 9 held out, 27 look-alikes)" in capsys.readouterr().out
+    assert "generated 90 files (51 tuning, 9 held out, 30 look-alikes)" in capsys.readouterr().out
 
 
 def test_cli_negative_count_exits_2(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -309,3 +322,17 @@ def test_test_parsers_read_the_written_forms() -> None:
     assert _parse_date("19 January 2025") == date(2025, 1, 19)
     assert _parse_amount("1.250.000.000 đồng") == Decimal("1250000000")
     assert _parse_amount("USD 12,500.00") == Decimal("12500.00")
+
+
+# M15-T40 step 1: the guarantee letter is a look-alike, the last family of the set.
+def test_guarantee_letter_is_a_look_alike_at_the_end_of_the_set() -> None:
+    assert ALL_FAMILIES[-1] is GUARANTEE_LOOK_ALIKES[0]
+    family = GUARANTEE_LOOK_ALIKES[0]
+    assert (family.name, family.split) == ("guarantee_letter", Split.TUNING)
+    draft = family.build(random.Random("15:guarantee_letter:0"))
+    text = "\n".join(draft.paragraphs)
+    assert draft.doc_type is None
+    assert draft.fields == ()
+    assert "BẢO LÃNH" in text
+    assert "sau đây gọi là Nhà thầu" in text
+    assert "Bảo lãnh này có hiệu lực trong 150 ngày kể từ ngày" in text

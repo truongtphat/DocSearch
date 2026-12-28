@@ -6,7 +6,9 @@ of the party to the start of the next party, and at most 15 lines below the part
 code with no party is dropped. A role letter ("(Bên A)") is not part of the role. More than six
 parties give the first two only, each with the doubt ``many_parties``. A name from the layout rule
 (no role heading) stays ``check`` by its finder doubts. A doubt of the name alone (``name_cut``)
-lowers the name only, never the role or the tax code (M15-T38). Pure, no I/O.
+lowers the name only, never the role or the tax code (M15-T38). A tax code at the top of the next
+page belongs to the last party of the page before, with the doubt ``next_page`` (M15-T40).
+Pure, no I/O.
 """
 
 from __future__ import annotations
@@ -16,11 +18,12 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Final
 
-from docsearch.domain.document_fields import ReadField
+from docsearch.domain.document_fields import ReadField, RecordSource
 from docsearch.domain.document_lists import PARTY_NAME, PARTY_ROLE, PARTY_TAX_CODE
 from docsearch.fields.certainty import judge, to_field
 from docsearch.fields.contracts.context import ContractContext, PageFinds
 from docsearch.fields.contracts.labels import ROLE_LETTER_SUFFIX
+from docsearch.fields.contracts.scan_repair import repair_found
 from docsearch.fields.finders import Found, PartyBlock
 from docsearch.fields.finders.base import LAYOUT_NAME, make_found
 from docsearch.fields.matching import fold
@@ -29,6 +32,7 @@ from docsearch.text.tax_code import parse_tax_code
 MAX_PARTIES: Final = 6
 KEPT_WHEN_MANY: Final = 2
 MANY_PARTIES: Final = "many_parties"
+NEXT_PAGE: Final = "next_page"  # doubt: the tax code stands on the page after its party (M15-T40)
 TAX_CODE_LINES: Final = 15
 _ROLE_LETTER_RE: Final = re.compile(ROLE_LETTER_SUFFIX, re.IGNORECASE)
 
@@ -78,17 +82,29 @@ def _limit(parties: list[_Party]) -> list[_Party]:
     ]
 
 
+def _role_span(text: str, role: str) -> tuple[int, int] | None:
+    """The span of ``role`` in ``text``: as written, or with its words joined ("Bênbán" for
+    "Bên bán", M15-T40); None when neither is there."""
+    folded = fold(text)
+    at = folded.find(fold(role))
+    if at >= 0:
+        return at, at + len(role)
+    match = re.search(r"\s*".join(re.escape(word) for word in fold(role).split()), folded)
+    return None if match is None else match.span()
+
+
 def _role_found(item: _Party) -> Found | None:
-    """The role as written, found inside the party's block; None when the block lacks it."""
+    """The role, found inside the party's block; None when the block lacks it. The value is the
+    role with its words apart; the raw passage is as written."""
     role = _role_text(item.block.role)
     if not role:
         return None
     start, end = item.block.span.start, item.block.span.end
-    at = fold(item.page.page.text[start:end]).find(fold(role))
-    if at < 0:
+    span = _role_span(item.page.page.text[start:end], role)
+    if span is None:
         return None
-    begin = start + at
-    return make_found(role, item.page.page, begin, begin + len(role), item.block.doubts)
+    begin, stop = start + span[0], start + span[1]
+    return make_found(role, item.page.page, begin, stop, item.block.doubts)
 
 
 def _name_found(item: _Party) -> Found:
@@ -108,7 +124,7 @@ def _read_role(ctx: ContractContext, item: _Party, index: int) -> ReadField | No
 
 
 def _read_name(ctx: ContractContext, item: _Party, index: int) -> ReadField:
-    found = _name_found(item)
+    found = repair_found(_name_found(item), ctx.source)
     labelled = LAYOUT_NAME not in item.block.doubts
     level, reasons = judge(found, source=ctx.source, labelled=labelled)
     return to_field(PARTY_NAME, found, level, reasons, index)
@@ -138,6 +154,45 @@ def _tax_owners(ctx: ContractContext, parties: Sequence[_Party]) -> dict[int, li
     return owned
 
 
+def _last_on_page(parties: Sequence[_Party], page: PageFinds) -> int | None:
+    """The position in ``parties`` of the last party on ``page``, or None."""
+    owner: int | None = None
+    for position, item in enumerate(parties):
+        if item.page is page:
+            owner = position
+    return owner
+
+
+def _top_tax(page: PageFinds) -> Found | None:
+    """The first tax code of ``page`` when it stands before any party and any article, and within
+    the first ``TAX_CODE_LINES`` lines of the page; None otherwise."""
+    if not page.tax_codes:
+        return None
+    tax = page.tax_codes[0]
+    offset = tax.span.start
+    if page.first_article is not None and offset >= page.first_article:
+        return None
+    if any(block.span.start <= offset for block in page.parties):
+        return None
+    return tax if page.page.text.count("\n", 0, offset) < TAX_CODE_LINES else None
+
+
+def _next_page_taxes(
+    ctx: ContractContext, parties: Sequence[_Party], owned: dict[int, list[Found]]
+) -> None:
+    """On a scan, a tax code at the top of a page belongs to the last party of the page before,
+    when that party has none; the doubt ``next_page`` keeps it check (M15-T40)."""
+    if ctx.source is not RecordSource.SCAN:
+        return
+    for before, page in zip(ctx.pages, ctx.pages[1:], strict=False):
+        owner = _last_on_page(parties, before)
+        if owner is None or owner in owned:
+            continue
+        top = _top_tax(page)
+        if top is not None:
+            owned[owner] = [replace(top, doubts=(*top.doubts, NEXT_PAGE))]
+
+
 def _tax_agrees(found: Found) -> bool | None:
     """A second reading: the check digit is right (True) or wrong (False); None when it has none."""
     parsed = parse_tax_code(str(found.value))
@@ -164,8 +219,11 @@ def _read_tax(
 
 def read_parties(ctx: ContractContext) -> list[ReadField]:
     """The role, name and tax code of every party, by page order."""
-    parties = _limit(_all_parties(ctx))
+    named = _all_parties(ctx)
+    parties = _limit(named)
     owned = _tax_owners(ctx, parties)
+    if len(parties) == len(named):  # else the last party of a page may be one left out
+        _next_page_taxes(ctx, parties, owned)
     fields: list[ReadField] = []
     for index, item in enumerate(parties):
         role = _read_role(ctx, item, index)

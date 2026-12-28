@@ -4,33 +4,37 @@ The title is the title block of ``titles.py``, joined over its lines as written.
 number is a labelled number in the header (before the first party, article or preamble sentence);
 an appendix has no contract number of its own and names the main contract instead. The signing
 date is a date on a line that names the signing, or a place and date line, before the first
-article, and not on a line of another paper. Levels come only from ``judge``. Pure, no I/O.
+article, and not on a line of another paper. A "Căn cứ" paragraph has no signing line, and the
+date of a "Hôm nay" line comes first (M15-T40). Levels come only from ``judge``. Pure, no I/O.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import replace
 from typing import Final
 
 from docsearch.domain.document_fields import ReadField, RecordSource
-from docsearch.domain.document_lists import APPENDIX_OF, CONTRACT_NUMBER, SIGNING_DATE, TITLE
+from docsearch.domain.document_lists import APPENDIX_OF, CONTRACT_NUMBER, TITLE
 from docsearch.fields.base import PageText
 from docsearch.fields.certainty import judge, to_field
 from docsearch.fields.contracts.context import (
     ContractContext,
     PageFinds,
-    has_word,
-    line_at,
 )
 from docsearch.fields.contracts.labels import (
     APPENDIX_REFERENCE_LABELS,
     BODY_START_WORDS,
-    NOT_SIGNING_WORDS,
     NUMBER_LABELS,
-    SIGNING_PHRASES,
 )
+from docsearch.fields.contracts.scan_repair import (
+    OCR_LETTER,
+    joined_number,
+    number_key,
+    repair_found,
+    repair_number,
+)
+from docsearch.fields.contracts.signing import read_signing_date
 from docsearch.fields.finders import Found, Line, find_numbers
 from docsearch.fields.finders.base import make_found, strip_span
 from docsearch.fields.matching import fold, starts_with_any
@@ -51,14 +55,8 @@ _SEPARATOR_RE: Final = re.compile(r"[/.\-]")
 _DATE_RE: Final = re.compile(r"\d{1,2}[/.\-]\d{1,2}[/.\-]\d{2,4}")
 _BLANK_RE: Final = re.compile(r"\.{2,}|[\u2026_]")  # a form that is not filled in
 TRAILING_TEXT: Final = "trailing_text"  # doubt: more words follow the number on its line
-_PLACE_DATE_RE: Final = re.compile(r"^[^,]{1,80},\s*ngay\b")  # on folded text
-_SIGNING_PHRASES_FOLDED: Final = tuple(p for p in SIGNING_PHRASES if p != "hôm nay")
-_HOM_NAY: Final = "hôm nay"
 _COLLAPSE_RE: Final = re.compile(r"\s+")
 _STOP_CHARS: Final = ".,;:"
-# OCR reads the capital letter Đ as D: "HĐMB" comes out "HDMB" on a scan. Only on scans.
-_OCR_HD_RE: Final = re.compile(r"\bHD(?=[A-Z-])")
-OCR_LETTER: Final = "ocr_letter"  # doubt: a letter of the value was read as another letter
 
 
 def _collapse(text: str) -> str:
@@ -72,6 +70,14 @@ def title_group(ctx: ContractContext) -> Group | None:
         return None
     head = find_title(first.page)
     return None if head is None else head.group
+
+
+def _body_starts(source: RecordSource, group: Group) -> tuple[str, ...]:
+    """The words that end the header. In a scanned appendix a "Căn cứ" line stays in the header
+    (M15-T40): it names the main contract again. In a contract it names laws and other papers."""
+    if source is RecordSource.SCAN and group is Group.APPENDIX:
+        return PARTY_START + tuple(word for word in BODY_START_WORDS if word != "căn cứ")
+    return PARTY_START + BODY_START_WORDS
 
 
 def _header_end(ctx: ContractContext) -> tuple[int, int] | None:
@@ -88,9 +94,10 @@ def _header_end(ctx: ContractContext) -> tuple[int, int] | None:
         return None
     start = first.lines[head.position].start
     end = len(first.page.text)
+    body_starts = _body_starts(ctx.source, head.group)
     for line in first.lines[head.position + 1 :]:
         folded = fold(line.text.strip())
-        if starts_with_any(folded, PARTY_START + BODY_START_WORDS) or ARTICLE_RE.match(folded):
+        if starts_with_any(folded, body_starts) or ARTICLE_RE.match(folded):
             end = line.start
             break
     return start, end
@@ -127,7 +134,7 @@ def read_title(ctx: ContractContext) -> list[ReadField]:
         return []
     begin, stop = strip_span(first.page.text, lines[0].start, lines[-1].end)
     found = make_found(_collapse(first.page.text[begin:stop]), first.page, begin, stop)
-    return [_single(TITLE, found, ctx, labelled=True)]
+    return [_single(TITLE, repair_found(found, ctx.source), ctx, labelled=True)]
 
 
 def _single(name: str, found: Found, ctx: ContractContext, *, labelled: bool) -> ReadField:
@@ -153,20 +160,29 @@ def _without_stop(found: Found, page: PageText) -> Found:
     )
 
 
-def _number_run(found: Found, page: PageText) -> Found | None:
+def _is_number(run: str) -> bool:
+    """True when ``run`` can be a contract number: a digit, a separator, not blank, not a date."""
+    return (
+        run[:1].isalnum()  # "...../HĐKT-01": the number itself is still blank
+        and _BLANK_RE.search(run) is None
+        and _SEPARATOR_RE.search(run) is not None
+        and any(ch.isdigit() for ch in run)
+        and not (not any(ch.isalpha() for ch in run) and _DATE_RE.fullmatch(run) is not None)
+    )
+
+
+def _number_run(found: Found, page: PageText, source: RecordSource) -> Found | None:
     """The number itself: the first run of ``found``, or None when it is no contract number.
 
     Words after the run (an address such as "12/3A Nguyễn Trãi") give the doubt ``trailing_text``.
+    On a scan the pieces OCR split apart are one number (M15-T40): the whole passage is the run.
     """
+    joined = joined_number(found.raw) if source is RecordSource.SCAN else None
+    if joined is not None:
+        return found if _is_number(joined) else None
     match = _NUMBER_RUN_RE.match(found.raw)
     run = "" if match is None else match.group()
-    if (
-        not run[:1].isalnum()  # "...../HĐKT-01": the number itself is still blank
-        or _BLANK_RE.search(run) is not None
-        or _SEPARATOR_RE.search(run) is None
-        or not any(ch.isdigit() for ch in run)
-        or (not any(ch.isalpha() for ch in run) and _DATE_RE.fullmatch(run) is not None)
-    ):
+    if not _is_number(run):
         return None
     if len(run) == len(found.raw):
         return found
@@ -180,9 +196,9 @@ def _number_candidates(ctx: ContractContext, labels: Sequence[str]) -> list[Foun
         return []
     kept: list[Found] = []
     for item in find_numbers(first.page, labels):
-        run = _number_run(_without_stop(item, first.page), first.page)
+        run = _number_run(_without_stop(item, first.page), first.page, ctx.source)
         if run is not None and _in_header(ctx, run):
-            kept.append(_scan_repair(_without_stop(run, first.page), ctx.source))
+            kept.append(repair_number(_without_stop(run, first.page), ctx.source))
     return kept
 
 
@@ -198,6 +214,21 @@ def read_contract_number(ctx: ContractContext) -> list[ReadField]:
     return [to_field(CONTRACT_NUMBER, main, level, reasons)]
 
 
+def _repairs(found: Found) -> int:
+    return found.doubts.count(OCR_LETTER)
+
+
+def _main_and_rivals(candidates: list[Found], source: RecordSource) -> tuple[Found, list[Found]]:
+    """The main find and its rivals. On a scan, two mentions of one number are one mention: the
+    main one is the mention that needed the fewest repairs (M15-T40). Other numbers are rivals."""
+    if source is not RecordSource.SCAN:
+        return candidates[0], candidates[1:]
+    key = number_key(str(candidates[0].value))
+    same = [item for item in candidates if number_key(str(item.value)) == key]
+    rivals = [item for item in candidates if number_key(str(item.value)) != key]
+    return min(same, key=_repairs), rivals
+
+
 def read_appendix_of(ctx: ContractContext) -> list[ReadField]:
     """For an appendix: the number after "hợp đồng số" in the header, the main contract."""
     if title_group(ctx) is not Group.APPENDIX:
@@ -205,52 +236,9 @@ def read_appendix_of(ctx: ContractContext) -> list[ReadField]:
     candidates = _number_candidates(ctx, APPENDIX_REFERENCE_LABELS)
     if not candidates:
         return []
-    main, rivals = candidates[0], candidates[1:]
+    main, rivals = _main_and_rivals(candidates, ctx.source)
     level, reasons = judge(main, source=ctx.source, labelled=True, rivals=rivals)
     return [to_field(APPENDIX_OF, main, level, reasons)]
-
-
-def _is_signing_line(folded: str) -> bool:
-    """A line that names the signing, or a place and date line; never a line of another paper."""
-    if starts_with_any(folded.strip(), (_HOM_NAY,)):
-        return True
-    if has_word(folded, NOT_SIGNING_WORDS):
-        return False
-    if _PLACE_DATE_RE.match(folded) is not None:
-        return True
-    return has_word(folded, _SIGNING_PHRASES_FOLDED)
-
-
-def _signing_candidates(ctx: ContractContext) -> list[Found]:
-    """The dates that stand on a signing line, before the first article, in page order."""
-    found: list[Found] = []
-    for pf in ctx.pages:
-        found += _page_signing(pf)
-        if pf.first_article is not None:
-            break
-    return found
-
-
-def _page_signing(pf: PageFinds) -> list[Found]:
-    found: list[Found] = []
-    for date in pf.dates:
-        line = line_at(pf.lines, date.span.start)
-        if line is None or (pf.first_article is not None and line.start >= pf.first_article):
-            continue
-        if _is_signing_line(fold(line.text)):
-            found.append(date)
-    return found
-
-
-def read_signing_date(ctx: ContractContext) -> list[ReadField]:
-    """The signing date: the first qualifying date; a second one with the same value confirms."""
-    candidates = _signing_candidates(ctx)
-    if not candidates:
-        return []
-    main, others = candidates[0], candidates[1:]
-    agrees = True if any(item.value == main.value for item in others) else None
-    level, reasons = judge(main, source=ctx.source, labelled=True, rivals=others, agrees=agrees)
-    return [to_field(SIGNING_DATE, main, level, reasons)]
 
 
 def read_heading(ctx: ContractContext) -> list[ReadField]:
@@ -260,14 +248,3 @@ def read_heading(ctx: ContractContext) -> list[ReadField]:
     fields += read_appendix_of(ctx)
     fields += read_signing_date(ctx)
     return fields
-
-
-def _scan_repair(found: Found, source: RecordSource) -> Found:
-    """On a scan, "HD" before a capital is read as "HĐ"; the value gets the doubt ``ocr_letter``.
-
-    The raw passage stays as the scan has it. Text and Word are read as written.
-    """
-    if source is not RecordSource.SCAN or _OCR_HD_RE.search(found.raw) is None:
-        return found
-    value = _OCR_HD_RE.sub("HĐ", found.raw)
-    return replace(found, value=value, doubts=(*found.doubts, OCR_LETTER))

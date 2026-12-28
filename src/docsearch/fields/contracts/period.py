@@ -5,7 +5,8 @@ A start date stands after "từ ngày" (or "có hiệu lực từ ngày"), an en
 payment or a delivery is never a period. A duration is a line that begins "Thời hạn:" or "Thời gian
 thực hiện hợp đồng:" (after an article number such as "Điều 7." when there is one) and holds only
 "12 tháng" (optionally "kể từ ngày ký") as written; a term inside a sentence is read too, but stays
-``check``. No end date is computed. Pure, no I/O.
+``check``. No end date is computed. A line about an authorisation gives no period, and on a scan
+a term unit with one wrong letter is repaired and kept ``check`` (M15-T40). Pure, no I/O.
 """
 
 from __future__ import annotations
@@ -14,8 +15,9 @@ import re
 from collections.abc import Sequence
 from typing import Final
 
-from docsearch.domain.document_fields import ReadField
+from docsearch.domain.document_fields import ReadField, RecordSource
 from docsearch.domain.document_lists import DURATION, END_DATE, START_DATE
+from docsearch.fields.base import PageText
 from docsearch.fields.certainty import judge, to_field
 from docsearch.fields.contracts.context import ContractContext, folded_before, has_word, line_at
 from docsearch.fields.contracts.labels import (
@@ -24,9 +26,10 @@ from docsearch.fields.contracts.labels import (
     PERIOD_LINE_WORDS,
     PERIOD_START_WORDS,
 )
+from docsearch.fields.contracts.scan_repair import OCR_LETTER
 from docsearch.fields.finders import Found
 from docsearch.fields.finders.base import make_found, strip_span
-from docsearch.fields.matching import fold
+from docsearch.fields.matching import fold, same_word
 from docsearch.text.normalize import to_nfc
 
 _START_RE: Final = re.compile(
@@ -57,6 +60,9 @@ _TERM_RE: Final = re.compile(
     r"(\d{1,3}\s*(?:\([^()]{1,30}\)\s*)?(?:ngay|thang|nam|months?|years?|days?))(?!\w)"
 )
 _WS_RE: Final = re.compile(r"\s+")
+_MAX_TERM_DIGITS: Final = 3
+# The unit of a term with one wrong letter on a scan ("ngờy" for "ngày"); folded word, the unit.
+_UNITS: Final[tuple[tuple[str, str], ...]] = (("thang", "tháng"), ("nam", "năm"), ("ngay", "ngày"))
 _SENTENCE_END_RE: Final = re.compile(r"([.;])(?=\s|$)")
 
 
@@ -94,6 +100,29 @@ def _sentence_end(text: str, begin: int, stop: int) -> int:
     return stop if match is None else match.start(1)
 
 
+def _repaired_unit(raw: str) -> str | None:
+    """The term "365 ngày" read from the scan's "365 ngờy": a number and a unit one letter off."""
+    words = raw.split()
+    if len(words) != 2 or not words[0].isdigit() or len(words[0]) > _MAX_TERM_DIGITS:
+        return None
+    for folded_unit, unit in _UNITS:
+        if same_word(folded_unit, fold(words[1])):
+            return f"{words[0]} {unit}"
+    return None
+
+
+def _duration_at(source: RecordSource, page: PageText, begin: int, stop: int) -> Found | None:
+    """The term at ``page.text[begin:stop]``: as written, or on a scan with its unit repaired."""
+    if begin >= stop:
+        return None
+    if _DURATION_VALUE_RE.fullmatch(fold(page.text[begin:stop])) is not None:
+        return make_found(_WS_RE.sub(" ", to_nfc(page.text[begin:stop])), page, begin, stop)
+    repaired = _repaired_unit(page.text[begin:stop]) if source is RecordSource.SCAN else None
+    if repaired is None:
+        return None
+    return make_found(repaired, page, begin, stop, (OCR_LETTER,))
+
+
 def _duration_found(ctx: ContractContext) -> Found | None:
     """The first "Thời hạn: 12 tháng ..." line whose value is only the term, as written."""
     for pf in ctx.pages:
@@ -108,10 +137,9 @@ def _duration_found(ctx: ContractContext) -> Found | None:
             while stop > begin and pf.page.text[stop - 1] == ".":
                 stop -= 1
             begin, stop = strip_span(pf.page.text, begin, stop)
-            value = fold(pf.page.text[begin:stop])
-            if begin < stop and _DURATION_VALUE_RE.fullmatch(value) is not None:
-                text = _WS_RE.sub(" ", to_nfc(pf.page.text[begin:stop]))
-                return make_found(text, pf.page, begin, stop)
+            found = _duration_at(ctx.source, pf.page, begin, stop)
+            if found is not None:
+                return found
     return None
 
 

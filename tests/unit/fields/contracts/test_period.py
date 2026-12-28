@@ -6,8 +6,9 @@ from datetime import date
 
 import pytest
 
-from docsearch.domain.document_fields import FieldLevel
+from docsearch.domain.document_fields import FieldLevel, RecordSource
 from docsearch.domain.document_lists import DURATION, END_DATE, START_DATE
+from docsearch.fields.contracts.scan_repair import OCR_LETTER
 from tests.unit.fields.contracts.support import SALE_HEADER, SALE_PARTIES, by_name, read_fields
 
 
@@ -113,3 +114,30 @@ def test_term_label_with_article_number_and_contract_wording(line: str, value: s
     else:
         assert field is not None
         assert (field.value, field.level) == (value, FieldLevel.SURE)
+
+
+# M15-T40 step 7: an authorisation gives no period; on a scan a unit may have one wrong letter.
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Ủy quyền cho ông Demo, có hiệu lực từ ngày 06/03/2026 đến ngày 05/03/2027.",
+        "Giấy ủy quyền số 9 có hiệu lực từ ngày 06/03/2026 đến ngày 05/03/2027.",
+    ],
+)
+def test_an_authorisation_gives_no_start_or_end_date(line: str) -> None:
+    fields = read_fields(_with_line(line))
+    assert by_name(fields, START_DATE) is None
+    assert by_name(fields, END_DATE) is None
+
+
+def test_scanned_term_unit_with_one_wrong_letter_is_repaired_to_check() -> None:
+    line = "DIEU 7. Thời gian thực hiện hợp đồng: 365 ngờy."
+    field = by_name(read_fields(_with_line(line), source=RecordSource.SCAN), DURATION)
+    assert field is not None
+    assert (field.value, field.raw, field.level) == ("365 ngày", "365 ngờy", FieldLevel.CHECK)
+    assert OCR_LETTER in field.reasons
+
+
+def test_text_term_unit_with_a_wrong_letter_is_no_duration() -> None:
+    line = "DIEU 7. Thời gian thực hiện hợp đồng: 365 ngờy."
+    assert by_name(read_fields(_with_line(line)), DURATION) is None

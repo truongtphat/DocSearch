@@ -34,7 +34,8 @@ from docsearch.domain.preview import WordBox
 # 5: invoices read wider layouts: spaced amounts, summaries, short labels, scans (M15-T30).
 # 6: a party name ends before its representative (M15-T38).
 # 7: labels before a tab, bidder and investor headings, wrapped addresses (M15-T39).
-RULES_VERSION: Final = 7
+# 8: scanned damaged contracts: parties, headings, fixed phrases, next-page tax codes (M15-T40).
+RULES_VERSION: Final = 8
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

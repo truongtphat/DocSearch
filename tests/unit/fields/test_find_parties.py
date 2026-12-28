@@ -6,7 +6,8 @@ import pytest
 
 from docsearch.fields.base import PageText
 from docsearch.fields.finders import PartyBlock, find_parties
-from docsearch.fields.finders.party_headings import bidder_letter
+from docsearch.fields.finders.base import ROLE_JOINED, Line
+from docsearch.fields.finders.party_headings import bidder_letter, role_heading
 
 
 def _parties(text: str) -> tuple[PartyBlock, ...]:
@@ -378,3 +379,21 @@ def test_a_bare_signature_heading_is_no_new_party(heading: str, role: str, signa
     # The heading line has no colon: the letter ends at the line end, not at the block end.
     text = heading + "Mã số thuế: 0101234567\n" + signature + "\nNGUYỄN VĂN MẪU\n"
     assert _pairs(text) == [(role, "CÔNG TY DEMO MỘT")]
+
+
+# M15-T40 step 5: a role heading written as one word, with a colon, gives the role with a doubt.
+def test_joined_role_heading_gives_the_role_only_with_a_colon() -> None:
+    heading = role_heading(Line(0, "Bênbán  : CÔNG TY DEMO MỘT"))
+    assert heading is not None
+    assert (heading.role, heading.start) == ("Bên bán", 0)
+    assert heading.doubts == (ROLE_JOINED,)
+    assert role_heading(Line(0, "Bênmua: CÔNG TY DEMO HAI")) is not None
+    assert role_heading(Line(0, "Bênmua CÔNG TY DEMO HAI")) is None  # no colon
+    assert role_heading(Line(0, "Bênxyz: CÔNG TY DEMO BA")) is None  # not a closed role
+    assert role_heading(Line(0, "Bênh vực: CÔNG TY DEMO BỐN")) is None  # no heading
+
+
+def test_joined_role_heading_block_carries_the_doubt() -> None:
+    block = _parties("Bênbán  : CÔNG TY DEMO MỘT\nMã số thuế: 1234567890\n")[0]
+    assert (block.role, block.name) == ("Bên bán", "CÔNG TY DEMO MỘT")
+    assert ROLE_JOINED in block.doubts

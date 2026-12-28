@@ -40,7 +40,7 @@ from docsearch_testkit.contract_gen import (
 )
 from docsearch_testkit.contract_tuning import TUNING_CONTRACTS
 from docsearch_testkit.field_truth import Split, iter_fields
-from docsearch_testkit.look_alikes import TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import GUARANTEE_LOOK_ALIKES, TUNING_LOOK_ALIKES
 from tests.accuracy.field_support import to_expected
 
 PAGES_READ: Final = MAX_PAGES  # as the field pass does
@@ -54,7 +54,7 @@ TYPE_PRECISION: Final = 0.98
 TUNING: Final = Split.TUNING.value
 CONTRACT_FAMILY_NAMES: Final = [family.name for family in (*TUNING_CONTRACTS, *WIDE_CONTRACTS)]
 LOOK_ALIKE_FAMILY_NAMES: Final = [
-    family.name for family in (*TUNING_LOOK_ALIKES, *WIDE_LOOK_ALIKES)
+    family.name for family in (*TUNING_LOOK_ALIKES, *WIDE_LOOK_ALIKES, *GUARANTEE_LOOK_ALIKES)
 ]
 
 

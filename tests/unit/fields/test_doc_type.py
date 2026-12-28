@@ -157,3 +157,29 @@ def test_two_tuning_scans_read_through_tesseract(tmp_path_factory: pytest.TempPa
             for n in range(1, count + 1)
         )
         assert is_contract(DocumentText(source=RecordSource.SCAN, pages=pages)) is want
+
+
+# M15-T40 step 1: a guarantee letter names a contract in its body, but its title is its own kind.
+GUARANTEE_PAGE: str = "\n".join(
+    [
+        "Bảo lãnh thực hiện hợp đồng",
+        "Số: 12/2026/BL-DEMO",
+        "Hợp đồng thi công giữa các bên đã ký kết",
+        "Hôm nay, ngày 05 tháng 3 năm 2026, ngân hàng gồm:",
+        "BÊN A:",
+        "Công ty TNHH Demo An Bình",
+        "Mã số thuế: 1234567890",
+        "Điều 1. Nội dung bảo lãnh",
+        "Ngân hàng bảo lãnh cho nhà thầu theo hợp đồng nêu trên.",
+    ]
+)
+
+
+def test_a_guarantee_letter_is_no_contract_even_with_contract_words() -> None:
+    assert not is_contract(DocumentText(RecordSource.TEXT, (PageText(1, GUARANTEE_PAGE),)))
+
+
+def test_a_guarantee_letter_title_in_scan_capitals_is_no_contract() -> None:
+    page = GUARANTEE_PAGE.replace("Bảo lãnh thực hiện hợp đồng", "BAO LANH THUC HIEN HOP DONG")
+    scan = DocumentText(RecordSource.SCAN, (PageText(1, page),))
+    assert not is_contract(scan)

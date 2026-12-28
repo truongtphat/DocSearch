@@ -42,7 +42,11 @@ from docsearch_testkit.contract_wide_trade import WIDE_CONTRACTS as TRADE_CONTRA
 from docsearch_testkit.contract_wide_works import WIDE_CONTRACTS as WORKS_CONTRACTS
 from docsearch_testkit.docx_gen import write_simple_docx
 from docsearch_testkit.field_truth import FieldTruth, Split, TruthField, write_fields
-from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import (
+    GUARANTEE_LOOK_ALIKES,
+    HELD_OUT_LOOK_ALIKES,
+    TUNING_LOOK_ALIKES,
+)
 from docsearch_testkit.pdf_bytes import text_pdf_bytes
 from docsearch_testkit.scan_copy import make_scan
 from docsearch_testkit.scan_gen import Profile, load_profiles
@@ -68,6 +72,7 @@ WIDE_CONTRACTS: Final[tuple[Family, ...]] = (
     *BID_CONTRACTS,
 )
 # Wide families (M15-T20) come after the gate, so no existing document changes its bytes.
+# The guarantee letter (M15-T40) is last: a family's number is its place here.
 ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *CONTRACT_FAMILIES,
     *LOOK_ALIKE_FAMILIES,
@@ -75,6 +80,7 @@ ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *GATE_LOOK_ALIKES,
     *WIDE_CONTRACTS,
     *WIDE_LOOK_ALIKES,
+    *GUARANTEE_LOOK_ALIKES,
 )
 
 

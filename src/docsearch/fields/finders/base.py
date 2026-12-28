@@ -27,6 +27,7 @@ NO_CURRENCY: Final = "no_currency"  # an amount after a label, with no currency 
 LAYOUT_NAME: Final = "layout_name"  # a party name found by its label run, not a role line
 NO_ROLE: Final = "no_role"  # a party with no role heading, no "gọi là" line near its name
 NAME_CUT: Final = "name_cut"  # a party name may go on, or a field or a representative may follow it
+ROLE_JOINED: Final = "role_joined"  # a role heading written as one word ("Bênbán:"), read as a role
 
 _LINE_RE: Final = re.compile(r"[^\r\n]+")
 _DIGITS: Final = "0123456789"

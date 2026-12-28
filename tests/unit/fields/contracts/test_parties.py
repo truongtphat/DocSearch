@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import pytest
 
-from docsearch.domain.document_fields import FieldLevel
+from docsearch.domain.document_fields import FieldLevel, RecordSource
 from docsearch.domain.document_lists import PARTY_NAME, PARTY_ROLE, PARTY_TAX_CODE
+from docsearch.fields.contracts.scan_repair import OCR_LETTER
+from docsearch.fields.finders.base import ROLE_JOINED
 from tests.unit.fields.contracts.support import (
     SALE_HEADER,
     TAX_BUYER,
@@ -234,3 +236,118 @@ def test_two_headings_with_wrapped_address_and_bank_line_keep_their_tax_codes() 
     fields = read_fields(text)
     assert party_names(fields) == {0: "BỆNH VIỆN DEMO", 1: "CÔNG TY DEMO MỘT"}
     assert party_tax_codes(fields) == {0: TAX_SELLER, 1: TAX_BUYER}
+
+
+# M15-T40 step 4: a scanned party name gets the accents of its fixed phrases; text does not.
+@pytest.mark.parametrize(
+    ("written", "value"),
+    [
+        ("CÔNG TY CO PHAN DƯỢC PHAM MẪU", "CÔNG TY CỔ PHẦN DƯỢC PHẨM MẪU"),
+        ("CÔNG TY CỎ PHÀN DƯỢC PHẢM MẪU", "CÔNG TY CỔ PHẦN DƯỢC PHẨM MẪU"),
+        ("BỆNH VIEN DA KHOA VI DU", "BỆNH VIỆN ĐA KHOA VI DU"),
+    ],
+)
+def test_scanned_party_name_gets_the_accents_and_stays_check(written: str, value: str) -> None:
+    text = "\n".join([*SALE_HEADER, f"BÊN A: {written}", f"Mã số thuế: {TAX_SELLER}"])
+    name = by_name(read_fields(text, source=RecordSource.SCAN), PARTY_NAME, 0)
+    assert name is not None
+    assert (name.value, name.level) == (value, FieldLevel.CHECK)
+    assert OCR_LETTER in name.reasons
+    assert name.raw == written
+    assert text[name.span.start : name.span.end] == written
+
+
+@pytest.mark.parametrize("source", [RecordSource.TEXT, RecordSource.WORD])
+def test_text_and_word_party_name_keep_the_words_as_written(source: RecordSource) -> None:
+    text = "\n".join([*SALE_HEADER, "BÊN A: CÔNG TY CO PHAN DƯỢC PHAM MẪU"])
+    name = by_name(read_fields(text, source=source), PARTY_NAME, 0)
+    assert name is not None
+    assert name.value == "CÔNG TY CO PHAN DƯỢC PHAM MẪU"
+    assert OCR_LETTER not in name.reasons
+
+
+# M15-T40 step 5: "Bênbán  : CÔNG TY DEMO MỘT" is the role "Bên bán"; the party stays check.
+def test_role_written_as_one_word_gives_the_role_and_a_check() -> None:
+    text = "\n".join(
+        [
+            *SALE_HEADER,
+            "Bênbán  : CÔNG TY DEMO MỘT",
+            f"Mã số thuế: {TAX_SELLER}",
+            "Bênmua: CÔNG TY DEMO HAI",
+            f"Mã số thuế: {TAX_BUYER}",
+        ]
+    )
+    fields = read_fields(text)
+    assert party_roles(fields) == {0: "Bên bán", 1: "Bên mua"}
+    assert party_names(fields) == {0: "CÔNG TY DEMO MỘT", 1: "CÔNG TY DEMO HAI"}
+    role = by_name(fields, PARTY_ROLE, 0)
+    assert role is not None
+    assert (role.raw, role.level) == ("Bênbán", FieldLevel.CHECK)
+    assert ROLE_JOINED in role.reasons
+    assert text[role.span.start : role.span.end] == role.raw
+
+
+def test_a_word_that_starts_like_a_role_is_no_heading() -> None:
+    text = "\n".join([*SALE_HEADER, "Bênh vực: CÔNG TY DEMO BỐN", f"Mã số thuế: {TAX_SELLER}"])
+    assert party_roles(read_fields(text)) == {}
+
+
+# M15-T40 step 8: a tax code at the top of the next page belongs to the last party of the page
+# before, when that party has none; the doubt "next_page" keeps it check.
+NEXT_PAGE = "next_page"
+
+
+def test_tax_code_at_the_top_of_the_next_page_belongs_to_the_last_party() -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng", "Địa chỉ: Số 4 Đường Demo"])
+    second = f"Mã số thuế: {TAX_SELLER}\nĐiều 1. Nội dung"
+    tax = by_name(read_fields(first, second, source=RecordSource.SCAN), PARTY_TAX_CODE, 0)
+    assert tax is not None
+    assert (tax.value, tax.page, tax.level) == (TAX_SELLER, 2, FieldLevel.CHECK)
+    assert NEXT_PAGE in tax.reasons
+
+
+def test_tax_code_after_an_article_on_the_next_page_is_no_party_tax() -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng"])
+    second = f"Điều 1. Nội dung\nMã số thuế: {TAX_SELLER}"
+    assert party_tax_codes(read_fields(first, second, source=RecordSource.SCAN)) == {}
+
+
+def test_party_with_its_own_tax_code_keeps_it_and_the_next_page_gives_none() -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng", f"Mã số thuế: {TAX_BUYER}"])
+    second = f"Mã số thuế: {TAX_SELLER}"
+    fields = read_fields(first, second, source=RecordSource.SCAN)
+    assert party_tax_codes(fields) == {0: TAX_BUYER}
+    tax = by_name(fields, PARTY_TAX_CODE, 0)
+    assert tax is not None
+    assert NEXT_PAGE not in tax.reasons
+
+
+@pytest.mark.parametrize(("above", "expected"), [(14, {0: TAX_SELLER}), (15, {})])
+def test_next_page_tax_code_stands_within_the_first_fifteen_lines(
+    above: int, expected: dict[int, str]
+) -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng"])
+    filler = [f"Dòng nội dung số {n}." for n in range(above)]
+    second = "\n".join([*filler, f"Mã số thuế: {TAX_SELLER}"])
+    assert party_tax_codes(read_fields(first, second, source=RecordSource.SCAN)) == expected
+
+
+def test_next_page_tax_code_of_a_party_left_out_goes_to_no_other_party() -> None:
+    lines = [f"BÊN {letter}: Công ty Demo {letter}{letter}" for letter in "ABCDEFG"]
+    first = "\n".join([*SALE_HEADER, *lines])
+    fields = read_fields(first, f"Mã số thuế: {TAX_SELLER}", source=RecordSource.SCAN)
+    assert len(party_names(fields)) == 2
+    assert party_tax_codes(fields) == {}
+
+
+def test_tax_code_more_than_fifteen_lines_down_the_next_page_is_no_party_tax() -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng"])
+    filler = [f"Dòng nội dung số {n}." for n in range(16)]
+    second = "\n".join([*filler, f"Mã số thuế: {TAX_SELLER}"])
+    assert party_tax_codes(read_fields(first, second, source=RecordSource.SCAN)) == {}
+
+
+def test_text_next_page_tax_code_is_no_party_tax() -> None:
+    first = "\n".join([*SALE_HEADER, "BÊN A:", "Công ty Demo Hồng", "Địa chỉ: Số 4 Đường Demo"])
+    second = f"Mã số thuế: {TAX_SELLER}\nĐiều 1. Nội dung"
+    assert party_tax_codes(read_fields(first, second)) == {}

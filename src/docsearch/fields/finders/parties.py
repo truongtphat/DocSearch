@@ -151,7 +151,7 @@ def _heading_block(page: PageText, lines: tuple[Line, ...], index: int) -> Party
     if found is None:
         return None
     name = _extend(page, lines, name_index, found)
-    return _party(page, found.role or heading.role, name, start=heading.start)
+    return _party(page, found.role or heading.role, name, heading.doubts, start=heading.start)
 
 
 def _heading_above(lines: tuple[Line, ...], index: int) -> str | None:

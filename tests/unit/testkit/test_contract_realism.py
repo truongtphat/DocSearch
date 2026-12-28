@@ -36,7 +36,11 @@ from docsearch_testkit.field_truth import (
     Split,
     read_fields,
 )
-from docsearch_testkit.look_alikes import HELD_OUT_LOOK_ALIKES, TUNING_LOOK_ALIKES
+from docsearch_testkit.look_alikes import (
+    GUARANTEE_LOOK_ALIKES,
+    HELD_OUT_LOOK_ALIKES,
+    TUNING_LOOK_ALIKES,
+)
 
 SEED = 15
 ARTICLE_RE = re.compile(r"(?:Điều|ĐIỀU) \d+\. ")
@@ -48,6 +52,7 @@ LOOK_ALIKE_FAMILIES: tuple[Family, ...] = (
     *TUNING_LOOK_ALIKES,
     *HELD_OUT_LOOK_ALIKES,
     *WIDE_LOOK_ALIKES,
+    *GUARANTEE_LOOK_ALIKES,
 )
 TUNING_FAMILIES: tuple[Family, ...] = (*TUNING_CONTRACTS, *WIDE_CONTRACTS)
 CONTRACT_FAMILIES: dict[str, Family] = {
@@ -223,7 +228,12 @@ def test_look_alike_scans_exist_and_carry_no_fields(scanned_set: ContractSet) ->
 def test_scans_per_family_counts_look_alikes_too(scanned_set: ContractSet) -> None:
     tuning = scanned_set.count(Split.TUNING, RecordSource.SCAN)
     held = scanned_set.count(Split.HELD_OUT, RecordSource.SCAN)
-    assert tuning == len(TUNING_FAMILIES) + len(TUNING_LOOK_ALIKES) + len(WIDE_LOOK_ALIKES)
+    assert tuning == (
+        len(TUNING_FAMILIES)
+        + len(TUNING_LOOK_ALIKES)
+        + len(WIDE_LOOK_ALIKES)
+        + len(GUARANTEE_LOOK_ALIKES)
+    )
     assert held == len(HELD_OUT_CONTRACTS) + len(HELD_OUT_LOOK_ALIKES)
     contract_scans = [
         item

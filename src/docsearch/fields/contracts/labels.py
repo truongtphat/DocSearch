@@ -68,6 +68,8 @@ NOT_PERIOD_WORDS: Final[tuple[str, ...]] = (
     "nhận hàng",
     "bảo hành",
     "trong vòng",
+    "ủy quyền",  # an authorisation gives a person's power, not the period (M15-T40)
+    "giấy ủy quyền",
 )
 
 # Contract value: the labels of the amount and the words that must not stand before it.
