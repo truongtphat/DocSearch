@@ -356,7 +356,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the gate targets hold on the tuning set; the new held-out set is measured once afterwards and reported; no wrong sure value; look-alikes refused; the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
   - **Result:** _–_
 
-- [ ] **M15-T46 · Realistic tuning contracts**
+- [ ] **M15-T46 · Realistic tuning contracts** _(in progress)_
   - **Files:** `src/docsearch_testkit/contract_real_*.py`, `contract_gen.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
   - **Depends on:** M15-T43
   - **Do:** as M15-T32 did for invoices. An agent that has read neither the reading rules nor the held-out and gate contracts writes at least 12 realistic tuning contracts and 3 look-alikes with a complete truth, of the kinds, headings, wordings and lengths Vietnamese companies use. The rules of M15-T44 are written from these.

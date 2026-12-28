@@ -54,6 +54,7 @@ Run `scripts/check.ps1` before `push` (the gate already did; re-run only if anyt
 
 ## On failure
 - `unexpected` files: if they belong to the task, `add-files` them and re-run; if not (user edits, stray output), stop and ask the user – never commit or delete them.
+- `git add failed: pathspec` after a `git mv`: `git reset -q` (index only, files stay), re-run.
 - Hygiene hook failure: fix the content (never bypass the hook), re-run.
 - Push check failure: set STATE `blocked: <check> – <message>` and tell the user.
 
