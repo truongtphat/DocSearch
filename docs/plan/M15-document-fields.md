@@ -342,7 +342,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** p95 < 0.2 s for 50,000 contracts with every sort and filter; the same rows, order and counts as before; an index of the version before opens with its records and answers kept; `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – the matching contracts are collected once and "needs checking" has an index (migration 0017). 50,000 contracts, 60 queries, two runs: p95 0.09 and 0.10 s (0.30 and 0.35 s before, budget 0.2 s), totals 0.3 s, reading the fields 59 to 62 ms a file, peak memory 137 MiB; the invoice list stays at 0.05 to 0.06 s. Rows, order and counts as before; an index of version 16 keeps its records and answers and reads nothing again. No fix round. CHECK OK: 14333 tests
 
-- [ ] **M15-T43 · Realistic unseen contracts**
+- [ ] **M15-T43 · Realistic unseen contracts** _(in progress)_
   - **Files:** `src/docsearch_testkit/contract_*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
   - **Depends on:** –
   - **Do:** as M15-T33 and M15-T35 did for invoices. An agent that has not read the reading rules checks every held-out and gate contract: is each printed field in its truth, and does a real contract look like this? It replaces unreal ones and completes the truth. It then draws at least 6 new held-out contract layouts and 2 look-alikes; the present held-out ones move to the tuning set. The gate layouts are not measured.
