@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-28 · M15-T16 Contracts measured on real documents, and for speed
+- What: one command scores the reader on the owner's checked contracts and prints counts only; another measures the contract list and the reading of fields. No change to the app.
+- Files: `tests/accuracy/test_real_contracts.py` (new), `docs/dev-guide.md`.
+- Measurements: 15 real files, from which the rules were improved: 91 of 91 sure values right, 135 of 140 of all values. 50,000 contracts on a quiet PC: list p95 0.078 s (budget 0.2 s), totals 0.27 s; reading the fields 57 ms a file, peak memory 137 MiB (budget 1.5 GiB). On a busy PC the list took 0.17 to 0.24 s.
+- Decisions: D-129.
+
 ## 2026-12-28 · M15-T42 Fast contract list with a party filter or "needs checking" · v0.77.5
 - What: the contract list answers quickly in a large archive when it is filtered by a party or by "needs checking". The index is updated by itself when the app starts; no file is read again.
 - Files: `index/field_filters.py` (matching parties collected once), `index/copy_queries.py` (names its index), migration `0017_record_check_index.sql`, new speed test `tests/performance/test_contract_speed.py`, tests.

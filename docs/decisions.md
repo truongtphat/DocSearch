@@ -1064,3 +1064,14 @@ Template:
   - For every kind of file: a guarantee letter is no contract; a line about an authorisation gives no period; the date after "Hôm nay" goes before other dates, and a date in a "Căn cứ" paragraph is not the signing date.
   - Rejected: guessing a handwritten or unreadable date from other dates in the document.
 - **Consequences:** a rare company name that contains the words of a fixed phrase can get accents it does not have; the user sees the passage and the page beside it.
+
+## D-129 · What the levels of contract fields promise, and what they do not
+- **Date:** 2026-12-28 · **Status:** Accepted (orchestrator). Extends D-114, D-115, D-128.
+- **Context:** M15-T16 measured 15 real contract files checked by the owner. First run, on files the rules had not seen: 63 of 65 sure values right, all values recall 0.521. After the rules of M15-T39 to T42: 91 of 91 sure values right, 135 of 140 values right (scans 57 of 62, text 18 of 18, Word 60 of 60).
+- **Decision:**
+  - The second result says that the known causes are fixed. It is not an estimate for other contracts, because the rules were written from these files. The first run is the only real figure for unseen contracts; it met the target for sure values (0.95).
+  - "Sure" is the promise that is measured. A missing value is normal on a layout DocSearch has not met; nothing in the app or the guides says that every value is found.
+  - Scans give mostly values to check: 13 of 59 read values were sure.
+  - Real invoices without XML are not measured, as no real invoice PDFs with their XML were supplied.
+  - Speed budgets are measured with nothing else running. On a busy PC the contract list of 50,000 records took up to 0.24 s with other programs running.
+- **Consequences:** new real contracts, checked before the rules see them, are needed for a fresh figure.
