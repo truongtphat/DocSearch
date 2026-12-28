@@ -342,11 +342,33 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** p95 < 0.2 s for 50,000 contracts with every sort and filter; the same rows, order and counts as before; an index of the version before opens with its records and answers kept; `scripts/check.ps1` passes.
   - **Result:** 2026-12-28 – the matching contracts are collected once and "needs checking" has an index (migration 0017). 50,000 contracts, 60 queries, two runs: p95 0.09 and 0.10 s (0.30 and 0.35 s before, budget 0.2 s), totals 0.3 s, reading the fields 59 to 62 ms a file, peak memory 137 MiB; the invoice list stays at 0.05 to 0.06 s. Rows, order and counts as before; an index of version 16 keeps its records and answers and reads nothing again. No fix round. CHECK OK: 14333 tests
 
+- [ ] **M15-T43 · Realistic unseen contracts**
+  - **Files:** `src/docsearch_testkit/contract_*.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
+  - **Depends on:** –
+  - **Do:** as M15-T33 and M15-T35 did for invoices. An agent that has not read the reading rules checks every held-out and gate contract: is each printed field in its truth, and does a real contract look like this? It replaces unreal ones and completes the truth. It then draws at least 6 new held-out contract layouts and 2 look-alikes; the present held-out ones move to the tuning set. The gate layouts are not measured.
+  - **Done when:** every contract prints what a contract must have, with a test; the tuning documents are byte-identical; the orchestrator has not seen the new layouts; the new held-out set is measured once (counts only); `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T44 · Wider reading rules for contracts**
+  - **Files:** `src/docsearch/fields/`, tests
+  - **Depends on:** M15-T43
+  - **Do:** at the first gate measurement only 11 of 21 unseen contracts were recognised, recall was 0.21 and 3 of 26 sure values were wrong. Widen recognition, headings and labels on the layouts moved to the tuning set, sure values first: a wrong value must not be sure.
+  - **Done when:** the gate targets hold on the tuning set; the new held-out set is measured once afterwards and reported; no wrong sure value; look-alikes refused; the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T45 · Invoice values missed on unseen layouts**
+  - **Files:** `src/docsearch/fields/invoices/`, `src/docsearch_testkit/invoice_*.py`, tests
+  - **Depends on:** –
+  - **Do:** at the first gate measurement the unseen invoices were all recognised with no wrong sure value, but recall was 0.909 for text (target 0.97) and 0.779 for scans (target 0.90). Move these layouts to the tuning set, find the missed values, widen the rules, and draw a fresh unseen set with an agent that has not read the rules.
+  - **Done when:** the gate targets hold on the tuning set; the fresh set is measured once afterwards and reported; contract results unchanged; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T42
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T45
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
+  - **First measurement (2026-12-28, rules version 9, held-out layouts, counts only): not passed.** Contracts: 11 of 21 recognised, look-alikes 0 of 14 read; text and Word each precision 0.897, recall 0.211, sure 23 of 26 right (0.885); scans precision 0.571, recall 0.098, no sure value. Targets: sure 0.98, recall 0.85. Invoices: 24 of 24 recognised, look-alikes 0 of 8 read; text precision 1.000 and recall 0.909 (targets 0.99, 0.97); scans recall 0.779 (target 0.90), sure 42 of 42 right. The gate set was not opened, as it can be measured only once. Fix tasks: M15-T43 to M15-T45; the targets stay.
   - **Result:** _–_
 
 ## Inputs from the owner
