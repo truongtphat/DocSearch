@@ -356,7 +356,7 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** on every tuning contract, learned or not, these fields have sure precision ≥ 0.98 and recall ≥ 0.95; look-alikes refused; the learned families and the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
   - **Result:** 2026-12-29 – recognition, number, signing date and parties read on realistic layouts. On the 23 tuning contracts not learned before (text): 69 of 69 recognised, number and signing date all found, no wrong sure value in these fields, one firm under two roles missed; all fields 0.75 found (0.50 before). Look-alikes refused; learned families unchanged; real contracts 135 of 140, all sure values right; reading as fast as before. Rules version 10; D-131. CHECK OK: 14965 tests
 
-- [ ] **M15-T47 · Wider reading rules for contracts: value, payment terms and period**
+- [ ] **M15-T47 · Wider reading rules for contracts: value, payment terms and period** _(in progress)_
   - **Files:** `src/docsearch/fields/contracts/`, tests, `src/docsearch_testkit/contract_gen.py`
   - **Depends on:** M15-T44
   - **Do:** 36 of the 53 wrong sure values are payment terms that take in the lines around them. Read the payment sentence alone, the value of a table or of a named sum, durations in words and digits and those until the duties are done, and dates in any usual form. Empty `NOT_LEARNED_YET`.
