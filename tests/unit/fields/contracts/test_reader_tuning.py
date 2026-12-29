@@ -34,7 +34,7 @@ TUNING: Final = Split.TUNING.value
 @pytest.fixture(scope="module")
 def tuning_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
     root = tmp_path_factory.mktemp("tuning_set")
-    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0)
+    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0, splits=(Split.TUNING,))
     return root
 
 

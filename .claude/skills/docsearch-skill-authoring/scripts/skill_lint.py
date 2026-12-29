@@ -128,15 +128,17 @@ def check_links(skill: Path, root: Path) -> list[str]:
 
 
 def import_problems(script: Path, root: Path, needs_venv: bool = False) -> list[str]:
-    """Network imports are never allowed. Other third-party imports need ``needs_venv``."""
+    """Network imports are never allowed. Other third-party imports need ``needs_venv``; a script
+    may import another script of its own folder."""
     tree = ast.parse(read_text(script), filename=str(script))
+    siblings = {path.stem for path in script.parent.glob("*.py")}
     problems: list[str] = []
     for node in ast.walk(tree):
         for module in _imported_modules(node):
             top = module.split(".", maxsplit=1)[0]
             if top in NETWORK_MODULES:
                 problems.append(f"{rel(script, root)}: network module import '{module}'")
-            elif top not in sys.stdlib_module_names and not needs_venv:
+            elif top not in sys.stdlib_module_names | siblings and not needs_venv:
                 problems.append(f"{rel(script, root)}: non-stdlib import '{module}'")
     return problems
 

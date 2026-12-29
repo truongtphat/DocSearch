@@ -113,7 +113,7 @@ def _with_noise(seed: int, *, page: bool) -> Callable[[DocumentText], DocumentTe
 @pytest.fixture(scope="module")
 def tuning_pairs(tmp_path_factory: pytest.TempPathFactory) -> list[Pair]:
     root = tmp_path_factory.mktemp("contract_set")
-    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0)
+    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0, splits=(Split.TUNING,))
     return list(tuning_documents(root))
 
 
@@ -136,7 +136,7 @@ def test_tuning_families_with_page_and_letter_noise(tuning_pairs: list[Pair]) ->
 @pytest.mark.ocr
 def test_two_tuning_scans_read_through_tesseract(tmp_path_factory: pytest.TempPathFactory) -> None:
     root = tmp_path_factory.mktemp("scan_set")
-    generate_contracts(root, per_family=1, scans_per_family=1)
+    generate_contracts(root, per_family=1, scans_per_family=1, splits=(Split.TUNING,))
     scans = [
         (doc, truth)
         for doc, truth in iter_fields(root / Split.TUNING.value / SCAN_FOLDER)

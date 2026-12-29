@@ -38,7 +38,7 @@ N. Write tests: list each test function name and what it asserts.
 ## Verify (run all; all must pass)
 - `.venv\Scripts\python -m pytest -q tests/test_bans.py tests/test_architecture.py tests/test_repo_hygiene.py` → pass (import and layer rules; seconds)
 - `command` → expected result
-- `powershell -ExecutionPolicy Bypass -File scripts/check.ps1` → exit 0
+- `.venv\Scripts\python .claude/skills/docsearch-phase/scripts/parallel_check.py` → `CHECK OK`
 
 ## Self-check (answer each with evidence in the report)
 - [ ] Each "Done when" item from the plan, restated as a checkable fact

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from functools import lru_cache
 from typing import Final
 
 import pymupdf
@@ -25,6 +26,8 @@ PAGE_RECT: Final = pymupdf.paper_rect("a4")
 MARGIN: Final = 56
 FIRST_BASELINE: Final = 100
 BODY_PT: Final = 11
+# Every code up to the currency signs: Vietnamese ends at U+1EF9, the dong sign is U+20AB.
+WIDTHS_LIMIT: Final = 0x2100
 SCAN_PT: Final = 18
 SCAN_DPI: Final = 300
 METADATA: Final[dict[str, str]] = {
@@ -57,10 +60,33 @@ def text_pdf_bytes(pages: Sequence[Sequence[str]], size: float = BODY_PT) -> byt
     for lines in pages:
         page = doc.new_page(width=PAGE_RECT.width, height=PAGE_RECT.height)
         page.insert_font(fontname=FONT_NAME, fontbuffer=font.buffer)
+        _reuse_widths(doc)
         for index, line in enumerate(lines):
             baseline = FIRST_BASELINE + index * step
             _draw_line(page, baseline, to_nfc(line), font, size)
     return save_pdf(doc)
+
+
+@lru_cache(maxsize=1)
+def _glyph_widths() -> list[tuple[int, float]]:
+    """The (glyph, width) list of the font, by character code; the same for every document."""
+    doc = pymupdf.open()
+    try:
+        xref = doc.new_page().insert_font(
+            fontname=FONT_NAME, fontbuffer=pymupdf.Font(FONT_NAME).buffer
+        )
+        return list(doc.get_char_widths(xref, limit=WIDTHS_LIMIT))
+    finally:
+        doc.close()
+
+
+def _reuse_widths(doc: pymupdf.Document) -> None:
+    """Give ``doc`` the known widths: PyMuPDF measures the whole font again for every document
+    and every higher character code, which was most of the time of writing a PDF. The bytes
+    written are the same. A code above the limit is still measured by PyMuPDF.
+    """
+    for _xref, info in doc.FontInfos:
+        info["glyphs"] = _glyph_widths()
 
 
 def _draw_line(

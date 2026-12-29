@@ -12,6 +12,7 @@ from __future__ import annotations
 import random
 import unicodedata
 from collections.abc import Iterator
+from functools import lru_cache
 from itertools import islice
 from pathlib import Path
 from typing import Final
@@ -60,7 +61,10 @@ def _extracted_pages(doc: Path, source: RecordSource) -> list[ExtractedPage]:
     return list(islice(PdfExtractor().iter_pages(doc), PAGES_READ))
 
 
+@lru_cache(maxsize=2048)
 def page_texts(doc: Path, source: RecordSource) -> tuple[PageText, ...]:
+    """The first pages of a generated file. Kept: a test module reads the same files many times,
+    and nothing changes them after they are generated."""
     pages = _extracted_pages(doc, source)
     return tuple(PageText(number=page.number, text=to_nfc(page.text or "")) for page in pages)
 

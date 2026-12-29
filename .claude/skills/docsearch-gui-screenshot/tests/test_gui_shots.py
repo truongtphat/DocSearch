@@ -88,9 +88,8 @@ EXPECTED_DARK_FILES = (
 TAB_SUFFIXES = ("-overview.png", "-search.png", "-invoices.png")
 E2E_WIDTH = 800
 E2E_HEIGHT = 600
-# A whole run measured about 30 s (with the two preview screens); 300 s leaves room for a slow
-# disk and for Word starting on the Word preview.
-E2E_TIMEOUT_S = 300
+# Only stops a hang: a whole run takes about 175 s alone, and took over 300 s beside other tests.
+E2E_TIMEOUT_S = 600
 IMAGE_W = 40
 IMAGE_H = 30
 

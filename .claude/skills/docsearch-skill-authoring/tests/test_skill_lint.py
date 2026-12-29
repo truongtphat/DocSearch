@@ -95,6 +95,16 @@ def test_non_stdlib_import_is_reported(tmp_path: Path) -> None:
     assert "non-stdlib import 'typer'" in lint_text(root)
 
 
+def test_import_of_a_script_of_the_same_folder_is_allowed(tmp_path: Path) -> None:
+    root = make_root(tmp_path)
+    scripts = root / ".claude/skills/docsearch-demo/scripts"
+    put(scripts / "demo_tool.py", "import demo_part\nimport other_part\n")
+    put(scripts / "demo_part.py", "import json\n")
+    text = lint_text(root)
+    assert "non-stdlib import 'demo_part'" not in text
+    assert "non-stdlib import 'other_part'" in text
+
+
 def test_project_import_allowed_when_skill_says_requires_venv(tmp_path: Path) -> None:
     root = make_root(tmp_path)
     skill = root / ".claude/skills/docsearch-demo"

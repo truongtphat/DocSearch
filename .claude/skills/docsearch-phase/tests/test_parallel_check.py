@@ -84,7 +84,7 @@ def test_only_pytest_may_select_nothing(
 ) -> None:
     monkeypatch.setattr(subprocess, "call", lambda *_args, **_kwargs: code)
 
-    assert pc.run_part(pc.Part("p", ("x",), is_pytest)) == (good, 0)
+    assert pc.run_part(pc.Part("p", ("x",), is_pytest)) == pc.Outcome(good)
 
 
 def test_dry_run_lists_every_step(capsys: pytest.CaptureFixture[str]) -> None:
@@ -99,7 +99,7 @@ def test_the_worker_files_run_apart_and_no_file_is_lost() -> None:
     step = pc.Part("tests", ("PY", "-m", "pytest", "-m", "not gui"), is_pytest=True)
     files = pc._test_files()
 
-    chunks, quiet = pc.pytest_parts([step], files)
+    chunks, quiet = pc.pytest_parts([step], files, {})
 
     def paths(parts: list[pc.Part]) -> list[str]:
         return [word for part in parts for word in part.command if word.endswith(".py")]
@@ -126,12 +126,51 @@ def test_only_refuses_an_unknown_part() -> None:
 
 
 def test_the_last_line_names_the_failed_parts(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     bad = {"mypy", "pytest quiet"}
-    monkeypatch.setattr(pc, "run_part", lambda part: (part.name not in bad, 1))
+    monkeypatch.setattr(pc, "run_part", lambda part: pc.Outcome(part.name not in bad, 1))
+    monkeypatch.setattr(pc, "TIMES_FILE", tmp_path / "cache" / "times.json")
 
     assert pc.main([]) == 1
 
     last = capsys.readouterr().out.splitlines()[-1]
     assert last == "failed parts: mypy, pytest quiet"
+
+
+def test_the_longest_chunk_starts_first_and_no_file_is_lost() -> None:
+    step = pc.Part("tests", ("PY", "-m", "pytest"), is_pytest=True)
+    files = [(f"tests/unit/test_{i}.py", 100) for i in range(20)]
+    times = {path: 10 for path, _size in files} | {"tests/unit/test_9.py": 5000}
+
+    chunks, _quiet = pc.pytest_parts([step], files, {"tests": times})
+
+    assert "tests/unit/test_9.py" in chunks[0].command
+    assert [c.weight for c in chunks] == sorted((c.weight for c in chunks), reverse=True)
+    named = [word for c in chunks for word in c.command if word.endswith(".py")]
+    assert sorted(named) == sorted(path for path, _size in files)
+
+
+def test_a_failed_part_keeps_its_old_times() -> None:
+    steps = [pc.Part("pytest", (), is_pytest=True), pc.Part("pytest gui", (), is_pytest=True)]
+    parts = [
+        pc.Part("pytest 1/2", ("tests/a.py", "tests/b.py"), is_pytest=True),
+        pc.Part("pytest gui 1/1", ("tests/a.py",), is_pytest=True),
+    ]
+    results = [pc.Outcome(True, 1, (("tests/a.py", 7),)), pc.Outcome(False, 1)]
+    old = {"pytest gui": {"tests/a.py": 9}}
+
+    assert pc.merge_times(old, steps, parts, results) == {
+        "pytest": {"tests/a.py": 7, "tests/b.py": 0},
+        "pytest gui": {"tests/a.py": 9},
+    }
+
+
+def test_a_pytest_part_reports_its_times(tmp_path: Path) -> None:
+    test = tmp_path / "test_x.py"
+    test.write_text("def test_x() -> None:\n    assert True\n", encoding="utf-8")
+    command = (sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(test))
+
+    result = pc.run_part(pc.Part("p", command, is_pytest=True))
+
+    assert (result.good, result.tests, len(result.times)) == (True, 1, 1)

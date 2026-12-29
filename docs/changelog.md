@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2026-12-29 · M15-T48 Faster test runs
+- What: the full check does the same tests in less time. Windows left by a GUI test are deleted before the next one (up to 10,000 widgets stayed alive and were styled again at every theme change); the test-data PDF writer measures its font once, with the same bytes written; tuning tests generate only the contracts they read and read each file once; the parallel check cuts its chunks by recorded run time and starts the longest first; the implementer runs the parallel check instead of the serial one.
+- Files: `tests/gui/conftest.py`, `docsearch_testkit/pdf_bytes.py`, `tests/unit/fields/tuning_support.py`, skill `docsearch-phase` (`check_times.py` new, `parallel_check.py`), `skill_lint.py` (a script may import a script of its own folder).
+- Fixed: a history menu test passed only when an earlier test had left its menu open, and crashed alone.
+- Measurements (4 cores): full check 1,542 s before; after, 1,157 s with other programs running and 632 s on a quiet PC; two groups of GUI tests 73 s to 12 s and 98 s to 17 s; generating one contract of each tuning family 14 s to 7 s.
+
 ## 2026-12-29 · M15-T44 Wider reading rules for contracts: header and parties · v0.77.6
 - What: more contracts are recognised, and the number, signing date and parties are read on the usual Vietnamese layouts: a number above the title, a date in digits, roles in every order ("BÊN A - BÊN BÁN", "BÊN MUA (Bên B)", "Chủ đầu tư"), a party in one sentence. A heading that is only partly understood, or a party read alone that is not party A, is to be checked, never sure. Rules version 10, so contracts are read again.
 - Files: `fields/role_words.py`, `finders/{heading_parts,party_sentences,party_unique}.py`, `contracts/{number_line,number_read,party_pairs}.py` (new), `finders/{parties,party_headings,party_lines}.py`, `contracts/{heading,parties,signing}.py`, `doc_type.py`, `titles.py`, texts for two new reasons.

@@ -12,6 +12,7 @@ from PySide6.QtCore import QCoreApplication, QEvent, QThreadPool
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication, QWidget, QWizard
 from pytestqt.qtbot import QtBot
+from shiboken6 import isValid
 
 from docsearch.common.paths import ENV_DATA_DIR
 from docsearch.gui.theme import DARK_TOKENS, LIGHT_TOKENS, ThemeController
@@ -93,12 +94,36 @@ def qtbot(qtbot: QtBot, monkeypatch: pytest.MonkeyPatch) -> Iterator[QtBot]:
     held.clear()
 
 
+def _parentless_windows() -> list[QWidget]:
+    if QApplication.instance() is None:
+        return []
+    return [w for w in QApplication.topLevelWidgets() if w.parent() is None]
+
+
 @pytest.fixture(autouse=True)
-def drained_thread_pool() -> Iterator[None]:
+def no_window_left() -> Iterator[None]:
+    """Delete the windows a test left behind, with all their children, before the next test.
+
+    pytest-qt only closes them. Ten thousand widgets were alive after 50 tests, and Qt styles all
+    of them again at every theme change: a test of 1 s took 40 s late in a run. Windows that were
+    there before the test (a fixture of the module) stay.
+    """
+    before = _parentless_windows()
+    yield
+    for widget in _parentless_windows():
+        # Deleting one window may delete another one that belongs to it.
+        if isValid(widget) and not any(widget is kept for kept in before):
+            widget.deleteLater()
+            QCoreApplication.sendPostedEvents(widget, QEvent.Type.DeferredDelete)
+
+
+@pytest.fixture(autouse=True)
+def drained_thread_pool(no_window_left: None) -> Iterator[None]:
     """Let the Qt thread pool finish before the next test (M14-T04).
 
     A pool job started by one test (a view model reading its lists) could still be running
     while pytest-qt processed events in a later test's teardown; Qt then aborted the process.
+    It asks for ``no_window_left`` so that windows are deleted after their work has ended.
     """
     yield
     stop_leftover_timers()  # or a window still alive would queue new work during later tests

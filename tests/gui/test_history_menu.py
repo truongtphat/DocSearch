@@ -210,6 +210,9 @@ def test_the_history_button_takes_the_keyboard_and_opens_the_menu(
 def test_tab_from_the_search_box_reaches_the_history_button(qtbot: QtBot, catalog: Catalog) -> None:
     parts = Parts(qtbot, catalog)
     button = parts.button()
+    window = parts.page.window()
+    with qtbot.waitActive(window):  # only an active window has a focus widget
+        window.activateWindow()
     parts.page._edit.setFocus()
 
     for _ in range(TAB_PRESSES_LIMIT):

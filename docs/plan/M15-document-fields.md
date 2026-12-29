@@ -377,9 +377,16 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the gate targets hold on the tuning set; the fresh set is measured once afterwards and reported; contract results unchanged; `scripts/check.ps1` passes.
   - **Result:** _–_
 
+- [x] **M15-T48 · Faster test runs**
+  - **Files:** `.claude/skills/docsearch-phase/`, `docsearch-skill-authoring/scripts/skill_lint.py`, `.claude/agents/docsearch-implementer.md`, `src/docsearch_testkit/pdf_bytes.py`, `tests/gui/conftest.py`, `tests/unit/fields/`
+  - **Depends on:** –
+  - **Do:** the owner asked for faster development; the full check took 25 minutes on a busy PC. Find what is slow and remove wasted work only: no test, assertion or check is dropped.
+  - **Done when:** the same tests run; generated files are byte-identical; time before and after is reported; the full check passes.
+  - **Result:** 2026-12-29 – the full check does the same tests in less time: 1,542 s before; 1,157 s with other programs running and 632 s on a quiet PC after. Leftover GUI windows are deleted after each test, the test-data PDF writer measures its font once (same bytes), tuning tests generate only what they read, and chunks are balanced by recorded run time. One history menu test that depended on an earlier test repaired. CHECK OK: 14973 tests
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T47
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T48
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **First measurement (2026-12-28, rules version 9, held-out layouts, counts only): not passed.** Contracts: 11 of 21 recognised, look-alikes 0 of 14 read; text and Word each precision 0.897, recall 0.211, sure 23 of 26 right (0.885); scans precision 0.571, recall 0.098, no sure value. Targets: sure 0.98, recall 0.85. Invoices: 24 of 24 recognised, look-alikes 0 of 8 read; text precision 1.000 and recall 0.909 (targets 0.99, 0.97); scans recall 0.779 (target 0.90), sure 42 of 42 right. The gate set was not opened, as it can be measured only once. Fix tasks: M15-T43 to M15-T45; the targets stay.

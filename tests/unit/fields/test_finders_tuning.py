@@ -32,6 +32,7 @@ from docsearch_testkit.field_truth import (
     SIGNING_DATE,
     START_DATE,
     FieldTruth,
+    Split,
 )
 from tests.unit.fields.tuning_support import ocr_noise, page_noise, tuning_documents
 
@@ -99,7 +100,7 @@ def _hit_rate(rows: list[tuple[str, object, set[_Item]]], kind: str) -> tuple[in
 @pytest.fixture(scope="module")
 def tuning_pairs(tmp_path_factory: pytest.TempPathFactory) -> list[tuple[FieldTruth, DocumentText]]:
     root = tmp_path_factory.mktemp("finder_tuning")
-    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0)
+    generate_contracts(root, per_family=PER_FAMILY, scans_per_family=0, splits=(Split.TUNING,))
     pairs = list(tuning_documents(root))
     assert all(truth.source is not RecordSource.SCAN for truth, _doc in pairs)
     return pairs

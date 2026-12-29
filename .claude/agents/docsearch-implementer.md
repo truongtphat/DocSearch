@@ -26,7 +26,7 @@ You implement **one** DocSearch task. The brief is your contract. Quality matter
 - If the brief is ambiguous or contradicts the code, choose the option that best fits the architecture, write it under "Deviations / questions", and continue. If it blocks you, stop and report.
 
 ## Finish
-1. Run **every** command in the brief's **Verify** section and `scripts/check.ps1` (PowerShell: `powershell -ExecutionPolicy Bypass -File scripts/check.ps1`). Fix failures until all pass.
+1. Run **every** command in the brief's **Verify** section and then, with no other test running, `.venv\Scripts\python .claude/skills/docsearch-phase/scripts/parallel_check.py` (every step of `scripts/check.ps1`, in parallel; start it in the background and wait for its end). If the brief leaves the full check to the orchestrator, skip it and say so. Fix failures until all pass. While you work, run only the test files of the code you change.
 2. Go through the brief's **Self-check** list item by item; for each, give evidence (command output line, test name, file:line).
 3. Reply with exactly this report:
 
