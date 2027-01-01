@@ -110,14 +110,15 @@ CONTRACT_CASES = [(family, n) for family in REAL_CONTRACTS for n in range(DRAWS)
 CONTRACT_IDS = [f"{family.name}-{n}" for family, n in CONTRACT_CASES]
 
 
-def test_families_come_last_and_join_not_learned_yet() -> None:
+def test_families_come_last_and_not_learned_yet_names_tuning_families() -> None:
     assert len(REAL_CONTRACTS) >= 12
     assert len(REAL_LOOK_ALIKES) == 3
     assert ALL_FAMILIES[-len(REAL_FAMILIES) :] == REAL_FAMILIES
     assert all(family.name.startswith("real_") for family in REAL_FAMILIES)
     assert all(family.name.startswith("real_look_") for family in REAL_LOOK_ALIKES)
     assert all(family.split is Split.TUNING for family in REAL_FAMILIES)
-    assert {family.name for family in REAL_FAMILIES} <= set(NOT_LEARNED_YET)
+    tuning = {family.name for family in ALL_FAMILIES if family.split is Split.TUNING}
+    assert set(NOT_LEARNED_YET) <= tuning
     names = [family.name for family in ALL_FAMILIES]
     assert len(names) == len(set(names))
 

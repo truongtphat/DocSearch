@@ -1,4 +1,4 @@
-"""The contract reader on the realistic tuning families (M15-T44): the families of NOT_LEARNED_YET.
+"""The contract reader on the realistic tuning families (M15-T44, M15-T46): the ``real_*`` families.
 
 Tuning only: the generated tuning folder, text PDFs and Word files, and the same documents with
 OCR-like letter errors and scan-like lines added (read as scans). The six header and party fields
@@ -22,12 +22,15 @@ from docsearch.accuracy.field_eval import DocumentPair, FieldEvaluation, FieldRo
 from docsearch.domain.document_fields import RecordSource
 from docsearch.fields.base import DocumentReaderRegistry, DocumentText, PageText
 from docsearch.fields.contracts import ContractReader
-from docsearch_testkit.contract_gen import NOT_LEARNED_YET, generate_contracts
+from docsearch_testkit.contract_gen import generate_contracts
+from docsearch_testkit.contract_real_families import REAL_FAMILIES
 from docsearch_testkit.field_truth import FieldTruth, Split, iter_fields
 from tests.accuracy.field_support import to_expected
 from tests.unit.fields.tuning_support import ocr_noise, page_noise, page_texts
 
 PER_FAMILY: Final = 3
+# The realistic families, by name: they are read whatever ``NOT_LEARNED_YET`` holds.
+REAL_NAMES: Final = frozenset(family.name for family in REAL_FAMILIES)
 NOISE_SEEDS: Final = (1, 2, 3)
 RECALL_FLOOR: Final = 0.95
 SURE_PRECISION_FLOOR: Final = 0.98
@@ -46,11 +49,11 @@ def real_root(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def _unlearned_documents(root: Path) -> Iterator[tuple[FieldTruth, DocumentText]]:
-    """Text and Word documents of the tuning families the reader had not learned yet."""
+    """Text and Word documents of the realistic tuning families (their names, not a list)."""
     for doc, truth in iter_fields(root / TUNING):
         if truth.split is not Split.TUNING or truth.source not in _WORD_SOURCES:
             continue
-        if truth.family not in NOT_LEARNED_YET:
+        if truth.family not in REAL_NAMES:
             continue
         yield truth, DocumentText(source=truth.source, pages=page_texts(doc, truth.source))
 

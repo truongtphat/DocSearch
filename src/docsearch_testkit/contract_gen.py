@@ -91,12 +91,10 @@ ALL_FAMILIES: Final[tuple[Family, ...]] = (
     *REAL_CONTRACTS,
     *REAL_LOOK_ALIKES,
 )
-# Tuning families the reader has not learned yet: held out until M15-T43. The tests of the
-# reader leave them out. M15-T44 empties this list. The realistic contracts (M15-T46) join it.
-NOT_LEARNED_YET: Final[tuple[str, ...]] = tuple(
-    family.name
-    for family in (*SECOND_CONTRACTS, *SECOND_LOOK_ALIKES, *REAL_CONTRACTS, *REAL_LOOK_ALIKES)
-)
+# Tuning families the reader has not learned yet. Empty since M15-T47: the wider payment, value,
+# duration and period rules read every tuning family. A family that cannot reach its floor for a
+# right reason is named here again, with the reason in the report.
+NOT_LEARNED_YET: Final[tuple[str, ...]] = ()
 
 
 @dataclass(frozen=True, slots=True)

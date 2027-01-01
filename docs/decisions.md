@@ -1095,3 +1095,12 @@ Template:
   - Roles that do not begin with "Bên" or "Người" stand in one list (`fields/role_words.py`), used by recognition, header and headings.
   - One firm under two roles stays one party. "Khách hàng: <name>" on one line, without a letter, is no party: invoices and other papers print it too.
 - **Consequences:** a contract with an unusual heading shows more values to check. New roles are added to the list, not to a rule.
+
+## D-132 · Payment terms are always to check
+- **Date:** 2027-01-01 · **Status:** Accepted (owner). Extends D-114, D-130.
+- **Context:** M15-T47 reads the payment sentence instead of the whole article. No sure payment term was wrong on the tuning contracts, but after three fix rounds a side payment that stands alone in a payment article could still be sure. The owner first accepted this as a known limit. The unseen contracts, measured once afterwards (counts only), then gave 6 wrong of 9 sure payment terms per text and Word.
+- **Decision:**
+  - No payment term is sure. One the rules have no other doubt about gets the single reason `confirm_payment`. The rules and their own doubts stay, so the reason can be taken out again in one place (`contracts/payment.py`).
+  - Not chosen: to check only payment sentences without a label. It would have moved 162 of 192 sure values of the tuning contracts to check, with no proof that it catches the wrong ones.
+  - The unseen set is used up. New unseen contracts are written first (M15-T49), then the rules go on (M15-T50).
+- **Consequences:** a person confirms every payment term. On the unseen set all fields together have recall 0.584 (text), 0.599 (Word) and 0.506 (scans), against 0.476 and 0.427 (scans) with rules version 9. Sure values were right in 113 of 132 (0.856), and 110 of 123 (0.894) without the payment terms. The 13 wrong ones left are party roles and names. The gate of M15 (0.98 and 0.85) is not reached.

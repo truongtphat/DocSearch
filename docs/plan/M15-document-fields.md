@@ -356,12 +356,12 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** on every tuning contract, learned or not, these fields have sure precision ≥ 0.98 and recall ≥ 0.95; look-alikes refused; the learned families and the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
   - **Result:** 2026-12-29 – recognition, number, signing date and parties read on realistic layouts. On the 23 tuning contracts not learned before (text): 69 of 69 recognised, number and signing date all found, no wrong sure value in these fields, one firm under two roles missed; all fields 0.75 found (0.50 before). Look-alikes refused; learned families unchanged; real contracts 135 of 140, all sure values right; reading as fast as before. Rules version 10; D-131. CHECK OK: 14965 tests
 
-- [ ] **M15-T47 · Wider reading rules for contracts: value, payment terms and period** _(in progress)_
+- [x] **M15-T47 · Wider reading rules for contracts: value, payment terms and period**
   - **Files:** `src/docsearch/fields/contracts/`, tests, `src/docsearch_testkit/contract_gen.py`
   - **Depends on:** M15-T44
   - **Do:** 36 of the 53 wrong sure values are payment terms that take in the lines around them. Read the payment sentence alone, the value of a table or of a named sum, durations in words and digits and those until the duties are done, and dates in any usual form. Empty `NOT_LEARNED_YET`.
   - **Done when:** the gate targets hold on the whole tuning set; the held-out set is measured once afterwards and reported; no wrong sure value; look-alikes refused; the real contracts not lower than in M15-T16; `scripts/check.ps1` passes.
-  - **Result:** _–_
+  - **Result:** 2027-01-01 – the payment sentence instead of the whole article, values of tables and named sums, durations in words and digits, and usual start and end dates are read; payment terms are always to check. Tuning contracts: recall 0.998 (text, Word) and 0.934 (scans), no wrong sure value, look-alikes refused. Real contracts 135 of 140, all 89 sure values right. Unseen contracts, measured once: recall 0.584 (text) and 0.599 (Word), 13 wrong sure values per source left, all party roles and names, so M15-T49 and M15-T50 were added. Rules version 11; 3 fix rounds; D-132. CHECK OK: 15200 tests
 
 - [x] **M15-T46 · Realistic tuning contracts**
   - **Files:** `src/docsearch_testkit/contract_real_*.py`, `contract_gen.py`, `tests/unit/testkit/`, skill `docsearch-test-data`
@@ -384,9 +384,23 @@ Invoice **line items are out of scope**: tables in scans are too unreliable to m
   - **Done when:** the same tests run; generated files are byte-identical; time before and after is reported; the full check passes.
   - **Result:** 2026-12-29 – the full check does the same tests in less time: 1,542 s before; 1,157 s with other programs running and 632 s on a quiet PC after. Leftover GUI windows are deleted after each test, the test-data PDF writer measures its font once (same bytes), tuning tests generate only what they read, and chunks are balanced by recorded run time. One history menu test that depended on an earlier test repaired. CHECK OK: 14973 tests
 
+- [ ] **M15-T49 · Fresh unseen contracts; the present ones become tuning contracts**
+  - **Files:** `src/docsearch_testkit/contract_held_out*.py`, `contract_gen.py`, their tests
+  - **Depends on:** M15-T47
+  - **Do:** the present unseen set has been measured with rules versions 9 and 11 and is used up. As in M15-T43: an agent that has not read the reading rules writes at least 6 new unseen contracts and 2 look-alikes, as varied as signed contracts are; the present ones move to the tuning set, in `NOT_LEARNED_YET`. The gate set is not touched.
+  - **Done when:** the realism and held-out guard tests cover the new contracts; the orchestrator has not opened them; nothing is measured on them before M15-T50; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
+- [ ] **M15-T50 · Contract rules: parties, duration, value and payment terms on the moved contracts**
+  - **Files:** `src/docsearch/fields/`, tests
+  - **Depends on:** M15-T49
+  - **Do:** on the unseen set of M15-T47 8 of 30 sure party roles and 5 of 30 sure party names were wrong, no duration was found and the value only in 6 of 18. Find the causes on the contracts M15-T49 moved to the tuning set; a wrong value must not be sure. Decide with the owner from the figures whether payment terms may be sure again (D-132).
+  - **Done when:** the gate targets hold on the whole tuning set; the new unseen set is measured once afterwards and reported; no wrong sure value on the tuning set; look-alikes refused; the real contracts not lower; `scripts/check.ps1` passes.
+  - **Result:** _–_
+
 - [ ] **M15-T18 · Gate: document fields**
   - **Files:** `docs/plan/M15-document-fields.md` (gate result)
-  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T48
+  - **Depends on:** M15-T01 … M15-T17, M15-T19 … M15-T50
   - **Do:** run skill `docsearch-milestone-gate` against the gate above; the gate set of M15-T21 and the held-out layouts are measured here.
   - **Done when:** every gate criterion is measured and passes; results recorded below.
   - **First measurement (2026-12-28, rules version 9, held-out layouts, counts only): not passed.** Contracts: 11 of 21 recognised, look-alikes 0 of 14 read; text and Word each precision 0.897, recall 0.211, sure 23 of 26 right (0.885); scans precision 0.571, recall 0.098, no sure value. Targets: sure 0.98, recall 0.85. Invoices: 24 of 24 recognised, look-alikes 0 of 8 read; text precision 1.000 and recall 0.909 (targets 0.99, 0.97); scans recall 0.779 (target 0.90), sure 42 of 42 right. The gate set was not opened, as it can be measured only once. Fix tasks: M15-T43 to M15-T45; the targets stay.

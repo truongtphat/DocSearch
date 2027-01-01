@@ -179,7 +179,11 @@ def test_digits_only_number_with_a_separator_is_a_number() -> None:
 
 
 def test_thoi_han_of_any_short_wording_is_a_labelled_duration() -> None:
-    duration = by_name(read_fields("Thời hạn bảo hiểm: 12 tháng."), DURATION)
+    # An object term is sure only when the contract names that object (M15-T47 review): the title
+    # here is the insurance contract itself. Without it the term is to check
+    # (see test_duration_terms.py).
+    paper = "HỢP ĐỒNG BẢO HIỂM\nThời hạn bảo hiểm: 12 tháng."
+    duration = by_name(read_fields(paper), DURATION)
     assert duration is not None and duration.value == "12 tháng"
     assert duration.level is FieldLevel.SURE
 

@@ -38,7 +38,9 @@ from docsearch.domain.preview import WordBox
 # 9: a party whose "(sau đây gọi là Bên B)" wraps onto the next line (M15-T41).
 # 10: the role of a heading is the descriptive one in every order; a partly known heading is
 #     check; a number label above the title or after "Mã hợp đồng" (M15-T44).
-RULES_VERSION: Final = 10
+# 11: payment is the payment sentence, not the article; wider value, duration and date labels
+#     (M15-T47).
+RULES_VERSION: Final = 11
 # The pages whose word boxes a reader gets: the first two and the last one.
 WORD_PAGES_HEAD: Final = 2
 

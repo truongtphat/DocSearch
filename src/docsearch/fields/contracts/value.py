@@ -51,8 +51,15 @@ _PER_UNIT_RE: Final = re.compile(
     r"\s*(?:" + currency_pattern() + r")?\s*(?:/\s*[a-z]|(?:moi|mot|hang|per)\s+[a-z])"
 )
 _REMARK_RE: Final = re.compile(VALUE_REMARK_RE)
-_FOLDED_VALUE_LABELS: Final = tuple(fold(label) for label in VALUE_LABELS)
+# A label is taken out of the words before its amount, the longest first ("tổng giá trị sau thuế"
+# before "tổng giá trị").
+_FOLDED_VALUE_LABELS: Final = tuple(
+    sorted((fold(label) for label in VALUE_LABELS), key=len, reverse=True)
+)
 _FOLDED_NOT_VALUE_WORDS: Final = tuple(fold(word) for word in NOT_VALUE_WORDS)
+# The tax-inclusive words that follow a total: "đã gồm thuế", "đã bao gồm VAT", "sau thuế". Only
+# at the start of the words after the label, so "chưa gồm thuế" still blocks the amount.
+_TAX_INCLUDED_RE: Final = re.compile(r"^\s*(?:da )?(?:bao )?gom (?:thue|vat)|^\s*sau thue")
 
 
 def _without_remarks(folded: str) -> str:
@@ -72,12 +79,14 @@ def _linked(pf: PageFinds, amount: AmountFound) -> bool:
     prefix = _without_remarks(folded_before(pf.page, line, amount.span.start))
     for label in _FOLDED_VALUE_LABELS:
         prefix = prefix.replace(label, " ")
+    prefix = _TAX_INCLUDED_RE.sub(" ", prefix, count=1)
     if any(word in prefix for word in _FOLDED_NOT_VALUE_WORDS):
         return False
     for start, _end in pf.value_passages:
         if start > amount.span.start or start < line.start:
             continue
         between = _without_remarks(fold(pf.page.text[start : amount.span.start]))
+        between = _TAX_INCLUDED_RE.sub(" ", between, count=1)
         if _LINK_RE.fullmatch(between) is not None:
             return True
     return False

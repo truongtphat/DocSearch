@@ -81,7 +81,9 @@ src/docsearch/
                  each page, computed once), heading.py (title, contract number, appendix reference, signing
                  date; number_read.py, number_line.py: the number), parties.py (role, name, tax code by page order;
                  party_pairs.py: a missed other party, D-131), value.py (value, currency), period.py
-                 (start, end, duration as written), payment.py (payment passage), labels.py (all label lists).
+                 (start, end, as written), duration.py (the labelled term), payment.py (the payment sentence, not its
+                 article) with payment_units.py (sentences; none, unsure or sure), payment_act.py (who pays and
+                 how it is said) and payment_marks.py (list marks), labels.py (all label lists; M15-T47, D-132).
                  M15-T20 (RULES_VERSION 2): body headings carry a level (part, article, numbered clause) so a
                  passage runs to the next heading of the same or a higher level; numbered lines do not end a
                  labelled payment passage; the value passages are found once per page (context.py) and shared

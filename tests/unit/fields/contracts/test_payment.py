@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from docsearch.domain.document_fields import FieldLevel
 from docsearch.domain.document_lists import PAYMENT_TERMS
-from docsearch.fields.contracts.payment import LONG_PASSAGE
+from docsearch.fields.contracts.payment import CONFIRM_PAYMENT, LONG_PASSAGE
 from tests.unit.fields.contracts.support import SALE_HEADER, SALE_PARTIES, by_name, read_fields
 
 PAYMENT = "Bên mua thanh toán một lần trong vòng 30 ngày kể từ ngày nhận hàng."
@@ -23,11 +23,12 @@ def test_passage_after_the_label_is_kept_as_written_and_ends_at_the_paragraph() 
     assert "open_passage" in field.reasons
 
 
-def test_a_passage_before_a_new_label_is_sure() -> None:
+def test_a_passage_before_a_new_label_has_no_doubt_but_the_one_of_every_payment() -> None:
     text = _lines(f"Thanh toán: {PAYMENT}", "Bảo hành: theo phụ lục.")
     field = by_name(read_fields(text), PAYMENT_TERMS)
     assert field is not None
-    assert (field.value, field.level) == (PAYMENT, FieldLevel.SURE)
+    assert (field.value, field.level) == (PAYMENT, FieldLevel.CHECK)
+    assert field.reasons == (CONFIRM_PAYMENT,)
 
 
 def test_an_article_on_price_and_payment_starts_at_its_payment_label() -> None:

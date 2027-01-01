@@ -12,6 +12,12 @@ One entry per completed task (newest on top). Format:
 
 ---
 
+## 2027-01-01 · M15-T47 Wider reading rules for contracts: value, payment terms and period · v0.77.7
+- What: the payment term is the payment sentence with its list, not the whole article. The value is also read from a table with VAT or after a named sum; durations in words and digits or until the duties are done; start and end dates in the usual forms. Terms of another paper or of a side matter (insurance, warranty, an appendix) are to be checked. Payment terms are always to be checked. Rules version 11, so contracts are read again.
+- Files: `fields/contracts/{payment_act,payment_marks,payment_units,duration}.py` (new), `{payment,period,value,context,labels}.py`, texts for six new reasons, `contract_gen.py` (`NOT_LEARNED_YET` is empty).
+- Measurements: tuning contracts, text and Word: recall 0.998, scans 0.934, no wrong sure value, look-alikes refused. Real contracts as before: 135 of 140 values, all sure values right. Unseen contracts, measured once: recall 0.584 (text), 0.599 (Word), 0.506 (scans); 15 of 18 recognised; 13 wrong sure values per source, all party roles and names, once payment terms are to check. New tasks M15-T49 and M15-T50.
+- Decisions: D-132.
+
 ## 2026-12-29 · M15-T48 Faster test runs
 - What: the full check does the same tests in less time. Windows left by a GUI test are deleted before the next one (up to 10,000 widgets stayed alive and were styled again at every theme change); the test-data PDF writer measures its font once, with the same bytes written; tuning tests generate only the contracts they read and read each file once; the parallel check cuts its chunks by recorded run time and starts the longest first; the implementer runs the parallel check instead of the serial one.
 - Files: `tests/gui/conftest.py`, `docsearch_testkit/pdf_bytes.py`, `tests/unit/fields/tuning_support.py`, skill `docsearch-phase` (`check_times.py` new, `parallel_check.py`), `skill_lint.py` (a script may import a script of its own folder).
